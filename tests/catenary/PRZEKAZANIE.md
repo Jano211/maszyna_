@@ -2,6 +2,14 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 23:55 – paczka wydania bez punktów w modelach
+
+- Użytkownik: na wydanie modele sieci mają iść BEZ pustych submodeli-punktów (wire_N, end, eye, hook, top…) – exe ich nie czyta
+  (punkty są w traction_*.txt), a każdy pusty obiekt kosztuje CPU w każdej klatce (koledzy), przy tysiącach klocków na dużej stacji
+  to się sumuje. Usuwa je Claude przy pakowaniu wydania: `tests/catenary/wydanie_bez_punktow.py <wejście> <wyjście>` (kopia,
+  wejście nietknięte; usuwa submodel z NumVerts 0, bez animacji, niebędący rodzicem). Wersja robocza zostaje z punktami (z nich
+  generujemy dane). Usuwać PRZED konwersją do e3d. Próba na 41 modelach: 72 punkty usunięte, siatki nietknięte.
+
 ## START TUTAJ – 2026-11-28 23:30 – LPN, etap 1–3 (w exe NIESPRAWDZONE)
 
 - Użytkownik: pierwsza partia LPN w models\siec_trakcyjna\lpn (12 modeli lpn-vp-{p,o}-{n,no,w,wo}-01, przeloty też -02), mocowania na
