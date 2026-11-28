@@ -11,8 +11,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   zwykle (cord, cord_2 przy V) do tego samego końca (dolne mocowanie uchwytu liny / uchwyt linki), skrócona do `kTiedCord` 0,06 m;
   naddatek (`cord_slack`, `cord_2_slack`) wisi pionowo z miejsca podwiązania, 4 cm obok wzdłuż toru. Odciąg jest dłuższy niż
   odległość ucha od uchwytu liny (1124: 3,2 m vs 2,56 m), więc przy stałym 4210 się nie da – 4210 zsunięty po rurze pod mocowanie,
-  odciąg przechodzi 6 cm pod nim (ZAŁOŻENIE: tak podwiązują – do oceny przez użytkownika). Uchwyt liny nośnej bez zmian (kąt z
-  pełnego złożenia) – zapytać, czy ma wisieć pionowo.
+  odciąg przechodzi 6 cm pod nim (ZAŁOŻENIE: tak podwiązują – do oceny przez użytkownika).
+- 22:50 (użytkownik 22:18): uchwyt liny bez liny wisi na uchu, ciągnięty linką – ucho („hook” 4140), mocowanie („end”) i linka
+  w jednej prostej, jak „hang” solvera; uchwyt i odciąg dochodzone na zmianę (8 przybliżeń). Linki w V: zostaje jedna (cord_2
+  usunięta), do punktu „end” uchwytu liny. Teowniki z linką do uchwytu na ukośniku (111, 120, 192 …) – uchwyt liny bez zmian.
 - Złożenia bez 4210 na odciągu (140, 172, 180, 1061 …) – po staremu (linki zdjęte, równolegle pod ukośnikiem; bez łapek – nic).
   Wcześniej karty bez łapek (120, 160, 1022) w ogóle nie były podwiązywane – teraz są.
 - Test te: przypadek „w budowie” przerobiony (ucho na miejscu, linka < 0,10, ten sam koniec, podciągnięty, naddatek). te, tsc OK.
