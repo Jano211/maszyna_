@@ -17664,3 +17664,18 @@ msgstr "Ciężary wyżej / niżej (m)"
 
 msgid "Moves the scattered weights up or down from the ground: down where on a slope of an embankment some of them stick out, up onto a platform or another model the editor doesn't take for the ground. Drag or Ctrl+click to type"
 msgstr "Przesuwa rozsypane ciężary w górę albo w dół od gruntu: w dół, gdy na skarpie nasypu część z nich wystaje, w górę na peron albo inny model, którego edytor nie bierze za grunt. Przeciągnij albo Ctrl+klik, żeby wpisać"
+
+msgid "default LPN"
+msgstr "domyślny LPN"
+
+msgid "LPN"
+msgstr "LPN"
+
+msgid "The LPN on this pole: by default a through one, and a strain one (double insulators) at the ends of the section; lpn-<layout><arm>-<function>-<height>[o]-<number>: v vertical, h horizontal; p straight, w swinging; p through, o strain, k cross / anchoring; n low, w high; o with a lightning arrester"
+msgstr "LPN na tym słupie: domyślnie przelotowy, a na końcach sekcji odporowy (podwójne izolatory); lpn-<układ><ramię>-<funkcja>-<wysokość>[o]-<nr>: v pionowy, h poziomy; p proste, w wychylne; p przelot, o odporowy, k krzyżowy / kotwowy; n niski, w wysoki; o z odgromnikiem"
+
+msgid "Height##lpn"
+msgstr "Wysokość##lpn"
+
+msgid "The zero of the LPN against the top of the pole (by default on the top)"
+msgstr "Zero LPN względem czubka słupa (domyślnie na czubku)"

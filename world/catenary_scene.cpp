@@ -4339,6 +4339,10 @@ struct earthing_place {
     std::string arm_skin_default;                 // i ta przy teksturze osprzętu bez dopisku zużycia
     bool has_lug { false };                       // przyłącze 13-0885: końcówka na czole konstrukcji (scenerii); zwis bramki - bez
     glm::dvec3 lug { 0.0 };
+    // LPN: punkty kabli (scenerii) od strony przęsła wstecz i dalej po trasie sekcji; przelotowy - te same, odporowy - para N / N+n
+    std::vector<glm::dvec3> behind, ahead;
+    bool strain { false };                        // LPN odporowy w środku sekcji: mostek między behind i ahead każdego kabla
+    std::string model;                            // LPN: ścieżka modelu
 };
 
 // słup podwieszenia jako jeden słup w terenie (Jan 2026-10-30: na słupie z kilkoma wysięgnikami jeden uchwyt, obrócony jak słup):
@@ -5076,8 +5080,68 @@ earthing_feeder_pull( scene_earthing const &Earthing, std::size_t const Standing
 
 // uchwyt na słupie Standing sekcji Earthing: ustawienia z sekcji, jej przewód, izolator przewodu wzmacniającego odciągnięty przez przęsła,
 // na bramce skraj dźwigara wg poprzedniego słupu sekcji
+double constexpr kLpnJumperSag { 0.25 };   // m - mostek na odporowym LPN pod linią między izolatorami (na oko, jak na zdjęciu)
+
+// LPN na słupie Standing sekcji Earthing (użytkownik 2026-11-28): model zerem na czubku słupa w jego osi (plus regulacja "raise"),
+// X wzdłuż trasy sekcji (od poprzedniego słupa do następnego), Z w górę. Na końcach sekcji domyślnie model odporowy - kabel kończy się
+// w punktach 1..n; w środku przelotowy (kabel przez punkt N) albo odporowy (N od strony poprzedniego słupa, N + n - następnego)
+bool
+lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place, catenary::earthing_line const &Line ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr || Standing >= Suspensions.size() ) { Place.problem = "no pole"; return false; }
+    auto const &data { Suspensions[ Standing ].data };
+    auto const *pole { data.has_pole ? catalog->pole( data.pole_type ) : nullptr };
+    if( pole == nullptr ) { Place.problem = "no pole"; return false; }
+    if( false == pole->drop.empty() || pole->gantry ) { Place.problem = "LPN on gantries isn't done yet"; return false; }
+    if( pole->top <= 0.0 ) { Place.problem = "pole " + data.pole_type + " has no top in the data"; return false; }
+    auto const &path { Earthing.path.empty() ? earthing_route_of( Earthing ) : Earthing.path };
+    auto const found { std::find( path.begin(), path.end(), Standing ) };
+    if( found == path.end() || path.size() < 2 ) { Place.problem = "not on the section"; return false; }
+    auto const at = []( std::size_t const Index ) { auto const &d { Suspensions[ Index ].data }; return glm::dvec3 { d.pole[ 0 ], d.pole[ 1 ], d.pole[ 2 ] }; };
+    auto const first { found == path.begin() }, last { found + 1 == path.end() };
+    auto way { at( first ? *found : *( found - 1 ) ) - at( last ? *found : *( found + 1 ) ) };
+    way = -way;
+    way.y = 0.0;
+    if( glm::length( way ) < 0.1 ) { Place.problem = "no direction"; return false; }
+    way = glm::normalize( way );
+    auto const holder { earthing_holder_of( Earthing, Standing ) };
+    auto const end { first || last };
+    auto const name { false == holder.lpn_model.empty() ? holder.lpn_model : end ? Line.lpn_strain : Line.lpn_through };
+    auto const *model { catalog->lpn_model( name ) };
+    if( model == nullptr ) { Place.problem = "no LPN \"" + name + "\" in the data"; return false; }
+    // układ słupa jak w earthing_to_scene: X lokalny -> scena ( -cos, 0, sin ) obrotu; obrót tak, by X modelu szedł wzdłuż trasy
+    Place.heading = std::atan2( way.z, -way.x );
+    Place.origin = at( Standing );
+    Place.model = model->model;
+    Place.parts.clear();
+    catenary::cantilever_placement placement;
+    placement.role = "lpn";
+    placement.part = model->name;
+    placement.position[ 2 ] = pole->top + holder.raise;
+    Place.parts.push_back( placement );
+    auto const point = [ & ]( std::size_t const Wire ) {
+        auto const &w { model->wires[ Wire ] };
+        return earthing_to_scene( glm::dvec3 { w[ 0 ], w[ 1 ], placement.position[ 2 ] + w[ 2 ] }, Place.origin, Place.heading );
+    };
+    auto const cables { model->cables() };
+    Place.behind.clear();
+    Place.ahead.clear();
+    for( std::size_t c = 0; c < cables; ++c ) {
+        Place.behind.push_back( point( c ) );
+        // odporowy: od strony następnego słupa drugi punkt pary; na końcu sekcji (jedno przęsło) - pierwszy
+        Place.ahead.push_back( model->strain && false == end ? point( c + cables ) : point( c ) );
+    }
+    Place.strain = model->strain && false == end;
+    Place.wire = glm::dvec3 { 0.0 };
+    for( auto const &w : Place.behind ) { Place.wire = Place.wire + w / static_cast<double>( cables ); }
+    Place.arm_skin = "lpn";
+    Place.arm_skin_default = "lpn_used";
+    return true;
+}
+
 bool
 earthing_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place ) {
+    if( auto const *line { earthing_line_of( Earthing ) }; line != nullptr && line->lpn ) { return lpn_place_at( Earthing, Standing, Place, *line ); }
     glm::dvec3 pull, previous;
     auto const pulled { earthing_feeder_pull( Earthing, Standing, pull ) };
     auto const before { earthing_previous( Earthing, Standing, previous ) };
@@ -5172,7 +5236,7 @@ assemble_earthing( scene_earthing &Earthing ) {
         // części wysięgnika 6130 na swojej teksturze: nazwa pliku tekstury osprzętu z "siec" na początku zamienionym na nazwę z wpisu,
         // dopisek zużycia zostaje (siec_trakcyjna/siec_used -> siec_trakcyjna/uszynienia_used); przy samej "siec" - wariant domyślny
         auto partskin { skin };
-        if( Placement.role == "earthing_arm" && false == Place.arm_skin.empty() ) {
+        if( ( Placement.role == "earthing_arm" || Placement.role == "lpn" ) && false == Place.arm_skin.empty() ) {
             auto const slash { partskin.find_last_of( "/\\" ) };
             auto const folder { slash == std::string::npos ? std::string() : partskin.substr( 0, slash + 1 ) };
             auto const file { slash == std::string::npos ? partskin : partskin.substr( slash + 1 ) };
@@ -5182,7 +5246,7 @@ assemble_earthing( scene_earthing &Earthing ) {
         }
         auto const entry {
             "node " + text_number( Earthing.data.range_max, 1 ) + " " + text_number( Earthing.data.range_min, 1 ) + " none model 0 0 0 0 "
-            + catalog->models() + Placement.part + ".t3d " + partskin
+            + ( Placement.role == "lpn" ? Place.model : catalog->models() + Placement.part ) + ".t3d " + partskin
             + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) + " endmodel" };
         glm::dvec3 const position { Place.origin.x + part.offset[ 0 ], Place.origin.y + part.offset[ 1 ], Place.origin.z + part.offset[ 2 ] };
         if( auto *model { simulation::State.create_model( entry, "none", position ) }; model != nullptr ) {
@@ -5374,6 +5438,29 @@ earthing_rope_piece( glm::dvec3 const &A, glm::dvec3 const &B, std::vector<caten
     add_tube( Solid, points, line != nullptr ? 0.5 * line->diameter : kEarthingRadius );
 }
 
+// LPN w przęśle od słupa A do następnego B sekcji: każdy kabel z punktu "ahead" A do "behind" B, ze zwisem z naciągu kabla; mostki
+// odporowych słupów w środku sekcji rysuje przęsło za nimi (na końcach sekcji mostka nie ma)
+void
+lpn_span( scene_earthing const &Earthing, std::size_t const A, std::size_t const B, std::vector<catenary::solid_vertex> &Solid, catenary::earthing_line const &Line ) {
+    earthing_place from, to;
+    if( false == earthing_place_at( Earthing, A, from ) || false == earthing_place_at( Earthing, B, to ) ) { return; }
+    auto const cables { std::min( from.ahead.size(), to.behind.size() ) };
+    for( std::size_t c = 0; c < cables; ++c ) { earthing_rope_piece( from.ahead[ c ], to.behind[ c ], Solid, &Line ); }
+    if( false == from.strain ) { return; }
+    // mostek: od izolatora jednego przęsła do izolatora drugiego, łukiem w dół (krzywa Béziera)
+    for( std::size_t c = 0; c < std::min( from.behind.size(), from.ahead.size() ); ++c ) {
+        auto const &p { from.behind[ c ] }, &q { from.ahead[ c ] };
+        auto const low { std::min( p.y, q.y ) - kLpnJumperSag };
+        glm::dvec3 const control[ 4 ] { p, glm::dvec3 { p.x, low, p.z }, glm::dvec3 { q.x, low, q.z }, q };
+        std::vector<glm::dvec3> points;
+        for( int step = 0; step <= 12; ++step ) {
+            auto const t { step / 12.0 }, u { 1.0 - t };
+            points.push_back( control[ 0 ] * ( u * u * u ) + control[ 1 ] * ( 3.0 * u * u * t ) + control[ 2 ] * ( 3.0 * u * t * t ) + control[ 3 ] * ( t * t * t ) );
+        }
+        add_tube( Solid, points, 0.5 * Line.diameter );
+    }
+}
+
 // lina uszynienia w przęśle łańcucha: gdy słupy obu końców przęsła są kolejnymi słupami uszynienia (albo przęsło z punktem
 // izolującym do następnej sekcji). Zwis z naciągu liny (earthing_line), na końcu z kotwieniem lina dochodzi do łańcucha kotwienia
 void
@@ -5450,10 +5537,15 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::vector<cat
             add_tube( Solid, points, 0.0045 );
         };
         auto const chainindex { static_cast<std::size_t>( &Chain - Chains.data() ) };
+        auto const *own { earthing_line_of( earthing ) };
         for( std::size_t k = 0; k + 1 < poles.size(); ++k ) {
             auto const loose { earthing.loose.find( k ) };
             auto const owned { loose != earthing.loose.end() && loose->second.first == chainindex && loose->second.second == Span };
             if( false == owned && false == ( ( poles[ k ] == a && poles[ k + 1 ] == b ) || ( poles[ k ] == b && poles[ k + 1 ] == a ) ) ) { continue; }
+            if( own != nullptr && own->lpn ) {
+                lpn_span( earthing, poles[ k ], poles[ k + 1 ], Solid, *own );
+                continue;
+            }
             glm::dvec3 first, second;
             if( point( poles[ k ], first ) && point( poles[ k + 1 ], second ) ) {
                 earthing_rope_piece( first, second, Solid, earthing_line_of( earthing ) );

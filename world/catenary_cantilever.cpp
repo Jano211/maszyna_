@@ -289,6 +289,9 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 if( key == "endearthing_line" ) { closed = true; break; }
                 if( key == "diameter" ) { number( line.diameter, good ); }
                 else if( key == "feeder" ) { line.feeder = true; }
+                else if( key == "lpn" ) { line.lpn = true; }
+                else if( key == "lpn_through" ) { if( index < count ) { line.lpn_through = Tokens[ index++ ]; } else { good = false; } }
+                else if( key == "lpn_strain" ) { if( index < count ) { line.lpn_strain = Tokens[ index++ ]; } else { good = false; } }
                 else if( key == "description" ) {
                     // description <słowa...> enddescription
                     std::string text;
@@ -364,6 +367,43 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
             }
             if( earthing_line( line.name ) != nullptr ) { report( entry, "defined more than once, the first definition stays" ); continue; }
             m_earthing_lines.push_back( line );
+            continue;
+        }
+
+        if( token == "lpn" ) {
+            // lpn <nazwa> model <ścieżka> through|strain [high] [arrester] wire <x> <y> <z> ... endlpn
+            if( index >= count ) { report( "", "\"lpn\" without a name" ); break; }
+            catenary::lpn_model model;
+            model.name = Tokens[ index++ ];
+            auto const entry { "lpn \"" + model.name + "\"" };
+            auto good { true };
+            auto closed { false };
+            while( index < count && good ) {
+                auto const key { Tokens[ index++ ] };
+                if( key == "endlpn" ) { closed = true; break; }
+                if( key == "model" ) { if( index < count ) { model.model = Tokens[ index++ ]; std::replace( model.model.begin(), model.model.end(), '\\', '/' ); } else { good = false; } }
+                else if( key == "through" ) { model.strain = false; }
+                else if( key == "strain" ) { model.strain = true; }
+                else if( key == "high" ) { model.high = true; }
+                else if( key == "arrester" ) { model.arrester = true; }
+                else if( key == "wire" ) {
+                    std::array<double, 3> point {};
+                    for( auto &value : point ) { number( value, good ); }
+                    model.wires.push_back( point );
+                }
+                else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
+            }
+            if( good && closed && ( model.model.empty() || model.wires.empty() || ( model.strain && model.wires.size() % 2 != 0 ) ) ) {
+                report( entry, "needs \"model\" and its wires (a strain one an even number of them)" );
+                good = false;
+            }
+            if( false == good || false == closed ) {
+                if( good ) { report( entry, "missing \"endlpn\"" ); }
+                skip();
+                continue;
+            }
+            if( m_lpn_models.count( model.name ) ) { report( entry, "defined more than once, the first definition stays" ); continue; }
+            m_lpn_models.emplace( model.name, model );
             continue;
         }
 
@@ -739,6 +779,11 @@ catenary::earthing_line const *cantilever_catalog::earthing_line( std::string co
 catenary::earthing_arm const *cantilever_catalog::arrester( std::string const &Name ) const {
     auto const lookup { m_arresters.find( Name ) };
     return ( lookup != m_arresters.end() ? &lookup->second : nullptr );
+}
+
+catenary::lpn_model const *cantilever_catalog::lpn_model( std::string const &Name ) const {
+    auto const lookup { m_lpn_models.find( Name ) };
+    return ( lookup != m_lpn_models.end() ? &lookup->second : nullptr );
 }
 
 catenary::earthing_arm const *cantilever_catalog::earthing_arm( std::string const &Name ) const {

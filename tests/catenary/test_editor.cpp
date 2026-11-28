@@ -987,6 +987,60 @@ int main( int, char *argv[] ) {
         check( good, "uszynienie: sekcje from-to po lancuchu, kotwienia 0491/0492, punkt izolujacy 0493, slup wstawiony w lancuch" );
     }
 
+    // 6a6b. LPN (użytkownik 2026-11-28): sekcja jak uszynienie z "line AFL6-35"; na każdym słupie model LPN zerem na czubku słupa,
+    // na końcach odporowy, w środku przelot; ręcznie odporowy na środkowym słupie (lpn_model) i wyżej o 0,3 m (raise); kable w przęsłach
+    {
+        std::vector<catenary::suspension> poles;
+        for( int k = 0; k < 5; ++k ) {
+            auto item { entry };
+            item.name = "l" + std::to_string( k + 1 );
+            item.at[ 2 ] = item.rope[ 2 ] = item.pole[ 2 ] = 60.0 * k;
+            poles.push_back( item );
+        }
+        catenary::chain line;
+        line.name = "nl"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "l1", "l2", "l3", "l4", "l5" };
+        catenary::earthing lpn;
+        lpn.name = "lpn1"; lpn.line = "AFL6-35"; lpn.from = "l1"; lpn.to = "l5";
+        catenary::earthing_holder middle; middle.pole = "l3"; middle.lpn_model = "lpn-vp-o-w-01"; middle.raise = 0.3;
+        lpn.set_holder( middle );
+        std::string text;
+        for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
+        text += catenary::write_earthing( lpn ) + "\n" + catenary::write_chain( line ) + "\n";
+        std::vector<std::string> words; std::istringstream stream { text };
+        for( std::string word; stream >> word; ) { words.push_back( word ); }
+        catenary::suspension_file parsed; std::vector<std::string> problems;
+        catenary::parse_suspensions( words, "lpn", parsed, problems );
+        auto const written { catenary::write_earthing( lpn ) };
+        auto good { problems.empty() && parsed.earthings.size() == 1 && catenary::write_earthing( parsed.earthings[ 0 ] ) == written
+            && written.find( " holder l3 raise 0.3 lpn_model lpn-vp-o-w-01" ) != std::string::npos };
+        { std::ofstream out { "tests/catenary/td_lpn_test.scm", std::ios::binary }; out << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        auto const before { simulation::State.created.size() };
+        cParser directive( "td_lpn_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        std::map<std::string, int> made;
+        int onskin { 0 }, attop { 0 };
+        for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+            auto const &e { simulation::State.created[ i ].entry };
+            auto const at { e.find( "siec_trakcyjna/lpn/" ) };
+            if( at == std::string::npos ) { continue; }
+            ++made[ e.substr( at + 19, e.find( ".t3d" ) - at - 19 ) ];
+            if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++onskin; }
+            // zero modelu na czubku słupa (1611-11: top 8,2 nad główką szyny 0,2) - ręcznie 0,3 wyżej
+            auto const y { simulation::State.created[ i ].position.y };
+            if( std::abs( y - 8.4 ) < 1e-3 || std::abs( y - 8.7 ) < 1e-3 ) { ++attop; }
+        }
+        std::string list;
+        for( auto const &item : made ) { list += " " + item.first + "x" + std::to_string( item.second ); }
+        for( auto const &l : logs ) { if( l.find( "earthing" ) != std::string::npos || l.find( "LPN" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
+        auto const solids { catenary_chain_span_solids( 0 ) };
+        std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, bryly przesel %zu\n", list.c_str(), onskin, attop, solids );
+        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 2 && made[ "lpn-vp-o-w-01" ] == 1 && onskin == 5 && attop == 5 && solids > 0;
+        std::remove( "tests/catenary/td_lpn_test.scm" );
+        check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach" );
+    }
+
     // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL95"; wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
     // uchwyt na izolatorze 0301 (-05, "new" -> -051), domyślnie od toru; koniec "anchor" = kotwienie 23-0419 (4450, 4710, 7210, 4420, 5180)
     {

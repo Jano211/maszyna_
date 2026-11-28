@@ -2,6 +2,25 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 23:30 – LPN, etap 1–3 (w exe NIESPRAWDZONE)
+
+- Użytkownik: pierwsza partia LPN w models\siec_trakcyjna\lpn (12 modeli lpn-vp-{p,o}-{n,no,w,wo}-01, przeloty też -02), mocowania na
+  sztywno w modelach. Nazewnictwo (zaproponowane i przyjęte): lpn-<układ v/h><ramię p/w>-<funkcja p przelot / o odporowy / k
+  krzyżowy-kotwowy>-<wysokość n/w>[o odgromnik]-<nr>. Ułożenie jak kotwienia: zero na czubku słupa w osi, X wzdłuż kabli, Z w górę.
+  Odporowe: pary punktów (1,4), (2,5), (3,6) – jak na zdjęciu użytkownika (mostek między izolatorami). Zero zawsze na czubku słupa,
+  regulacja suwakiem (poziome czasem siadają niżej). Punkty mają nazwy Wire_N (wielka litera).
+- Zrobione jako rodzaj przewodu w sekcjach uszynienia (trasa po łańcuchach, odświeżanie, zapis, zakładka – bez zmian): wpisy
+  `lpn <nazwa> model <ścieżka> through|strain [high] [arrester] wire ... endlpn` (traction_supports.txt, wygenerowane z punktów modeli),
+  przewody `earthing_line AFL6-35 / AFL6-70 lpn ... lpn_through <model> lpn_strain <model>` (ZAŁOŻENIA: średnice, masy z tablic,
+  naciągi 100 / 150 daN na oko). Słup: `lpn_place_at` – model na czubku (pole->top + raise), odporowy na końcach sekcji, przelot
+  w środku, `lpn_model` uchwytu nadpisuje; tekstura lpn_<zużycie> (siec_X -> lpn_X, sama siec -> lpn_used). Kable: `lpn_span` – kabel N
+  z „ahead” słupa A do „behind” słupa B, zwis z naciągu; mostek odporowego w środku sekcji łukiem 0,25 m w dół (na oko).
+- Edytor: w zakładce uszynienia przewód „LPN 3 x AFL-6 35/70” (opis), sekcje bez kotwień; na słupie combo modelu LPN (domyślny / każdy
+  z danych) i suwak wysokości −2…+0,5 m (`render_lpn_holder`). Bramki – jeszcze nie (komunikat). Furtka na słupy SN: sekcja może być
+  listą słupów („poles”), a LPN szuka słupa po nazwie wpisu – słupy SN dojdą jako wpisy z typem słupa.
+- Test te: „LPN: sekcja z line AFL6-35 …” OK; te, tsc, tc, tk OK. G: traction_supports.txt md5 b3fd9a68096501ec864c8cb8497d534c,
+  editor_pl.po eb32341d7abd773348c6fd942397ab3b.
+
 ## START TUTAJ – 2026-11-28 22:40 – wysięgnik „w budowie”: odciąg pomocniczy podwiązany linką (w exe NIESPRAWDZONE)
 
 - Użytkownik (zrzut z exe): ucho odciągu pomocniczego nie trafiało w uchwyt 4050 na ukośniku, a odciąg wbijał się w uchwyt liny.
