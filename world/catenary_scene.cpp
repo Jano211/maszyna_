@@ -2311,8 +2311,9 @@ struct anchor_wreck_input {
 
 void
 anchor_apply_wreck( anchor_wreck_input const &Wreck, catenary::tensioner_input const &Input, catenary::tensioner_result &Result, std::vector<catenary::tensioner_vertex> &Stubs ) {
-    // druty ucięte: bez naciągu urządzenie zwisa z przegubu przy słupie (Jan 2026-11-25)
-    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || Wreck.wreck == wreck_construction ) { anchor_hang( Result ); }
+    // druty ucięte: bez naciągu urządzenie zwisa z przegubu przy słupie (Jan 2026-11-25); użytkownik 2026-11-28: nie pionowo, 80-85
+    // stopni od poziomu w stronę przęsła (losowo na kotwieniu), urządzenie wyprostowane (tensioner_input::slack)
+    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || Wreck.wreck == wreck_construction ) { anchor_hang( Result, 80.0 + 5.0 * dismantle_random( Wreck.key, 12 ) ); }
     switch( Wreck.wreck ) {
     case wreck_intact:
         anchor_wire_stubs( wire_stubs_input { Result, Input, Wreck.sizes, Wreck.key, true }, Stubs );
@@ -2624,6 +2625,8 @@ assemble_anchor( scene_anchor &Anchor ) {
         }
     }
     auto &result { Anchor.result };
+    // bez naciągu drutów (całe, ucięte, w budowie): urządzenie zwisa wyprostowane (2026-11-28)
+    input.slack = ( wreck == wreck_intact || wreck == wreck_cut || wreck == wreck_construction );
     if( false == catenary::solve_tensioner( *devices, *device, input, result ) ) {
         for( auto const &warning : result.warnings ) { ErrorLog( label + "can't be assembled: " + warning ); }
         return 0;
@@ -3670,6 +3673,8 @@ assemble_middle( scene_chain &Chain ) {
                 todevice( vec( wires[ neighbour ] ), input.contact_target );
                 input.rope_height = data.middle_heights[ side ] > 0.0 ? data.middle_heights[ side ] : ropes[ neighbour ][ 1 ] - axis.y;
                 input.height = wires[ neighbour ][ 1 ] - axis.y;
+                // lina kotwienia środkowego została / ucięta: urządzenie bez naciągu, wyprostowane (2026-11-28)
+                input.slack = ( wreck == wreck_intact || wreck == wreck_cut );
                 catenary::tensioner_result result;
                 if( catenary::solve_tensioner( *devices, *device, input, result ) ) {
                     // rozkradzione / w budowie: tylko uchwyty do słupa / bez łańcucha do liny; lina została albo ucięta - łańcuch bez

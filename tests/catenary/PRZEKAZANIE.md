@@ -2,6 +2,18 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 00:20 – linki proceduralne 4490, zerwane kotwienia wyprostowane (w exe NIESPRAWDZONE)
+
+- Linki: część katalogu z `solid <promień>` + nowe `steel` – bryła proceduralna dołączona do przęsła w kolorze stali (kubełek liny
+  kotwienia), bez `steel` – w kolorze przewodów; z daleka każda linka to odcinek w liniach przęsła (`attached_lines`,
+  `catenary_span_attach(..., Lines)` przelicza linie, gdy się zmieniły). 4490-00 `solid 0.0020 steel`, 9832-02 `solid 0.0050 steel`,
+  9814-03 (KB35, brąz – ZAŁOŻENIE kolor przewodów) `solid 0.00375`. Podwieszenie poza łańcuchem – dalej modele. G: traction_cantilevers
+  md5 6f06ed483ca19ff21275707441d1451c.
+- Zerwane kotwienia (zrzut użytkownika 22:59: „>” odstające od słupa): to było zabezpieczenie 4600 złożone pod kątem jak przy
+  naciągu. `tensioner_input::slack` (całe, ucięte, w budowie; środkowe – została / ucięta): rolka ruchoma odjeżdża, aż ramiona 4600
+  wyprostowane (b = oś stałej + 2·ramię, szeregowe: + drążek i małe rozstawy), urządzenie wisi w jednej linii. Kąt zwisu kotwienia
+  80–85° od poziomu (losowo, sól 12) zamiast 90; środkowe zostały 75–80 (lina jeszcze ciągnie). Test te: próg końca liny 1,5 m.
+
 ## START TUTAJ – 2026-11-28 23:55 – paczka wydania bez punktów w modelach
 
 - Użytkownik: na wydanie modele sieci mają iść BEZ pustych submodeli-punktów (wire_N, end, eye, hook, top…) – exe ich nie czyta

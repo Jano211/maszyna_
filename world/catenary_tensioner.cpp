@@ -1002,6 +1002,17 @@ bool solve_tensioner( tensioner_catalog const &Catalog, tensioner_device const &
     // rolki szeregowe: b to oś dużej ruchomej (skrajnej), uchwyt dźwigni zaczyna się na małej ruchomej
     auto const *smallpulley { series ? Catalog.pulley( Device.small_pulley ) : nullptr };
     if( series && smallpulley == nullptr ) { return fail( "no pulley " + Device.small_pulley ); }
+    // bez naciągu drutów: ramiona zabezpieczenia wyprostowane (prawie - wzór niżej liczy je pod kątem, przy pełnej długości kąt 0)
+    if( Input.slack ) {
+        auto constexpr kStraight { 0.9999 };
+        if( series && false == Device.series_arm_fixed.empty() ) {
+            b = fixedaxle.x + Device.small_spacing + Device.series_bar_length + 2.0 * Device.series_arm * kStraight + Device.small_spacing;
+        }
+        else if( false == series && false == Device.safety_fixed.empty() ) {
+            b = fixedaxle.x + 2.0 * Device.safety_arm * kStraight;
+        }
+        Result.b = b;
+    }
     vec const movingaxle { series ? b - Device.small_spacing : b, 0.0, height };
     vec const movingbig { b, 0.0, height };
     auto const fixedsmall { fixedaxle + out * Device.small_spacing };
