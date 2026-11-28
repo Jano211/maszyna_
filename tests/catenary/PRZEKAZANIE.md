@@ -2,6 +2,16 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 21:40 – zaciski 5180-04/-07/-10, wire_4 (w exe NIESPRAWDZONE)
+
+- Użytkownik wyeksportował 5180-04, 5180-07 (od nowa) i 5180-10. Punkty wire_1..3 bez zmian, nowy wire_4 (koniec liny za zaciskiem,
+  0,01294 / -0,18442) – dopisany jako czwarty punkt `guide` we wszystkich przewodach (linka końca idzie dalej w dół).
+- traction_supports.txt: AFL95 → 5180-04 (karta 23-0419: AFL50-95), AFL185 i AFL120 (uszynienie) → 5180-07, AFL240 → 5180-10
+  (ZAŁOŻENIE wg numeracji – do potwierdzenia), L185 Cu (rozdzielczy) bez zmian na 5180-07. Długość do wire_1 ta sama (0,14724).
+- Test te: oczekiwanie przewodu wzmacniającego AFL95 zmienione na 5180-04; te, tsc OK.
+- G: data\traction_supports.txt md5 3109771606572397eb01145f854b4389, models\siec_trakcyjna\MODELE_DO_ZROBIENIA.txt zaktualizowany.
+- Wpis o wysięgniku z Radomia w SKLADANIE_RECZNE.md (uchwyt liny na ukośniku dolnym + wysięg pomocniczy wprost do słupa).
+
 ## START TUTAJ – 2026-11-28 20:55 – izolatory z tworzywa (-cro) i żywiczne 7600–7630 (w exe NIESPRAWDZONE)
 
 - Użytkownik: nowe izolatory prosto z Blendera, tekstury wymienne jak reszta, baza `izolatory_1` (new/used/old/extreme, mat-y
