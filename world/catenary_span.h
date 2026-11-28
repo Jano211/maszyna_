@@ -19,7 +19,7 @@ http://mozilla.org/MPL/2.0/.
 #include "rendering/geometrybank.h"
 
 class TTraction;
-namespace catenary { struct solid_vertex; }
+namespace catenary { struct solid_vertex; struct vec3; }
 
 // ustawienia rysowania sieci, zmieniane z eu07.ini i z panelu ustawień
 struct catenary_settings {
@@ -71,7 +71,9 @@ void catenary_span_release( TTraction &Traction );
 // razem z nim z bliska, ze stali. Pusta lista odłącza. false, gdy przęsło nie jest rysowane wg typu sieci
 // Copper - bryły w kolorze przewodów (linki 9811). Bez argumentu domyślnego: pusty wektor niepełnego typu jako argument domyślny
 // MSVC sprawdza już przy deklaracji i nie kompiluje (C2036) w plikach bez world/catenary_network.h
-bool catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper );
+// Lines - linki jako odcinki (pary punktów), rysowane z daleka w liniach przęsła
+bool catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
+    std::vector<catenary::vec3> const &Lines );
 
 // skrzyżowania przewodów nad rozjazdami (karta 33-0561): przęsła, które w planie mogą krzyżować się z danym. Podaje je scena
 // (łańcuchy sieci), bo przęsło nie zna innych przęseł; nullptr = bez ogranicznika. Ogranicznik rysuje przęsło dolne, w bryłach

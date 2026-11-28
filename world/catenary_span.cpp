@@ -10,6 +10,7 @@ http://mozilla.org/MPL/2.0/.
 #include "stdafx.h"
 #include "world/catenary_span.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "world/Traction.h"
@@ -36,6 +37,7 @@ struct catenary_span {
     bool solidloaded { false };
     std::vector<catenary::solid_vertex> attached;               // bryła dołączona (lina kotwienia), układ scenerii
     std::vector<catenary::solid_vertex> attached_copper;        // bryła dołączona w kolorze przewodów (linki wysięgników), układ scenerii
+    std::vector<catenary::vec3> attached_lines;                 // linki dołączone jako odcinki (pary punktów) w liniach przęsła - z daleka
     std::shared_ptr<catenary::network_definition> own;          // kopia typu z naciągiem z dopisku "tension"
     bool rope2set[ 2 ] { false, false };                        // końce drugiej liny nośnej z dopisku "rope2"
     catenary::vec3 rope2[ 2 ];
@@ -472,10 +474,16 @@ catenary_span_lines( TTraction &Traction, gfx::vertex_array &Vertices ) {
     if( definition( Traction ) == nullptr ) { return false; }
     catenary::span_geometry geometry;
     if( false == build( Traction, geometry ) ) { return false; }
-    Vertices.reserve( Vertices.size() + 2 * geometry.elements.size() );
+    auto const &extra { Traction.m_catenaryspan->attached_lines };
+    Vertices.reserve( Vertices.size() + 2 * geometry.elements.size() + extra.size() );
     for( auto const &element : geometry.elements ) {
         Vertices.emplace_back( vertex( Traction, element.from ) );
         Vertices.emplace_back( vertex( Traction, element.to ) );
+    }
+    // linki wysięgników (Cu 9811, stalowe 4490) z daleka, jak druty: odcinek od końca do końca
+    for( std::size_t k = 0; k + 1 < extra.size(); k += 2 ) {
+        Vertices.emplace_back( vertex( Traction, extra[ k ] ) );
+        Vertices.emplace_back( vertex( Traction, extra[ k + 1 ] ) );
     }
     return true;
 }
@@ -670,11 +678,24 @@ catenary_span_release( TTraction &Traction ) {
 
 // bryła spoza przęsła rysowana razem z nim (lina kotwienia); zrobi się przy następnym podejściu kamery
 bool
-catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper ) {
+catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
+    std::vector<catenary::vec3> const &Lines ) {
     if( false == static_cast<bool>( Traction.m_catenaryspan ) ) { return false; }
     drop_solid( Traction );
     Traction.m_catenaryspan->attached = Triangles;
     Traction.m_catenaryspan->attached_copper = Copper;
+    // linki z daleka: linie przęsła od nowa, gdy się zmieniły (powstają raz, przy tworzeniu geometrii)
+    auto &lines { Traction.m_catenaryspan->attached_lines };
+    auto const same { lines.size() == Lines.size() && std::equal( lines.begin(), lines.end(), Lines.begin(), []( catenary::vec3 const &A, catenary::vec3 const &B ) {
+        return A.x == B.x && A.y == B.y && A.z == B.z; } ) };
+    if( false == same ) {
+        lines = Lines;
+        if( Traction.m_geometry != null_handle ) {
+            gfx::vertex_array vertices;
+            gfx::userdata_array userdata;
+            if( catenary_span_lines( Traction, vertices ) ) { GfxRenderer->Replace( vertices, userdata, Traction.m_geometry, GL_LINES ); }
+        }
+    }
     return ( Traction.m_catenaryspan->definition != nullptr );
 }
 
