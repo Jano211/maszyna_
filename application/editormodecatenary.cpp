@@ -52,6 +52,47 @@ namespace
 // 7630 is the resin 7030 (a suspension one), with no 7030 yet
 constexpr std::array<std::pair<char const *, char const *>, 3> kResinInsulators{{{"7100", "7600-01"}, {"7010", "7610-01"}, {"7020", "7620-01"}}};
 
+// the fitting (7100, 7010, 7020) an insulator of the family Base (first four characters of the part) sits in; the tees have their own
+// 7110 / 7120 in place of 7010 / 7020. Empty - none of the insulators the list swaps
+std::string insulator_fitting(std::string_view const Base, bool const Tee)
+{
+	for (auto const &[ceramic, resin] : kResinInsulators)
+		if (Base == ceramic || Base == std::string_view{resin}.substr(0, 4))
+			return std::string(ceramic);
+	if (Tee && Base == "7110")
+		return "7010";
+	if (Tee && Base == "7120")
+		return "7020";
+	return {};
+}
+
+// the insulators which fit in place of one of the family Base (Jan 2026-11-06: only these, so nobody puts one where the fittings don't
+// go): on the tubular cantilevers 7100 / 7010 / 7020 in the executions -01 (porcelain), -02, -cro (composite) and -25 (25 kV) and
+// the resin 76x0 of the same fitting; on the tees (2026-11-28) 7010 <-> 7110 and 7020 <-> 7120, with their -cro and the resin 7610 /
+// 7620 (no 7100 there, no 25 kV). The catalogue decides which of them exist
+std::vector<std::string> insulator_family(std::string_view const Base, bool const Tee)
+{
+	std::vector<std::string> family;
+	auto const fitting{insulator_fitting(Base, Tee)};
+	if (fitting.empty() || (Tee && fitting == "7100"))
+		return family;
+	if (Tee)
+	{
+		family.push_back(fitting + "-01");
+		family.push_back(fitting == "7010" ? std::string("7110-01") : std::string("7120-01"));
+		family.push_back(fitting + "-cro");
+	}
+	else
+	{
+		for (auto const *execution : {"-01", "-02", "-cro", "-25"})
+			family.push_back(fitting + execution);
+	}
+	for (auto const &[ceramic, resin] : kResinInsulators)
+		if (fitting == ceramic)
+			family.emplace_back(resin);
+	return family;
+}
+
 
 using geometry::bezier;
 using geometry::plan_of;
@@ -9372,37 +9413,8 @@ void catenary_editor::render_catenary_cantilever_ui()
 						if (Part != Card && catalog->part(Part) != nullptr && std::find(list.begin(), list.end(), Part) == list.end())
 							list.push_back(Part);
 					};
-					auto const base{Card.substr(0, 4)};
-					if (tee)
-					{
-						static std::pair<char const *, char const *> const pairs[] = {{"7010", "7110"}, {"7020", "7120"}};
-						for (auto const &[tube, own] : pairs)
-						{
-							if (base == tube)
-								add(std::string(own) + "-01");
-							else if (base == own)
-								add(std::string(tube) + "-01");
-						}
-					}
-					else if (base == "7100" || base == "7010" || base == "7020")
-					{
-						for (auto const *execution : {"-01", "-02", "-cro", "-25"})
-							add(base + execution);
-						// the resin ones of the same fittings, shorter (Jan 2026-11-28): 7600 for 7100, 7610 for 7010, 7620 for 7020
-						for (auto const &[ceramic, own] : kResinInsulators)
-							if (base == ceramic)
-								add(own);
-					}
-					else if (auto const resin{std::ranges::find_if(kResinInsulators, [&base](auto const &Pair) { return base == std::string_view{Pair.second}.substr(0, 4); })};
-					         resin != std::end(kResinInsulators))
-					{
-						// a resin one put in before: back to the others of its fitting
-						for (auto const *execution : {"-01", "-02", "-cro", "-25"})
-							add(std::string(resin->first) + execution);
-						for (auto const &[ceramic, own] : kResinInsulators)
-							if (ceramic == std::string_view{resin->first})
-								add(own);
-					}
+					for (auto const &part : insulator_family(Card.substr(0, 4), tee))
+						add(part);
 					return list;
 				};
 				if (false == roles.empty() && ImGui::TreeNode(STR_C("Insulators of this cantilever")))
@@ -9441,7 +9453,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						ImGui::PopItemWidth();
 						if (ImGui::IsItemHovered())
-							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), or the resin 7600 / 7610 / 7620 in their place, if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
+							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, also -cro (composite) or the resin 7610 / 7620; on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), or the resin 7600 / 7610 / 7620 in their place, if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
 					}
 					ImGui::TreePop();
 				}

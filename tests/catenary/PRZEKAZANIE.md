@@ -2,6 +2,15 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 22:05 – zamienniki izolatorów na teownikach (w exe NIESPRAWDZONE)
+
+- Użytkownik: na teownikach brakowało nowych izolatorów wymiennych. Lista podmian przepisana na grupy (`insulator_family` /
+  `insulator_fitting` w editormodecatenary.cpp): teownik 7010/7110 → 7010-01, 7110-01, 7010-cro, 7610-01; 7020/7120 → 7020-01,
+  7120-01, 7020-cro, 7620-01 (bez 7100 i bez -25 na teownikach – jak 2026-11-06). Rurowe bez zmian.
+- Zestaw „cro” na całym teowniku dalej zostawia 7110/7120 ceramiczne (brak 7110-cro / 7120-cro) – do decyzji użytkownika, czy
+  zestaw ma tam brać 7010-cro / 7020-cro.
+- G: lang\editor_pl.po md5 5b83592c45729fb6a4e0c4147b21e017.
+
 ## START TUTAJ – 2026-11-28 21:40 – zaciski 5180-04/-07/-10, wire_4 (w exe NIESPRAWDZONE)
 
 - Użytkownik wyeksportował 5180-04, 5180-07 (od nowa) i 5180-10. Punkty wire_1..3 bez zmian, nowy wire_4 (koniec liny za zaciskiem,
