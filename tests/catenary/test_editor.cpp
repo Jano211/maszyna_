@@ -216,34 +216,31 @@ int main( int, char *argv[] ) {
                 && again2.entries[ 0 ].dismantled_turn == -40.0 && again2.entries[ 1 ].dismantled_insulators == 3 && again2.entries[ 2 ].dismantled_steady == 1,
                 "rozbiorka: odciag pomocniczy zdjety, izolatory na mocowaniach, obrot recznie w obie strony; zapis i odczyt" );
         }
-        // w budowie (2026-11-24): wysięgnik kompletny (uchwyt liny jest), linek odciągu pomocniczego nie ma, odciąg z ramionami równolegle
-        // do ukośnika, pod nim
+        // w budowie (2026-11-24, przerobione 2026-11-28): wysięgnik kompletny (uchwyt liny jest), odciąg pomocniczy zostaje na swoim
+        // uchu i jest podciągnięty linką skróconą do minimum do dolnego mocowania uchwytu liny; naddatek linki wisi obok
         {
             auto built { stripped };
             built.name = "rb6";
             built.dismantled = 4;
-            catenary::cantilever_result r;
-            auto const solved { catenary_scene_probe( built, r ) };
-            auto const *strut { r.find( "strut" ) }, *clamp { r.find( "messenger_clamp" ) }, *steady { r.find( "steady" ) }, *arms { r.find( "arms" ) };
-            auto parallel { false }, below { false };
-            if( strut != nullptr && clamp != nullptr && steady != nullptr && arms != nullptr ) {
-                // osie rur (kolumna obrotu najbliższa kierunkowi do uchwytu liny / do ramion) równoległe
-                auto const axis = []( catenary::cantilever_placement const &P, double const Dy, double const Dz ) {
-                    auto best { 0 }; auto bestdot { 0.0 };
-                    for( int column = 0; column < 3; ++column ) { auto const dot { P.rotation[ 3 + column ] * Dy + P.rotation[ 6 + column ] * Dz }; if( std::abs( dot ) > std::abs( bestdot ) ) { bestdot = dot; best = column; } }
-                    auto const sign { bestdot < 0.0 ? -1.0 : 1.0 };
-                    return std::atan2( sign * P.rotation[ 6 + best ], sign * P.rotation[ 3 + best ] ); };
-                auto const a1 { std::atan2( clamp->position[ 2 ] - strut->position[ 2 ], clamp->position[ 1 ] - strut->position[ 1 ] ) };
-                auto const a2 { axis( *steady, arms->position[ 1 ] - steady->position[ 1 ], arms->position[ 2 ] - steady->position[ 2 ] ) };
-                parallel = std::abs( a1 - a2 ) < 1e-6;
-                // ramiona pod linią ukośnika (strona -Z względem niej)
-                auto const cross { ( clamp->position[ 1 ] - strut->position[ 1 ] ) * ( arms->position[ 2 ] - strut->position[ 2 ] ) - ( clamp->position[ 2 ] - strut->position[ 2 ] ) * ( arms->position[ 1 ] - strut->position[ 1 ] ) };
-                below = cross * ( clamp->position[ 1 ] - strut->position[ 1 ] < 0.0 ? -1.0 : 1.0 ) < 0.0;
+            catenary::cantilever_result r, normal;
+            auto const solved { catenary_scene_probe( built, r ) && catenary_scene_probe( entry, normal ) };
+            auto const *steady { r.find( "steady" ) }, *steady0 { normal.find( "steady" ) }, *cord { r.find( "cord" ) }, *cord0 { normal.find( "cord" ) };
+            auto const *slack { r.find( "cord_slack" ) }, *clamp { r.find( "messenger_clamp" ) }, *strut { r.find( "strut" ) }, *arms { r.find( "arms" ) };
+            auto eye { false }, shortcord { false }, sameend { false }, lifted { false };
+            if( steady != nullptr && steady0 != nullptr && cord != nullptr && cord0 != nullptr && arms != nullptr ) {
+                eye = std::abs( steady->position[ 1 ] - steady0->position[ 1 ] ) < 1e-6 && std::abs( steady->position[ 2 ] - steady0->position[ 2 ] ) < 1e-6;
+                // linka 4490-00 ma 1 m: skala wzdłuż Z = długość
+                shortcord = cord->scale[ 2 ] < 0.10;
+                auto const end = []( catenary::cantilever_placement const &P ) { return std::array<double, 2> { P.position[ 1 ] + P.rotation[ 5 ] * P.scale[ 2 ], P.position[ 2 ] + P.rotation[ 8 ] * P.scale[ 2 ] }; };
+                auto const e1 { end( *cord ) }, e0 { end( *cord0 ) };
+                sameend = std::abs( e1[ 0 ] - e0[ 0 ] ) < 1e-6 && std::abs( e1[ 1 ] - e0[ 1 ] ) < 1e-6;
+                lifted = arms->position[ 2 ] > normal.find( "arms" )->position[ 2 ] + 0.5;
             }
             auto const text3 { catenary::write_suspension( built ) };
-            std::printf( "  w budowie: rownolegle %d, pod ukosnikiem %d, linki %d\n", parallel ? 1 : 0, below ? 1 : 0, r.find( "cord" ) != nullptr ? 1 : 0 );
-            check( solved && clamp != nullptr && r.find( "cord" ) == nullptr && r.find( "cord_clamp" ) != nullptr && parallel && below && text3.find( " dismantled construction" ) != std::string::npos,
-                "rozbiorka: w budowie - wysiegnik kompletny, odciag pomocniczy z lapkami podwiazany pod ukosnikiem" );
+            std::printf( "  w budowie: ucho na miejscu %d, linka krotka %d, ten sam koniec linki %d, podciagniety %d, naddatek %d\n", eye ? 1 : 0, shortcord ? 1 : 0, sameend ? 1 : 0, lifted ? 1 : 0, slack != nullptr ? 1 : 0 );
+            check( solved && clamp != nullptr && strut != nullptr && eye && shortcord && sameend && lifted && slack != nullptr && r.find( "cord_clamp" ) != nullptr
+                && text3.find( " dismantled construction" ) != std::string::npos,
+                "rozbiorka: w budowie - odciag pomocniczy na swoim uchu, podciagniety krotka linka do dolnego mocowania uchwytu liny, naddatek wisi" );
         }
         // kołysanie na wietrze: wysięgnik postawiony w scenie, kamera obok; słaby wiatr - nic, silny - kołysze się i skrzypi, daleko - nic
         auto swinging { stripped };

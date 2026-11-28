@@ -2,6 +2,21 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 22:40 – wysięgnik „w budowie”: odciąg pomocniczy podwiązany linką (w exe NIESPRAWDZONE)
+
+- Użytkownik (zrzut z exe): ucho odciągu pomocniczego nie trafiało w uchwyt 4050 na ukośniku, a odciąg wbijał się w uchwyt liny.
+  Przyczyny: `construct` przesuwał wszystko o 6 cm pod ukośnik (także ucho) i obracał odciąg równolegle do ukośnika (celował
+  w miejsce liny nośnej).
+- Teraz (`tie_steady` w catenary_scene.cpp): odciąg zostaje na swoim uchu (zaczep: steady_head albo zero steady), linka ta sama co
+  zwykle (cord, cord_2 przy V) do tego samego końca (dolne mocowanie uchwytu liny / uchwyt linki), skrócona do `kTiedCord` 0,06 m;
+  naddatek (`cord_slack`, `cord_2_slack`) wisi pionowo z miejsca podwiązania, 4 cm obok wzdłuż toru. Odciąg jest dłuższy niż
+  odległość ucha od uchwytu liny (1124: 3,2 m vs 2,56 m), więc przy stałym 4210 się nie da – 4210 zsunięty po rurze pod mocowanie,
+  odciąg przechodzi 6 cm pod nim (ZAŁOŻENIE: tak podwiązują – do oceny przez użytkownika). Uchwyt liny nośnej bez zmian (kąt z
+  pełnego złożenia) – zapytać, czy ma wisieć pionowo.
+- Złożenia bez 4210 na odciągu (140, 172, 180, 1061 …) – po staremu (linki zdjęte, równolegle pod ukośnikiem; bez łapek – nic).
+  Wcześniej karty bez łapek (120, 160, 1022) w ogóle nie były podwiązywane – teraz są.
+- Test te: przypadek „w budowie” przerobiony (ucho na miejscu, linka < 0,10, ten sam koniec, podciągnięty, naddatek). te, tsc OK.
+
 ## START TUTAJ – 2026-11-28 22:05 – zamienniki izolatorów na teownikach (w exe NIESPRAWDZONE)
 
 - Użytkownik: na teownikach brakowało nowych izolatorów wymiennych. Lista podmian przepisana na grupy (`insulator_family` /
