@@ -628,32 +628,46 @@ axis_angle( catenary::cantilever_placement const &Placement, double const Dy, do
     return std::atan2( sign * r[ 6 + best ], sign * r[ 3 + best ] );
 }
 
-// wysięgnik w budowie (użytkownik 2026-11-24: „typówka na budowach”): kompletny, ale drutów jeszcze nie ma, więc odciąg pomocniczy
-// z ramionami (łapkami) i ich uchwytami podwiązany pod ukośnikiem - obrócony wokół swojego zaczepu (teowniki: głowicy 4350-01)
-// równolegle do ukośnika i 6 cm pod nim; linki odciągu pomocniczego (do liny nośnej) zdjęte - nie mają do czego iść
+// linka (część rozciągana): oś rozciągnięcia - kolumna obrotu, której skala różni się od dwóch pozostałych (Y albo Z), i jej koniec
+int
+stretch_axis( catenary::cantilever_placement const &Placement ) {
+    auto const &scale { Placement.scale };
+    return ( std::abs( scale[ 1 ] - scale[ 0 ] ) > 1e-9 && std::abs( scale[ 2 ] - scale[ 0 ] ) < 1e-9 ) ? 1 : 2;
+}
+
+glm::dvec3
+stretch_end( catenary::cantilever_placement const &Placement, double const Length ) {
+    auto const axis { stretch_axis( Placement ) };
+    auto const &r { Placement.rotation };
+    auto const span { Placement.scale[ axis ] * Length };
+    return { Placement.position[ 0 ] + r[ axis ] * span, Placement.position[ 1 ] + r[ 3 + axis ] * span, Placement.position[ 2 ] + r[ 6 + axis ] * span };
+}
+
+// ta sama linka rozciągnięta od From do To: oś rozciągnięcia na kierunek, X możliwie wzdłuż toru (jak w solverze)
 void
-construct( catenary::cantilever_result &Result ) {
-    auto const find = [ &Result ]( char const *Role ) -> catenary::cantilever_placement * {
-        for( auto &placement : Result.parts ) { if( placement.role == Role ) { return &placement; } }
-        return nullptr; };
-    // najpierw linki precz (wskaźniki na części dopiero potem - usuwanie przesuwa elementy)
-    std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && Placement.role != "cord_clamp"; } );
-    auto *steady { find( "steady" ) };
-    auto const *strut { find( "strut" ) };
-    auto const *clamp { find( "messenger_clamp" ) };
-    auto const *arms { find( "arms" ) };
-    if( steady == nullptr || strut == nullptr || clamp == nullptr || arms == nullptr ) { return; }
-    // kąty w płaszczyźnie Y-Z układu wysięgnika: ukośnik - od jego zera do uchwytu liny nośnej, który na nim siedzi (model teownika 6101
-    // jest wygięty, jego osie nie idą wzdłuż ukośnika); odciąg pomocniczy - oś rury modelu w stronę ramion (ramiona wiszą pod jego końcem)
-    auto const strutangle { std::atan2( clamp->position[ 2 ] - strut->position[ 2 ], clamp->position[ 1 ] - strut->position[ 1 ] ) };
-    auto const steadyangle { axis_angle( *steady, arms->position[ 1 ] - steady->position[ 1 ], arms->position[ 2 ] - steady->position[ 2 ] ) };
-    auto const angle { strutangle - steadyangle };
-    auto const *head { find( "steady_head" ) };
-    auto const pivoty { head != nullptr ? head->position[ 1 ] : steady->position[ 1 ] };
-    auto const pivotz { head != nullptr ? head->position[ 2 ] : steady->position[ 2 ] };
-    auto const c { std::cos( angle ) }, s { std::sin( angle ) };
-    // pod ukośnikiem: prostopadle do niego w dół
-    auto const belowy { std::sin( strutangle ) * 0.06 }, belowz { -std::cos( strutangle ) * 0.06 };
+stretch_between( catenary::cantilever_placement &Placement, glm::dvec3 const &From, glm::dvec3 const &To, double const Length ) {
+    auto const axis { stretch_axis( Placement ) };
+    auto const span { glm::length( To - From ) };
+    auto const along { span > 1e-6 ? ( To - From ) / span : glm::dvec3 { 0.0, 0.0, -1.0 } };
+    auto xaxis { glm::dvec3 { 1.0, 0.0, 0.0 } - along * along.x };
+    xaxis = glm::length( xaxis ) < 1e-6 ? glm::dvec3 { 0.0, 1.0, 0.0 } : glm::normalize( xaxis );
+    // układ prawoskrętny: Z = X x Y
+    auto const other { axis == 2 ? glm::cross( along, xaxis ) : glm::cross( xaxis, along ) };
+    std::array<glm::dvec3, 3> const columns { xaxis, axis == 1 ? along : other, axis == 2 ? along : other };
+    for( int column = 0; column < 3; ++column ) {
+        Placement.rotation[ column ] = columns[ column ].x;
+        Placement.rotation[ 3 + column ] = columns[ column ].y;
+        Placement.rotation[ 6 + column ] = columns[ column ].z;
+    }
+    Placement.position[ 0 ] = From.x; Placement.position[ 1 ] = From.y; Placement.position[ 2 ] = From.z;
+    Placement.scale[ axis ] = span / ( Length > 1e-6 ? Length : 1.0 );
+}
+
+// obrót części odciągu pomocniczego (z ramionami, ich uchwytami i uchwytem linki) o Angle wokół osi wzdłuż toru przez (Pivoty, Pivotz);
+// Below - przesunięcie wszystkiego poza zaczepem (stary układ „pod ukośnikiem”)
+void
+turn_steady( catenary::cantilever_result &Result, double const Angle, double const Pivoty, double const Pivotz, double const Belowy = 0.0, double const Belowz = 0.0 ) {
+    auto const c { std::cos( Angle ) }, s { std::sin( Angle ) };
     for( auto &placement : Result.parts ) {
         auto const &role { placement.role };
         if( role != "steady" && role != "steady_head" && false == role_starts( role, "arms" ) && role != "cord_clamp" && role != "second_clamp" ) { continue; }
@@ -663,10 +677,103 @@ construct( catenary::cantilever_result &Result ) {
             r[ 3 + column ] = c * y - s * z;
             r[ 6 + column ] = s * y + c * z;
         }
-        auto const y { placement.position[ 1 ] - pivoty }, z { placement.position[ 2 ] - pivotz };
-        placement.position[ 1 ] = pivoty + c * y - s * z + ( role == "steady_head" ? 0.0 : belowy );
-        placement.position[ 2 ] = pivotz + s * y + c * z + ( role == "steady_head" ? 0.0 : belowz );
+        auto const y { placement.position[ 1 ] - Pivoty }, z { placement.position[ 2 ] - Pivotz };
+        placement.position[ 1 ] = Pivoty + c * y - s * z + ( role == "steady_head" ? 0.0 : Belowy );
+        placement.position[ 2 ] = Pivotz + s * y + c * z + ( role == "steady_head" ? 0.0 : Belowz );
     }
+}
+
+double constexpr kTiedCord { 0.06 };   // m - linka podwiązanego odciągu pomocniczego skrócona do minimum (na oko)
+
+// odciąg pomocniczy podwiązany (użytkownik 2026-11-28): zostaje na swoim uchu na ukośniku i jest podciągnięty linką - tą samą co zwykle,
+// od uchwytu 4210 do dolnego mocowania uchwytu liny nośnej - skróconą do minimum; naddatek linki wisi luzem obok z miejsca podwiązania.
+// Odciąg zwykle jest dłuższy niż odległość ucha od uchwytu liny, więc uchwyt 4210 zsunięty po rurze pod to mocowanie (inaczej końcówka
+// weszłaby w uchwyt liny), a odciąg przechodzi kTiedCord pod nim. false - złożenie bez linki z uchwytem 4210 (niczego nie zmienia)
+bool
+tie_steady( catenary::cantilever_result &Result ) {
+    auto const find = [ &Result ]( std::string_view const Role ) -> catenary::cantilever_placement * {
+        for( auto &placement : Result.parts ) { if( placement.role == Role ) { return &placement; } }
+        return nullptr; };
+    auto const *steady { find( "steady" ) };
+    auto *cordclamp { find( "cord_clamp" ) };
+    auto const *cord { find( "cord" ) };
+    auto const *catalog { cantilevers() };
+    auto const *cordpart { cord != nullptr && catalog != nullptr ? catalog->part( cord->part ) : nullptr };
+    if( steady == nullptr || cordclamp == nullptr || cordpart == nullptr ) { return false; }
+    auto const *head { find( "steady_head" ) };
+    auto const pivoty { head != nullptr ? head->position[ 1 ] : steady->position[ 1 ] };
+    auto const pivotz { head != nullptr ? head->position[ 2 ] : steady->position[ 2 ] };
+    // linki przed obrotem: początek (nad uchwytem 4210) i koniec (dolne mocowanie uchwytu liny - stoi)
+    struct tie { catenary::cantilever_placement *cord; glm::dvec3 from; glm::dvec3 to; double length; };
+    std::vector<tie> ties;
+    for( auto &placement : Result.parts ) {
+        if( placement.role != "cord" && placement.role != "cord_2" ) { continue; }
+        glm::dvec3 const from { placement.position[ 0 ], placement.position[ 1 ], placement.position[ 2 ] };
+        auto const to { stretch_end( placement, cordpart->length ) };
+        ties.push_back( { &placement, from, to, glm::length( to - from ) } );
+    }
+    // oś odciągu pomocniczego: od zaczepu przez uchwyt 4210; linka zaczyna się Above nad tą osią
+    glm::dvec2 const pivot { pivoty, pivotz };
+    glm::dvec2 const clampat { cordclamp->position[ 1 ], cordclamp->position[ 2 ] };
+    if( glm::length( clampat - pivot ) < 1e-3 ) { return false; }
+    auto const along { glm::normalize( clampat - pivot ) };
+    glm::dvec2 const up { along.y, -along.x };
+    auto const &main { ties.front() };
+    auto const above { std::max( 0.0, glm::dot( glm::dvec2 { main.from.y, main.from.z } - pivot, up ) ) };
+    glm::dvec2 const target { main.to.y - pivoty, main.to.z - pivotz };
+    auto const distance { glm::length( target ) };
+    if( distance < above + kTiedCord + 1e-3 ) { return false; }
+    // obrót tak, że dolne mocowanie uchwytu liny jest kTiedCord nad linką; z dwóch rozwiązań to z mocowaniem nad osią odciągu
+    auto const now { std::atan2( target.y, target.x ) + std::asin( ( above + kTiedCord ) / distance ) };
+    turn_steady( Result, now - std::atan2( along.y, along.x ), pivoty, pivotz );
+    glm::dvec2 const direction { std::cos( now ), std::sin( now ) };
+    glm::dvec2 const normal { direction.y, -direction.x };
+    auto const foot { pivot + direction * glm::dot( target, direction ) };
+    cordclamp->position[ 1 ] = foot.x;
+    cordclamp->position[ 2 ] = foot.y;
+    std::vector<catenary::cantilever_placement> slack;
+    for( auto const &each : ties ) {
+        auto const start { foot + normal * above };
+        glm::dvec3 const from { each.from.x, start.x, start.y };
+        stretch_between( *each.cord, from, each.to, cordpart->length );
+        // naddatek: z miejsca podwiązania pionowo w dół, odrobinę obok (wzdłuż toru)
+        auto const spare { each.length - glm::length( each.to - from ) };
+        if( spare < 0.05 ) { continue; }
+        auto loose { *each.cord };
+        loose.role = each.cord->role + "_slack";
+        auto const beside { glm::dvec3 { each.to.x >= 0.0 ? 0.04 : -0.04, 0.0, 0.0 } };
+        stretch_between( loose, each.to + beside, each.to + beside + glm::dvec3 { 0.0, 0.0, -spare }, cordpart->length );
+        slack.push_back( loose );
+    }
+    Result.parts.insert( Result.parts.end(), slack.begin(), slack.end() );
+    return true;
+}
+
+// wysięgnik w budowie (użytkownik 2026-11-24: „typówka na budowach”): kompletny, ale drutów jeszcze nie ma. Odciąg pomocniczy podwiązany
+// linką (tie_steady); złożenia bez linki z uchwytem 4210 - po staremu: linki zdjęte, odciąg z ramionami obrócony wokół zaczepu
+// równolegle do ukośnika, 6 cm pod nim
+void
+construct( catenary::cantilever_result &Result ) {
+    // dalsze linki (opaska, łączniki) precz; zostaje linka odciągu pomocniczego (z V) i jej uchwyty na uchwycie liny
+    auto const tied = []( std::string const &Role ) { return Role == "cord" || Role == "cord_2" || Role == "cord_clamp" || role_starts( Role, "cord_holder" ); };
+    std::erase_if( Result.parts, [ &tied ]( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && false == tied( Placement.role ); } );
+    if( tie_steady( Result ) ) { return; }
+    std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && Placement.role != "cord_clamp"; } );
+    auto const find = [ &Result ]( std::string_view const Role ) -> catenary::cantilever_placement const * {
+        for( auto const &placement : Result.parts ) { if( placement.role == Role ) { return &placement; } }
+        return nullptr; };
+    auto const *steady { find( "steady" ) };
+    auto const *strut { find( "strut" ) };
+    auto const *clamp { find( "messenger_clamp" ) };
+    auto const *arms { find( "arms" ) };
+    if( steady == nullptr || strut == nullptr || clamp == nullptr || arms == nullptr ) { return; }
+    auto const *head { find( "steady_head" ) };
+    // kąty w płaszczyźnie Y-Z układu wysięgnika: ukośnik - od jego zera do uchwytu liny nośnej (model teownika 6101 jest wygięty);
+    // odciąg pomocniczy - oś rury modelu w stronę ramion
+    auto const strutangle { std::atan2( clamp->position[ 2 ] - strut->position[ 2 ], clamp->position[ 1 ] - strut->position[ 1 ] ) };
+    auto const steadyangle { axis_angle( *steady, arms->position[ 1 ] - steady->position[ 1 ], arms->position[ 2 ] - steady->position[ 2 ] ) };
+    turn_steady( Result, strutangle - steadyangle, head != nullptr ? head->position[ 1 ] : steady->position[ 1 ], head != nullptr ? head->position[ 2 ] : steady->position[ 2 ],
+        std::sin( strutangle ) * 0.06, -std::cos( strutangle ) * 0.06 );
 }
 
 // wysięgnik po rozbiórce: bez uchwytów drutów, odciąg pomocniczy zwisa; rozkradziony - losowo bez odciągu pomocniczego (60%) albo bez
