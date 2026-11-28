@@ -87,6 +87,14 @@ part 7020-01 kind insulator length 0.3200 endpart
 part 7010-25 kind insulator length 0.6401 clearance 0.0840 endpart   // izolatory 25 kV (Jan 2026-10-17, punkt "end" modeli); calosc 719 mm (Jan 2026-10-21)
 part 7020-25 kind insulator length 0.6360 clearance 0.0350 endpart   // calosc 666 mm jak 7100-25 (Jan 2026-10-21)
 part 7100-25 kind insulator length 0.6360 clearance 0.0350 endpart   // clearance: zapas osi uchwytu ponad clamp_margin = (calosc - end) + 31 mm (pol 4050) - 30 mm + 4 mm luzu; calosc 666 mm (Jan 2026-10-21, 1112-1 na 1665)
+part 7100-cro kind insulator length 0.3300 skin izolatory_1 skin_default izolatory_1_used endpart   // izolatory z tworzywa wg katalogu chorwackiego (modele 2026-11-28): wymiary i punkt "end" jak 7100-01, tekstura izolatory_1
+part 7010-cro kind insulator length 0.3200 skin izolatory_1 skin_default izolatory_1_used endpart   // jak 7010-01 (320 mm, Chorwacja.pdf)
+part 7020-cro kind insulator length 0.3200 skin izolatory_1 skin_default izolatory_1_used endpart   // jak 7020-01
+part 7040-cro kind insulator length 0.3900 skin izolatory_1 skin_default izolatory_1_used endpart   // punkt "eye" modelu (390 mm); ceramicznego 7040 w danych nie ma - gdzie idzie, DO USTALENIA
+part 7600-01 kind insulator length 0.2300 skin izolatory_1 skin_default izolatory_1_used endpart   // punkt "end" modelu; przeznaczenie 7600-7630 DO USTALENIA (na razie w zadnej liscie podmian)
+part 7610-01 kind insulator length 0.2475 skin izolatory_1 skin_default izolatory_1_used endpart   // punkt "end" modelu
+part 7620-01 kind insulator length 0.2309 skin izolatory_1 skin_default izolatory_1_used endpart   // punkt "eye" modelu
+part 7630-01 kind insulator length 0.2510 skin izolatory_1 skin_default izolatory_1_used endpart   // punkt "eye" modelu
 part 4700-01 kind shackle length 0.0480 endpart   // karta 23-4700: 48 mm od luku do sworznia; punkt "eye" modelu
 part 4490-00 kind cord length 1.0000 endpart   // linka uniwersalna (nie z katalogu): model 1 m od zera do punktu "end", skalowana wzdluz Z
 part 4490-01 kind cord length 1.0000 endpart   // lina ciegla 4490 kotwien (Jan 2026-10-24): 1 m od zera do "end", srednica 12 mm, skalowana tylko wzdluz Z

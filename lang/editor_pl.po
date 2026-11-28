@@ -6329,11 +6329,14 @@ msgstr "zwykłe"
 msgid "25 kV"
 msgstr "25 kV"
 
+msgid "composite"
+msgstr "z tworzywa"
+
 msgid "Insulators##cantilever"
 msgstr "Izolatory##cantilever"
 
-msgid "The insulators of the cantilever: the usual ones or another set where the catalogue has its parts (NNNN-25: 25 kV). A part without its version in the set stays as it is (the log says which); the tees have their own 7110/7120"
-msgstr "Izolatory wysięgnika: zwykłe albo inny zestaw, jeśli katalog ma jego części (NNNN-25: 25 kV). Część bez wersji w zestawie zostaje taka, jaka jest (log mówi która); teowniki mają swoje 7110/7120"
+msgid "The insulators of the cantilever: the usual ones or another set where the catalogue has its parts (NNNN-25: 25 kV, NNNN-cro: composite). A part without its version in the set stays as it is (the log says which); the tees have their own 7110/7120"
+msgstr "Izolatory wysięgnika: zwykłe albo inny zestaw, jeśli katalog ma jego części (NNNN-25: 25 kV, NNNN-cro: z tworzywa). Część bez wersji w zestawie zostaje taka, jaka jest (log mówi która); teowniki mają swoje 7110/7120"
 
 msgid "Catenary"
 msgstr "Sieć trakcyjna"
@@ -16273,8 +16276,8 @@ msgstr "Izolatory tego wysięgnika"
 msgid "%s (card)"
 msgstr "%s (z karty)"
 
-msgid "An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -02 (resin) or -25 (25 kV), if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"
-msgstr "Izolator, który pasuje w miejsce tego z karty: na teownikach 7010 <-> 7110 i 7020 <-> 7120, na wysięgnikach rurowych 7100 / 7010 / 7020 w wykonaniu -01 (porcelana), -02 (tworzywo) albo -25 (25 kV), o ile jest w katalogu; rura albo pręt, na którym siedzi, dobierany krótszy albo dłuższy, jak przy zestawie izolatorów"
+msgid "An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"
+msgstr "Izolator, który pasuje w miejsce tego z karty: na teownikach 7010 <-> 7110 i 7020 <-> 7120, na wysięgnikach rurowych 7100 / 7010 / 7020 w wykonaniu -01 (porcelana), -cro (tworzywo) albo -25 (25 kV), o ile jest w katalogu; rura albo pręt, na którym siedzi, dobierany krótszy albo dłuższy, jak przy zestawie izolatorów"
 
 msgid "%s (doesn't fit here)"
 msgstr "%s (tu nie pasuje)"

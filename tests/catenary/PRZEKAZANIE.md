@@ -2,6 +2,23 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 20:30 – izolatory z tworzywa (-cro) i 7600–7630 (w exe NIESPRAWDZONE)
+
+- Użytkownik: nowe izolatory prosto z Blendera, tekstury wymienne jak reszta, baza `izolatory_1` (new/used/old/extreme, mat-y
+  i normals/ na G: zgodne z konwencją uszynienia). Modele (G: components, sprawdzone): `7010-cro`, `7020-cro`, `7100-cro`
+  (punkt `end` 320/320/330 mm – jak -01), `7040-cro` (`eye` 390 mm), `7600-01` (`end` 230), `7610-01` (`end` 247,5),
+  `7620-01` (`eye` 230,9), `7630-01` (`eye` 251); wszystkie mapa -1, LOD0–5, punkt na wierzchu. „cro” = odpowiedniki
+  z tworzywa z `Chorwacja.pdf` (zamiast planowanego wcześniej -02).
+- Kod: część katalogu wysięgników ma nowe klucze `skin <nazwa>` / `skin_default <nazwa>` (jak 6130/7310: „siec” w teksturze
+  wysięgnika zamienione na nazwę, dopisek zużycia zostaje; przy samej „siec” – skin_default). Wszystkie 8 części: `skin izolatory_1
+  skin_default izolatory_1_used`. Zestaw „cro” pojawia się sam w combo „Izolatory” (etykieta „z tworzywa”), ręczna podmiana
+  rurowych 7100/7010/7020 ma teraz -01 / -02 / -cro / -25. Teowniki w zestawie cro zostają ceramiczne (log, jak przy 25).
+- DO USTALENIA z użytkownikiem: gdzie idą 7040-cro i 7600–7630 (części są w katalogu, ale w żadnej liście podmian).
+- Testy: tsc „izolatory z tworzywa (cro)” OK, te (zestawy 25 i cro) OK, tc, tk OK. Uwaga: tsc/te trzeba uruchamiać z katalogiem
+  danych jako argumentem (`tests/catenary/tsc tests/catenary/data/`), bez niego wywalają się na argv[1]; build.sh ma -std=c++17,
+  a kod już wymaga C++20 (std::ranges) – budowałem z -std=c++20.
+- G: data\traction_cantilevers.txt md5 6d957f28a6b412985ad81ae298995fd4, lang\editor_pl.po md5 98044988398c1c94a098f265079c07d9.
+
 ## START TUTAJ – 2026-11-25 01:40 – rozbiórka kotwień: zwisanie z przegubu, stos na dole prowadnicy, tekstury (w exe NIESPRAWDZONE)
 
 - Jan (01:20, po pierwszym teście): ucha liny (kausze) przy pręcie i na końcu martwym nie rysować; urządzenie z dźwignią i

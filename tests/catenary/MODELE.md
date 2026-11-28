@@ -11,7 +11,7 @@ Oznaczenia: [ ] do zrobienia, [~] jest coś zastępczego / częściowo, [?] do s
       żeby reimport siatki w Painterze nie rozjeżdżał masek.
 - [ ] Nowa tekstura `odlaczniki_{new,used,old,extreme}` (+ normals): odłączniki, skrzynki napędów, konstrukcje pod odłącznik; później
       odgromniki, iskierniki. Części, które dziś są na atlasie `siec`, a mają iść też na odłączniki – kopie z własnym UV.
-- [ ] Izolatory plastikowe (wykonania -02 rurowych 7100/7010/7020): osobna tekstura, tylko renderer z instancjonowaniem.
+- [x] Izolatory plastikowe – 2026-11-28 jako -cro (7100/7010/7020/7040-cro) + 7600–7630, tekstura izolatory_1 (przeznaczenie 7040 i 76xx do ustalenia).
 - [?] Słupy: warianty kolorów i zużycia wg ustaleń z 20.10 (161X szary/biały, reszta wg rodzin) – sprawdzić, co już jest.
 
 ## B. Słupy i fundamenty

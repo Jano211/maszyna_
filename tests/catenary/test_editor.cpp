@@ -346,7 +346,7 @@ int main( int, char *argv[] ) {
     }
     {
         auto const sets { catenary_scene_insulator_sets() };
-        check( sets.size() == 1 && sets.front() == "25", "zestawy izolatorow do wyboru z katalogu: tylko 25 (bez zwyklego -01)" );
+        check( sets.size() == 2 && sets[ 0 ] == "25" && sets[ 1 ] == "cro", "zestawy izolatorow do wyboru z katalogu: 25 i cro (bez zwyklego -01)" );
     }
     auto wrong { moved }; wrong.card = 9999;
     check( false == catenary_scene_probe( wrong, probe ) && false == probe.warnings.empty() && errors.empty(), "proba z karta spoza katalogu: przyczyna w wyniku, nie w logu" );

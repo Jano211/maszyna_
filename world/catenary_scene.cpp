@@ -1251,10 +1251,17 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             Suspension.saddle_origin = glm::dvec3 { Wire.x, Wire.y, Wire.z };
         }
         auto const part { catenary::cantilever_to_scene( placement, heading ) };
+        // tekstura: słup swoja, fundament stała z modelu, odgromnik i części na własnym atlasie (izolatory z tworzywa, "skin" części
+        // w katalogu) - nazwa z wpisu z dopiskiem zużycia wysięgnika, reszta - tekstura wysięgnika
+        auto skin { fittingskin };
+        if( placement.role == "pole" ) { skin = poleskin( placement.part ); }
+        else if( placement.role == "foundation" ) { skin = "none"; }
+        else if( placement.role == "arrester" ) { skin = arrester_skin( fittingskin, arresterskin, arresterskin_default ); }
+        else if( auto const *own { Catalog.part( placement.part ) }; own != nullptr && false == own->skin.empty() ) { skin = arrester_skin( fittingskin, own->skin, own->skin_default ); }
         auto entry {
             "node " + text_number( data.range_max, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
             + ( placement.model.empty() ? Catalog.models() + placement.part : placement.model ) + ".t3d "
-            + ( placement.role == "pole" ? poleskin( placement.part ) : placement.role == "foundation" ? std::string( "none" ) : placement.role == "arrester" ? arrester_skin( fittingskin, arresterskin, arresterskin_default ) : fittingskin )
+            + skin
             + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) };
         if( part.scale[ 0 ] != 1.0 || part.scale[ 1 ] != 1.0 || part.scale[ 2 ] != 1.0 ) {
             entry += " scale " + text_number( part.scale[ 0 ], 5 ) + " " + text_number( part.scale[ 1 ], 5 ) + " " + text_number( part.scale[ 2 ], 5 );
