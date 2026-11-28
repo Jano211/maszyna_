@@ -1865,7 +1865,8 @@ int main( int, char *argv[] ) {
                 // z przegubu - dźwignia pod rolkami, lina i przewody kończą się nisko
                 auto const low { fallen != nullptr && fallen->lowest >= data.ground && std::any_of( fallen->parts.begin(), fallen->parts.end(), [ fallen ]( catenary::tensioner_placement const &P ) {
                     return P.role == "weight.1" && std::abs( P.position[ 2 ] - fallen->lowest ) < 0.01; } ) };
-                auto const hanging { fallen != nullptr && fallen->messenger_end[ 2 ] < fallen->height - 2.0 && std::abs( fallen->messenger_end[ 0 ] ) < 1.0 };
+                // 2026-11-28: zwisa pod kątem 80-85 stopni od poziomu i wyprostowane (dłuższe) - koniec liny do 1,5 m od słupa
+                auto const hanging { fallen != nullptr && fallen->messenger_end[ 2 ] < fallen->height - 2.0 && std::abs( fallen->messenger_end[ 0 ] ) < 1.5 && std::abs( fallen->messenger_end[ 0 ] ) > 0.2 };
                 std::printf( "  uciete: spod stosu %.2f (grunt %.2f), koniec liny %.2f %.2f %.2f\n", fallen != nullptr ? fallen->lowest : 0.0, data.ground,
                     fallen != nullptr ? fallen->messenger_end[ 0 ] : 0.0, fallen != nullptr ? fallen->messenger_end[ 1 ] : 0.0, fallen != nullptr ? fallen->messenger_end[ 2 ] : 0.0 );
                 auto const scattered { count( 1, 1 ) };
