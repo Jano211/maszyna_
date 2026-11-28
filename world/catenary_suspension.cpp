@@ -287,6 +287,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                         else if( flag == "nojumper" ) { holder.nojumper = true; ++index; }
                         else if( flag == "new" ) { holder.fresh = true; ++index; }
                         else if( flag == "feeder_arm" && index + 1 < count ) { holder.feeder_arm = Tokens[ index + 1 ]; index += 2; }
+                        else if( flag == "lpn_model" && index + 1 < count ) { holder.lpn_model = Tokens[ index + 1 ]; index += 2; }
                         else if( ( flag == "raise" || flag == "shift" ) && index + 1 < count ) {
                             try { ( flag == "raise" ? holder.raise : holder.shift ) = std::stod( Tokens[ index + 1 ] ); }
                             catch( ... ) { report( line.name, "bad \"" + flag + "\" value \"" + Tokens[ index + 1 ] + "\" of holder " + holder.pole ); good = false; }
@@ -763,6 +764,7 @@ std::string write_earthing( earthing const &Entry ) {
         if( holder.shift != 0.0 ) { text += " shift " + number( std::round( holder.shift * 1000.0 ) / 1000.0 ); }
         if( holder.nojumper ) { text += " nojumper"; }
         if( false == holder.feeder_arm.empty() ) { text += " feeder_arm " + holder.feeder_arm; }
+        if( false == holder.lpn_model.empty() ) { text += " lpn_model " + holder.lpn_model; }
         if( holder.fresh ) { text += " new"; }
     }
     return text + " endearthing";

@@ -257,6 +257,10 @@ struct earthing_line {
     // zamocowanie przegubu 4430 kotwienia końca sekcji na słupie: uchwyty z urządzenia kotwienia stałego sieci (traction_tensioners.txt,
     // wpis "brackets" urządzenia o tej nazwie, wg typu słupu; użytkownik 2026-11-09: "te same co dla kotwienia stałego sieci")
     std::string brackets;
+    // LPN (linia potrzeb nietrakcyjnych, użytkownik 2026-11-28): sekcje jak w uszynieniu, ale na każdym słupie model LPN (wpisy "lpn")
+    // z kilkoma kablami; domyślny model przelotowy i odporowy (odporowy na końcach sekcji)
+    bool lpn { false };
+    std::string lpn_through, lpn_strain;
     double jumper_diameter { 0.0 };
     double jumper_along { 0.15 };
     double jumper_rise { 0.25 };
@@ -267,6 +271,19 @@ struct earthing_line {
         auto const found { chains.find( Kind ) };
         return ( found != chains.end() ? &found->second : nullptr );
     }
+};
+
+// model LPN (użytkownik 2026-11-28): zero na czubku słupa w jego osi, X wzdłuż kabli, Z w górę (jak kotwienia); punkty kabli Wire_N.
+// Przelotowy: kabel N przechodzi przez punkt N. Odporowy (podwójne izolatory): kabel N z przęsła wstecz w punkcie N, z przęsła dalej
+// w punkcie N + liczba kabli, między nimi mostek; na końcu sekcji kabel kończy się w punkcie N
+struct lpn_model {
+    std::string name;                   // nazwa wpisu = nazwa pliku modelu
+    std::string model;                  // ścieżka modelu względem katalogu modeli symulatora (bez .t3d)
+    bool strain { false };              // odporowy
+    bool high { false };                // wysoki
+    bool arrester { false };            // z odgromnikiem
+    std::vector<std::array<double, 3>> wires;   // punkty kabli w układzie modelu, po kolei Wire_1, Wire_2, ...
+    std::size_t cables() const { return strain ? wires.size() / 2 : wires.size(); }
 };
 
 // jeden klocek sposobu składania: słowo kluczowe i jego argumenty, jak w pliku danych
@@ -345,6 +362,8 @@ public:
     // przewód uszyniający: podany z nazwy albo pierwszy zdefiniowany (pusta nazwa); nullptr - żaden
     catenary::earthing_line const *earthing_line( std::string const &Name = {} ) const;
     std::vector<catenary::earthing_line> const &earthing_lines() const { return m_earthing_lines; }
+    catenary::lpn_model const *lpn_model( std::string const &Name ) const;
+    std::map<std::string, catenary::lpn_model> const &lpn_models() const { return m_lpn_models; }
     cantilever_assembly const *assembly( std::string const &Name ) const;
     // karta z tej samej dziesiątki co Card, której pasmo A obejmuje podaną odległość; nullptr gdy żadna
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;
@@ -377,6 +396,7 @@ private:
     std::map<std::string, catenary::earthing_arm> m_earthing_arms;
     std::map<std::string, catenary::earthing_arm> m_arresters;
     std::vector<catenary::earthing_line> m_earthing_lines;
+    std::map<std::string, catenary::lpn_model> m_lpn_models;
     std::map<std::string, cantilever_assembly> m_assemblies;
     std::map<std::string, gantry_mast> m_masts;
     std::map<std::string, gantry_beam> m_beams;

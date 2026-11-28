@@ -52,6 +52,42 @@ namespace
 // 7630 is the resin 7030 (a suspension one), with no 7030 yet
 constexpr std::array<std::pair<char const *, char const *>, 3> kResinInsulators{{{"7100", "7600-01"}, {"7010", "7610-01"}, {"7020", "7620-01"}}};
 
+// LPN on a pole (the user 2026-11-28): the model instead of the default one (a through one, a strain one at the ends of the section) and
+// the height of its zero against the top of the pole. True when changed
+bool render_lpn_holder(catenary::earthing_holder &Holder, catenary::cantilever_catalog const &Catalog)
+{
+	auto changed{false};
+	auto const shown{Holder.lpn_model.empty() ? std::string(STR("default LPN")) : Holder.lpn_model};
+	ImGui::SetNextItemWidth(190.0f);
+	if (ImGui::BeginCombo(STR_C("LPN"), shown.c_str()))
+	{
+		if (ImGui::Selectable(STR_C("default LPN"), Holder.lpn_model.empty()))
+		{
+			Holder.lpn_model.clear();
+			changed = true;
+		}
+		for (auto const &[name, model] : Catalog.lpn_models())
+			if (ImGui::Selectable(name.c_str(), name == Holder.lpn_model))
+			{
+				Holder.lpn_model = name;
+				changed = true;
+			}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The LPN on this pole: by default a through one, and a strain one (double insulators) at the ends of the section; lpn-<layout><arm>-<function>-<height>[o]-<number>: v vertical, h horizontal; p straight, w swinging; p through, o strain, k cross / anchoring; n low, w high; o with a lightning arrester"));
+	auto raise{static_cast<float>(Holder.raise)};
+	ImGui::SetNextItemWidth(190.0f);
+	if (ImGui::SliderFloat(STR_C("Height##lpn"), &raise, -2.0f, 0.5f, "%+.2f m"))
+	{
+		Holder.raise = std::round(raise * 100.0f) / 100.0;
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The zero of the LPN against the top of the pole (by default on the top)"));
+	return changed;
+}
+
 // the fitting (7100, 7010, 7020) an insulator of the family Base (first four characters of the part) sits in; the tees have their own
 // 7110 / 7120 in place of 7010 / 7020. Empty - none of the insulators the list swaps
 std::string insulator_fitting(std::string_view const Base, bool const Tee)
@@ -5347,8 +5383,10 @@ void catenary_editor::catenary_earthing_make()
 	auto const *catalog{catenary_scene_catalog()};
 	auto const *rope{catalog != nullptr ? catalog->earthing_line(tool.earthing_line) : nullptr};
 	auto const feeder{rope != nullptr && rope->feeder};
-	auto const ending{tool.earthing_ends == 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"plain"}};
-	auto const joint{tool.earthing_joint >= 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"split"}};
+	// LPN (2026-11-28): the cables end on the strain LPN at the ends of the sections, no anchoring chains
+	auto const lpn{rope != nullptr && rope->lpn};
+	auto const ending{lpn ? std::string{} : tool.earthing_ends == 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"plain"}};
+	auto const joint{lpn ? std::string{} : tool.earthing_joint >= 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"split"}};
 	// anchoring on one pole: the next section starts at the pole the previous ends at, from the other side of its mount
 	auto const shared{tool.earthing_joint == 2};
 	std::size_t from{0};
@@ -5356,7 +5394,7 @@ void catenary_editor::catenary_earthing_make()
 	{
 		catenary::earthing data;
 		data.name = catenary_scene_new_earthing_name(tool.earthing_file);
-		data.line = (feeder ? tool.earthing_line : std::string{});
+		data.line = (feeder || lpn ? tool.earthing_line : std::string{});
 		data.from = route[from];
 		data.to = route[ends[k]];
 		data.start = (k == 0 ? ending : joint);
@@ -5379,10 +5417,11 @@ void catenary_editor::catenary_earthing_make_manual()
 	auto const *catalog{catenary_scene_catalog()};
 	auto const *rope{catalog != nullptr ? catalog->earthing_line(tool.earthing_line) : nullptr};
 	auto const feeder{rope != nullptr && rope->feeder};
-	auto const ending{tool.earthing_ends == 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"plain"}};
+	auto const lpn{rope != nullptr && rope->lpn};
+	auto const ending{lpn ? std::string{} : tool.earthing_ends == 1 ? std::string{"anchor"} : feeder ? std::string{} : std::string{"plain"}};
 	catenary::earthing data;
 	data.name = catenary_scene_new_earthing_name(tool.earthing_file);
-	data.line = (feeder ? tool.earthing_line : std::string{});
+	data.line = (feeder || lpn ? tool.earthing_line : std::string{});
 	data.poles = tool.earthing_poles;
 	data.start = ending;
 	data.end = ending;
@@ -5432,7 +5471,7 @@ void catenary_editor::render_catenary_earthing_ui()
 	if (catalog != nullptr && catalog->earthing_lines().size() > 1)
 	{
 		auto const label = [](catenary::earthing_line const &Line) {
-			return Line.feeder ? (Line.description.empty() ? Line.name : Line.description) : std::string{STR("Group earthing")} + " (" + Line.name + ")";
+			return Line.feeder || Line.lpn ? (Line.description.empty() ? Line.name : Line.description) : std::string{STR("Group earthing")} + " (" + Line.name + ")";
 		};
 		auto const *current{catalog->earthing_line(tool.earthing_line)};
 		ImGui::SetNextItemWidth(260.0f);
@@ -5521,7 +5560,10 @@ void catenary_editor::render_catenary_earthing_ui()
 			auto changed{false};
 			auto const *catalog{catenary_scene_catalog()};
 			auto const *type{catalog != nullptr && selected->has_pole ? catalog->pole(selected->pole_type) : nullptr};
-			if (type != nullptr && (false == type->drop.empty() || (feeder && type->gantry)))
+			auto const *own{catalog != nullptr && false == data.line.empty() ? catalog->earthing_line(data.line) : nullptr};
+			if (own != nullptr && own->lpn)
+				changed |= render_lpn_holder(holder, *catalog);
+			else if (type != nullptr && (false == type->drop.empty() || (feeder && type->gantry)))
 			{
 				// a drop of a gantry: holder 6840 on the top of the beam (card 13-0807), moved along the beam; a feeder - always the arm 4950,
 				// also over a leg of a gantry (the leg takes no feeder arm)

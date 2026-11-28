@@ -142,6 +142,34 @@ arrester 7310-09 wire 0.64574 -0.01136 0.36542 wire_end 0.55579 -0.01136 0.36542
 arrester 7310-03 back 7310-00 back_turn 180 wire 0.64574 -0.01136 0.36542 wire_end 0.55579 -0.01136 0.36542 earth 0.24166 -0.01136 0.36542 earth_end 0.33162 -0.01136 0.36542 plate 0.10 mount 7310-03 1.0 endarrester
 
 
+// ---- LPN - linia potrzeb nietrakcyjnych (uzytkownik 2026-11-28) -----------------------------------------------------------
+// lpn <nazwa> model <sciezka> through|strain [high] [arrester] wire <x> <y> <z> ... endlpn
+//   Model zerem na czubku slupa w jego osi (plus regulacja "raise" uchwytu), X wzdluz kabli, Z w gore - jak kotwienia. Punkty Wire_N
+//   z modeli uzytkownika. Nazwa: lpn-<uklad><ramie>-<funkcja>-<wysokosc>[o]-<nr>: uklad v pionowy / h poziomy, ramie p proste / w
+//   wychylne, funkcja p przelot / o odporowy (podwojne izolatory) / k krzyzowy-kotwowy, wysokosc n niski / w wysoki, "o" - z
+//   odgromnikiem. Odporowy: kabel N z przesla wstecz w punkcie N, z przesla dalej w N + liczba kabli, mostek miedzy nimi (pary 1-4,
+//   2-5, 3-6 - uzytkownik 2026-11-28); na koncu sekcji kabel konczy sie w punkcie N. Mocowania na razie w modelach na sztywno.
+lpn lpn-vp-o-n-01 model siec_trakcyjna/lpn/lpn-vp-o-n-01 strain wire -0.0967 0.5357 0.8032 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7942 wire -0.0967 0.3477 0.8032 wire -0.0967 -0.3494 0.8032 wire -0.0461 -0.0282 1.7942 endlpn
+lpn lpn-vp-o-no-01 model siec_trakcyjna/lpn/lpn-vp-o-no-01 strain arrester wire -0.0967 0.5357 0.8076 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7986 wire -0.0967 0.3477 0.8032 wire -0.0967 -0.3494 0.8032 wire -0.0461 -0.0282 1.7942 endlpn
+lpn lpn-vp-o-w-01 model siec_trakcyjna/lpn/lpn-vp-o-w-01 strain high wire -0.0967 0.5357 1.9457 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9367 wire -0.0967 0.3477 1.9457 wire -0.0967 -0.3494 1.9457 wire -0.0461 -0.0282 2.9367 endlpn
+lpn lpn-vp-o-wo-01 model siec_trakcyjna/lpn/lpn-vp-o-wo-01 strain high arrester wire -0.0967 0.5357 1.9501 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9411 wire -0.0967 0.3477 1.9457 wire -0.0967 -0.3494 1.9457 wire -0.0461 -0.0282 2.9367 endlpn
+lpn lpn-vp-p-n-01 model siec_trakcyjna/lpn/lpn-vp-p-n-01 through wire -0.0967 0.5357 0.8032 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.0278 1.7890 endlpn
+lpn lpn-vp-p-n-02 model siec_trakcyjna/lpn/lpn-vp-p-n-02 through wire -0.0967 0.5357 0.8032 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7942 endlpn
+lpn lpn-vp-p-no-01 model siec_trakcyjna/lpn/lpn-vp-p-no-01 through arrester wire -0.0967 0.5357 0.8076 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.0278 1.7930 endlpn
+lpn lpn-vp-p-no-02 model siec_trakcyjna/lpn/lpn-vp-p-no-02 through arrester wire -0.0967 0.5357 0.8076 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7986 endlpn
+lpn lpn-vp-p-w-01 model siec_trakcyjna/lpn/lpn-vp-p-w-01 through high wire -0.0967 0.5357 1.9457 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.0278 2.9314 endlpn
+lpn lpn-vp-p-w-02 model siec_trakcyjna/lpn/lpn-vp-p-w-02 through high wire -0.0967 0.5357 1.9457 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9367 endlpn
+lpn lpn-vp-p-wo-01 model siec_trakcyjna/lpn/lpn-vp-p-wo-01 through high arrester wire -0.0967 0.5357 1.9504 wire -0.0967 -0.5372 1.9460 wire -0.0461 0.0278 2.9358 endlpn
+lpn lpn-vp-p-wo-02 model siec_trakcyjna/lpn/lpn-vp-p-wo-02 through high arrester wire -0.0967 0.5357 1.9501 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9411 endlpn
+// Kable LPN: sekcje jak w uszynieniu ("node ... earthing line <kabel> from <slup> to <slup> ... endearthing"), slowo "lpn";
+// lpn_through / lpn_strain - modele domyslne (przelot w srodku sekcji, odporowy na koncach); inny model na slupie - "lpn_model" uchwytu.
+// ZALOZENIA: AFL-6 35 mm2 srednica 8,1 mm, 0,141 kg/m; AFL-6 70 mm2 11,4 mm, 0,276 kg/m (tablice producentow); naciagi na oko
+// (w papierach brak) - do potwierdzenia.
+earthing_line AFL6-35 lpn description LPN 3 x AFL-6 35 enddescription diameter 0.0081 mass 0.141 tension 100 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
+endearthing_line
+earthing_line AFL6-70 lpn description LPN 3 x AFL-6 70 enddescription diameter 0.0114 mass 0.276 tension 150 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
+endearthing_line
+
 // ---- przewod wzmacniajacy (2026-11-16; uzytkownik: "analogicznie do uszynienia", NA OKO z papierow) -----------------
 // Te same sekcje co uszynienie ("node ... earthing line <nazwa> from <slup> to <slup> ... endearthing"), ale linia ma slowo "feeder":
 //   na slupach (slowo "feeder" slupa) wysiegnik z listy "arms" (pierwszy domyslny, inny ustawieniem uchwytu "feeder_arm <nazwa>"),
