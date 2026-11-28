@@ -36,6 +36,8 @@ http://mozilla.org/MPL/2.0/.
 #include "imgui/imgui.h"
 #include "utilities/translation.h"
 #include <algorithm>
+#include <array>
+#include <string_view>
 #include <cmath>
 #include <filesystem>
 #include <functional>
@@ -45,6 +47,11 @@ http://mozilla.org/MPL/2.0/.
 
 namespace
 {
+
+// the resin insulators of the same fittings as the tubular ones, shorter (Jan 2026-11-28): 7600 for 7100, 7610 for 7010, 7620 for 7020;
+// 7630 is the resin 7030 (a suspension one), with no 7030 yet
+constexpr std::array<std::pair<char const *, char const *>, 3> kResinInsulators{{{"7100", "7600-01"}, {"7010", "7610-01"}, {"7020", "7620-01"}}};
+
 
 using geometry::bezier;
 using geometry::plan_of;
@@ -9381,6 +9388,20 @@ void catenary_editor::render_catenary_cantilever_ui()
 					{
 						for (auto const *execution : {"-01", "-02", "-cro", "-25"})
 							add(base + execution);
+						// the resin ones of the same fittings, shorter (Jan 2026-11-28): 7600 for 7100, 7610 for 7010, 7620 for 7020
+						for (auto const &[ceramic, own] : kResinInsulators)
+							if (base == ceramic)
+								add(own);
+					}
+					else if (auto const resin{std::ranges::find_if(kResinInsulators, [&base](auto const &Pair) { return base == std::string_view{Pair.second}.substr(0, 4); })};
+					         resin != std::end(kResinInsulators))
+					{
+						// a resin one put in before: back to the others of its fitting
+						for (auto const *execution : {"-01", "-02", "-cro", "-25"})
+							add(std::string(resin->first) + execution);
+						for (auto const &[ceramic, own] : kResinInsulators)
+							if (ceramic == std::string_view{resin->first})
+								add(own);
 					}
 					return list;
 				};
@@ -9420,7 +9441,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						ImGui::PopItemWidth();
 						if (ImGui::IsItemHovered())
-							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
+							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), or the resin 7600 / 7610 / 7620 in their place, if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
 					}
 					ImGui::TreePop();
 				}

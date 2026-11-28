@@ -2,7 +2,7 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
-## START TUTAJ – 2026-11-28 20:30 – izolatory z tworzywa (-cro) i 7600–7630 (w exe NIESPRAWDZONE)
+## START TUTAJ – 2026-11-28 20:55 – izolatory z tworzywa (-cro) i żywiczne 7600–7630 (w exe NIESPRAWDZONE)
 
 - Użytkownik: nowe izolatory prosto z Blendera, tekstury wymienne jak reszta, baza `izolatory_1` (new/used/old/extreme, mat-y
   i normals/ na G: zgodne z konwencją uszynienia). Modele (G: components, sprawdzone): `7010-cro`, `7020-cro`, `7100-cro`
@@ -13,7 +13,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   wysięgnika zamienione na nazwę, dopisek zużycia zostaje; przy samej „siec” – skin_default). Wszystkie 8 części: `skin izolatory_1
   skin_default izolatory_1_used`. Zestaw „cro” pojawia się sam w combo „Izolatory” (etykieta „z tworzywa”), ręczna podmiana
   rurowych 7100/7010/7020 ma teraz -01 / -02 / -cro / -25. Teowniki w zestawie cro zostają ceramiczne (log, jak przy 25).
-- DO USTALENIA z użytkownikiem: gdzie idą 7040-cro i 7600–7630 (części są w katalogu, ale w żadnej liście podmian).
+- Użytkownik 20:47/20:48: 7600 / 7610 / 7620 to żywiczne odpowiedniki 7100 / 7010 / 7020 (krótsze) – dodane do ręcznej podmiany
+  izolatora rurowego (`kResinInsulators` w editormodecatenary.cpp; z żywicznego da się wrócić na resztę wykonań). 7040-cro to
+  izolator podwieszeniowy – „jak się przyda”, na razie nigdzie. 7630 to żywiczny odpowiednik 7030 (podwieszeniowy na dwa rodzaje
+  mocowań, NIE 7040); 7030 jeszcze nie ma żadnego – gdy dojdzie, dopisać parę 7030 ↔ 7630.
 - Testy: tsc „izolatory z tworzywa (cro)” OK, te (zestawy 25 i cro) OK, tc, tk OK. Uwaga: tsc/te trzeba uruchamiać z katalogiem
   danych jako argumentem (`tests/catenary/tsc tests/catenary/data/`), bez niego wywalają się na argv[1]; build.sh ma -std=c++17,
   a kod już wymaga C++20 (std::ranges) – budowałem z -std=c++20.
