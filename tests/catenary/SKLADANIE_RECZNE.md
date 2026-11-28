@@ -12,6 +12,15 @@ W terenie stoi mnóstwo rzeczy, których nie ma na żadnej karcie:
 - rzadkie złożenia, które trzymają druty (Brochów: dwa wysięgniki w jednym zwisie, rura krótsza o parę wykonań, przesunięte mocowania).
 Większość nic nie trzyma (użytkownik: „w większości gówna do trzymania powietrza”), ale część musi trzymać linę i przewody.
 
+### Przypadki z terenu do odtworzenia (test trybu „z karty”)
+
+- **2026-11-28, Radom (zdjęcie użytkownika):** wysięgnik rurowy, w którym uchwyt liny nośnej siedzi na **dolnym
+  ukośniku**, a łapki są na **wysięgu pomocniczym przykręconym osobno wprost do słupa**. Żadna karta nie ma tego razem, ale oba
+  rozwiązania są katalogowe, tylko stosowane osobno: uchwyt liny na ukośniku dolnym – z kart z takim układem; wysięg pomocniczy
+  wprost do słupa – jak przy wysięgnikach rozstawionych. Złożenie = karta z uchwytem na ukośniku dolnym + przełożenie wysięgu
+  pomocniczego z ukośnika na własne mocowanie do słupa (jak w rozstawionych). Trzyma linę i przewody. Do tego potrzebna w trybie
+  „z karty” operacja „wysięg pomocniczy na słup” – reguły połączeń wysięgu z mocowaniem do słupa już są w złożeniach rozstawionych.
+
 ## Ustalenia
 
 1. Dwa wejścia (użytkownik: „i tak, i tak”):

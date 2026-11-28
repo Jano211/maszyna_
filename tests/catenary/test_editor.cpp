@@ -1044,7 +1044,7 @@ int main( int, char *argv[] ) {
         std::printf( "    f1 %s, f2 %s, f3 %s, f4 %s\n", catenary_earthing_holder_text( 0, "f1" ).c_str(), catenary_earthing_holder_text( 0, "f2" ).c_str(),
             catenary_earthing_holder_text( 0, "f3" ).c_str(), catenary_earthing_holder_text( 0, "f4" ).c_str() );
         good = good && made[ "4910-02" ] == 2 && made[ "4950-01" ] == 1 && made[ "0301-05" ] == 2 && made[ "0301-051" ] == 1
-            && made[ "4450-01" ] == 1 && made[ "4710-01" ] == 1 && made[ "esn_2025" ] == 1 && made[ "4420-01" ] == 1 && made[ "5180-07" ] == 1
+            && made[ "4450-01" ] == 1 && made[ "4710-01" ] == 1 && made[ "esn_2025" ] == 1 && made[ "4420-01" ] == 1 && made[ "5180-04" ] == 1
             && made[ "6120-01" ] == 0 && made[ "6130-00" ] == 2 && catenary_earthing_holder_text( 0, "f1" ) == "23-0419"
             && catenary_earthing_holder_text( 0, "f3" ) == "4950-01 + 0301-051"
             && catenary_earthing_holder_text( 0, "f2" ) == "4910-02 + 6130-00 + 0301-05";

@@ -87,7 +87,7 @@ Są: 7500-01, 7500-02, 7230-01, 7210-01, 7150-01, 5120-01 (użytkownik 16.11: �
       podwieszające przy górnej). W exe niesprawdzone.
 
 ## I. Uszynienie
-Są: 6120-01/02/04/07/08, 6130-00…05, 6131-01…05, 6132-01, 6840-01, 5180-07.
+Są: 6120-01/02/04/07/08, 6130-00…05, 6131-01…05, 6132-01, 6840-01, 5180-04/07/10 (wire_1..4).
 - [ ] ★ Iskiernik niskonapięciowy J-250 (karta 53-0831; „ogranicznik niskonapięciowy” na końcu sekcji): 7350-1 iskiernik +
       6333-2 uchwyt (wyk. 1 beton) / wprost na stali (wyk. 2), 5680-1 zacisk szynowy; linkę 5850 (Cu 50 w izolacji) zrobi kod.
       Słupek 6351 – gdy iskiernik nie na słupie.
@@ -95,7 +95,7 @@ Są: 6120-01/02/04/07/08, 6130-00…05, 6131-01…05, 6132-01, 6840-01, 5180-07.
 
 ## J. Przewód wzmacniający
 Są: 4910–4950, ESN-2141/2510/2635A, 0301-05…091.
-- [ ] 5180-04 zacisk końcowy dla AFL95 (kotwienie 23-0419 – dziś 5180-07 dla wszystkich).
+- [x] 5180-04 zacisk końcowy dla AFL95 (kotwienie 23-0419) – model 2026-11-28, w danych: AFL95 → 5180-04, AFL120/185 i L185 → 5180-07, AFL240 → 5180-10 (nowy model, ZAŁOŻENIE wg numeracji).
 - [ ] Końcówka 5630 i taśma (kotwienie 23-0419).
 - [ ] Słupy 1601/1602/1604/1605/1711 (B).
 
