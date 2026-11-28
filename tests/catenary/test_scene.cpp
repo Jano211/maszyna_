@@ -78,8 +78,9 @@ int main( int, char *argv[] ) {
             && std::abs( first->position.x - ( 0.087 - 2.35 ) ) < 1e-6 && std::abs( first->position.y - 5.7 ) < 1e-6 && std::abs( first->position.z - 170.247 ) < 1e-6
             && std::abs( second->position.x - 10.0 ) < 1e-6 && std::abs( second->position.z - 102.7 ) < 1e-6
             && std::abs( clamp->position.x - 10.0 ) < 1e-6 && std::abs( clamp->position.y - 7.5 ) < 1e-6 && std::abs( clamp->position.z - 100.0 ) < 1e-6
-            // od 2026-11-01 (45fb061) części wysięgnika mają wymienną teksturę siec_trakcyjna/siec
-            && first->entry.find( "node 1000.0 0.0 none model 0 0 0 0 siec_trakcyjna/components/7100-01.t3d siec_trakcyjna/siec angles " ) == 0
+            // od 2026-11-01 (45fb061) części wysięgnika mają wymienną teksturę siec_trakcyjna/siec*; bez niej we wpisie siec_new
+            // (Jan 2026-11-28: dawna wspólna "siec" bez obrazka)
+            && first->entry.find( "node 1000.0 0.0 none model 0 0 0 0 siec_trakcyjna/components/7100-01.t3d siec_trakcyjna/siec_new angles " ) == 0
             && second->entry.find( "node 800.0 " ) == 0;
         std::printf( "  %s\n  %s\n", first ? first->entry.c_str() : "?", created[ 12 ].entry.c_str() );
     }

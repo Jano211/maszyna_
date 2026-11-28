@@ -2,6 +2,21 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-28 23:45 – bryły przęseł oświetlane materiałem, AFL aluminium, koniec gołej "siec" (w exe NIESPRAWDZONE)
+
+- Bryły przęsła (przewody, osprzęt zastępczy, linki 9811, liny stalowe, nowy kubełek `alu`) rysowane materiałem oświetlanym zamiast
+  płaskiego koloru shadera line: `catenary_solid_material()` = textures/siec_trakcyjna/przewody.mat (na G:, md5
+  bb8df0fec893576ab9a2391bbfe35ab2: `shader: colored`, specular 0.6, reflection 0.1, glossiness 30), bez pliku – wbudowany
+  "colored". Kolor metalu (catenary_span_metal / rope / alu) idzie jako diffuse oświetlenia. Cienie, pick i DebugTractionFlag – po
+  staremu płasko. ZAŁOŻENIE: wartości .mat do dostrojenia na oko w exe.
+- `catenary_solid::alu` / `attached_alu`, `catenary_span_attach(..., Alu, Lines)`: liny uszynienia, przewodów wzmacniających i kable LPN
+  (`earthing_rope`) w `scene_chain::span_alu`, kolor `catenary_alu_metal()` {0.62, 0.63, 0.64}.
+- Gołej `siec_trakcyjna/siec` nie ma (siec.mat bez obrazka – 6120 świecił na różowo): `fitting_default()` zawsze siec_new,
+  `fitting_skin()` czyta starą "siec" jako siec_new; listy tekstur w edytorze jej nie pokazują.
+- Uszynienie: tekstura części na słupie – `holder_skin <tekstura>` w uchwycie (combo "Skin##holder" w panelu słupa), inaczej `skin`
+  sekcji, inaczej tekstura wysięgnika na tym słupie (Jan: „ma brać z tej, co jest na słupie”).
+- Mocowania regulowane LPN (czeka na Jana): są konstrukcje z regulacją w DWÓCH osiach – jedna od strony toru, druga od boku słupa.
+
 ## START TUTAJ – 2026-11-29 00:20 – linki proceduralne 4490, zerwane kotwienia wyprostowane (w exe NIESPRAWDZONE)
 
 - Linki: część katalogu z `solid <promień>` + nowe `steel` – bryła proceduralna dołączona do przęsła w kolorze stali (kubełek liny

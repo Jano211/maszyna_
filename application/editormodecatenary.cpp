@@ -746,6 +746,9 @@ std::vector<std::string> catenary_skins(std::string const &Prefix)
 			auto const extension{file->path().extension().string()};
 			if (extension != ".mat")
 				continue;
+			// the old shared "siec" has no image any more (Jan 2026-11-28: it showed pink), the exe reads it as siec_new
+			if (file->path().stem().string() == "siec")
+				continue;
 			auto const name{"siec_trakcyjna/" + file->path().stem().string()};
 			if (std::find(names.begin(), names.end(), name) == names.end())
 				names.push_back(name);
@@ -5680,6 +5683,18 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.nojumper = (false == jumper);
 					changed = true;
 				}
+			}
+			// the texture of the parts on this pole (Jan 2026-11-28); by default the one of the section, or of the cantilever on the pole
+			{
+				std::string chosen;
+				ImGui::SetNextItemWidth(190.0f);
+				if (fitting_skin_combo(STR_C("Skin##holder"), holder.skin, chosen))
+				{
+					holder.skin = chosen;
+					changed = true;
+				}
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", STR_C("The texture of the parts of the earthing on this pole; by default the one of the cantilever on the pole"));
 			}
 			ImGui::SameLine();
 			if (ImGui::SmallButton(STR_C("Default")))
