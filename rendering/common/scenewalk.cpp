@@ -118,15 +118,12 @@ float scene_walk::editor_ortho_reach()
 
 float scene_walk::editor_track_view_range(float const Range, bool const Apply)
 {
-	if (false == Apply || false == Global.editor_tracks)
+	// only the top view reaches past the scenery, to all of what's on the screen; the 3D view keeps the range of the game.
+	// Out to 50 km in the 3D view every section in sight was walked each frame and the tracks of all its cells drawn, with
+	// their sleepers: in a long scenery the frames of the tracks workspace dropped far below those of the catenary one
+	if (false == Apply || false == Global.editor_tracks || false == Global.EditorOrtho)
 		return Range;
-	// in the 3D view the tracks reach a few km past the scenery only: out to 50 km every section in sight was walked each
-	// frame and the tracks of all its cells drawn, with their sleepers, and the frames of the tracks workspace dropped far
-	// below those of the catenary one, which has the range of the game; the top view still shows all of what's on the screen
-	float constexpr kEditorTrackRange{3000.0f}; // m
-	float extra = kEditorTrackRange;
-	if (Global.EditorOrtho)
-		extra = editor_ortho_reach();
+	auto const extra{editor_ortho_reach()};
 	return Range > extra ? Range : extra;
 }
 
