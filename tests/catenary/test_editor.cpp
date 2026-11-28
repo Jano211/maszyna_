@@ -1020,7 +1020,7 @@ int main( int, char *argv[] ) {
         catenary_scene_load( directive );
         catenary_scene_resolve();
         std::map<std::string, int> made;
-        int onskin { 0 }, attop { 0 };
+        int onskin { 0 }, attop { 0 }, onface { 0 };
         for( auto i { before }; i < simulation::State.created.size(); ++i ) {
             auto const &e { simulation::State.created[ i ].entry };
             auto const at { e.find( "siec_trakcyjna/lpn/" ) };
@@ -1030,13 +1030,17 @@ int main( int, char *argv[] ) {
             // zero modelu na czubku słupa (1611-11: top 8,2 nad główką szyny 0,2) - ręcznie 0,3 wyżej
             auto const y { simulation::State.created[ i ].position.y };
             if( std::abs( y - 8.4 ) < 1e-3 || std::abs( y - 8.7 ) < 1e-3 ) { ++attop; }
+            // zero na ścianie słupa: pół szerokości 1611-11 (0,12 m) od osi słupa wzdłuż toru (2026-11-28)
+            auto const &p { simulation::State.created[ i ].position };
+            auto const k { std::round( p.z / 60.0 ) };
+            if( std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++onface; }
         }
         std::string list;
         for( auto const &item : made ) { list += " " + item.first + "x" + std::to_string( item.second ); }
         for( auto const &l : logs ) { if( l.find( "earthing" ) != std::string::npos || l.find( "LPN" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
         auto const solids { catenary_chain_span_solids( 0 ) };
-        std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, bryly przesel %zu\n", list.c_str(), onskin, attop, solids );
-        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 2 && made[ "lpn-vp-o-w-01" ] == 1 && onskin == 5 && attop == 5 && solids > 0;
+        std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, bryly przesel %zu\n", list.c_str(), onskin, attop, onface, solids );
+        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 2 && made[ "lpn-vp-o-w-01" ] == 1 && onskin == 5 && attop == 5 && onface == 5 && solids > 0;
         std::remove( "tests/catenary/td_lpn_test.scm" );
         check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach" );
     }
