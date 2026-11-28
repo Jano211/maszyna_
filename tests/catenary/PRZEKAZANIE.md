@@ -15,7 +15,16 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   `fitting_skin()` czyta starą "siec" jako siec_new; listy tekstur w edytorze jej nie pokazują.
 - Uszynienie: tekstura części na słupie – `holder_skin <tekstura>` w uchwycie (combo "Skin##holder" w panelu słupa), inaczej `skin`
   sekcji, inaczej tekstura wysięgnika na tym słupie (Jan: „ma brać z tej, co jest na słupie”).
-- Mocowania regulowane LPN (czeka na Jana): są konstrukcje z regulacją w DWÓCH osiach – jedna od strony toru, druga od boku słupa.
+- Mocowania LPN – ustalone z Janem 2026-11-29 00:50 (modele jeszcze nie gotowe, kod nie ruszony). Na LPN mówimy też „poprzecznik”:
+  - gotowe mocowania: model z zerem w 0,0 poprzecznika, na ustalone szerokości słupa, w dwóch rozstawach na wysokość; rozstaw ściśle
+    z typu poprzecznika (pole we wpisie `lpn`, bez wyboru w edytorze);
+  - pozostałe słupy: pojedyncze mocowania (tył ze śrubami, jeden model) stawiane w pivotach modelu poprzecznika, przesuwane na
+    szerokość słupa; przód zawsze stały (w poprzeczniku);
+  - druga oś (od boku słupa): też pojedyncze tyły; kierunek z obrotu pivota – oś X pivota = kierunek jazdy mocowania do słupa, bez
+    obrotu od toru, 90° od boku. Obrót czytany TYLKO z pivotów mocowań LPN (po nazwie), reszta pivotów bez zmian;
+  - do ustalenia: nazwy plików gotowych mocowań, lista szerokości i wymiar słupa do doboru (szerokość u góry / głębokość na
+    wysokości poprzecznika), nazwy pivotów mocowań.
+- Następnie (Jan): uzdatnianie modeli odłączników.
 
 ## START TUTAJ – 2026-11-29 00:20 – linki proceduralne 4490, zerwane kotwienia wyprostowane (w exe NIESPRAWDZONE)
 
