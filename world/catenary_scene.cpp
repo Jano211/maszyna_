@@ -75,6 +75,8 @@ struct scene_suspension {
     std::vector<TAnimModel *> parts;    // części wysięgnika wstawione do scenerii
     // linki proceduralne (części z "solid", np. Cu 9811) w kolorze przewodów, współrzędne scenerii; rysuje je przęsło łańcucha
     // przy tym podwieszeniu (rebuild_span_only)
+    std::vector<catenary::solid_vertex> steel;   // linki stalowe (4490, 9832-2) w kolorze stali, z bliska
+    std::vector<catenary::vec3> cord_lines;      // linki proceduralne jako odcinki (pary punktów) - z daleka w liniach przęsła
     std::vector<catenary::solid_vertex> copper;
     bool removed { false };             // usunięty w edytorze
     // siodło liny nośnej (4160) ostatniego złożenia: obejma liny kotwienia środkowego staje obok niego na teowniku
@@ -1265,6 +1267,8 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     auto const hanging { data.has_pole && Catalog.pole( data.pole_type ) != nullptr && false == Catalog.pole( data.pole_type )->drop.empty() };
     Suspension.has_saddle = false;
     Suspension.copper.clear();
+    Suspension.steel.clear();
+    Suspension.cord_lines.clear();
     Suspension.has_arrester_earth = false;
     // linki z bryłą proceduralną (Cu 9811) rysuje przęsło łańcucha - tylko gdy podwieszenie jest w łańcuchu, inaczej model linki
     auto const inchain { false == data.name.empty() && std::any_of( Chains.begin(), Chains.end(), [ & ]( scene_chain const &Chain ) {
@@ -1401,9 +1405,12 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             catenary::cantilever_placement end;
             for( int row = 0; row < 3; ++row ) { end.position[ row ] = placement.position[ row ] + placement.rotation[ row * 3 + axis ] * length; }
             auto const a { catenary::cantilever_to_scene( placement, heading ) }, b { catenary::cantilever_to_scene( end, heading ) };
-            add_tube( Suspension.copper,
-                { glm::dvec3 { Wire.x + a.offset[ 0 ], Wire.y + a.offset[ 1 ], Wire.z + a.offset[ 2 ] },
-                  glm::dvec3 { Wire.x + b.offset[ 0 ], Wire.y + b.offset[ 1 ], Wire.z + b.offset[ 2 ] } }, catalogued->solid );
+            glm::dvec3 const from { Wire.x + a.offset[ 0 ], Wire.y + a.offset[ 1 ], Wire.z + a.offset[ 2 ] };
+            glm::dvec3 const to { Wire.x + b.offset[ 0 ], Wire.y + b.offset[ 1 ], Wire.z + b.offset[ 2 ] };
+            // z bliska bryła (stalowe w kolorze stali, Cu w kolorze przewodów), z daleka odcinek w liniach przęsła
+            add_tube( catalogued->steel ? Suspension.steel : Suspension.copper, { from, to }, catalogued->solid );
+            Suspension.cord_lines.push_back( { from.x, from.y, from.z } );
+            Suspension.cord_lines.push_back( { to.x, to.y, to.z } );
             continue;
         }
         if( false == Suspension.has_saddle && placement.role == "messenger_clamp" ) {
@@ -1663,6 +1670,8 @@ drop_parts( scene_suspension &Suspension ) {
     for( auto *part : Suspension.parts ) { catenary_part_delete( part ); }
     Suspension.parts.clear();
     Suspension.copper.clear();
+    Suspension.steel.clear();
+    Suspension.cord_lines.clear();
 }
 
 } // namespace
@@ -5891,7 +5900,8 @@ rebuild_span( scene_chain &Chain, std::size_t const Span ) {
 void
 attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() || Chain.spans[ Span ] == nullptr ) { return; }
-    std::vector<catenary::solid_vertex> copper;
+    std::vector<catenary::solid_vertex> copper, steel;
+    std::vector<catenary::vec3> lines;
     auto const ends { chain_points( Chain ) };
     auto const offset { Chain.data.anchor_start.empty() ? 0u : 1u };
     for( auto const point : { Span, Span + 1 } ) {
@@ -5899,14 +5909,16 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
         if( point < offset || point - offset >= Chain.data.suspensions.size() ) { continue; }
         auto const index { suspension_named( Chain.file, Chain.data.suspensions[ point - offset ] ) };
         if( index < Suspensions.size() && false == Suspensions[ index ].removed ) {
-            auto const &own { Suspensions[ index ].copper };
-            copper.insert( copper.end(), own.begin(), own.end() );
+            auto const &own { Suspensions[ index ] };
+            copper.insert( copper.end(), own.copper.begin(), own.copper.end() );
+            steel.insert( steel.end(), own.steel.begin(), own.steel.end() );
+            lines.insert( lines.end(), own.cord_lines.begin(), own.cord_lines.end() );
         }
     }
-    static std::vector<catenary::solid_vertex> const none;
-    auto const &rope { Span < Chain.span_rope.size() ? Chain.span_rope[ Span ] : none };
+    // linki stalowe razem z liną kotwienia (kolor stali)
+    if( Span < Chain.span_rope.size() ) { steel.insert( steel.begin(), Chain.span_rope[ Span ].begin(), Chain.span_rope[ Span ].end() ); }
     // także pusto: linki mogły zniknąć (podwieszenie złożone od nowa bez nich)
-    catenary_span_attach( *Chain.spans[ Span ], rope, copper );
+    catenary_span_attach( *Chain.spans[ Span ], steel, copper, lines );
 }
 
 void span_extras( scene_chain &Chain, std::size_t const Span );

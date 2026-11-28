@@ -146,6 +146,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 else if( key == "model" ) { if( index < count ) { part.model = Tokens[ index++ ]; } else { good = false; } }
                 else if( key == "girth" ) { number( part.girth, good ); }
                 else if( key == "solid" ) { number( part.solid, good ); }
+                else if( key == "steel" ) { part.steel = true; }
                 else if( key == "skin" ) { if( index < count ) { part.skin = Tokens[ index++ ]; } else { good = false; } }
                 else if( key == "skin_default" ) { if( index < count ) { part.skin_default = Tokens[ index++ ]; } else { good = false; } }
                 else if( key == "eye" ) { number( part.eye, good ); }

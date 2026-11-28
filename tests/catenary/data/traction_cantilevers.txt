@@ -96,7 +96,7 @@ part 7610-01 kind insulator length 0.2475 skin izolatory_1 skin_default izolator
 part 7620-01 kind insulator length 0.2309 skin izolatory_1 skin_default izolatory_1_used endpart   // zywiczny zamiennik 7020, punkt "eye" modelu
 part 7630-01 kind insulator length 0.2510 skin izolatory_1 skin_default izolatory_1_used endpart   // zywiczny odpowiednik 7030 (podwieszeniowy na dwa rodzaje mocowan; uzytkownik 2026-11-28), punkt "eye"; 7030 jeszcze nie ma - nigdzie nie wstawiany
 part 4700-01 kind shackle length 0.0480 endpart   // karta 23-4700: 48 mm od luku do sworznia; punkt "eye" modelu
-part 4490-00 kind cord length 1.0000 endpart   // linka uniwersalna (nie z katalogu): model 1 m od zera do punktu "end", skalowana wzdluz Z
+part 4490-00 kind cord length 1.0000 solid 0.0020 steel endpart   // linka uniwersalna (nie z katalogu; w lancuchu bryla proceduralna 4 mm w kolorze stali, z daleka linia - 2026-11-28): model 1 m od zera do punktu "end", skalowana wzdluz Z
 part 4490-01 kind cord length 1.0000 endpart   // lina ciegla 4490 kotwien (Jan 2026-10-24): 1 m od zera do "end", srednica 12 mm, skalowana tylko wzdluz Z
 part 9811-01 kind cord length 1.0000 model 4490-00 girth 1.3000 solid 0.00255 endpart   // linka Cu 16 (L16, ~5,1 mm - ZALOZENIE; 108x): bryla proceduralna jak 9811-03
 
@@ -3383,8 +3383,8 @@ part 4370-04 kind clamp point eye -0.0883 0.0060 endpart   // zawias do 4370-05:
 part 4280-02 kind arm_holder point eye 0.0000 -0.1960 endpart   // jak 4280-01 (zero na spodzie rury/teownika, Jan 18.10), 0180, 0184
 part 4380-02 kind clamp point eye 0.0000 -0.0432 endpart   // obejma wezla na 6107 (jak 4350-02), eye = os obrotu glowicy 4380-01
 part 4380-01 kind clamp point eye -0.1012 0.0001 endpart   // glowica wezla 4380: zero w osi obrotu, eye = zaczep odciagu linowego
-part 9832-02 kind cord length 1.0000 model 4490-00 girth 2.5000 endpart   // odciag linowy 09xx (stal 6x24x7 Ro-Zn, ~10 mm): model linki 4490-00 (4 mm) pogrubiony 2,5 raza (Jan)
-part 9814-03 kind cord length 1.0000 model 4490-00 girth 1.9000 endpart   // lina KB35 (~7,5 mm): model linki 4490-00 pogrubiony 1,9 raza (Jan)
+part 9832-02 kind cord length 1.0000 model 4490-00 girth 2.5000 solid 0.0050 steel endpart   // odciag linowy 09xx (stal 6x24x7 Ro-Zn, ~10 mm): model linki 4490-00 (4 mm) pogrubiony 2,5 raza (Jan)
+part 9814-03 kind cord length 1.0000 model 4490-00 girth 1.9000 solid 0.00375 endpart   // lina KB35 (braz - bryla w kolorze przewodow, 2026-11-28) (~7,5 mm): model linki 4490-00 pogrubiony 1,9 raza (Jan)
 part 4350-02 kind clamp point eye 0.0000 -0.0432 endpart   // obejma wezla na teowniku, eye = os obrotu glowicy
 part 4350-01 kind clamp point eye -0.0515 0.0004 point mount -0.0514 -0.0359 endpart   // glowica wezla: eye = rura/teownik wysiegu, mount = lina (nazwy poprawione przez Jana 2026-10-18 14:48)
 // teowniki 0108, 0109: samo podwieszenie liny nosnej
