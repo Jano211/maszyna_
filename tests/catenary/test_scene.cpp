@@ -174,6 +174,29 @@ int main( int, char *argv[] ) {
     std::printf( "izolatory 25 kV: podmienionych %zu (2), starych w zestawie bez czesci %zu (2), komunikatow o braku %zu (2)  %s\n", kv, kvold, kvmissing, kvgood ? "OK" : "BLAD" );
     catenary_scene_clear();
 
+    // zestaw z tworzywa (cro, 2026-11-28): 7020-cro i 7100-cro na swojej teksturze izolatory_1 z dopiskiem zużycia wysięgnika,
+    // reszta wysięgnika na teksturze osprzętu
+    errors.clear(); logs.clear();
+    auto const crobefore { created.size() };
+    { std::ofstream out { "tests/catenary/Siec_Test.scm" };
+      out << "node 1000 0 c1 suspension scheme 1116 1 at 0 5.8 100 pole 1701 -3.512 0.2 100 insulators cro skin siec_trakcyjna/siec_old endsuspension\n"; }
+    cParser crofile( "Siec_Test.scm endcatenary" );
+    catenary_scene_load( crofile );
+    catenary_scene_resolve();
+    std::size_t cro { 0 }, croskin { 0 }, crorest { 0 };
+    for( auto index { crobefore }; index < created.size(); ++index ) {
+        auto const &entry { created[ index ].entry };
+        if( entry.find( "-cro.t3d" ) != std::string::npos ) {
+            ++cro;
+            if( entry.find( "-cro.t3d siec_trakcyjna/izolatory_1_old " ) != std::string::npos ) { ++croskin; }
+        }
+        else if( entry.find( "/6001-" ) != std::string::npos && entry.find( " siec_trakcyjna/siec_old " ) != std::string::npos ) { ++crorest; }
+    }
+    auto const crogood { cro == 2 && croskin == 2 && crorest >= 1 && errors.empty() };
+    for( auto const &line : errors ) { std::printf( "  %s\n", line.c_str() ); }
+    std::printf( "izolatory z tworzywa (cro): podmienionych %zu (2), na izolatory_1_old %zu (2), rury na siec_old %zu (>= 1)  %s\n", cro, croskin, crorest, crogood ? "OK" : "BLAD" );
+    catenary_scene_clear();
+
     // zestaw 25 kV bez podanych rur: exe dobiera ukośnik, odciąg i wysięg z izolatorem (jak w td_katalog)
     std::size_t kvauto { 0 };
     for( auto const &trial : { "1116 1 -3.512", "1114 2 -2.912", "1112 1 -2.312", "1212 1 -2.312", "1111 1 -2.012", "1232 1 -2.312" } ) {   // oś słupa: środek pasma A + pół słupa

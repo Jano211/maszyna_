@@ -8484,7 +8484,16 @@ void catenary_editor::render_catenary_cantilever_ui()
 		// the insulator set: the usual ceramic ones, or a set from the cantilever catalogue (parts NNNN-<set>: 25 kV, later plastic)
 		{
 			auto const sets{catenary_scene_insulator_sets()};
-			auto const label = [](std::string const &Set) { return Set.empty() ? std::string(STR("usual")) : Set == "25" ? std::string(STR("25 kV")) : Set; };
+			auto const label = [](std::string const &Set) {
+				if (Set.empty())
+					return std::string(STR("usual"));
+				if (Set == "25")
+					return std::string(STR("25 kV"));
+				// the composite ones after the Croatian catalogue (parts NNNN-cro), on a texture of their own (izolatory_1)
+				if (Set == "cro")
+					return std::string(STR("composite"));
+				return Set;
+			};
 			ImGui::PushItemWidth(160.0f);
 			if (ImGui::BeginCombo(STR_C("Insulators##cantilever"), label(tool.insulators).c_str()))
 			{
@@ -8502,7 +8511,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 			}
 			ImGui::PopItemWidth();
 			if (ImGui::IsItemHovered())
-				ImGui::SetTooltip("%s", STR_C("The insulators of the cantilever: the usual ones or another set where the catalogue has its parts (NNNN-25: 25 kV). A part without its version in the set stays as it is (the log says which); the tees have their own 7110/7120"));
+				ImGui::SetTooltip("%s", STR_C("The insulators of the cantilever: the usual ones or another set where the catalogue has its parts (NNNN-25: 25 kV, NNNN-cro: composite). A part without its version in the set stays as it is (the log says which); the tees have their own 7110/7120"));
 		}
 		// the wind zone needs the papers of the line (where which zone is): the expert mode only
 		if (tool.expert)
@@ -9347,7 +9356,8 @@ void catenary_editor::render_catenary_cantilever_ui()
 				}
 				// what fits in place of the insulator of the card (Jan 2026-11-06: the list of everything let people fit insulators where
 				// the fittings don't go): the tees 7010 <-> 7110 and 7020 <-> 7120 (the tubular ones never take 7110/7120); the tubular ones
-				// 7100 / 7010 / 7020 in the executions -01 (porcelain), -02 (resin) and -25 (25 kV), the ones the catalogue has
+				// 7100 / 7010 / 7020 in the executions -01 (porcelain), -cro (composite, 2026-11-28; -02 as planned before) and -25 (25 kV), the
+				// ones the catalogue has
 				auto const tee{data->card / 100 == 1 || data->card / 100 == 9};
 				auto const fitting = [&](std::string const &Card) {
 					std::vector<std::string> list;
@@ -9369,7 +9379,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 					}
 					else if (base == "7100" || base == "7010" || base == "7020")
 					{
-						for (auto const *execution : {"-01", "-02", "-25"})
+						for (auto const *execution : {"-01", "-02", "-cro", "-25"})
 							add(base + execution);
 					}
 					return list;
@@ -9410,7 +9420,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						ImGui::PopItemWidth();
 						if (ImGui::IsItemHovered())
-							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -02 (resin) or -25 (25 kV), if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
+							ImGui::SetTooltip("%s", STR_C("An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"));
 					}
 					ImGui::TreePop();
 				}

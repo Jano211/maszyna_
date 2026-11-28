@@ -59,6 +59,9 @@ struct cantilever_part {
     std::string model;              // inny plik modelu niż numer katalogowy (lina 9832-2 = model linki 4490-00), pusty - jak name
     double girth { 1.0 };           // część rozciągana (linka): skala w poprzek osi (grubsza lina z modelu cieńszej linki)
     double solid { 0.0 };           // część rozciągana: promień bryły proceduralnej w kolorze przewodów zamiast modelu (linki Cu 9811); 0 = model
+    std::string skin;               // część na własnym atlasie (izolatory z tworzywa: izolatory_1): zastępuje "siec" w nazwie tekstury
+                                    // wysięgnika, dopisek zużycia zostaje (siec_used -> izolatory_1_used); pusta - tekstura wysięgnika
+    std::string skin_default;       // przy teksturze wysięgnika bez dopisku zużycia (sama "siec"), np. izolatory_1_used
 };
 
 // część o stałym położeniu względem przewodów jezdnych
