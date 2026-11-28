@@ -16276,8 +16276,8 @@ msgstr "Izolatory tego wysięgnika"
 msgid "%s (card)"
 msgstr "%s (z karty)"
 
-msgid "An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), or the resin 7600 / 7610 / 7620 in their place, if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"
-msgstr "Izolator, który pasuje w miejsce tego z karty: na teownikach 7010 <-> 7110 i 7020 <-> 7120, na wysięgnikach rurowych 7100 / 7010 / 7020 w wykonaniu -01 (porcelana), -cro (tworzywo) albo -25 (25 kV) albo w ich miejsce żywiczne 7600 / 7610 / 7620, o ile są w katalogu; rura albo pręt, na którym siedzi, dobierany krótszy albo dłuższy, jak przy zestawie izolatorów"
+msgid "An insulator which fits in place of the one of the card: on the tees 7010 <-> 7110 and 7020 <-> 7120, also -cro (composite) or the resin 7610 / 7620; on the tubular cantilevers 7100 / 7010 / 7020 in the execution -01 (porcelain), -cro (composite) or -25 (25 kV), or the resin 7600 / 7610 / 7620 in their place, if the catalogue has it; the tube or rod it sits on is taken shorter or longer to fit, as with an insulator set"
+msgstr "Izolator, który pasuje w miejsce tego z karty: na teownikach 7010 <-> 7110 i 7020 <-> 7120, do tego -cro (tworzywo) albo żywiczne 7610 / 7620; na wysięgnikach rurowych 7100 / 7010 / 7020 w wykonaniu -01 (porcelana), -cro (tworzywo) albo -25 (25 kV) albo w ich miejsce żywiczne 7600 / 7610 / 7620, o ile są w katalogu; rura albo pręt, na którym siedzi, dobierany krótszy albo dłuższy, jak przy zestawie izolatorów"
 
 msgid "%s (doesn't fit here)"
 msgstr "%s (tu nie pasuje)"
