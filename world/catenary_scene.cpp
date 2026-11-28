@@ -5096,7 +5096,7 @@ earthing_feeder_pull( scene_earthing const &Earthing, std::size_t const Standing
 // na bramce skraj dźwigara wg poprzedniego słupu sekcji
 double constexpr kLpnJumperSag { 0.25 };   // m - mostek na odporowym LPN pod linią między izolatorami (na oko, jak na zdjęciu)
 
-// LPN na słupie Standing sekcji Earthing (użytkownik 2026-11-28): model zerem na czubku słupa w jego osi (plus regulacja "raise"),
+// LPN na słupie Standing sekcji Earthing (użytkownik 2026-11-28): model zerem na czubku słupa, na jego ścianie (plus regulacja "raise"),
 // X wzdłuż trasy sekcji (od poprzedniego słupa do następnego), Z w górę. Na końcach sekcji domyślnie model odporowy - kabel kończy się
 // w punktach 1..n; w środku przelotowy (kabel przez punkt N) albo odporowy (N od strony poprzedniego słupa, N + n - następnego)
 bool
@@ -5132,10 +5132,14 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     placement.role = "lpn";
     placement.part = model->name;
     placement.position[ 2 ] = pole->top + holder.raise;
+    // zero modelu na ścianie słupa, jak kotwienia (użytkownik 2026-11-28: nie w osi) - pół grubości słupa wzdłuż toru przed oś, model
+    // ciągnie się w +X przez słup; słup bez szerokości w danych - głębokość na tej wysokości
+    auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
+    placement.position[ 0 ] = -0.5 * thick;
     Place.parts.push_back( placement );
     auto const point = [ & ]( std::size_t const Wire ) {
         auto const &w { model->wires[ Wire ] };
-        return earthing_to_scene( glm::dvec3 { w[ 0 ], w[ 1 ], placement.position[ 2 ] + w[ 2 ] }, Place.origin, Place.heading );
+        return earthing_to_scene( glm::dvec3 { placement.position[ 0 ] + w[ 0 ], w[ 1 ], placement.position[ 2 ] + w[ 2 ] }, Place.origin, Place.heading );
     };
     auto const cables { model->cables() };
     Place.behind.clear();
