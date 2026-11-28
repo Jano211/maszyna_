@@ -120,7 +120,11 @@ float scene_walk::editor_track_view_range(float const Range, bool const Apply)
 {
 	if (false == Apply || false == Global.editor_tracks)
 		return Range;
-	float extra = 50000.0f;
+	// in the 3D view the tracks reach a few km past the scenery only: out to 50 km every section in sight was walked each
+	// frame and the tracks of all its cells drawn, with their sleepers, and the frames of the tracks workspace dropped far
+	// below those of the catenary one, which has the range of the game; the top view still shows all of what's on the screen
+	float constexpr kEditorTrackRange{3000.0f}; // m
+	float extra = kEditorTrackRange;
 	if (Global.EditorOrtho)
 		extra = editor_ortho_reach();
 	return Range > extra ? Range : extra;
