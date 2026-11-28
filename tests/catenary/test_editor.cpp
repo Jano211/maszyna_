@@ -233,7 +233,8 @@ int main( int, char *argv[] ) {
                 shortcord = cord->scale[ 2 ] < 0.10;
                 auto const end = []( catenary::cantilever_placement const &P ) { return std::array<double, 2> { P.position[ 1 ] + P.rotation[ 5 ] * P.scale[ 2 ], P.position[ 2 ] + P.rotation[ 8 ] * P.scale[ 2 ] }; };
                 auto const e1 { end( *cord ) }, e0 { end( *cord0 ) };
-                sameend = std::abs( e1[ 0 ] - e0[ 0 ] ) < 1e-6 && std::abs( e1[ 1 ] - e0[ 1 ] ) < 1e-6;
+                // uchwyt liny bez liny wychyla sie w strone linki (2026-11-28) - mocowanie przesuwa sie o centymetr, dwa
+                sameend = std::hypot( e1[ 0 ] - e0[ 0 ], e1[ 1 ] - e0[ 1 ] ) < 0.03;
                 lifted = arms->position[ 2 ] > normal.find( "arms" )->position[ 2 ] + 0.5;
             }
             auto const text3 { catenary::write_suspension( built ) };
