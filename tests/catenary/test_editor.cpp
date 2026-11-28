@@ -878,11 +878,27 @@ int main( int, char *argv[] ) {
         // wysięgnik w modelu mocowania (bez osobnego "6130"), tył 6130-00 bez obrotu (Jan 2026-11-16)
         good6130 = good6130 && made.count( "6130-01" ) && 0 == made.count( "6130" ) && made.count( "6130-00" ) && made.count( "6120-01" )
             && catenary_earthing_parts( 0 ) == 4 && made[ "6130-00" ] == made[ "6130-01" ];
-        // tekstury: wszystkie części wysięgnika na teksturze uszynienia (przy samej "siec" - uszynienia_used)
+        // tekstury: wszystkie części wysięgnika na teksturze uszynienia; dawna sama "siec" (bez obrazka, Jan 2026-11-28) czytana jako
+        // siec_new, więc uszynienia_new, a uchwyt 6120 - siec_new
         for( auto i { from }; i < simulation::State.created.size(); ++i ) {
             auto const &entry6130 { simulation::State.created[ i ].entry };
-            if( entry6130.find( "components/6130-0" ) != std::string::npos ) { good6130 = good6130 && entry6130.find( ".t3d siec_trakcyjna/uszynienia_used " ) != std::string::npos; }
-            if( entry6130.find( "components/6120-01.t3d " ) != std::string::npos ) { good6130 = good6130 && entry6130.find( ".t3d siec_trakcyjna/siec " ) != std::string::npos; }
+            if( entry6130.find( "components/6130-0" ) != std::string::npos ) { good6130 = good6130 && entry6130.find( ".t3d siec_trakcyjna/uszynienia_new " ) != std::string::npos; }
+            if( entry6130.find( "components/6120-01.t3d " ) != std::string::npos ) { good6130 = good6130 && entry6130.find( ".t3d siec_trakcyjna/siec_new " ) != std::string::npos; }
+        }
+        // własna tekstura uchwytu na słupie (Jan 2026-11-28): "holder_skin" w zapisie, części na tym słupie z niej
+        {
+            auto const before { simulation::State.created.size() };
+            arm.skin = "siec_trakcyjna/siec_old"; custom.set_holder( arm );
+            auto skinned { catenary_earthing_update( 0, custom ) && catenary::write_earthing( custom ).find( "holder_skin siec_trakcyjna/siec_old" ) != std::string::npos };
+            std::size_t old6130 { 0 };
+            for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+                if( simulation::State.created[ i ].entry.find( "components/6130-0" ) != std::string::npos && simulation::State.created[ i ].entry.find( " siec_trakcyjna/uszynienia_old " ) != std::string::npos ) { ++old6130; }
+            }
+            skinned = skinned && old6130 > 0;
+            std::printf( "    e2 z wlasna tekstura: czesci 6130 na uszynienia_old %zu  %s\n", old6130, skinned ? "OK" : "BLAD" );
+            good6130 = good6130 && skinned;
+            arm.skin.clear(); custom.set_holder( arm );
+            catenary_earthing_update( 0, custom );
         }
         // za głęboko (śruby za krótkie): 3 m w dół - 0,237 m, wystarcza 6130-02
         arm.raise = -3.0; custom.set_holder( arm );

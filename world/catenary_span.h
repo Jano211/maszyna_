@@ -60,6 +60,7 @@ struct catenary_solid {
     gfx::geometry_handle fittings;
     gfx::geometry_handle rope;      // bryła dołączona z zewnątrz (lina urządzenia naprężającego na końcu przęsła), stal
     gfx::geometry_handle copper;    // bryła dołączona z zewnątrz w kolorze przewodów (linki 9811 wysięgników), jak przewody
+    gfx::geometry_handle alu;       // bryła dołączona z zewnątrz, aluminium (liny AFL uszynienia, przewodów wzmacniających, kable LPN)
 };
 // bryły tworzone są, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
 catenary_solid catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera );
@@ -73,7 +74,7 @@ void catenary_span_release( TTraction &Traction );
 // MSVC sprawdza już przy deklaracji i nie kompiluje (C2036) w plikach bez world/catenary_network.h
 // Lines - linki jako odcinki (pary punktów), rysowane z daleka w liniach przęsła
 bool catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
-    std::vector<catenary::vec3> const &Lines );
+    std::vector<catenary::solid_vertex> const &Alu, std::vector<catenary::vec3> const &Lines );
 
 // skrzyżowania przewodów nad rozjazdami (karta 33-0561): przęsła, które w planie mogą krzyżować się z danym. Podaje je scena
 // (łańcuchy sieci), bo przęsło nie zna innych przęseł; nullptr = bez ogranicznika. Ogranicznik rysuje przęsło dolne, w bryłach
@@ -92,3 +93,9 @@ struct catenary_metal {
 catenary_metal const &catenary_span_metal( TTraction const &Traction, bool Fitting );
 // wygląd liny stalowej (cięgło 4490 urządzenia naprężającego)
 catenary_metal const &catenary_rope_metal();
+// wygląd lin aluminiowo-stalowych AFL (uszynienie, przewody wzmacniające, kable LPN)
+catenary_metal const &catenary_alu_metal();
+// materiał brył przęseł (przewody, liny, osprzęt zastępczy), oświetlany: textures/siec_trakcyjna/przewody.mat, bez niego wbudowany
+// "colored"; kolor bryły idzie z oświetlenia (diffuse). Pobierany przy tworzeniu pierwszej bryły (wątek główny); null_handle do
+// tego czasu - wtedy bryły rysowane jak dawniej, płaskim kolorem
+int catenary_solid_material();

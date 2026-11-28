@@ -17737,3 +17737,9 @@ msgstr "Wysokość##lpn"
 
 msgid "The zero of the LPN against the top of the pole (by default on the top)"
 msgstr "Zero LPN względem czubka słupa (domyślnie na czubku)"
+
+msgid "Skin##holder"
+msgstr "Tekstura##holder"
+
+msgid "The texture of the parts of the earthing on this pole; by default the one of the cantilever on the pole"
+msgstr "Tekstura części uszynienia na tym słupie; domyślnie ta, którą ma wysięgnik na słupie"

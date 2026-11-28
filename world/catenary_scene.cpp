@@ -155,6 +155,7 @@ struct scene_chain {
     std::vector<catenary::solid_vertex> middle_solid[ 2 ];
     std::vector<std::vector<TAnimModel *>> span_parts;   // przęsło k: części w przęśle (izolator sekcyjny i jego osprzęt)
     std::vector<std::vector<catenary::solid_vertex>> span_rope; // przęsło k: bryły dołączone poza linkami wysięgników (do odświeżenia linek)
+    std::vector<std::vector<catenary::solid_vertex>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
 };
@@ -176,16 +177,19 @@ std::vector<scene_gantry> Gantries;
 // tekstura części sieci (osprzęt, wysięgniki, urządzenia) z mapą -1, gdy wpis i plik nie podają własnej: ta sama, którą modele
 // miały na sztywno (Jan 2026-11-01: modele przerobione na wymienną teksturę, warianty brudu jako tekstury)
 // tekstura osprzętu bez własnej we wpisie: wariant "nowy" z zestawu siec_new / _used / _old / _extreme (Jan 2026-11-24: tekstury
-// wymienne wysięgników), a bez niego w danych gry - dawna wspólna "siec" (sprawdzane raz, w katalogu tekstur gry)
+// wymienne wysięgników). Dawnej wspólnej "siec" już nie ma (Jan 2026-11-28: bez obrazka świeciła na różowo) - nie jest brana nigdzie
 std::string const &
 fitting_default() {
-    static std::string const skin { [] {
-        std::error_code error;
-        for( auto const *extension : { ".mat", ".dds", ".tga", ".png" } ) {
-            if( std::filesystem::exists( std::string( "textures/siec_trakcyjna/siec_new" ) + extension, error ) ) { return std::string( "siec_trakcyjna/siec_new" ); }
-        }
-        return std::string( "siec_trakcyjna/siec" ); }() };
+    static std::string const skin { "siec_trakcyjna/siec_new" };
     return skin;
+}
+
+// tekstura osprzętu z wpisu: z zestawu siec_*; dawna sama "siec" (zapisana w starszych sceneriach) czytana jako siec_new, inna
+// (pusta, tekstura bramki) - domyślna
+std::string
+fitting_skin( std::string const &Skin ) {
+    if( Skin.compare( 0, 19, "siec_trakcyjna/siec" ) != 0 || Skin.size() == 19 ) { return fitting_default(); }
+    return Skin;
 }
 
 // kotwienie ciężarowe z pliku: słup kotwowy i urządzenie naprężające; końce drutów dla łańcuchów
@@ -1250,7 +1254,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     // Jan 2026-11-01: wysięgnik (także na bramce) zawsze z tekstur siec_trakcyjna/siec*; dawne wpisy na bramkach mają w `skin`
     // teksturę bramki (dla zwisu) - taka idzie do zwisu, a wysięgnik dostaje domyślną
     auto const fitting_named = []( std::string const &Skin ) { return Skin.compare( 0, 19, "siec_trakcyjna/siec" ) == 0; };
-    auto const fittingskin { fitting_named( data.skin ) ? data.skin : fitting_default() };
+    auto const fittingskin { fitting_skin( data.skin ) };
     auto const poleskin = [ & ]( std::string const &Pole ) -> std::string {
         if( false == data.pole_skin.empty() ) { return data.pole_skin; }
         auto const *pole { Catalog.pole( Pole ) };
@@ -2724,7 +2728,7 @@ assemble_anchor( scene_anchor &Anchor ) {
     }
     Anchor.solved = true;
 
-    auto const fittingskin { data.skin.compare( 0, 19, "siec_trakcyjna/siec" ) == 0 ? data.skin : fitting_default() };
+    auto const fittingskin { fitting_skin( data.skin ) };
     std::size_t count { 0 };
     auto const place = [ & ]( std::string const &Model, catenary::cantilever_placement const &Placement, double const Heading, glm::dvec3 const &Origin, std::string const &Skin = std::string() ) {
         auto const part { catenary::cantilever_to_scene( Placement, Heading ) };
@@ -3683,7 +3687,7 @@ assemble_middle( scene_chain &Chain ) {
                     if( wreck == wreck_intact || wreck == wreck_cut ) { anchor_hang( result, 75.0 + 5.0 * dismantle_random( data.name + "/" + data.middle + "/" + std::to_string( side ), 11 ) ); }
                     ropeend = toscene( result.messenger_end );
                     // tekstura z wpisu łańcucha "middle_skin" (Jan 2026-11-25), bez niej domyślna osprzętu
-                    auto const skin { data.middle_skin.compare( 0, 19, "siec_trakcyjna/siec" ) == 0 ? data.middle_skin : fitting_default() };
+                    auto const skin { fitting_skin( data.middle_skin ) };
                     for( auto const &item : result.parts ) {
                         catenary::cantilever_placement placement;
                         std::copy( std::begin( item.position ), std::end( item.position ), placement.position );
@@ -5246,8 +5250,15 @@ assemble_earthing( scene_earthing &Earthing ) {
     for( std::size_t k = 0; k + 1 < Earthing.path.size(); ++k ) { Earthing.length += earthing_plan_distance( Earthing.path[ k ], Earthing.path[ k + 1 ] ); }
     earthing_loose_pieces( Earthing );
     auto const *line { earthing_line_of( Earthing ) };
-    auto const skin { Earthing.data.skin.compare( 0, 19, "siec_trakcyjna/siec" ) == 0 ? Earthing.data.skin : fitting_default() };
     std::size_t count { 0 };
+    // tekstura części na słupie (Jan 2026-11-28): własna uchwytu na tym słupie, inaczej sekcji, inaczej osprzętu wysięgnika na tym
+    // słupie (uchwyt 6120 jak to, co na słupie wisi)
+    std::string skin { fitting_default() };
+    auto const skin_at = [ & ]( std::size_t const Standing ) {
+        auto const own { earthing_holder_of( Earthing, Standing ).skin };
+        if( false == own.empty() ) { return fitting_skin( own ); }
+        if( Earthing.data.skin.compare( 0, 19, "siec_trakcyjna/siec" ) == 0 ) { return fitting_skin( Earthing.data.skin ); }
+        return Standing < Suspensions.size() ? fitting_skin( Suspensions[ Standing ].data.skin ) : fitting_default(); };
     auto const spawn = [ & ]( catenary::cantilever_placement const &Placement, earthing_place const &Place ) {
         if( Placement.part.empty() ) { return; }
         auto const part { catenary::cantilever_to_scene( Placement, Place.heading ) };
@@ -5293,6 +5304,7 @@ assemble_earthing( scene_earthing &Earthing ) {
     }
     for( std::size_t k = 0; k < Earthing.path.size(); ++k ) {
         auto const standing { Earthing.path[ k ] };
+        skin = skin_at( standing );
         earthing_place place;
         if( false == earthing_place_at( Earthing, standing, place ) ) {
             WriteLog( ( "Catenary: earthing \"" + Earthing.data.name + "\" goes over \"" + Suspensions[ standing ].data.name + "\": " + place.problem ).c_str() );
@@ -5926,8 +5938,10 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     }
     // linki stalowe razem z liną kotwienia (kolor stali)
     if( Span < Chain.span_rope.size() ) { steel.insert( steel.begin(), Chain.span_rope[ Span ].begin(), Chain.span_rope[ Span ].end() ); }
+    static std::vector<catenary::solid_vertex> const none;
+    auto const &alu { Span < Chain.span_alu.size() ? Chain.span_alu[ Span ] : none };
     // także pusto: linki mogły zniknąć (podwieszenie złożone od nowa bez nich)
-    catenary_span_attach( *Chain.spans[ Span ], steel, copper, lines );
+    catenary_span_attach( *Chain.spans[ Span ], steel, copper, alu, lines );
 }
 
 void span_extras( scene_chain &Chain, std::size_t const Span );
@@ -6022,10 +6036,13 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
             // izolowane przęsło naprężenia: izolatory w przewodzie i linie schodzących do kotwienia, przy słupie krzyżowym
             overlap_insulators( Chain, Span, rope );
         }
-        // lina uszynienia grupowego między słupami przęsła
-        earthing_rope( Chain, Span, rope );
+        // lina uszynienia grupowego (przewód wzmacniający, kable LPN) między słupami przęsła - aluminium (AFL)
+        std::vector<catenary::solid_vertex> alu;
+        earthing_rope( Chain, Span, alu );
         if( Chain.span_rope.size() < Chain.spans.size() ) { Chain.span_rope.resize( Chain.spans.size() ); }
+        if( Chain.span_alu.size() < Chain.spans.size() ) { Chain.span_alu.resize( Chain.spans.size() ); }
         Chain.span_rope[ Span ] = rope;
+        Chain.span_alu[ Span ] = alu;
         attach_span_solids( Chain, Span );
     }
 }
@@ -6073,6 +6090,7 @@ rebuild_chain( scene_chain &Chain ) {
     for( auto &parts : Chain.span_parts ) { for( auto *part : parts ) { catenary_part_delete( part ); } }
     Chain.span_parts.clear();
     Chain.span_rope.clear();
+    Chain.span_alu.clear();
     Chain.spans.assign( Chain.removed || Chain.data.suspensions.size() < 2 ? 0 : chain_points( Chain ) - 1, nullptr );
     // odciągi sieci: lina nośna w ich miejscu z całej rozpiętości, odciągi złożone od nowa
     // (przed powiązaniem scenerii tylko lina - odciągi złoży catenary_scene_resolve, inaczej części stałyby dwa razy)
@@ -8316,6 +8334,7 @@ catenary_chain_span_solids( std::size_t const Index ) {
     if( Index >= Chains.size() ) { return 0; }
     std::size_t triangles { 0 };
     for( auto const &rope : Chains[ Index ].span_rope ) { triangles += rope.size() / 3; }
+    for( auto const &alu : Chains[ Index ].span_alu ) { triangles += alu.size() / 3; }
     return triangles;
 }
 

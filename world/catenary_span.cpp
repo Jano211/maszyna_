@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_span.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 
 #include "world/Traction.h"
@@ -37,6 +38,7 @@ struct catenary_span {
     bool solidloaded { false };
     std::vector<catenary::solid_vertex> attached;               // bryła dołączona (lina kotwienia), układ scenerii
     std::vector<catenary::solid_vertex> attached_copper;        // bryła dołączona w kolorze przewodów (linki wysięgników), układ scenerii
+    std::vector<catenary::solid_vertex> attached_alu;           // bryła dołączona aluminiowa (liny AFL, kable LPN), układ scenerii
     std::vector<catenary::vec3> attached_lines;                 // linki dołączone jako odcinki (pary punktów) w liniach przęsła - z daleka
     std::shared_ptr<catenary::network_definition> own;          // kopia typu z naciągiem z dopisku "tension"
     bool rope2set[ 2 ] { false, false };                        // końce drugiej liny nośnej z dopisku "rope2"
@@ -300,6 +302,20 @@ vertices( TTraction const &Traction, std::vector<catenary::solid_vertex> const &
     return result;
 }
 
+// materiał brył przęseł (Jan 2026-11-28: "po ludzku z materiałem uczciwym"); pobrany raz, przy pierwszej bryle
+int SolidMaterial { null_handle };
+bool SolidMaterialFetched { false };
+
+void
+fetch_solid_material() {
+    if( SolidMaterialFetched ) { return; }
+    SolidMaterialFetched = true;
+    // własny materiał tylko gdy jest w danych gry: brak pliku dałby teksturę błędu
+    std::error_code error;
+    if( std::filesystem::exists( "textures/siec_trakcyjna/przewody.mat", error ) ) { SolidMaterial = GfxRenderer->Fetch_Material( "siec_trakcyjna/przewody" ); }
+    if( SolidMaterial == null_handle ) { SolidMaterial = GfxRenderer->Fetch_Material( "colored" ); }
+}
+
 // opróżnia fragment geometrii, zwalniając jego pamięć
 void
 release( gfx::geometry_handle const &Geometry ) {
@@ -321,6 +337,7 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
         release( Span.solid.fittings );
         release( Span.solid.rope );
         release( Span.solid.copper );
+        release( Span.solid.alu );
     }
     Span.solid = {};
     Span.solidloaded = false;
@@ -455,6 +472,18 @@ catenary_rope_metal() {
     return steel;
 }
 
+// wygląd lin AFL (aluminium na rdzeniu stalowym, zmatowiałe: szarość jaśniejsza i bardziej matowa niż ocynk)
+catenary_metal const &
+catenary_alu_metal() {
+    static catenary_metal const alu { { 0.62f, 0.63f, 0.64f }, 0.7f, 0.25f, 0.15f };
+    return alu;
+}
+
+int
+catenary_solid_material() {
+    return SolidMaterial;
+}
+
 // symbol typu sieci przypisany przęsłu; pusty gdy brak
 std::string
 catenary_span_symbol( TTraction const &Traction ) {
@@ -513,6 +542,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
             release( span.solid.fittings );
             release( span.solid.rope );
             release( span.solid.copper );
+            release( span.solid.alu );
             span.solid = {};
             span.solidloaded = false;
             return {};
@@ -616,6 +646,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
             span.solidbank = GfxRenderer->Create_Bank();
         }
     }
+    fetch_solid_material();
     // każde ponowne wczytanie tworzy nowe fragmenty w banku tego przęsła; poprzednie zostały opróżnione przy zwalnianiu
     gfx::userdata_array userdata;
     {
@@ -634,6 +665,10 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         auto data { vertices( Traction, span.attached_copper ) };
         span.solid.copper = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
+    if( false == span.attached_alu.empty() ) {
+        auto data { vertices( Traction, span.attached_alu ) };
+        span.solid.alu = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
+    }
     span.solidloaded = ( span.solid.wires != null_handle );
     return ( span.solidloaded ? span.solid : catenary_solid() );
 }
@@ -650,6 +685,7 @@ drop_solid( TTraction &Traction ) {
     release( span.solid.fittings );
     release( span.solid.rope );
     release( span.solid.copper );
+    release( span.solid.alu );
     span.solid = {};
     span.solidloaded = false;
 }
@@ -679,11 +715,12 @@ catenary_span_release( TTraction &Traction ) {
 // bryła spoza przęsła rysowana razem z nim (lina kotwienia); zrobi się przy następnym podejściu kamery
 bool
 catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
-    std::vector<catenary::vec3> const &Lines ) {
+    std::vector<catenary::solid_vertex> const &Alu, std::vector<catenary::vec3> const &Lines ) {
     if( false == static_cast<bool>( Traction.m_catenaryspan ) ) { return false; }
     drop_solid( Traction );
     Traction.m_catenaryspan->attached = Triangles;
     Traction.m_catenaryspan->attached_copper = Copper;
+    Traction.m_catenaryspan->attached_alu = Alu;
     // linki z daleka: linie przęsła od nowa, gdy się zmieniły (powstają raz, przy tworzeniu geometrii)
     auto &lines { Traction.m_catenaryspan->attached_lines };
     auto const same { lines.size() == Lines.size() && std::equal( lines.begin(), lines.end(), Lines.begin(), []( catenary::vec3 const &A, catenary::vec3 const &B ) {

@@ -285,6 +285,7 @@ struct earthing_holder {
     std::string pole;
     std::string feeder_arm;
     std::string lpn_model;                  // LPN: model na tym słupie zamiast domyślnego (przelotowy / odporowy na końcach sekcji)
+    std::string skin;                       // tekstura części na tym słupie (siec_trakcyjna/siec_*); pusta - sekcji albo wysięgnika słupa
     bool        fresh { false };
     bool        arm { false };
     bool        longer { false };
@@ -292,7 +293,7 @@ struct earthing_holder {
     double      raise { 0.0 };
     double      shift { 0.0 };
     bool        nojumper { false };
-    bool plain() const { return feeder_arm.empty() && lpn_model.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper; }
+    bool plain() const { return feeder_arm.empty() && lpn_model.empty() && skin.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper; }
 };
 
 // sekcja uszynienia grupowego (Jan 2026-11-09): "from <podwieszenie> to <podwieszenie>" - słupy pomiędzy wyznacza exe po przęsłach

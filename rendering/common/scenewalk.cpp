@@ -2955,30 +2955,42 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 		auto const blending{walk_blending_enabled()};
 		if (m_renderpass.draw_mode != rendermode::shadows)
 			walk_blending(false);
-		model_ubs.param[0] = glm::vec4(Traction->wire_color(), 1.0f);
-		walk_draw(solid.wires);
-		++m_renderpass.draw_stats.drawcalls;
-		if (solid.fittings != null_handle)
-		{
-			walk_draw(solid.fittings);
+		// lit by a material of their own (Jan 2026-11-28: "po ludzku, z materiałem uczciwym"): the colour of the metal goes as the
+		// diffuse of the lighting, the sun and the lights of the scene shade it like any model. The debug colours of the powered
+		// sections, the shadows and the picking keep the flat colour of the line shader
+		auto const material{catenary_solid_material()};
+		auto const lit{material != null_handle && false == DebugTractionFlag &&
+		               (m_renderpass.draw_mode == rendermode::color || m_renderpass.draw_mode == rendermode::reflections)};
+		auto const draw = [this, lit, material](gfx::geometry_handle const Geometry, catenary_metal const &Metal, glm::vec3 const &Flat) {
+			if (Geometry == null_handle)
+				return;
+			if (lit)
+			{
+				lighting_data lighting;
+				lighting.diffuse = glm::vec4(Metal.color[0], Metal.color[1], Metal.color[2], 1.0f);
+				lighting.ambient = lighting.diffuse;
+				lighting.specular = glm::vec4(glm::vec3(Metal.gloss), 1.0f);
+				walk_material(material, nullptr, &lighting);
+			}
+			else
+				model_ubs.param[0] = glm::vec4(Flat, 1.0f);
+			walk_draw(Geometry);
 			++m_renderpass.draw_stats.drawcalls;
-		}
+		};
+		// unlit: lit like the wires by the ambient of the sun and half of the sun (the line shader draws the colour as it is: unlit it
+		// glowed at night)
+		auto const light{glm::vec3(Global.DayLight.ambient) + 0.5f * glm::vec3(Global.DayLight.diffuse)};
+		auto const flat = [&light](catenary_metal const &Metal) { return glm::vec3(Metal.color[0], Metal.color[1], Metal.color[2]) * light; };
+		auto const &wire{catenary_span_metal(*Traction, false)};
+		auto const &fitting{catenary_span_metal(*Traction, true)};
+		draw(solid.wires, wire, Traction->wire_color());
+		draw(solid.fittings, fitting, Traction->wire_color());
 		// the cords 9811 of the cantilevers (copper), in the colour of the wires
-		if (solid.copper != null_handle)
-		{
-			walk_draw(solid.copper);
-			++m_renderpass.draw_stats.drawcalls;
-		}
-		// the rope of the tensioning device at the end of the span (steel)
-		if (solid.rope != null_handle)
-		{
-			// lit like the wires, by the ambient of the sun (the line shader draws the colour as it is: unlit it glowed at night)
-			auto const &steel{catenary_rope_metal()};
-			auto const light{glm::vec3(Global.DayLight.ambient) + 0.5f * glm::vec3(Global.DayLight.diffuse)};
-			model_ubs.param[0] = glm::vec4(steel.color[0] * light.r, steel.color[1] * light.g, steel.color[2] * light.b, 1.0f);
-			walk_draw(solid.rope);
-			++m_renderpass.draw_stats.drawcalls;
-		}
+		draw(solid.copper, wire, Traction->wire_color());
+		// the ropes of the tensioning devices and the steel cords (galvanised steel)
+		draw(solid.rope, catenary_rope_metal(), flat(catenary_rope_metal()));
+		// the AFL ropes of the earthing, the feeders and the cables of the LPN (aluminium)
+		draw(solid.alu, catenary_alu_metal(), flat(catenary_alu_metal()));
 		if (m_renderpass.draw_mode != rendermode::shadows)
 			walk_blending(blending);
 	}

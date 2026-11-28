@@ -1,3 +1,4 @@
+#include <string>
 #pragma once
 #include "rendering/geometrybank.h"
 // atrapa renderera: banki i fragmenty geometrii trzymane w pamięci
@@ -10,6 +11,7 @@ struct mock_renderer {
     bool Replace( gfx::vertex_array &Vertices, gfx::userdata_array &, gfx::geometry_handle const &Geometry, int, std::size_t = 0 ) {
         banks[ Geometry.bank - 1 ][ Geometry.chunk - 1 ] = Vertices; ++releases; return true; }
     gfx::vertex_array const &Vertices( gfx::geometry_handle const &Geometry ) const { return banks[ Geometry.bank - 1 ][ Geometry.chunk - 1 ]; }
+    int Fetch_Material( std::string const &, bool = true ) { return 0; }
     std::size_t stored() const { std::size_t count { 0 }; for( auto const &bank : banks ) { for( auto const &chunk : bank ) { count += chunk.size(); } } return count; }
 };
 extern mock_renderer *GfxRenderer;
