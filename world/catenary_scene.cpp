@@ -24,6 +24,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/Traction.h"
 #include "model/AnimModel.h"
 #include <map>
+#include <optional>
 #include <set>
 #include "simulation/simulation.h"
 #include "utilities/Globals.h"
@@ -7778,10 +7779,47 @@ catenary_chain_add( std::string const &File, catenary::chain const &Data ) {
     return Chains.size() - 1;
 }
 
+namespace {
+
+// przęsła, w których zmieniło się tylko miejsce połączeń z innymi łańcuchami ("at"), a poza tym łańcuch jest ten sam; nic - zmiana
+// innego rodzaju (łańcuch składany od nowa)
+std::optional<std::vector<std::size_t>>
+connection_spans_moved( scene_chain const &Chain, catenary::chain const &Data ) {
+    if( Chain.removed || Chain.data.connections.size() != Data.connections.size() ) { return std::nullopt; }
+    auto before { Chain.data };
+    auto after { Data };
+    std::vector<std::size_t> spans;
+    auto const offset { Data.anchor_start.empty() ? 0u : 1u };
+    for( std::size_t k = 0; k < after.connections.size(); ++k ) {
+        if( before.connections[ k ].at != after.connections[ k ].at ) {
+            auto const found { std::find( Data.suspensions.begin(), Data.suspensions.end(), Data.connections[ k ].after ) };
+            if( found == Data.suspensions.end() ) { return std::nullopt; }
+            spans.push_back( static_cast<std::size_t>( found - Data.suspensions.begin() ) + offset );
+        }
+        before.connections[ k ].at = 0.0;
+        after.connections[ k ].at = 0.0;
+    }
+    if( spans.empty() || catenary::write_chain( before ) != catenary::write_chain( after ) ) { return std::nullopt; }
+    for( auto const span : spans ) {
+        if( span >= Chain.spans.size() || Chain.spans[ span ] == nullptr ) { return std::nullopt; }
+    }
+    return spans;
+}
+
+} // namespace
+
 bool
 catenary_chain_update( std::size_t const Index, catenary::chain const &Data ) {
     if( Index >= Chains.size() ) { return false; }
     auto &chain { Chains[ Index ] };
+    // przesunięte samo połączenie z innym łańcuchem (pole "m" w edytorze, przeciągane): od nowa tylko części jego przęsła, nie cały
+    // łańcuch (użytkownik 2026-11-29: przebudowa łańcucha trwała ok. 2 s przy każdej zmianie)
+    if( auto const spans { connection_spans_moved( chain, Data ) }; spans.has_value() ) {
+        chain.data = Data;
+        for( auto const span : *spans ) { span_extras( chain, span ); }
+        mark_changed( chain.file );
+        return true;
+    }
     // podwieszenia, których linę trzyma (trzymał) inny wysięgnik: ich linki celują w linę, więc składane od nowa
     std::set<std::string> held;
     for( auto const *pairs : { &static_cast<catenary::chain const &>( chain.data ).messenger_from, &Data.messenger_from } ) {

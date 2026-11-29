@@ -1,3 +1,4 @@
+#include <chrono>
 // Test części sieci trakcyjnej używanej przez edytor scenerii: tablice rozstawienia (traction_layout.txt), zapis wpisów
 // podwieszeń, dodawanie / zmiana / usuwanie podwieszeń na żywo z atrapą klas symulatora
 #include "stdafx.h"
@@ -787,6 +788,15 @@ int main( int, char *argv[] ) {
             auto const triangles { catenary_chain_connections( 0 ) };
             std::printf( "  polaczenie 0648 z drugim lancuchem: %zu trojkatow\n", triangles );
             good = good && triangles > 0;
+            // samo przesunięcie połączenia ("at"): tylko części przęsła od nowa, łączniki dalej są
+            for( auto &connection : joined.connections ) { connection.at = 5.0; }
+            auto const started { std::chrono::steady_clock::now() };
+            catenary_chain_update( 0, joined );
+            auto const moved { std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - started ).count() };
+            auto const after { catenary_chain_connections( 0 ) };
+            std::printf( "  polaczenie przesuniete na 5 m: %zu trojkatow, %.1f ms, zapis \"at 5\": %d\n", after, moved,
+                         catenary::write_chain( *catenary_chain_get( 0 ) ).find( " 5" ) != std::string::npos ? 1 : 0 );
+            good = good && after > 0 && catenary_chain_get( 0 )->connections.front().at == 5.0;
             joined.connections.clear();
             catenary_chain_update( 0, joined );
         }

@@ -19,6 +19,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Poza siecią (do testów w grze): Shift+F11 w edytorze (też Plik → „Jedź najbliższym pojazdem") wychodzi z edytora prosto do
   kabiny pojazdu najbliższego kamerze edytora, do 50 m (`editor_mode::drive_nearest_vehicle`, to samo szukanie co F5; wsiadanie
   przez `Global.editor_enter_vehicle` jak „Postaw i jedź").
+- Połączenia z innymi łańcuchami: zmiana samego „at" (pole „m", przeciągane) idzie skrótem `connection_spans_moved` w
+  `catenary_chain_update` – tylko `span_extras` przęseł tych połączeń, bez przebudowy łańcucha (wcześniej ok. 2 s na każdą zmianę).
 - Do zrobienia: model skrzynki 7460 z wajchą (wtedy klikana też skrzynka), podświetlenie pod kursorem (renderer GL 4.6), 4750,
   7420, potwierdzenie wire_in/wire_out.
 
