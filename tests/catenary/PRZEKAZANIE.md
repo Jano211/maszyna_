@@ -2,6 +2,15 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
+
+- Użytkownik 20:55: wszystkie LPN przeeksportowane – punkty kabli po kolei 1-2-3 bez względu na wysokość (odporowe 1..3 i 4..6).
+  Wpisy `lpn` generuje teraz `tests/catenary/gen_lpn.py <katalog lpn>` (flagi z nazwy: o → strain, kk → terminal, w (wysokość) → high,
+  końcowe o → arrester, ramię w → swing; pivoty mount_N z osiami, gdy obrócone). 28 modeli, w tym nowe vw-p-n-03/04 i vw-p-w-01
+  (mieszane: czołowe pivoty + jeden boczny – poprzecznik przesuwany w bok wg bocznego).
+- Krzyżowo-kotwowy lpn-vp-k-w-01: punkty Wire_Na (1..3) i Wire_Nb (1..5) od przęseł a i b. Użytkownik: na gruncie tego nie widział –
+  na razie przelot przez izolatory a (b pomijane). Do przepięcia, gdy znajdzie przykład; wtedy pewnie razem ze słupami SN.
+
 ## START TUTAJ – 2026-11-29 20:55 – LPN krańcowe kk (przepięcie na SN), lpn-hw-p-n-01 (w exe NIESPRAWDZONE)
 
 - Użytkownik 20:36: lpn-vp-kk-n-01/02, lpn-vp-kk-w-01/02 – krańcowe do przepięcia na klasyczną SN; mocowanie i poprzecznik w jednym
