@@ -4357,9 +4357,10 @@ struct earthing_place {
     std::string arm_skin_default;                 // i ta przy teksturze osprzętu bez dopisku zużycia
     bool has_lug { false };                       // przyłącze 13-0885: końcówka na czole konstrukcji (scenerii); zwis bramki - bez
     glm::dvec3 lug { 0.0 };
-    // LPN: punkty kabli (scenerii) od strony przęsła wstecz i dalej po trasie sekcji; przelotowy - te same, odporowy - para N / N+n
-    std::vector<glm::dvec3> behind, ahead;
-    bool strain { false };                        // LPN odporowy w środku sekcji: mostek między behind i ahead każdego kabla
+    // LPN: punkty kabli (scenerii) od strony przęsła wstecz i dalej po trasie sekcji - zawsze punkt N (użytkownik 2026-11-29: oba przęsła
+    // kotwione w izolatorze N); odporowy w środku sekcji - jumper: punkt N+n, przez który idzie mostek
+    std::vector<glm::dvec3> behind, ahead, jumper;
+    bool strain { false };                        // LPN odporowy w środku sekcji: mostek każdego kabla przez punkt jumper
     std::string model;                            // LPN: ścieżka modelu
     std::string note;                             // LPN: ustawiony, ale z uwagą do logu (np. brak mocowania na tę grubość słupa)
 };
@@ -5099,7 +5100,7 @@ earthing_feeder_pull( scene_earthing const &Earthing, std::size_t const Standing
 
 // uchwyt na słupie Standing sekcji Earthing: ustawienia z sekcji, jej przewód, izolator przewodu wzmacniającego odciągnięty przez przęsła,
 // na bramce skraj dźwigara wg poprzedniego słupu sekcji
-double constexpr kLpnJumperSag { 0.25 };   // m - mostek na odporowym LPN pod linią między izolatorami (na oko, jak na zdjęciu)
+double constexpr kLpnJumperReach { 0.40 };   // m - mostek na odporowym LPN odchodzi od kabla tyle przed i za poprzecznikiem (na oko, ze zrzutu)
 
 // osie pivota (wierszami jak w t3d) -> obrót części (wierszami, kolumny to osie części)
 void
@@ -5211,7 +5212,8 @@ lpn_gantry_place( scene_earthing const &Earthing, std::size_t const Standing, ca
         auto const *gantry { gantry_at_mast( data.pole_type, data.pole ) };
         height += ( gantry != nullptr && gantry->high ? Pole.mast_high : Pole.mast_low );
     }
-    Place.heading = std::atan2( across.z, -across.x );
+    // "away" uchwytu: na drugą stronę dźwigara (obrót o 180 stopni razem z 4870-lpn)
+    Place.heading = std::atan2( across.z, -across.x ) + ( earthing_holder_of( Earthing, Standing ).away ? std::numbers::pi : 0.0 );
     Place.origin = { spot.x, data.pole[ 1 ], spot.z };
     catenary::cantilever_placement placement;
     placement.role = "lpn";
@@ -5226,6 +5228,21 @@ lpn_gantry_place( scene_earthing const &Earthing, std::size_t const Standing, ca
     holder.model = mount->model;
     Place.parts.push_back( holder );
     return true;
+}
+
+// strona poprzecznika LPN na słupie (użytkownik 2026-11-29 19:02): wysięgowe (wychylne, ramię w -Y modelu) domyślnie od toru - ramię
+// po stronie słupa dalszej od toru (od punktu "at" wpisu do słupa); proste jak dotąd (X wzdłuż trasy sekcji). "away" uchwytu przekłada
+// poprzecznik na drugą stronę: obrót o 180 stopni wokół osi słupa (zero na przeciwnej ścianie, mocowania razem z nim)
+double
+lpn_heading( catenary::suspension const &Data, catenary::lpn_model const &Model, glm::dvec3 const &Way, bool const Away ) {
+    auto heading { std::atan2( Way.z, -Way.x ) };
+    if( Model.swing && Data.has_at ) {
+        glm::dvec3 const fromtrack { Data.pole[ 0 ] - Data.at[ 0 ], 0.0, Data.pole[ 2 ] - Data.at[ 2 ] };
+        auto const arm { earthing_to_scene( glm::dvec3 { 0.0, -1.0, 0.0 }, glm::dvec3 { 0.0 }, heading ) };
+        if( glm::dot( arm, fromtrack ) < 0.0 ) { heading += std::numbers::pi; }
+    }
+    if( Away ) { heading += std::numbers::pi; }
+    return heading;
 }
 
 // LPN na słupie Standing sekcji Earthing (użytkownik 2026-11-28): model zerem na czubku słupa, na jego ścianie (plus regulacja "raise"),
@@ -5263,7 +5280,7 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     }
     else {
         // układ słupa jak w earthing_to_scene: X lokalny -> scena ( -cos, 0, sin ) obrotu; obrót tak, by X modelu szedł wzdłuż trasy
-        Place.heading = std::atan2( way.z, -way.x );
+        Place.heading = lpn_heading( data, *model, way, holder.away );
         Place.origin = at( Standing );
         catenary::cantilever_placement placement;
         placement.role = "lpn";
@@ -5286,12 +5303,15 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     auto const cables { model->cables() };
     Place.behind.clear();
     Place.ahead.clear();
-    for( std::size_t c = 0; c < cables; ++c ) {
-        Place.behind.push_back( point( c ) );
-        // odporowy: od strony następnego słupa drugi punkt pary; na końcu sekcji (jedno przęsło) - pierwszy
-        Place.ahead.push_back( model->strain && false == end ? point( c + cables ) : point( c ) );
-    }
+    Place.jumper.clear();
     Place.strain = model->strain && false == end;
+    for( std::size_t c = 0; c < cables; ++c ) {
+        // odporowy (zrzut użytkownika 2026-11-29 19:05): oba przęsła w izolatorze N, mostek z kabla przed poprzecznikiem przez izolator
+        // N + n i z powrotem na kabel za nim
+        Place.behind.push_back( point( c ) );
+        Place.ahead.push_back( point( c ) );
+        if( Place.strain ) { Place.jumper.push_back( point( c + cables ) ); }
+    }
     Place.wire = glm::dvec3 { 0.0 };
     for( auto const &w : Place.behind ) { Place.wire = Place.wire + w / static_cast<double>( cables ); }
     Place.arm_skin = "lpn";
@@ -5609,24 +5629,65 @@ earthing_rope_piece( glm::dvec3 const &A, glm::dvec3 const &B, std::vector<caten
     add_tube( Solid, points, line != nullptr ? 0.5 * line->diameter : kEarthingRadius );
 }
 
-// LPN w przęśle od słupa A do następnego B sekcji: każdy kabel z punktu "ahead" A do "behind" B, ze zwisem z naciągu kabla; mostki
+// które punkty kabli słupa B łączyć z punktami słupa A (użytkownik 2026-11-29: poprzecznik przełożony na drugą stronę ma odwrócone
+// punkty, a kable nie mogą się krzyżować): przyporządkowanie z najmniejszą sumą kwadratów odsunięć w poprzek przęsła (do 6 kabli -
+// wszystkie permutacje); bez przełożenia wychodzi kolejność numerów
+std::vector<std::size_t>
+lpn_cable_pairing( std::vector<glm::dvec3> const &From, std::vector<glm::dvec3> const &To, std::size_t const Cables ) {
+    std::vector<std::size_t> order( Cables );
+    for( std::size_t c = 0; c < Cables; ++c ) { order[ c ] = c; }
+    if( Cables < 2 || Cables > 6 ) { return order; }
+    glm::dvec3 centre { 0.0 };
+    for( std::size_t c = 0; c < Cables; ++c ) { centre = centre + ( To[ c ] - From[ c ] ) / static_cast<double>( Cables ); }
+    centre.y = 0.0;
+    if( glm::length( centre ) < 1e-6 ) { return order; }
+    auto const along { glm::normalize( centre ) };
+    auto const cost = [ &From, &To, &along ]( std::vector<std::size_t> const &Order ) {
+        auto total { 0.0 };
+        for( std::size_t c = 0; c < Order.size(); ++c ) {
+            auto const d { To[ Order[ c ] ] - From[ c ] };
+            auto const side { d - along * glm::dot( d, along ) };
+            total += glm::dot( side, side );
+        }
+        return total;
+    };
+    auto best { order };
+    auto lowest { cost( order ) };
+    while( std::ranges::next_permutation( order ).found ) {
+        if( auto const value { cost( order ) }; value < lowest - 1e-9 ) { lowest = value; best = order; }
+    }
+    return best;
+}
+
+// LPN w przęśle od słupa A do następnego B sekcji: każdy kabel z punktu "ahead" A do "behind" B (dobranego bez krzyżowania), ze zwisem z naciągu kabla; mostki
 // odporowych słupów w środku sekcji rysuje przęsło za nimi (na końcach sekcji mostka nie ma)
 void
 lpn_span( scene_earthing const &Earthing, std::size_t const A, std::size_t const B, std::vector<catenary::solid_vertex> &Solid, catenary::earthing_line const &Line ) {
     earthing_place from, to;
     if( false == earthing_place_at( Earthing, A, from ) || false == earthing_place_at( Earthing, B, to ) ) { return; }
     auto const cables { std::min( from.ahead.size(), to.behind.size() ) };
-    for( std::size_t c = 0; c < cables; ++c ) { earthing_rope_piece( from.ahead[ c ], to.behind[ c ], Solid, &Line ); }
+    auto const pairing { lpn_cable_pairing( from.ahead, to.behind, cables ) };
+    for( std::size_t c = 0; c < cables; ++c ) { earthing_rope_piece( from.ahead[ c ], to.behind[ pairing[ c ] ], Solid, &Line ); }
     if( false == from.strain ) { return; }
-    // mostek: od izolatora jednego przęsła do izolatora drugiego, łukiem w dół (krzywa Béziera)
-    for( std::size_t c = 0; c < std::min( from.behind.size(), from.ahead.size() ); ++c ) {
-        auto const &p { from.behind[ c ] }, &q { from.ahead[ c ] };
-        auto const low { std::min( p.y, q.y ) - kLpnJumperSag };
-        glm::dvec3 const control[ 4 ] { p, glm::dvec3 { p.x, low, p.z }, glm::dvec3 { q.x, low, q.z }, q };
+    // mostek (zrzut użytkownika 2026-11-29 19:05): odchodzi stycznie od kabla kLpnJumperReach przed poprzecznikiem, łukiem do izolatora
+    // N + n (przechodzi przez niego równolegle do kabli) i tak samo wraca na kabel za poprzecznikiem; kierunek kabli - od A do B
+    glm::dvec3 way { to.behind.empty() ? glm::dvec3 { 0.0 } : to.behind.front() - from.ahead.front() };
+    way.y = 0.0;
+    if( glm::length( way ) < 0.1 ) { return; }
+    way = glm::normalize( way );
+    for( std::size_t c = 0; c < std::min( from.behind.size(), from.jumper.size() ); ++c ) {
+        auto const &cable { from.behind[ c ] }, &over { from.jumper[ c ] };
+        auto const start { cable - way * kLpnJumperReach }, finish { cable + way * kLpnJumperReach };
+        auto const bend { way * ( 0.5 * kLpnJumperReach ) };
+        std::array const first { start, start + bend, over - bend, over };
+        std::array const second { over, over + bend, finish - bend, finish };
         std::vector<glm::dvec3> points;
-        for( int step = 0; step <= 12; ++step ) {
-            auto const t { step / 12.0 }, u { 1.0 - t };
-            points.push_back( control[ 0 ] * ( u * u * u ) + control[ 1 ] * ( 3.0 * u * u * t ) + control[ 2 ] * ( 3.0 * u * t * t ) + control[ 3 ] * ( t * t * t ) );
+        for( auto const *curve : { &first, &second } ) {
+            for( int step = ( curve == &first ? 0 : 1 ); step <= 8; ++step ) {
+                auto const t { step / 8.0 }, u { 1.0 - t };
+                auto const &q { *curve };
+                points.push_back( q[ 0 ] * ( u * u * u ) + q[ 1 ] * ( 3.0 * u * u * t ) + q[ 2 ] * ( 3.0 * u * t * t ) + q[ 3 ] * ( t * t * t ) );
+            }
         }
         add_tube( Solid, points, 0.5 * Line.diameter );
     }

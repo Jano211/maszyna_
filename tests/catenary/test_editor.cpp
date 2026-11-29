@@ -1046,6 +1046,7 @@ int main( int, char *argv[] ) {
         int onskin { 0 }, attop { 0 }, onface { 0 }, mountskin { 0 }, mountface { 0 };
         std::vector<double> swinglevels;
         double sideat { -1.0 }, sidezero { -1.0 };
+        auto sideaway { false };
         std::string sidename;
         for( auto i { before }; i < simulation::State.created.size(); ++i ) {
             auto const &e { simulation::State.created[ i ].entry };
@@ -1058,6 +1059,8 @@ int main( int, char *argv[] ) {
                 // boczne: na l4 (z = 180), na bocznej ścianie - pół głębokości od osi słupa w poprzek toru
                 auto const &p { simulation::State.created[ i ].position };
                 sideat = std::abs( p.z - 180.0 ) < 1.0 ? std::abs( p.x - entry.pole[ 0 ] ) : -1.0;
+                // wysięgowy domyślnie od toru (użytkownik 2026-11-29 19:02): tor w +X od słupa, boczne mocowanie po stronie ramienia
+                sideaway = p.x < entry.pole[ 0 ];
                 sidename = file;
                 continue;
             }
@@ -1091,7 +1094,7 @@ int main( int, char *argv[] ) {
         auto const shift { 0.12523 - 0.5 * sidedepth };
         std::printf( "  LPN boczne: %s, od osi slupa w poprzek %.4f (chce pol glebokosci %.4f), zero przesuniete w bok %.4f (chce %.4f)\n", sidename.c_str(), sideat,
             0.5 * sidedepth, sidezero, shift );
-        auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 && std::abs( sidezero - shift ) < 2e-3 };
+        auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 && std::abs( sidezero - shift ) < 2e-3 && sideaway };
         auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - 8.4 ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( 8.4 - 0.40005 ) ) < 1e-3
             && std::abs( swinglevels[ 0 ] - ( 8.4 - 0.8007 ) ) < 1e-3 };
         std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, mocowania na lpn %d / na scianie %d, wychylny %s, bryly przesel %zu\n",
@@ -1117,7 +1120,9 @@ int main( int, char *argv[] ) {
         line.name = "nh"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "h1", "h2", "h3" };
         catenary::earthing lpn;
         lpn.name = "lpnh"; lpn.line = "AFL6-35"; lpn.from = "h1"; lpn.to = "h3";
-        catenary::earthing_holder middle; middle.pole = "h2"; middle.lpn_model = "lpn-hw-o-n-01";
+        auto good { true };
+        for( auto const turned : { false, true } ) {
+        catenary::earthing_holder middle; middle.pole = "h2"; middle.lpn_model = "lpn-hw-o-n-01"; middle.away = turned;
         lpn.set_holder( middle );
         std::string text;
         for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
@@ -1141,10 +1146,14 @@ int main( int, char *argv[] ) {
         std::remove( "tests/catenary/td_lpn_bok_test.scm" );
         auto const *pole { catenary_scene_catalog() != nullptr ? catenary_scene_catalog()->pole( entry.pole_type ) : nullptr };
         auto const half { pole != nullptr ? 0.5 * pole->depth( 8.2 ) : 0.0 };
-        std::printf( "  LPN od boku: czolowych %d, bocznych %d, zero wzdluz toru %.4f (chce 0), w poprzek %.4f (chce %.4f)\n", front, side,
-            std::abs( zero.z - 60.0 ), std::abs( zero.x - entry.pole[ 0 ] ), half );
-        check( front == 0 && side == 2 && std::abs( zero.z - 60.0 ) < 1e-3 && std::abs( std::abs( zero.x - entry.pole[ 0 ] ) - half ) < 1e-3,
-            "LPN z mocowaniem od boku w zerze: bez czolowego, dwa boczne, zero w osi slupa na bocznej scianie" );
+        // domyślnie od toru (tor w +X od słupa): zero na ścianie dalszej od toru; obrócony - na bliższej
+        auto const awayside { zero.x < entry.pole[ 0 ] };
+        std::printf( "  LPN od boku%s: czolowych %d, bocznych %d, zero wzdluz toru %.4f (chce 0), w poprzek %.4f (chce %.4f), %s toru\n", turned ? " (obrocony)" : "",
+            front, side, std::abs( zero.z - 60.0 ), std::abs( zero.x - entry.pole[ 0 ] ), half, awayside ? "od" : "do" );
+        good = good && front == 0 && side == 2 && std::abs( zero.z - 60.0 ) < 1e-3 && std::abs( std::abs( zero.x - entry.pole[ 0 ] ) - half ) < 1e-3
+            && awayside != turned;
+        }
+        check( good, "LPN z mocowaniem od boku w zerze: bez czolowego, dwa boczne, zero w osi slupa na bocznej scianie; domyslnie od toru, obrocony do toru" );
     }
 
     // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL95"; wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),

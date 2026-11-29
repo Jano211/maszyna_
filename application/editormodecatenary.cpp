@@ -85,6 +85,11 @@ bool render_lpn_holder(catenary::earthing_holder &Holder, catenary::cantilever_c
 	}
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("The zero of the LPN against the top of the pole (by default on the top)"));
+	// to the other side (the user 2026-11-29): turned around the axis of the pole, on a gantry to the other side of the beam
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox(STR_C("Turn around"), &Holder.away);
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The LPN to the other side: turned around the axis of the pole (on a gantry - to the other side of the beam); the swinging ones stand away from the track by default"));
 	return changed;
 }
 

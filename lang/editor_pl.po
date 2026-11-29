@@ -17685,3 +17685,6 @@ msgstr "Tekstura##holder"
 
 msgid "The texture of the parts of the earthing on this pole; by default the one of the cantilever on the pole"
 msgstr "Tekstura części uszynienia na tym słupie; domyślnie ta, którą ma wysięgnik na słupie"
+
+msgid "The LPN to the other side: turned around the axis of the pole (on a gantry - to the other side of the beam); the swinging ones stand away from the track by default"
+msgstr "LPN na drugą stronę: obrócony wokół osi słupa (na bramce – na drugą stronę dźwigara); wysięgowe domyślnie stoją od toru"
