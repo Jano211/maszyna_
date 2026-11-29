@@ -43,6 +43,7 @@ extern char **environ;
 #include "utilities/Globals.h"
 #include "utilities/glmHelpers.h"
 #include "simulation/simulation.h"
+#include "vehicle/DynObj.h"
 #include "simulation/simulationtime.h"
 #include "simulation/simulationenvironment.h"
 #include "widgets/weatherpanel.h"
@@ -578,6 +579,7 @@ editor_mode::editor_mode() {
 	ui()->set_array_options([this]() { render_array(); });
 	ui()->set_bend_options([this]() { render_bend(); });
 	ui()->set_file_actions([this]() { save(); }, [this]() { export_scenery(); });
+	ui()->set_drive_action([this]() { drive_nearest_vehicle(); });
 	ui()->set_new_scenery([this]() { m_newscenery_asked = true; });
 	ui()->set_open_scenery([this]() { m_openscenery_asked = true; });
 	ui()->set_memcell_focus([this](scene::basic_node *Node) { start_focus(Node); });
@@ -3733,6 +3735,22 @@ void editor_mode::place_include(std::string const &File, int const RotationMode,
 
     ui()->set_status(format(STR_C("\"%s\" placed in layer \"%s\", models shown: %d"), info.name.c_str(), scene::Layers.layer(layer).name.c_str(), static_cast<int>(preview.first)) +
                      (preview.second > 0 ? format(STR_C(", other statements of the template, working once the scenery is saved and loaded again: %d"), static_cast<int>(preview.second)) : std::string{}));
+}
+
+bool editor_mode::drive_nearest_vehicle()
+{
+    // the same search F5 makes in the free camera of the driving, around the camera of the editor
+    auto *dynamic{std::get<TDynamicObject *>(simulation::Region->find_vehicle(Camera.Pos, 50, false, false))};
+    if (dynamic == nullptr)
+    {
+        ui()->set_status(STR("No vehicle within 50 m of the camera"), true);
+        return false;
+    }
+    // entered at the start of the driving (driver_mode::update), as after "Place and drive"
+    Global.editor_enter_vehicle = dynamic->name();
+    WriteLog("Editor: driving " + dynamic->name(), logtype::generic);
+    Application.pop_mode();
+    return true;
 }
 
 void editor_mode::export_scenery()
@@ -6922,6 +6940,7 @@ void editor_mode::render_shortcuts_window()
 	      {"PrtScr", "Screenshot"},
 	      {"Ctrl+Shift+F11", "Export scenery dump"},
 	      {"F11", "Leave the editor"},
+	      {"Shift+F11", "Leave the editor into the cab of the nearest vehicle"},
 	      {"F10", "Quit the simulator"}}},
 	    {"Fields of work", {{"F2", "Surroundings"}, {"F3", "Tracks"}, {"F4", "Roads"}, {"F5", "Terrain"}, {"F6", "Catenary"}}},
 	    {"Camera",
@@ -8050,6 +8069,10 @@ void editor_mode::on_key(int const Key, int const Scancode, int const Action, in
         if (!Global.ctrlState && !Global.shiftState)
         {
             Application.pop_mode();
+        }
+        else if (Global.shiftState && !Global.ctrlState)
+        {
+            drive_nearest_vehicle();
         }
         else if (Global.ctrlState && Global.shiftState)
         {

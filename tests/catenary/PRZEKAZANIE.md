@@ -16,6 +16,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   LPM: następny" (`lang/editor_pl.po`, klucz z `{}` przez `std::vformat`).
 - Skrzynka napędu: placeholder `disconnector_drive` (bryła) z wajchą 0,45 m, −40°..+40° wg pokazanego stanu; napęd silnikowy bez
   wajchy. Skrzynka i wajcha to bryły, nie modele – w nie się NIE klika (klik tylko w modele na górze słupa).
+- Poza siecią (do testów w grze): Shift+F11 w edytorze (też Plik → „Jedź najbliższym pojazdem") wychodzi z edytora prosto do
+  kabiny pojazdu najbliższego kamerze edytora, do 50 m (`editor_mode::drive_nearest_vehicle`, to samo szukanie co F5; wsiadanie
+  przez `Global.editor_enter_vehicle` jak „Postaw i jedź").
 - Do zrobienia: model skrzynki 7460 z wajchą (wtedy klikana też skrzynka), podświetlenie pod kursorem (renderer GL 4.6), 4750,
   7420, potwierdzenie wire_in/wire_out.
 
