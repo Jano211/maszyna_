@@ -77,7 +77,7 @@ w('part 7610-01 kind insulator length 0.2475 skin izolatory_1 skin_default izola
 w('part 7620-01 kind insulator length 0.2309 skin izolatory_1 skin_default izolatory_1_used endpart   // zywiczny zamiennik 7020, punkt "eye" modelu')
 w('part 7630-01 kind insulator length 0.2510 skin izolatory_1 skin_default izolatory_1_used endpart   // zywiczny odpowiednik 7030 (podwieszeniowy na dwa rodzaje mocowan; uzytkownik 2026-11-28), punkt "eye"; 7030 jeszcze nie ma - nigdzie nie wstawiany')
 w('part 4700-01 kind shackle length 0.0480 endpart   // karta 23-4700: 48 mm od luku do sworznia; punkt "eye" modelu')
-w('part 4490-00 kind cord length 1.0000 solid 0.0020 steel endpart   // linka uniwersalna (nie z katalogu; w lancuchu bryla proceduralna 4 mm w kolorze stali, z daleka linia - 2026-11-28): model 1 m od zera do punktu "end", skalowana wzdluz Z')
+w('part 4490-00 kind cord length 1.0000 solid 0.0020 endpart   // linka uniwersalna (nie z katalogu; zastepuje linki Cu 9811-1 L16 / 9812-1 L10 z kart 11xx, 12xx, 01xx - 2026-11-29: miedziana, w kolorze przewodow; w lancuchu bryla proceduralna 4 mm, z daleka linia): model 1 m od zera do punktu "end", skalowana wzdluz Z')
 w('part 9811-01 kind cord length 1.0000 model 4490-00 girth 1.3000 solid 0.00255 endpart   // linka Cu 16 (L16, ~5,1 mm - ZALOZENIE; 108x): bryla proceduralna jak 9811-03')
 w()
 
