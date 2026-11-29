@@ -2,6 +2,21 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 22:30 – odłącznik 7430 z modeli: kołyska i izolator napędowy (w exe NIESPRAWDZONE)
+
+- Modele użytkownika (components): `7430-01` (podstawa, punkt `swing` – oś kołyski), `7430-kolyska` (zero na osi; `slide` / `slide_end`
+  – przegub izolatora przy 0° i 34°, różnica kątów 33,97°), `7430-izolator` (zero = przegub z kołyską, `rod` 0,434 m niżej – zaczep
+  drążka). Nazwy punktów inne niż w planie z 21:56 (slide/slide_end są na kołysce, nie na dole izolatora) – informacja ta sama.
+- Wpis `disconnector_unit 7430 base ... swing ... cradle ... push ... push_end ... insulator ... rod ... enddisconnector_unit`
+  (traction_supports.txt). Kod `disconnector_unit_parts`: podstawa w środku między zaciskami na wysokości zacisków, X wzdłuż osi
+  odłącznika; kołyska obrócona 0 / pół / cały kąt wg stanu (zamknięty / otwarty / uszyniony); izolator od przegubu w dół, dół na
+  pionie przez dół izolatora w pozycji zamkniętej (korbowo-wodzikowy, przy 34° przesuw 0,142 m i przechył ok. 5,5°); drążek od dołu
+  izolatora pionowo do napędu (zaślepka skrzynki jak dotąd). Modele stawiane jako części przęsła (span_part) – stan zmieniony
+  w edytorze przestawia je od razu. 7420 – nadal zaślepka (wpis `disconnector_unit 7420`, gdy dojdą modele).
+- DO ZROBIENIA: punkty zacisków linek (`wire_1/2`) na podstawie – linki dalej idą do zaślepkowych zacisków ±0,45 m; konstrukcja 4750
+  pod podstawą (dziś podstawa wisi na wysokości zaślepki); skrzynka 7460 z wajchą zamiast pudełka.
+- Test te: „odłącznik 7430: części 3/3/3, przegub wyżej przy otwartym 0,074, przy uszynionym 0,142” OK.
+
 ## START TUTAJ – 2026-11-29 21:55 – odłączniki: karty 0661–0677 i zamocowania 0541–0546, plan modeli
 
 - Zespoły 83-0661…0677 (tom 2, s. 17–24): wszystkie z tych samych klocków, jedno wykonanie (11): 4820-1/-2 (wsporniki na górze;

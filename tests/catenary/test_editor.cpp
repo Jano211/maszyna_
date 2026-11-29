@@ -1287,6 +1287,31 @@ int main( int, char *argv[] ) {
             good = good && triangles > 0 && assembled > 0 && assembled != tochain;
             catenary_disconnector_remove( index );
         }
+        // odłącznik 7430 z modeli (użytkownik 2026-11-29): 0663 - podstawa, kołyska, izolator napędowy; przegub izolatora z kołyską
+        // wznosi się przy uszynieniu (34 st.: z 0,136 na 0,277 m nad zerem podstawy), w połowie przy otwartym
+        {
+            catenary::disconnector item;
+            item.name = "Odu1"; item.card = "0663"; item.from_chain = "nf"; item.from_point = "f2"; item.to_chain = "nf"; item.to_point = "f3";
+            auto const index { catenary_disconnector_add( catenary_chain_file( 0 ), item ) };
+            std::array<double, 3> heights { -1.0, -1.0, -1.0 };
+            std::array<int, 3> parts { 0, 0, 0 };
+            for( int state = 0; state < 3; ++state ) {
+                item.state = state;
+                auto const from { simulation::State.created.size() };
+                catenary_disconnector_update( index, item );
+                for( auto i { from }; i < simulation::State.created.size(); ++i ) {
+                    auto const &e { simulation::State.created[ i ].entry };
+                    if( e.find( "components/7430-" ) == std::string::npos ) { continue; }
+                    ++parts[ state ];
+                    if( e.find( "7430-izolator" ) != std::string::npos ) { heights[ state ] = simulation::State.created[ i ].position.y; }
+                }
+            }
+            catenary_disconnector_remove( index );
+            auto const rise { heights[ 2 ] - heights[ 0 ] }, half { heights[ 1 ] - heights[ 0 ] };
+            std::printf( "  odlacznik 7430: czesci %d/%d/%d, przegub izolatora wyzej przy otwartym %.3f, przy uszynionym %.3f (chce ok. 0,142)\n",
+                parts[ 0 ], parts[ 1 ], parts[ 2 ], half, rise );
+            good = good && parts[ 0 ] == 3 && parts[ 1 ] == 3 && parts[ 2 ] == 3 && std::abs( rise - 0.1418 ) < 0.003 && half > 0.03 && half < rise;
+        }
         std::remove( "tests/catenary/td_wzmacniajacy_test.scm" );
         check( good, "przewod wzmacniajacy: sekcja z line AFL70, wysiegniki 49xx wg glebokosci, izolatory 0301, kotwienie 23-0419" );
     }

@@ -4220,11 +4220,65 @@ disconnector_frame_of( scene_disconnector const &Item, disconnector_frame &Frame
     return true;
 }
 
-// zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd
+void span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, double const ( *Points )[ 3 ], int Count, glm::dvec3 *Out );
+
+// gdzie stawiać modele odłącznika: łańcuch i przęsło, przy którym odłącznik się rysuje (części stawiane razem z przęsłem)
+struct disconnector_host {
+    scene_chain *chain { nullptr };
+    std::size_t span { 0 };
+};
+
+// odłącznik z modeli (disconnector_unit, użytkownik 2026-11-29): podstawa w środku między zaciskami na wysokości zacisków, X wzdłuż osi
+// odłącznika; kołyska obrócona wg stanu (zamknięty 0, otwarty pół, uszyniony cały kąt push -> push_end); izolator napędowy od przegubu
+// kołyski w dół do drążka, którego oś to pion przez dół izolatora w pozycji zamkniętej (układ korbowo-wodzikowy). Zwraca dół izolatora
+// (zaczep drążka) w scenerii
+glm::dvec3
+disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, disconnector_host const &Host ) {
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const origin { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 };
+    // punkt (x wzdłuż osi, z w górę) układu podstawy -> sceneria
+    auto const scene = [ &origin, &Frame, &up ]( double const X, double const Z ) { return origin + Frame.axis * X + up * Z; };
+    auto const angle_of = []( std::array<double, 3> const &Point ) { return std::atan2( Point[ 2 ], Point[ 0 ] ); };
+    auto const full { angle_of( Unit.push_end ) - angle_of( Unit.push ) };
+    auto const turn { Item.data.state == 2 ? full : Item.data.state == 1 ? 0.5 * full : 0.0 };
+    // przegub izolatora na kołysce: swing + obrót punktu push o turn (od +X ku +Z)
+    auto const hinge = [ &Unit ]( double const Turn ) {
+        auto const c { std::cos( Turn ) }, s { std::sin( Turn ) };
+        return std::array { Unit.swing[ 0 ] + Unit.push[ 0 ] * c - Unit.push[ 2 ] * s, Unit.swing[ 2 ] + Unit.push[ 0 ] * s + Unit.push[ 2 ] * c };
+    };
+    auto const top { hinge( turn ) }, rest { hinge( 0.0 ) };
+    auto const length { std::hypot( Unit.rod[ 0 ], Unit.rod[ 2 ] ) };
+    auto const guide { rest[ 0 ] + Unit.rod[ 0 ] };                        // pion drążka (x w układzie podstawy)
+    auto const reach { std::abs( top[ 0 ] - guide ) };
+    std::array const bottom { guide, top[ 1 ] - std::sqrt( std::max( 0.0, length * length - reach * reach ) ) };
+    if( Host.chain != nullptr ) {
+        span_part( *Host.chain, Host.span, Unit.base, origin, -Frame.axis, nullptr, 0, nullptr );
+        auto const c { std::cos( turn ) }, s { std::sin( turn ) };
+        span_part( *Host.chain, Host.span, Unit.cradle, scene( Unit.swing[ 0 ], Unit.swing[ 2 ] ), -( Frame.axis * c + up * s ), nullptr, 0, nullptr );
+        // izolator: oś Z modelu od dołu do przegubu; X = ( Z.z, -Z.x ) w płaszczyźnie oś-pion
+        auto const zx { ( top[ 0 ] - bottom[ 0 ] ) / std::max( length, 1e-6 ) }, zz { ( top[ 1 ] - bottom[ 1 ] ) / std::max( length, 1e-6 ) };
+        span_part( *Host.chain, Host.span, Unit.insulator, scene( top[ 0 ], top[ 1 ] ), -( Frame.axis * zz - up * zx ), nullptr, 0, nullptr );
+    }
+    return scene( bottom[ 0 ], bottom[ 1 ] );
+}
+
+// zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd; nóż z modeli (disconnector_unit) zamiast zaślepki, gdy jest w danych
 void
-disconnector_assembly( scene_disconnector const &Item, disconnector_frame const &Frame, std::vector<catenary::solid_vertex> &Solid ) {
+disconnector_assembly( scene_disconnector const &Item, disconnector_frame const &Frame, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host ) {
     auto const &card { Item.data.card };
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const earthing { card == "0663" || card == "0664" };
+    auto const *catalog { cantilevers() };
+    auto const *unit { catalog != nullptr ? catalog->disconnector_unit( earthing ? "7430" : "7420" ) : nullptr };
+    auto const motor { card.size() == 4 && card[ 2 ] == '7' };
+    if( unit != nullptr ) {
+        // drążek 6116-1 od dołu izolatora napędowego pionowo do napędu
+        auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host ) };
+        glm::dvec3 const foot { rod.x, Frame.pole.y + kDriveHeight, rod.z };
+        add_tube( Solid, { rod, foot }, 0.02 );
+        add_box( Solid, foot - up * ( motor ? 0.30 : 0.20 ), Frame.toward, motor ? 0.40 : 0.22, motor ? 0.30 : 0.18 );   // 7470-1 / 7460-1
+        return;
+    }
     auto const beam { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 - up * 0.40 };
     add_box( Solid, beam, Frame.axis, 1.20, 0.10 );                                         // 4820-1/-2
     add_tube( Solid, { Frame.pole + up * ( Frame.top - 0.40 ), beam }, 0.03 );              // wspornik od słupa
@@ -4232,7 +4286,6 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame const 
         add_tube( Solid, { terminal - up * 0.36, terminal - up * 0.02 }, 0.045 );           // 7200-1
         add_box( Solid, terminal, Frame.axis, 0.08, 0.06 );                                 // zacisk
     }
-    auto const earthing { card == "0663" || card == "0664" };
     auto const open { Item.data.state != 0 };
     // nóż: zamknięty - między zaciskami; otwarty / uszyniony - uniesiony od zacisku "od" (uszyniony: na styk uszyniający przy słupie)
     auto const hinge { Frame.terminals[ 0 ] + up * 0.05 };
@@ -4246,7 +4299,6 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame const 
     // drążek 6116-1 po stronie toru w dół słupa i napęd
     auto const rod { Frame.pole + Frame.toward * 0.28 };
     add_tube( Solid, { rod + up * ( Frame.top - 0.40 ), rod + up * kDriveHeight }, 0.02 );
-    auto const motor { card.size() == 4 && card[ 2 ] == '7' };
     add_box( Solid, rod + up * ( kDriveHeight - ( motor ? 0.30 : 0.20 ) ), Frame.toward, motor ? 0.40 : 0.22, motor ? 0.30 : 0.18 );   // 7470-1 / 7460-1
 }
 
@@ -4319,11 +4371,11 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
 
 // cały odłącznik z kartą: zespół i linki "od" / "do"
 void
-disconnector_solid( scene_disconnector const &Item, std::vector<catenary::solid_vertex> &Solid ) {
+disconnector_solid( scene_disconnector const &Item, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host = {} ) {
     if( Item.removed || Item.data.card.empty() ) { return; }
     disconnector_frame frame;
     if( false == disconnector_frame_of( Item, frame ) ) { return; }
-    disconnector_assembly( Item, frame, Solid );
+    disconnector_assembly( Item, frame, Solid, Host );
     disconnector_cable( Item, frame, Item.data.from_chain, Item.data.from_point, frame.terminals[ 0 ], Solid );
     disconnector_cable( Item, frame, Item.data.to_chain, Item.data.to_point, frame.terminals[ 1 ], Solid );
 }
@@ -6273,7 +6325,7 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
             chain_connections( Chain, Span, rope );
             // odłączniki z kartą, których linka "od" wychodzi z tego przęsła: zespół na słupie i obie linki
             for( auto const &item : Disconnectors ) {
-                if( disconnector_span( item, Chain ) == Span ) { disconnector_solid( item, rope ); }
+                if( disconnector_span( item, Chain ) == Span ) { disconnector_solid( item, rope, disconnector_host { &Chain, Span } ); }
             }
             // izolator sekcyjny (modele; części przęsła stawiane od nowa razem z nim)
             section_insulator( Chain, Span, rope );

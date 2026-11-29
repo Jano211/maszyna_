@@ -697,3 +697,12 @@ pole 4850-2 model siec_trakcyjna/zwisy/4850/4850-2 top 0.0000 length 2.1000 dept
 pole 4850-3 model siec_trakcyjna/zwisy/4850/4850-3 top 0.0000 length 2.4000 depth 0.1200 0.1200 mount_max -0.0010 mount_min -2.4000 turn 90 drop 4850 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 2.4 m
 pole 4850-4 model siec_trakcyjna/zwisy/4850/4850-4 top 0.0000 length 2.7000 depth 0.1200 0.1200 mount_max -0.0010 mount_min -2.7000 turn 90 drop 4850 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 2.7 m
 pole 4850-5 model siec_trakcyjna/zwisy/4850/4850-5 top 0.0000 length 3.1000 depth 0.1200 0.1200 mount_max -0.0010 mount_min -3.1000 turn 90 drop 4850 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 3.1 m
+
+// ---- odlaczniki z modeli (uzytkownik 2026-11-29) ---------------------------------------------------------------------------------
+// disconnector_unit <noz> base <model> swing <x y z> cradle <model> push <x y z> push_end <x y z> insulator <model> rod <x y z> enddisconnector_unit
+//   Podstawa: X wzdluz osi odlacznika, Z w gore; kolyska obraca sie wokol "swing" (od +X ku +Z); push / push_end - przegub izolatora
+//   napedowego na kolysce przy zamknietym i przy pelnym obrocie (uszyniony; otwarty - pol kata); rod - dol izolatora (zaczep drazka)
+//   wzgledem jego zera (przegub z kolyska). Drazek pcha izolator po pionie, izolator kolyske. Bez wpisu - zaslepka.
+//   7430 (0663/0664, ze stykiem uszyniajacym, kolyska jednym ruchem siec -> uszynienie, 34 st.): punkty z modeli 7430-01 (swing),
+//   7430-kolyska (slide / slide_end), 7430-izolator (rod).
+disconnector_unit 7430 base 7430-01 swing -0.25278 0 0.13889 cradle 7430-kolyska push 0.25278 0 -0.0033 push_end 0.2115 0 0.13848 insulator 7430-izolator rod 0 0 -0.43376 enddisconnector_unit
