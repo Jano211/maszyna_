@@ -14,6 +14,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   punkt N), mostek (`Place.jumper` = punkt N+n): od kabla 0,40 m przed poprzecznikiem (`kLpnJumperReach`, na oko ze zrzutu) stycznie
   łukiem do izolatora N+n, przez niego równolegle do kabli i tak samo z powrotem na kabel 0,40 m za poprzecznikiem. Dawny mostek
   łukiem 0,25 m w dół (`kLpnJumperSag`) usunięty.
+- 19:15 („mostek ładny, tylko nie trafia w kable, szczególnie przy załamaniu łańcucha”): końce mostka liczone na narysowanych
+  przęsłach (`earthing_rope_near` – ta sama łamana co `earthing_rope_piece`, ze zwisem) do słupa przed i za; styczne z kierunków
+  tych odcinków, przez izolator N+n wzdłuż średniego kierunku obu kabli. Sprawdzone rachunkiem na załamaniu 15°.
 - Test te: „LPN z mocowaniem od boku … domyślnie od toru, obrócony do toru”, boczne mocowanie vw-01 po stronie od toru – OK.
 
 ## START TUTAJ – 2026-11-29 19:05 – lpn-hw-o-n-01: mocowanie domyślne od boku (w exe NIESPRAWDZONE)

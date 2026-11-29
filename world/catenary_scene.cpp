@@ -5629,6 +5629,24 @@ earthing_rope_piece( glm::dvec3 const &A, glm::dvec3 const &B, std::vector<caten
     add_tube( Solid, points, line != nullptr ? 0.5 * line->diameter : kEarthingRadius );
 }
 
+// punkt na narysowanym przęśle earthing_rope_piece od A do B (ta sama łamana) w odległości Reach od końca At (A albo B, wg AtStart),
+// i kierunek tego odcinka łamanej od punktu w stronę końca At - żeby mostek LPN trafiał w kabel (użytkownik 2026-11-29 19:15)
+glm::dvec3
+earthing_rope_near( glm::dvec3 const &A, glm::dvec3 const &B, catenary::earthing_line const *line, bool const AtStart, double const Reach, glm::dvec3 &Toward ) {
+    auto const length { glm::length( B - A ) };
+    auto const sag { line != nullptr ? line->sag( length ) : 0.01 * length };
+    auto const steps { std::clamp( static_cast<int>( length / 2.5 ), 2, 24 ) };
+    auto const at = [ &A, &B, sag ]( double const T ) { return A + ( B - A ) * T - glm::dvec3 { 0.0, sag * 4.0 * T * ( 1.0 - T ), 0.0 }; };
+    auto const end { AtStart ? at( 0.0 ) : at( 1.0 ) };
+    auto const next { AtStart ? at( 1.0 / steps ) : at( 1.0 - 1.0 / steps ) };
+    auto way { next - end };
+    auto const piece { glm::length( way ) };
+    if( piece < 1e-6 ) { Toward = glm::dvec3 { 0.0 }; return end; }
+    way = way / piece;
+    Toward = -way;
+    return end + way * std::min( Reach, piece );
+}
+
 // które punkty kabli słupa B łączyć z punktami słupa A (użytkownik 2026-11-29: poprzecznik przełożony na drugą stronę ma odwrócone
 // punkty, a kable nie mogą się krzyżować): przyporządkowanie z najmniejszą sumą kwadratów odsunięć w poprzek przęsła (do 6 kabli -
 // wszystkie permutacje); bez przełożenia wychodzi kolejność numerów
@@ -5670,17 +5688,29 @@ lpn_span( scene_earthing const &Earthing, std::size_t const A, std::size_t const
     for( std::size_t c = 0; c < cables; ++c ) { earthing_rope_piece( from.ahead[ c ], to.behind[ pairing[ c ] ], Solid, &Line ); }
     if( false == from.strain ) { return; }
     // mostek (zrzut użytkownika 2026-11-29 19:05): odchodzi stycznie od kabla kLpnJumperReach przed poprzecznikiem, łukiem do izolatora
-    // N + n (przechodzi przez niego równolegle do kabli) i tak samo wraca na kabel za poprzecznikiem; kierunek kabli - od A do B
-    glm::dvec3 way { to.behind.empty() ? glm::dvec3 { 0.0 } : to.behind.front() - from.ahead.front() };
-    way.y = 0.0;
-    if( glm::length( way ) < 0.1 ) { return; }
-    way = glm::normalize( way );
-    for( std::size_t c = 0; c < std::min( from.behind.size(), from.jumper.size() ); ++c ) {
-        auto const &cable { from.behind[ c ] }, &over { from.jumper[ c ] };
-        auto const start { cable - way * kLpnJumperReach }, finish { cable + way * kLpnJumperReach };
-        auto const bend { way * ( 0.5 * kLpnJumperReach ) };
-        std::array const first { start, start + bend, over - bend, over };
-        std::array const second { over, over + bend, finish - bend, finish };
+    // N + n (przechodzi przez niego wzdłuż kabli) i tak samo wraca na kabel za poprzecznikiem. Punkty i kierunki brane z narysowanych
+    // przęseł do sąsiadów (19:15: na załamaniu łańcucha nie trafiał w kable) - przęsło wstecz od słupa przed A w sekcji
+    auto const &path { Earthing.path.empty() ? earthing_route_of( Earthing ) : Earthing.path };
+    auto const found { std::ranges::find( path, A ) };
+    if( found == path.end() || found == path.begin() ) { return; }
+    earthing_place back;
+    if( false == earthing_place_at( Earthing, *( found - 1 ), back ) ) { return; }
+    auto const incoming { lpn_cable_pairing( back.ahead, from.behind, std::min( back.ahead.size(), from.behind.size() ) ) };
+    for( std::size_t c = 0; c < std::min( { from.behind.size(), from.jumper.size(), cables } ); ++c ) {
+        auto const source { std::ranges::find( incoming, c ) };
+        if( source == incoming.end() ) { continue; }
+        auto const &over { from.jumper[ c ] };
+        glm::dvec3 intoward, outward;
+        auto const start { earthing_rope_near( back.ahead[ static_cast<std::size_t>( source - incoming.begin() ) ], from.behind[ c ], &Line, false, kLpnJumperReach, intoward ) };
+        auto const finish { earthing_rope_near( from.ahead[ c ], to.behind[ pairing[ c ] ], &Line, true, kLpnJumperReach, outward ) };
+        // kierunek przez izolator N + n: średni z obu kabli w planie; intoward / outward - od punktów na kablach w stronę słupa
+        glm::dvec3 through { intoward - outward };
+        through.y = 0.0;
+        if( glm::length( through ) < 1e-6 ) { continue; }
+        through = glm::normalize( through );
+        auto const bend { 0.5 * kLpnJumperReach };
+        std::array const first { start, start + intoward * bend, over - through * bend, over };
+        std::array const second { over, over + through * bend, finish + outward * bend, finish };
         std::vector<glm::dvec3> points;
         for( auto const *curve : { &first, &second } ) {
             for( int step = ( curve == &first ? 0 : 1 ); step <= 8; ++step ) {
