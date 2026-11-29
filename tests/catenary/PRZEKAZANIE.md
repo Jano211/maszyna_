@@ -2,6 +2,11 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 19:45 – przewody LPN: AFL-6 35 / 70 / 120 wg katalogu ELPAR
+
+- Użytkownik 19:37: przekroje 35, 70 i 120 („przejściowych nie będzie widać różnicy”), dane z elpar.pl/produkt/afl-6: 35 – 8,0 mm,
+  138 kg/km; 70 – 11,3 mm, 270 kg/km; 120 – 15,6 mm, 503 kg/km (nowy wpis AFL6-120). Naciągi dalej na oko: 100 / 150 / 250 daN.
+
 ## START TUTAJ – 2026-11-29 19:20 – LPN: strona (od toru / obróć), kable bez krzyżowania, mostki odporowych jak na zrzucie (w exe NIESPRAWDZONE)
 
 - Użytkownik 19:02: „guzik na drugą stronę jak dla uszynienia i domyślnie wysięgowe od toru, nie do toru”. `lpn_heading`: wychylne

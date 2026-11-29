@@ -197,11 +197,13 @@ lpn_mount C240-59 model siec_trakcyjna/lpn/c240-59 width 0.240 spread endlpn_mou
 lpn_mount 4870-lpn model siec_trakcyjna/lpn/4870-lpn gantry -0.11 0 -0.885 endlpn_mount
 // Kable LPN: sekcje jak w uszynieniu ("node ... earthing line <kabel> from <slup> to <slup> ... endearthing"), slowo "lpn";
 // lpn_through / lpn_strain - modele domyslne (przelot w srodku sekcji, odporowy na koncach); inny model na slupie - "lpn_model" uchwytu.
-// ZALOZENIA: AFL-6 35 mm2 srednica 8,1 mm, 0,141 kg/m; AFL-6 70 mm2 11,4 mm, 0,276 kg/m (tablice producentow); naciagi na oko
-// (w papierach brak) - do potwierdzenia.
-earthing_line AFL6-35 lpn description LPN 3 x AFL-6 35 enddescription diameter 0.0081 mass 0.141 tension 100 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
+// Przewody AFL-6 wg katalogu ELPAR (elpar.pl/produkt/afl-6, uzytkownik 2026-11-29): 35 mm2 - 8,0 mm, 138 kg/km, sila zrywajaca 12197 N;
+// 70 mm2 - 11,3 mm, 270 kg/km, 22749 N; 120 mm2 - 15,6 mm, 503 kg/km, 44541 N. ZALOZENIE: naciagi na oko (w papierach brak).
+earthing_line AFL6-35 lpn description LPN 3 x AFL-6 35 enddescription diameter 0.0080 mass 0.138 tension 100 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
 endearthing_line
-earthing_line AFL6-70 lpn description LPN 3 x AFL-6 70 enddescription diameter 0.0114 mass 0.276 tension 150 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
+earthing_line AFL6-70 lpn description LPN 3 x AFL-6 70 enddescription diameter 0.0113 mass 0.270 tension 150 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
+endearthing_line
+earthing_line AFL6-120 lpn description LPN 3 x AFL-6 120 enddescription diameter 0.0156 mass 0.503 tension 250 lpn_through lpn-vp-p-n-01 lpn_strain lpn-vp-o-n-01
 endearthing_line
 
 // ---- przewod wzmacniajacy (2026-11-16; uzytkownik: "analogicznie do uszynienia", NA OKO z papierow) -----------------
