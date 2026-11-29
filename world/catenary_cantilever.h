@@ -284,7 +284,31 @@ struct lpn_model {
     bool high { false };                // wysoki
     bool arrester { false };            // z odgromnikiem
     std::vector<std::array<double, 3>> wires;   // punkty kabli w układzie modelu, po kolei Wire_1, Wire_2, ...
+    // poprzecznik wychylny (ramię "w" w nazwie, użytkownik 2026-11-29): na słupie pojedyncze mocowania CXXX w zerze modelu i w każdym
+    // pivocie mount_N; prosty - jedno mocowanie z rozstawionymi uchwytami CXXX-59 w zerze, na bramce 4870-lpn
+    bool swing { false };
+    // pivoty mount_1, mount_2, ... (wpis "mount <x> <y> <z> [axes <9 liczb>]"): położenie w układzie modelu i osie pivota (wierszami
+    // jak w t3d: oś X, Y, Z pivota w układzie modelu). Oś X pivota = kierunek, w którym mocowanie idzie do słupa (obrót czytany tylko stąd)
+    struct pivot {
+        std::array<double, 3> position { 0.0, 0.0, 0.0 };
+        std::array<double, 9> axes { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 };
+    };
+    std::vector<pivot> mounts;
     std::size_t cables() const { return strain ? wires.size() / 2 : wires.size(); }
+};
+
+// mocowanie poprzecznika LPN (użytkownik 2026-11-29; wpis "lpn_mount <nazwa> model <ścieżka> width <m> [spread] endlpn_mount" albo
+// "... gantry <x> <y> <z> endlpn_mount"): model zerem w zerze poprzecznika (albo w jego pivocie mount_N), w tym samym układzie.
+// width - grubość słupa wzdłuż kabli, na którą pasuje (CXXX: XXX = wysokość ceownika 161x; tak samo betony, dwuteowniki i na razie
+// strunobetony, gdzie wymiar się zgadza); spread - rozstawione uchwyty (CXXX-59, poprzeczniki proste), bez - pojedyncze (wychylne);
+// gantry - na dźwigar bramki (4870-lpn, tylko proste), punkt "mount" modelu = miejsce na górze dźwigara, w osi
+struct lpn_mount {
+    std::string name;
+    std::string model;                  // ścieżka modelu względem katalogu modeli symulatora (bez .t3d)
+    double width { 0.0 };
+    bool spread { false };
+    bool gantry { false };
+    std::array<double, 3> beam { 0.0, 0.0, 0.0 };
 };
 
 // jeden klocek sposobu składania: słowo kluczowe i jego argumenty, jak w pliku danych
@@ -365,6 +389,10 @@ public:
     std::vector<catenary::earthing_line> const &earthing_lines() const { return m_earthing_lines; }
     catenary::lpn_model const *lpn_model( std::string const &Name ) const;
     std::map<std::string, catenary::lpn_model> const &lpn_models() const { return m_lpn_models; }
+    // mocowanie LPN na słup o grubości Width (wzdłuż kabli; ±5 mm) z rozstawionymi uchwytami (Spread) albo pojedyncze; nullptr - żadne
+    catenary::lpn_mount const *lpn_mount_for( double Width, bool Spread ) const;
+    // mocowanie LPN na dźwigar bramki; nullptr - żadne
+    catenary::lpn_mount const *lpn_gantry_mount() const;
     cantilever_assembly const *assembly( std::string const &Name ) const;
     // karta z tej samej dziesiątki co Card, której pasmo A obejmuje podaną odległość; nullptr gdy żadna
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;
@@ -398,6 +426,7 @@ private:
     std::map<std::string, catenary::earthing_arm> m_arresters;
     std::vector<catenary::earthing_line> m_earthing_lines;
     std::map<std::string, catenary::lpn_model> m_lpn_models;
+    std::vector<catenary::lpn_mount> m_lpn_mounts;
     std::map<std::string, cantilever_assembly> m_assemblies;
     std::map<std::string, gantry_mast> m_masts;
     std::map<std::string, gantry_beam> m_beams;
