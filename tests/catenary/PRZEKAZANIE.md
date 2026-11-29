@@ -2,6 +2,20 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 19:20 – LPN: strona (od toru / obróć), kable bez krzyżowania, mostki odporowych jak na zrzucie (w exe NIESPRAWDZONE)
+
+- Użytkownik 19:02: „guzik na drugą stronę jak dla uszynienia i domyślnie wysięgowe od toru, nie do toru”. `lpn_heading`: wychylne
+  (swing) obrócone tak, by ramię (-Y modelu) szło od toru (od punktu "at" wpisu do słupa); proste jak dotąd (X wzdłuż trasy).
+  `away` uchwytu = obrót o 180° wokół osi słupa (na bramce – na drugą stronę dźwigara razem z 4870-lpn). Edytor: checkbox „Obróć”
+  w panelu LPN, nowy tooltip w editor_pl.po (wgrany na G:).
+- Kable: `lpn_cable_pairing` – punkty słupa B dobierane do punktów A permutacją z najmniejszym odsunięciem w poprzek przęsła
+  (po obróceniu poprzecznika punkty są odwrócone, kable się nie krzyżują).
+- Użytkownik 19:05 (zrzut z góry): przejścia po odporowych „bez sensu”. Teraz oba przęsła kotwione w izolatorze N (behind = ahead =
+  punkt N), mostek (`Place.jumper` = punkt N+n): od kabla 0,40 m przed poprzecznikiem (`kLpnJumperReach`, na oko ze zrzutu) stycznie
+  łukiem do izolatora N+n, przez niego równolegle do kabli i tak samo z powrotem na kabel 0,40 m za poprzecznikiem. Dawny mostek
+  łukiem 0,25 m w dół (`kLpnJumperSag`) usunięty.
+- Test te: „LPN z mocowaniem od boku … domyślnie od toru, obrócony do toru”, boczne mocowanie vw-01 po stronie od toru – OK.
+
 ## START TUTAJ – 2026-11-29 19:05 – lpn-hw-o-n-01: mocowanie domyślne od boku (w exe NIESPRAWDZONE)
 
 - Użytkownik 18:48: nowy lpn-hw-o-n-01 (poziomy, wychylny, odporowy, 6 punktów – pary 1-4, 2-5, 3-6 obok siebie w poprzek), pivoty
