@@ -28,7 +28,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   21:54: „kąt kątem, ale on się jeszcze przesunąć musi” – izolator nie tylko się przechyla, ale i przesuwa: układ korbowo-wodzikowy
   (dół izolatora prowadzony po prostej przez napęd/drążek, góra na przegubie kołyski). Kod: góra = przegub kołyski przy danym kącie,
   dół = punkt na prowadnicy w odległości długości izolatora od góry (rozwiązanie najbliższe pozycji 0°), izolator ustawiony od dołu
-  do góry. Do eksportu: pusty `slide` w miejscu dolnego przegubu przy 0° z osią X wzdłuż kierunku przesuwu – DO POTWIERDZENIA.
+  do góry. 21:56: potwierdzone – drążek pcha izolator, izolator kołyskę. Użytkownik da pivot dolnego przegubu także w pozycji
+  przepiętej (34°): eksport `slide` (dół izolatora przy 0°) i `slide_end` (przy 34°) – prowadnica = odcinek między nimi, skok drążka
+  = jego długość; pozycja 17° liczona z kołyski. Wajcha skrzynki i drążek przesuwają się o ten sam skok.
 
 ## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
 
