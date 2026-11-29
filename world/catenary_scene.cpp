@@ -157,6 +157,7 @@ struct scene_chain {
     std::vector<catenary::solid_vertex> middle_solid[ 2 ];
     std::vector<std::vector<TAnimModel *>> span_parts;   // przęsło k: części w przęśle (izolator sekcyjny i jego osprzęt)
     std::vector<std::vector<catenary::solid_vertex>> span_rope; // przęsło k: bryły dołączone poza linkami wysięgników (do odświeżenia linek)
+    std::vector<std::vector<catenary::solid_vertex>> span_copper; // przęsło k: łączniki 0640 / 0642 / 0648 / 0650 / 0652 - linka miedziana
     std::vector<std::array<std::vector<catenary::solid_vertex>, kAluStates>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN, wg stanu sekcji
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
@@ -6315,6 +6316,7 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     }
     // linki stalowe razem z liną kotwienia (kolor stali)
     if( Span < Chain.span_rope.size() ) { steel.insert( steel.begin(), Chain.span_rope[ Span ].begin(), Chain.span_rope[ Span ].end() ); }
+    if( Span < Chain.span_copper.size() ) { copper.insert( copper.end(), Chain.span_copper[ Span ].begin(), Chain.span_copper[ Span ].end() ); }
     static std::array<std::vector<catenary::solid_vertex>, kAluStates> const none;
     auto const &alu { Span < Chain.span_alu.size() ? Chain.span_alu[ Span ] : none };
     // także pusto: linki mogły zniknąć (podwieszenie złożone od nowa bez nich)
@@ -6392,6 +6394,7 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
     // przęsło do kotwienia rysuje z bliska jego linę (bryła proceduralna urządzenia naprężającego)
     if( auto *span { Chain.spans[ Span ] }; span != nullptr ) {
         std::vector<catenary::solid_vertex> rope;
+        std::vector<catenary::solid_vertex> copper;
         auto const ends { chain_points( Chain ) };
         for( auto const *name : { Span == 0 ? &Chain.data.anchor_start : nullptr, Span + 2 == ends ? &Chain.data.anchor_end : nullptr,
                                   Span == 0 ? &Chain.data.anchor_start_contact : nullptr, Span + 2 == ends ? &Chain.data.anchor_end_contact : nullptr } ) {
@@ -6408,10 +6411,11 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
         // części liczone z kształtu liny: dopiero gdy przęsła są połączone z sąsiadami (linka Y); przy wczytaniu scenerii stawia je
         // catenary_scene_resolve po InitTraction. Rozebrana sieć: nic z tego (zostaje sama lina uszynienia)
         if( Initialized && Chain.data.dismantled <= 0 ) {
+            // łączniki to linki miedziane (użytkownik 2026-11-30: rysowane były kolorem stali)
             // przęsło naprężenia zwarte: łącznik 33-0640 za słupem krzyżowym
-            overlap_connector( Chain, Span, rope );
+            overlap_connector( Chain, Span, copper );
             // połączenia 0642 / 0648 z innym łańcuchem
-            chain_connections( Chain, Span, rope );
+            chain_connections( Chain, Span, copper );
             // odłączniki z kartą, których linka "od" wychodzi z tego przęsła: zespół na słupie i obie linki
             for( auto const &item : Disconnectors ) {
                 if( disconnector_span( item, Chain ) == Span ) {
@@ -6428,7 +6432,9 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
         earthing_rope( Chain, Span, alu );
         if( Chain.span_rope.size() < Chain.spans.size() ) { Chain.span_rope.resize( Chain.spans.size() ); }
         if( Chain.span_alu.size() < Chain.spans.size() ) { Chain.span_alu.resize( Chain.spans.size() ); }
+        if( Chain.span_copper.size() < Chain.spans.size() ) { Chain.span_copper.resize( Chain.spans.size() ); }
         Chain.span_rope[ Span ] = rope;
+        Chain.span_copper[ Span ] = copper;
         Chain.span_alu[ Span ] = alu;
         attach_span_solids( Chain, Span );
     }
@@ -6477,6 +6483,7 @@ rebuild_chain( scene_chain &Chain ) {
     for( auto &parts : Chain.span_parts ) { drop_span_parts( parts ); }
     Chain.span_parts.clear();
     Chain.span_rope.clear();
+    Chain.span_copper.clear();
     Chain.span_alu.clear();
     Chain.spans.assign( Chain.removed || Chain.data.suspensions.size() < 2 ? 0 : chain_points( Chain ) - 1, nullptr );
     // odciągi sieci: lina nośna w ich miejscu z całej rozpiętości, odciągi złożone od nowa
@@ -8836,6 +8843,7 @@ catenary_chain_span_solids( std::size_t const Index ) {
     if( Index >= Chains.size() ) { return 0; }
     std::size_t triangles { 0 };
     for( auto const &rope : Chains[ Index ].span_rope ) { triangles += rope.size() / 3; }
+    for( auto const &copper : Chains[ Index ].span_copper ) { triangles += copper.size() / 3; }
     for( auto const &buckets : Chains[ Index ].span_alu ) {
         for( auto const &alu : buckets ) { triangles += alu.size() / 3; }
     }
