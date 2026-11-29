@@ -1157,6 +1157,44 @@ int main( int, char *argv[] ) {
         check( good, "LPN z mocowaniem od boku w zerze: bez czolowego, dwa boczne, zero w osi slupa na bocznej scianie; domyslnie od toru, obrocony do toru" );
     }
 
+    // 6a6d. LPN krańcowy kk (użytkownik 2026-11-29 20:36): jeden model w osi słupa, bez mocowań CXXX; na obu końcach sekcji
+    {
+        std::vector<catenary::suspension> poles;
+        for( int k = 0; k < 3; ++k ) {
+            auto item { entry };
+            item.name = "k" + std::to_string( k + 1 );
+            item.at[ 2 ] = item.rope[ 2 ] = item.pole[ 2 ] = 60.0 * k;
+            poles.push_back( item );
+        }
+        catenary::chain line;
+        line.name = "nk"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "k1", "k2", "k3" };
+        catenary::earthing lpn;
+        lpn.name = "lpnk"; lpn.line = "AFL6-35"; lpn.from = "k1"; lpn.to = "k3";
+        for( auto const *name : { "k1", "k3" } ) { catenary::earthing_holder end; end.pole = name; end.lpn_model = "lpn-vp-kk-n-01"; lpn.set_holder( end ); }
+        std::string text;
+        for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
+        text += catenary::write_earthing( lpn ) + "\n" + catenary::write_chain( line ) + "\n";
+        { std::ofstream out { "tests/catenary/td_lpn_kk_test.scm", std::ios::binary }; out << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        auto const before { simulation::State.created.size() };
+        cParser directive( "td_lpn_kk_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        int kk { 0 }, inaxis { 0 }, mounts { 0 };
+        for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+            auto const &e { simulation::State.created[ i ].entry };
+            auto const &p { simulation::State.created[ i ].position };
+            if( e.find( "lpn/lpn-vp-kk-n-01" ) != std::string::npos ) {
+                ++kk;
+                if( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * std::round( p.z / 60.0 ) ) < 1e-3 ) { ++inaxis; }
+            }
+            else if( e.find( "lpn/c1" ) != std::string::npos && std::abs( p.z - 60.0 ) > 1.0 ) { ++mounts; }
+        }
+        std::remove( "tests/catenary/td_lpn_kk_test.scm" );
+        std::printf( "  LPN kk: modeli %d, w osi slupa %d, mocowan na k1/k3 %d, bryly przesel %zu\n", kk, inaxis, mounts, catenary_chain_span_solids( 0 ) );
+        check( kk == 2 && inaxis == 2 && mounts == 0 && catenary_chain_span_solids( 0 ) > 0, "LPN kk: krancowe na koncach sekcji w osi slupa, bez mocowan" );
+    }
+
     // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL70" (2026-11-29, wcześniej AFL95); wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
     // uchwyt na izolatorze 0301 (-05, "new" -> -051), domyślnie od toru; koniec "anchor" = kotwienie 23-0419 (4450, 4710, 7210, 4420, 5180)
     {

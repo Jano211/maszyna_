@@ -2,6 +2,17 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 20:55 – LPN krańcowe kk (przepięcie na SN), lpn-hw-p-n-01 (w exe NIESPRAWDZONE)
+
+- Użytkownik 20:36: lpn-vp-kk-n-01/02, lpn-vp-kk-w-01/02 – krańcowe do przepięcia na klasyczną SN; mocowanie i poprzecznik w jednym
+  (zabudowa 18 cm, także na szersze słupy), bez innych mocowań i regulacji, jeden model w osi słupa. Wpis `lpn ... terminal`:
+  zero w osi słupa (nie na czole), bez CXXX, nie na bramce (odmowa w logu). Punkty 1..3 po stronie -X (wstecz po trasie), 4..6 po +X:
+  koniec sekcji – kable wchodzą od -X, początek – wychodzą od +X; w środku sekcji (ręcznie) z jednej strony na drugą, bez mostka.
+  Druga strona czeka na linie SN (jeszcze nie ma).
+- Zaległy lpn-hw-p-n-01 (poziomy przelot wychylny, mocowanie od boku w zerze jak hw-o) – dopisany.
+- Dalej zaległy: lpn-vp-k-w-01 (krzyżowo-kotwowy, 8 punktów) – czeka na opis, jak idą kable.
+- Test te „LPN kk: krańcowe na końcach sekcji w osi słupa, bez mocowań” OK.
+
 ## START TUTAJ – 2026-11-29 20:35 – przewody wzmacniające wg karty 0301: AFL70 / AFL120-wz / AFL185
 
 - Karta 0301 (nowy 53-0301 i stary 23-0301): „Podwieszenia przewodu wzmacniającego AFL 70, 120, 185”, wyk. 5/7/9 = zaciski 5160-5/-7/-9
