@@ -287,6 +287,10 @@ struct lpn_model {
     // poprzecznik wychylny (ramię "w" w nazwie, użytkownik 2026-11-29): na słupie pojedyncze mocowania CXXX w zerze modelu i w każdym
     // pivocie mount_N; prosty - jedno mocowanie z rozstawionymi uchwytami CXXX-59 w zerze, na bramce 4870-lpn
     bool swing { false };
+    // krańcowy do przepięcia na klasyczną linię SN (kk w nazwie, użytkownik 2026-11-29): mocowanie i poprzecznik w jednym modelu
+    // (zabudowa 18 cm, nadziewany także na szersze słupy), bez osobnych mocowań i regulacji, zero w osi słupa. Punkty 1..n po stronie
+    // -X (wstecz po trasie), n+1..2n po stronie +X: na końcu sekcji kable LPN wchodzą od strony sekcji, druga strona czeka na SN
+    bool terminal { false };
     // pivoty mount_1, mount_2, ... (wpis "mount <x> <y> <z> [axes <9 liczb>]"): położenie w układzie modelu i osie pivota (wierszami
     // jak w t3d: oś X, Y, Z pivota w układzie modelu). Oś X pivota = kierunek, w którym mocowanie idzie do słupa (obrót czytany tylko stąd)
     struct pivot {
@@ -294,7 +298,7 @@ struct lpn_model {
         std::array<double, 9> axes { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 };
     };
     std::vector<pivot> mounts;
-    std::size_t cables() const { return strain ? wires.size() / 2 : wires.size(); }
+    std::size_t cables() const { return strain || terminal ? wires.size() / 2 : wires.size(); }
 };
 
 // mocowanie poprzecznika LPN (użytkownik 2026-11-29; wpis "lpn_mount <nazwa> model <ścieżka> width <m> [spread] endlpn_mount" albo

@@ -5193,6 +5193,7 @@ lpn_gantry_place( scene_earthing const &Earthing, std::size_t const Standing, ca
     auto const *catalog { cantilevers() };
     auto const &data { Suspensions[ Standing ].data };
     if( Model.swing ) { Place.problem = "a swinging LPN (" + Model.name + ") doesn't go on a gantry, only straight ones"; return false; }
+    if( Model.terminal ) { Place.problem = "a terminal LPN (" + Model.name + ") goes only on a pole, in its axis"; return false; }
     auto const *mount { catalog->lpn_gantry_mount() };
     if( mount == nullptr ) { Place.problem = "no LPN gantry mount (4870-lpn) in the data"; return false; }
     glm::dvec3 previous;
@@ -5289,11 +5290,11 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
         // zero modelu na ścianie słupa, jak kotwienia (użytkownik 2026-11-28: nie w osi) - pół grubości słupa wzdłuż toru przed oś, model
         // ciągnie się w +X przez słup; słup bez szerokości w danych - głębokość na tej wysokości
         auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
-        // mocowanie domyślne od boku (zero na bocznej ścianie): zero w osi słupa wzdłuż kabli
-        placement.position[ 0 ] = lpn_zero_on_side( *model ) ? 0.0 : -0.5 * thick;
+        // mocowanie domyślne od boku (zero na bocznej ścianie) i krańcowy kk (jeden model w osi słupa): zero w osi słupa wzdłuż kabli
+        placement.position[ 0 ] = ( lpn_zero_on_side( *model ) || model->terminal ) ? 0.0 : -0.5 * thick;
         lpn_side_shift( *model, *pole, placement, Place );
         Place.parts.push_back( placement );
-        lpn_pole_mounts( *model, *pole, placement, thick, Place );
+        if( false == model->terminal ) { lpn_pole_mounts( *model, *pole, placement, thick, Place ); }
     }
     auto const &lpn { Place.parts.front() };
     auto const point = [ & ]( std::size_t const Wire ) {
@@ -5305,7 +5306,16 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     Place.ahead.clear();
     Place.jumper.clear();
     Place.strain = model->strain && false == end;
-    for( std::size_t c = 0; c < cables; ++c ) {
+    if( model->terminal ) {
+        // krańcowy kk: punkty 1..n od strony poprzedniego słupa (-X), n+1..2n od następnego; na początku sekcji kable LPN wychodzą od
+        // strony +X, na końcu wchodzą od -X (druga strona - pod SN); w środku sekcji przechodzą z jednej strony na drugą, bez mostka
+        Place.strain = false;
+        for( std::size_t c = 0; c < cables; ++c ) {
+            Place.behind.push_back( point( first ? c + cables : c ) );
+            Place.ahead.push_back( point( last ? c : c + cables ) );
+        }
+    }
+    for( std::size_t c = 0; c < cables && false == model->terminal; ++c ) {
         // odporowy (zrzut użytkownika 2026-11-29 19:05): oba przęsła w izolatorze N, mostek z kabla przed poprzecznikiem przez izolator
         // N + n i z powrotem na kabel za nim
         Place.behind.push_back( point( c ) );

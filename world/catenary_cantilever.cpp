@@ -388,6 +388,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 else if( key == "high" ) { model.high = true; }
                 else if( key == "arrester" ) { model.arrester = true; }
                 else if( key == "swing" ) { model.swing = true; }
+                else if( key == "terminal" ) { model.terminal = true; }
                 else if( key == "wire" ) {
                     std::array<double, 3> point {};
                     for( auto &value : point ) { number( value, good ); }
@@ -404,7 +405,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 }
                 else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
             }
-            if( good && closed && ( model.model.empty() || model.wires.empty() || ( model.strain && model.wires.size() % 2 != 0 ) ) ) {
+            if( good && closed && ( model.model.empty() || model.wires.empty() || ( ( model.strain || model.terminal ) && model.wires.size() % 2 != 0 ) ) ) {
                 report( entry, "needs \"model\" and its wires (a strain one an even number of them)" );
                 good = false;
             }
