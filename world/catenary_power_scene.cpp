@@ -77,11 +77,19 @@ void rebuild() {
     State.sourcecount = simulation::Powergrid.sequence().size();
     std::unordered_map<TTraction const *, int> index;
     for( std::size_t item = 0; item < spans.size(); ++item ) { index.emplace( spans[ item ], static_cast<int>( item ) ); }
+    // łańcuchy przęseł: końce łączą się w obrębie łańcucha, z innymi - łącznikami, odłącznikami i zwartym przęsłem naprężenia
+    std::unordered_map<TTraction const *, int> owners;
+    catenary_span_chains( owners );
+    auto const owner = [ &owners ]( TTraction const *Span ) {
+        auto const found { owners.find( Span ) };
+        return found != owners.end() ? found->second : -1;
+    };
     std::vector<catenary_power::span_input> inputs( spans.size() );
     for( std::size_t item = 0; item < spans.size(); ++item ) {
         auto const &span { *spans[ item ] };
         auto &input { inputs[ item ] };
         input.power = span.asPowerSupplyName;
+        input.chain = owner( &span );
         copy_point( span.pPoint1, input.ends[ 0 ] );
         copy_point( span.pPoint2, input.ends[ 1 ] );
         for( int end = 0; end < 2; ++end ) {
@@ -93,6 +101,9 @@ void rebuild() {
         // bieżnia wspólna: lista zapętlona; licznik na wypadek listy, która nie wraca do tego przęsła
         auto const *other { span.hvParallel };
         for( int step = 0; other != nullptr && other != &span && step < 16; ++step, other = other->hvParallel ) {
+            // przęsło naprężenia łańcuchów: tylko zwarte (łącznik 0640), izolowane - bez połączenia
+            if( auto const chains { std::make_pair( input.chain, owner( other ) ) };
+                chains.first >= 0 && chains.second >= 0 && false == catenary_chains_shorted( chains.first, chains.second ) ) { continue; }
             if( auto const found { index.find( other ) }; found != index.end() ) { input.parallel.push_back( found->second ); }
         }
         input.resistivity = span_resistivity( span );
@@ -126,14 +137,24 @@ void rebuild() {
             sources.push_back( item );
         }
     }
-    // odłączniki: punkty łańcuchów jako końce przęseł
+    // odłączniki: punkty łańcuchów jako końce przęseł; z kablem zasilacza - przyłącze zasilacza przęsła po stronie "od"
     std::vector<catenary_power::link_input> links;
+    std::unordered_map<std::string, std::vector<catenary_power::feed_input>> feeds;
     State.disconnectors = catenary_disconnector_generation();
     for( std::size_t item = 0; item < catenary_disconnector_size(); ++item ) {
         auto const *data { catenary_disconnector_get( item ) };
         TTraction *from { nullptr }, *to { nullptr };
         int fromend { 0 }, toend { 0 };
         if( data == nullptr ) { continue; }
+        if( data->to_chain == "cable" ) {
+            if( false == catenary_disconnector_feed( item, from, fromend ) ) {
+                ErrorLog( "Bad catenary: disconnector \"" + data->name + "\" points at a chain or a suspension which isn't there" );
+            }
+            else if( auto const found { index.find( from ) }; found != index.end() ) {
+                feeds[ from->asPowerSupplyName ].push_back( catenary_power::feed_input { found->second, fromend, data->state } );
+            }
+            continue;
+        }
         if( false == catenary_disconnector_ends( item, from, fromend, to, toend ) ) {
             ErrorLog( "Bad catenary: disconnector \"" + data->name + "\" points at a chain or a suspension which isn't there" );
             continue;
@@ -148,6 +169,21 @@ void rebuild() {
         link.b_end = toend;
         link.state = data->state;
         links.push_back( link );
+    }
+    // łączniki 0642 / 0648 (z innym łańcuchem) i 0650 / 0652 (przez linię 3 kV): zawsze zamknięte
+    for( auto const &connection : catenary_connection_links() ) {
+        auto const a { index.find( connection.a ) }, b { index.find( connection.b ) };
+        if( a == index.end() || b == index.end() ) { continue; }
+        catenary_power::link_input link;
+        link.name = "connection";
+        link.a = a->second;
+        link.a_end = connection.a_end;
+        link.b = b->second;
+        link.b_end = connection.b_end;
+        links.push_back( link );
+    }
+    for( auto &source : sources ) {
+        if( auto const found { feeds.find( source.parameters.name ) }; found != feeds.end() ) { source.feeds = found->second; }
     }
     auto const previous { State.map.network.sources() };
     catenary_power::build( inputs, sources, State.map, previous, links );
