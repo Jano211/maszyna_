@@ -4361,6 +4361,7 @@ struct earthing_place {
     std::vector<glm::dvec3> behind, ahead;
     bool strain { false };                        // LPN odporowy w środku sekcji: mostek między behind i ahead każdego kabla
     std::string model;                            // LPN: ścieżka modelu
+    std::string note;                             // LPN: ustawiony, ale z uwagą do logu (np. brak mocowania na tę grubość słupa)
 };
 
 // słup podwieszenia jako jeden słup w terenie (Jan 2026-10-30: na słupie z kilkoma wysięgnikami jeden uchwyt, obrócony jak słup):
@@ -5100,9 +5101,90 @@ earthing_feeder_pull( scene_earthing const &Earthing, std::size_t const Standing
 // na bramce skraj dźwigara wg poprzedniego słupu sekcji
 double constexpr kLpnJumperSag { 0.25 };   // m - mostek na odporowym LPN pod linią między izolatorami (na oko, jak na zdjęciu)
 
+// osie pivota (wierszami jak w t3d) -> obrót części (wierszami, kolumny to osie części)
+void
+lpn_pivot_rotation( catenary::lpn_model::pivot const &Pivot, double *Rotation ) {
+    for( int row = 0; row < 3; ++row ) {
+        for( int column = 0; column < 3; ++column ) { Rotation[ row * 3 + column ] = Pivot.axes[ column * 3 + row ]; }
+    }
+}
+
+// mocowania poprzecznika LPN na słupie (użytkownik 2026-11-29): prosty - jedno CXXX-59 (rozstawione uchwyty) w zerze modelu; wychylny -
+// pojedyncze CXXX w zerze i w każdym pivocie mount_N (obrót z pivota). CXXX wg grubości słupa wzdłuż kabli (Thick); brak pasującego -
+// poprzecznik bez mocowań, uwaga w Note
+void
+lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_placement const &Lpn, double const Thick, earthing_place &Place ) {
+    auto const *catalog { cantilevers() };
+    auto const *mount { catalog->lpn_mount_for( Thick, false == Model.swing ) };
+    if( mount == nullptr ) {
+        Place.note = std::string { "no LPN mount" } + ( Model.swing ? "" : " with spread holders" ) + " for a pole "
+            + std::to_string( static_cast<int>( Thick * 1000.0 + 0.5 ) ) + " mm thick";
+        return;
+    }
+    catenary::cantilever_placement placement { Lpn };
+    placement.role = "lpn_mount";
+    placement.part = mount->name;
+    placement.model = mount->model;
+    Place.parts.push_back( placement );
+    if( false == Model.swing ) { return; }
+    for( auto const &pivot : Model.mounts ) {
+        auto at { placement };
+        for( int axis = 0; axis < 3; ++axis ) { at.position[ axis ] = Lpn.position[ axis ] + pivot.position[ axis ]; }
+        lpn_pivot_rotation( pivot, at.rotation );
+        Place.parts.push_back( at );
+    }
+}
+
+// LPN na bramce (użytkownik 2026-11-29): tylko proste, na mocowaniu 4870-lpn, które stoi w zerze poprzecznika; punkt "mount" mocowania
+// na górze dźwigara (zero zwisu + gantry_top przewodu, jak uchwyt 6840; na nodze - plus wysokość bramki), w miejscu wzdłuż dźwigara jak
+// uchwyty uszynienia (shift, domyślnie 1 m od skraju bliższego poprzedniemu słupowi). Y poprzecznika wzdłuż dźwigara, X w poprzek
+// niego w stronę trasy sekcji. Way - kierunek trasy (scenerii, poziomy, jednostkowy)
+bool
+lpn_gantry_place( scene_earthing const &Earthing, std::size_t const Standing, catenary::cantilever_pole const &Pole, catenary::lpn_model const &Model,
+                  glm::dvec3 const &Way, earthing_place &Place, catenary::earthing_line const &Line ) {
+    auto const *catalog { cantilevers() };
+    auto const &data { Suspensions[ Standing ].data };
+    if( Model.swing ) { Place.problem = "a swinging LPN (" + Model.name + ") doesn't go on a gantry, only straight ones"; return false; }
+    auto const *mount { catalog->lpn_gantry_mount() };
+    if( mount == nullptr ) { Place.problem = "no LPN gantry mount (4870-lpn) in the data"; return false; }
+    glm::dvec3 previous;
+    auto const before { earthing_previous( Earthing, Standing, previous ) };
+    double length { 0.0 }, at { 0.0 };
+    glm::dvec3 spot, from, to;
+    if( false == earthing_beam_spot( data, Pole, earthing_holder_of( Earthing, Standing ).shift, before ? &previous : nullptr, length, at, spot )
+     || false == earthing_beam_ends( data, Pole, from, to ) ) {
+        Place.problem = "no gantry beam over the pole";
+        return false;
+    }
+    glm::dvec3 across { -( to.z - from.z ), 0.0, to.x - from.x };
+    across = glm::normalize( across );
+    if( glm::dot( across, Way ) < 0.0 ) { across = -across; }
+    auto height { Line.gantry_top };
+    if( Pole.gantry ) {
+        auto const *gantry { gantry_at_mast( data.pole_type, data.pole ) };
+        height += ( gantry != nullptr && gantry->high ? Pole.mast_high : Pole.mast_low );
+    }
+    Place.heading = std::atan2( across.z, -across.x );
+    Place.origin = { spot.x, data.pole[ 1 ], spot.z };
+    catenary::cantilever_placement placement;
+    placement.role = "lpn";
+    placement.part = Model.name;
+    placement.position[ 0 ] = -mount->beam[ 0 ];
+    placement.position[ 1 ] = -mount->beam[ 1 ];
+    placement.position[ 2 ] = height - mount->beam[ 2 ];
+    Place.parts.push_back( placement );
+    auto holder { placement };
+    holder.role = "lpn_mount";
+    holder.part = mount->name;
+    holder.model = mount->model;
+    Place.parts.push_back( holder );
+    return true;
+}
+
 // LPN na słupie Standing sekcji Earthing (użytkownik 2026-11-28): model zerem na czubku słupa, na jego ścianie (plus regulacja "raise"),
 // X wzdłuż trasy sekcji (od poprzedniego słupa do następnego), Z w górę. Na końcach sekcji domyślnie model odporowy - kabel kończy się
-// w punktach 1..n; w środku przelotowy (kabel przez punkt N) albo odporowy (N od strony poprzedniego słupa, N + n - następnego)
+// w punktach 1..n; w środku przelotowy (kabel przez punkt N) albo odporowy (N od strony poprzedniego słupa, N + n - następnego).
+// Mocowania (2026-11-29): na słupie CXXX / CXXX-59 wg grubości słupa, na bramce 4870-lpn (lpn_pole_mounts, lpn_gantry_place)
 bool
 lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place, catenary::earthing_line const &Line ) {
     auto const *catalog { cantilevers() };
@@ -5110,8 +5192,8 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     auto const &data { Suspensions[ Standing ].data };
     auto const *pole { data.has_pole ? catalog->pole( data.pole_type ) : nullptr };
     if( pole == nullptr ) { Place.problem = "no pole"; return false; }
-    if( false == pole->drop.empty() || pole->gantry ) { Place.problem = "LPN on gantries isn't done yet"; return false; }
-    if( pole->top <= 0.0 ) { Place.problem = "pole " + data.pole_type + " has no top in the data"; return false; }
+    auto const ongantry { false == pole->drop.empty() || pole->gantry };
+    if( false == ongantry && pole->top <= 0.0 ) { Place.problem = "pole " + data.pole_type + " has no top in the data"; return false; }
     auto const &path { Earthing.path.empty() ? earthing_route_of( Earthing ) : Earthing.path };
     auto const found { std::find( path.begin(), path.end(), Standing ) };
     if( found == path.end() || path.size() < 2 ) { Place.problem = "not on the section"; return false; }
@@ -5127,23 +5209,30 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     auto const name { false == holder.lpn_model.empty() ? holder.lpn_model : end ? Line.lpn_strain : Line.lpn_through };
     auto const *model { catalog->lpn_model( name ) };
     if( model == nullptr ) { Place.problem = "no LPN \"" + name + "\" in the data"; return false; }
-    // układ słupa jak w earthing_to_scene: X lokalny -> scena ( -cos, 0, sin ) obrotu; obrót tak, by X modelu szedł wzdłuż trasy
-    Place.heading = std::atan2( way.z, -way.x );
-    Place.origin = at( Standing );
     Place.model = model->model;
     Place.parts.clear();
-    catenary::cantilever_placement placement;
-    placement.role = "lpn";
-    placement.part = model->name;
-    placement.position[ 2 ] = pole->top + holder.raise;
-    // zero modelu na ścianie słupa, jak kotwienia (użytkownik 2026-11-28: nie w osi) - pół grubości słupa wzdłuż toru przed oś, model
-    // ciągnie się w +X przez słup; słup bez szerokości w danych - głębokość na tej wysokości
-    auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
-    placement.position[ 0 ] = -0.5 * thick;
-    Place.parts.push_back( placement );
+    if( ongantry ) {
+        if( false == lpn_gantry_place( Earthing, Standing, *pole, *model, way, Place, Line ) ) { return false; }
+    }
+    else {
+        // układ słupa jak w earthing_to_scene: X lokalny -> scena ( -cos, 0, sin ) obrotu; obrót tak, by X modelu szedł wzdłuż trasy
+        Place.heading = std::atan2( way.z, -way.x );
+        Place.origin = at( Standing );
+        catenary::cantilever_placement placement;
+        placement.role = "lpn";
+        placement.part = model->name;
+        placement.position[ 2 ] = pole->top + holder.raise;
+        // zero modelu na ścianie słupa, jak kotwienia (użytkownik 2026-11-28: nie w osi) - pół grubości słupa wzdłuż toru przed oś, model
+        // ciągnie się w +X przez słup; słup bez szerokości w danych - głębokość na tej wysokości
+        auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
+        placement.position[ 0 ] = -0.5 * thick;
+        Place.parts.push_back( placement );
+        lpn_pole_mounts( *model, placement, thick, Place );
+    }
+    auto const &lpn { Place.parts.front() };
     auto const point = [ & ]( std::size_t const Wire ) {
         auto const &w { model->wires[ Wire ] };
-        return earthing_to_scene( glm::dvec3 { placement.position[ 0 ] + w[ 0 ], w[ 1 ], placement.position[ 2 ] + w[ 2 ] }, Place.origin, Place.heading );
+        return earthing_to_scene( glm::dvec3 { lpn.position[ 0 ] + w[ 0 ], lpn.position[ 1 ] + w[ 1 ], lpn.position[ 2 ] + w[ 2 ] }, Place.origin, Place.heading );
     };
     auto const cables { model->cables() };
     Place.behind.clear();
@@ -5265,7 +5354,7 @@ assemble_earthing( scene_earthing &Earthing ) {
         // części wysięgnika 6130 na swojej teksturze: nazwa pliku tekstury osprzętu z "siec" na początku zamienionym na nazwę z wpisu,
         // dopisek zużycia zostaje (siec_trakcyjna/siec_used -> siec_trakcyjna/uszynienia_used); przy samej "siec" - wariant domyślny
         auto partskin { skin };
-        if( ( Placement.role == "earthing_arm" || Placement.role == "lpn" ) && false == Place.arm_skin.empty() ) {
+        if( ( Placement.role == "earthing_arm" || Placement.role == "lpn" || Placement.role == "lpn_mount" ) && false == Place.arm_skin.empty() ) {
             auto const slash { partskin.find_last_of( "/\\" ) };
             auto const folder { slash == std::string::npos ? std::string() : partskin.substr( 0, slash + 1 ) };
             auto const file { slash == std::string::npos ? partskin : partskin.substr( slash + 1 ) };
@@ -5275,7 +5364,7 @@ assemble_earthing( scene_earthing &Earthing ) {
         }
         auto const entry {
             "node " + text_number( Earthing.data.range_max, 1 ) + " " + text_number( Earthing.data.range_min, 1 ) + " none model 0 0 0 0 "
-            + ( Placement.role == "lpn" ? Place.model : catalog->models() + Placement.part ) + ".t3d " + partskin
+            + ( false == Placement.model.empty() ? Placement.model : Placement.role == "lpn" ? Place.model : catalog->models() + Placement.part ) + ".t3d " + partskin
             + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) + " endmodel" };
         glm::dvec3 const position { Place.origin.x + part.offset[ 0 ], Place.origin.y + part.offset[ 1 ], Place.origin.z + part.offset[ 2 ] };
         if( auto *model { simulation::State.create_model( entry, "none", position ) }; model != nullptr ) {
@@ -5309,6 +5398,9 @@ assemble_earthing( scene_earthing &Earthing ) {
         if( false == earthing_place_at( Earthing, standing, place ) ) {
             WriteLog( ( "Catenary: earthing \"" + Earthing.data.name + "\" goes over \"" + Suspensions[ standing ].data.name + "\": " + place.problem ).c_str() );
             continue;
+        }
+        if( false == place.note.empty() ) {
+            WriteLog( ( "Catenary: earthing \"" + Earthing.data.name + "\" at \"" + Suspensions[ standing ].data.name + "\": " + place.note ).c_str() );
         }
         // koniec sekcji z kotwieniem: zamiast uchwytu łańcuch od słupa w stronę sąsiedniego słupu sekcji
         auto const kind { Earthing.path.size() < 2 ? std::string() : k == 0 ? Earthing.data.start : k == last ? Earthing.data.end : std::string() };
@@ -7758,6 +7850,7 @@ catenary_earthing_holder_text( std::size_t const Index, std::string const &Pole 
     if( false == earthing_place_at( earthing, standing, place ) ) { return "! " + place.problem; }
     std::string text;
     for( auto const &part : place.parts ) { text += ( text.empty() ? "" : " + " ) + part.part; }
+    if( false == place.note.empty() ) { text += " ! " + place.note; }
     return text;
 }
 

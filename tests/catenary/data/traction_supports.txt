@@ -148,7 +148,10 @@ arrester 7310-03 back 7310-00 back_turn 180 wire 0.64574 -0.01136 0.36542 wire_e
 //   z modeli uzytkownika. Nazwa: lpn-<uklad><ramie>-<funkcja>-<wysokosc>[o]-<nr>: uklad v pionowy / h poziomy, ramie p proste / w
 //   wychylne, funkcja p przelot / o odporowy (podwojne izolatory) / k krzyzowy-kotwowy, wysokosc n niski / w wysoki, "o" - z
 //   odgromnikiem. Odporowy: kabel N z przesla wstecz w punkcie N, z przesla dalej w N + liczba kabli, mostek miedzy nimi (pary 1-4,
-//   2-5, 3-6 - uzytkownik 2026-11-28); na koncu sekcji kabel konczy sie w punkcie N. Mocowania na razie w modelach na sztywno.
+//   2-5, 3-6 - uzytkownik 2026-11-28); na koncu sekcji kabel konczy sie w punkcie N.
+//   "swing" - poprzecznik wychylny (ramie w); "mount <x> <y> <z> [axes <9 liczb>]" - pivoty mount_1, mount_2, ... modelu (osie wierszami
+//   jak w t3d, os X pivota = kierunek, w ktorym mocowanie idzie do slupa; bez "axes" - bez obrotu). Mocowania (uzytkownik 2026-11-29):
+//   proste - CXXX-59 w zerze, wychylne - CXXX w zerze i w kazdym pivocie mount_N, na bramce (tylko proste) 4870-lpn w zerze.
 lpn lpn-vp-o-n-01 model siec_trakcyjna/lpn/lpn-vp-o-n-01 strain wire -0.0967 0.5357 0.8032 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7942 wire -0.0967 0.3477 0.8032 wire -0.0967 -0.3494 0.8032 wire -0.0461 -0.0282 1.7942 endlpn
 lpn lpn-vp-o-no-01 model siec_trakcyjna/lpn/lpn-vp-o-no-01 strain arrester wire -0.0967 0.5357 0.8076 wire -0.0967 -0.5372 0.8032 wire -0.0461 0.1547 1.7986 wire -0.0967 0.3477 0.8032 wire -0.0967 -0.3494 0.8032 wire -0.0461 -0.0282 1.7942 endlpn
 lpn lpn-vp-o-w-01 model siec_trakcyjna/lpn/lpn-vp-o-w-01 strain high wire -0.0967 0.5357 1.9457 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9367 wire -0.0967 0.3477 1.9457 wire -0.0967 -0.3494 1.9457 wire -0.0461 -0.0282 2.9367 endlpn
@@ -161,6 +164,30 @@ lpn lpn-vp-p-w-01 model siec_trakcyjna/lpn/lpn-vp-p-w-01 through high wire -0.09
 lpn lpn-vp-p-w-02 model siec_trakcyjna/lpn/lpn-vp-p-w-02 through high wire -0.0967 0.5357 1.9457 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9367 endlpn
 lpn lpn-vp-p-wo-01 model siec_trakcyjna/lpn/lpn-vp-p-wo-01 through high arrester wire -0.0967 0.5357 1.9504 wire -0.0967 -0.5372 1.9460 wire -0.0461 0.0278 2.9358 endlpn
 lpn lpn-vp-p-wo-02 model siec_trakcyjna/lpn/lpn-vp-p-wo-02 through high arrester wire -0.0967 0.5357 1.9501 wire -0.0967 -0.5372 1.9457 wire -0.0461 0.1547 2.9411 endlpn
+lpn lpn-vw-p-n-05 model siec_trakcyjna/lpn/lpn-vw-p-n-05 through swing wire 0.0248 -1.1311 -0.7799 wire 0.0248 -2.2752 -0.7799 wire 0.0232 -1.6753 0.2737 mount 0 0 -1.0500 endlpn
+lpn lpn-vw-p-n-06 model siec_trakcyjna/lpn/lpn-vw-p-n-06 through swing wire -0.0063 -0.9578 0.7240 wire -0.0063 -2.1018 0.7240 wire 0.0244 -1.5018 -0.5312 mount 0 0 -0.4001 mount 0 0 -0.8007 endlpn
+lpn lpn-vw-p-n-07 model siec_trakcyjna/lpn/lpn-vw-p-n-07 through swing wire -0.0063 -0.9578 0.7240 wire -0.0063 -2.1018 0.7240 wire 0.0244 -1.5018 -0.5312 mount 0 0 -0.4001 mount 0 0 -0.8007 endlpn
+lpn lpn-vw-p-n-08 model siec_trakcyjna/lpn/lpn-vw-p-n-08 through swing wire -0.0063 -0.9578 0.7240 wire -0.0063 -2.1018 0.7240 wire 0.0244 -1.5018 -0.5312 mount 0 0 -0.4001 mount 0 0 -0.8007 endlpn
+// lpn_mount <nazwa> model <sciezka> width <m> [spread] endlpn_mount / lpn_mount <nazwa> model <sciezka> gantry <x> <y> <z> endlpn_mount
+//   Mocowania poprzecznikow LPN (uzytkownik 2026-11-29), model zerem w zerze poprzecznika (albo w jego pivocie mount_N), ten sam uklad.
+//   CXXX - XXX grubosc slupa wzdluz kabli (wysokosc ceownika 161x); pasuje wszedzie, gdzie wymiar sie zgadza (+-5 mm): 161x, betony,
+//   dwuteowniki, na razie tez strunobetony (docelowo dedykowane opaski). spread - CXXX-59, rozstawione uchwyty (poprzeczniki proste),
+//   bez - pojedyncze (wychylne). gantry - 4870-lpn na dzwigar bramki, punkt "mount" modelu na gorze dzwigara (tylko proste).
+lpn_mount C120 model siec_trakcyjna/lpn/c120 width 0.120 endlpn_mount
+lpn_mount C140 model siec_trakcyjna/lpn/c140 width 0.140 endlpn_mount
+lpn_mount C160 model siec_trakcyjna/lpn/c160 width 0.160 endlpn_mount
+lpn_mount C180 model siec_trakcyjna/lpn/c180 width 0.180 endlpn_mount
+lpn_mount C200 model siec_trakcyjna/lpn/c200 width 0.200 endlpn_mount
+lpn_mount C220 model siec_trakcyjna/lpn/c220 width 0.220 endlpn_mount
+lpn_mount C240 model siec_trakcyjna/lpn/c240 width 0.240 endlpn_mount
+lpn_mount C120-59 model siec_trakcyjna/lpn/c120-59 width 0.120 spread endlpn_mount
+lpn_mount C140-59 model siec_trakcyjna/lpn/c140-59 width 0.140 spread endlpn_mount
+lpn_mount C160-59 model siec_trakcyjna/lpn/c160-59 width 0.160 spread endlpn_mount
+lpn_mount C180-59 model siec_trakcyjna/lpn/c180-59 width 0.180 spread endlpn_mount
+lpn_mount C200-59 model siec_trakcyjna/lpn/c200-59 width 0.200 spread endlpn_mount
+lpn_mount C220-59 model siec_trakcyjna/lpn/c220-59 width 0.220 spread endlpn_mount
+lpn_mount C240-59 model siec_trakcyjna/lpn/c240-59 width 0.240 spread endlpn_mount
+lpn_mount 4870-lpn model siec_trakcyjna/lpn/4870-lpn gantry -0.11 0 -0.885 endlpn_mount
 // Kable LPN: sekcje jak w uszynieniu ("node ... earthing line <kabel> from <slup> to <slup> ... endearthing"), slowo "lpn";
 // lpn_through / lpn_strain - modele domyslne (przelot w srodku sekcji, odporowy na koncach); inny model na slupie - "lpn_model" uchwytu.
 // ZALOZENIA: AFL-6 35 mm2 srednica 8,1 mm, 0,141 kg/m; AFL-6 70 mm2 11,4 mm, 0,276 kg/m (tablice producentow); naciagi na oko

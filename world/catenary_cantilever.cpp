@@ -97,7 +97,7 @@ void roll_quarter( cantilever_placement &Placement ) {
     std::copy( std::begin( rolled ), std::end( rolled ), std::begin( Placement.rotation ) );
 }
 
-std::set<std::string> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly" };
+std::set<std::string> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly", "endlpn", "endlpn_mount" };
 std::set<std::string> const block_starts { "part", "registration", "scheme", "rules", "models", "pole", "mount", "assembly" };
 
 // opis argumentów klocka sposobu składania; nullptr dla nieznanego
@@ -387,10 +387,20 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 else if( key == "strain" ) { model.strain = true; }
                 else if( key == "high" ) { model.high = true; }
                 else if( key == "arrester" ) { model.arrester = true; }
+                else if( key == "swing" ) { model.swing = true; }
                 else if( key == "wire" ) {
                     std::array<double, 3> point {};
                     for( auto &value : point ) { number( value, good ); }
                     model.wires.push_back( point );
+                }
+                else if( key == "mount" ) {
+                    catenary::lpn_model::pivot pivot;
+                    for( auto &value : pivot.position ) { number( value, good ); }
+                    if( good && index < count && Tokens[ index ] == "axes" ) {
+                        ++index;
+                        for( auto &value : pivot.axes ) { number( value, good ); }
+                    }
+                    model.mounts.push_back( pivot );
                 }
                 else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
             }
@@ -405,6 +415,43 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
             }
             if( m_lpn_models.count( model.name ) ) { report( entry, "defined more than once, the first definition stays" ); continue; }
             m_lpn_models.emplace( model.name, model );
+            continue;
+        }
+
+        if( token == "lpn_mount" ) {
+            // lpn_mount <nazwa> model <ścieżka> width <m> [spread] endlpn_mount / lpn_mount <nazwa> model <ścieżka> gantry <x> <y> <z> endlpn_mount
+            if( index >= count ) { report( "", "\"lpn_mount\" without a name" ); break; }
+            catenary::lpn_mount mount;
+            mount.name = Tokens[ index++ ];
+            auto const entry { "lpn_mount \"" + mount.name + "\"" };
+            auto good { true };
+            auto closed { false };
+            while( index < count && good ) {
+                auto const key { Tokens[ index++ ] };
+                if( key == "endlpn_mount" ) { closed = true; break; }
+                if( key == "model" ) { if( index < count ) { mount.model = Tokens[ index++ ]; std::replace( mount.model.begin(), mount.model.end(), '\\', '/' ); } else { good = false; } }
+                else if( key == "width" ) { number( mount.width, good ); }
+                else if( key == "spread" ) { mount.spread = true; }
+                else if( key == "gantry" ) {
+                    mount.gantry = true;
+                    for( auto &value : mount.beam ) { number( value, good ); }
+                }
+                else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
+            }
+            if( good && closed && ( mount.model.empty() || ( false == mount.gantry && mount.width <= 0.0 ) ) ) {
+                report( entry, "needs \"model\" and \"width\" or \"gantry\"" );
+                good = false;
+            }
+            if( false == good || false == closed ) {
+                if( good ) { report( entry, "missing \"endlpn_mount\"" ); }
+                skip();
+                continue;
+            }
+            if( std::ranges::any_of( m_lpn_mounts, [ & ]( catenary::lpn_mount const &Other ) { return Other.name == mount.name; } ) ) {
+                report( entry, "defined more than once, the first definition stays" );
+                continue;
+            }
+            m_lpn_mounts.push_back( mount );
             continue;
         }
 
@@ -785,6 +832,18 @@ catenary::earthing_arm const *cantilever_catalog::arrester( std::string const &N
 catenary::lpn_model const *cantilever_catalog::lpn_model( std::string const &Name ) const {
     auto const lookup { m_lpn_models.find( Name ) };
     return ( lookup != m_lpn_models.end() ? &lookup->second : nullptr );
+}
+
+catenary::lpn_mount const *cantilever_catalog::lpn_mount_for( double const Width, bool const Spread ) const {
+    for( auto const &mount : m_lpn_mounts ) {
+        if( false == mount.gantry && mount.spread == Spread && std::abs( mount.width - Width ) <= 0.005 ) { return &mount; }
+    }
+    return nullptr;
+}
+
+catenary::lpn_mount const *cantilever_catalog::lpn_gantry_mount() const {
+    auto const found { std::ranges::find_if( m_lpn_mounts, []( catenary::lpn_mount const &Mount ) { return Mount.gantry; } ) };
+    return ( found != m_lpn_mounts.end() ? &*found : nullptr );
 }
 
 catenary::earthing_arm const *cantilever_catalog::earthing_arm( std::string const &Name ) const {

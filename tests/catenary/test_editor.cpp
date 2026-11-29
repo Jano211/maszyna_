@@ -1019,6 +1019,9 @@ int main( int, char *argv[] ) {
         lpn.name = "lpn1"; lpn.line = "AFL6-35"; lpn.from = "l1"; lpn.to = "l5";
         catenary::earthing_holder middle; middle.pole = "l3"; middle.lpn_model = "lpn-vp-o-w-01"; middle.raise = 0.3;
         lpn.set_holder( middle );
+        // 2026-11-29: wychylny na l2 - pojedyncze C120 w zerze i w pivotach mount_1 / mount_2 (0,40 / 0,80 m niżej)
+        catenary::earthing_holder swing; swing.pole = "l2"; swing.lpn_model = "lpn-vw-p-n-06";
+        lpn.set_holder( swing );
         std::string text;
         for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
         text += catenary::write_earthing( lpn ) + "\n" + catenary::write_chain( line ) + "\n";
@@ -1036,12 +1039,23 @@ int main( int, char *argv[] ) {
         catenary_scene_load( directive );
         catenary_scene_resolve();
         std::map<std::string, int> made;
-        int onskin { 0 }, attop { 0 }, onface { 0 };
+        int onskin { 0 }, attop { 0 }, onface { 0 }, mountskin { 0 }, mountface { 0 };
+        std::vector<double> swinglevels;
         for( auto i { before }; i < simulation::State.created.size(); ++i ) {
             auto const &e { simulation::State.created[ i ].entry };
             auto const at { e.find( "siec_trakcyjna/lpn/" ) };
             if( at == std::string::npos ) { continue; }
-            ++made[ e.substr( at + 19, e.find( ".t3d" ) - at - 19 ) ];
+            auto const file { e.substr( at + 19, e.find( ".t3d" ) - at - 19 ) };
+            ++made[ file ];
+            // mocowania C120 / C120-59 (1611-11: ceownik 120): na teksturze lpn, zerem w zerze poprzecznika (na ścianie słupa)
+            if( file.compare( 0, 4, "c120" ) == 0 ) {
+                auto const &p { simulation::State.created[ i ].position };
+                if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++mountskin; }
+                auto const k { std::round( p.z / 60.0 ) };
+                if( std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++mountface; }
+                if( file == "c120" ) { swinglevels.push_back( p.y ); }
+                continue;
+            }
             if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++onskin; }
             // zero modelu na czubku słupa (1611-11: top 8,2 nad główką szyny 0,2) - ręcznie 0,3 wyżej
             auto const y { simulation::State.created[ i ].position.y };
@@ -1055,10 +1069,16 @@ int main( int, char *argv[] ) {
         for( auto const &item : made ) { list += " " + item.first + "x" + std::to_string( item.second ); }
         for( auto const &l : logs ) { if( l.find( "earthing" ) != std::string::npos || l.find( "LPN" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
         auto const solids { catenary_chain_span_solids( 0 ) };
-        std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, bryly przesel %zu\n", list.c_str(), onskin, attop, onface, solids );
-        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 2 && made[ "lpn-vp-o-w-01" ] == 1 && onskin == 5 && attop == 5 && onface == 5 && solids > 0;
+        std::sort( swinglevels.begin(), swinglevels.end() );
+        auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - 8.4 ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( 8.4 - 0.40005 ) ) < 1e-3
+            && std::abs( swinglevels[ 0 ] - ( 8.4 - 0.8007 ) ) < 1e-3 };
+        std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, mocowania na lpn %d / na scianie %d, wychylny %s, bryly przesel %zu\n",
+            list.c_str(), onskin, attop, onface, mountskin, mountface, levels ? "w zerze i pivotach" : "ZLE", solids );
+        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 1 && made[ "lpn-vw-p-n-06" ] == 1 && made[ "lpn-vp-o-w-01" ] == 1
+            && onskin == 5 && attop == 5 && onface == 5 && solids > 0
+            && made[ "c120-59" ] == 4 && made[ "c120" ] == 3 && mountskin == 7 && mountface == 7 && levels;
         std::remove( "tests/catenary/td_lpn_test.scm" );
-        check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach" );
+        check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach; mocowania C120-59 / C120 w zerze i pivotach" );
     }
 
     // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL95"; wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
@@ -1254,6 +1274,43 @@ int main( int, char *argv[] ) {
             moved.x, moved.z, want_moved.x, want_moved.z );
         auto const close = []( glm::dvec3 const &A, glm::dvec3 const &B ) { return std::hypot( A.x - B.x, A.z - B.z ) < 0.02; };
         check( close( auto_spot, want_auto ) && close( moved, want_moved ), "uszynienie na bramce: uchwyt na dzwigarze 1 m od skraju przy poprzednim slupie, shift od slupa 0, po osi skosnego dzwigara" );
+
+        // LPN przez tę samą bramkę (użytkownik 2026-11-29): prosty na 4870-lpn w zerze poprzecznika, punkt "mount" mocowania na górze dźwigara
+        // (zero zwisu + 0,90) w tym samym miejscu co 6840; wychylny na bramce - nie (do logu)
+        auto const lpnrun = [ & ]( std::string const &Model, glm::dvec3 &Lpn, glm::dvec3 &Holder ) {
+            catenary::earthing section;
+            section.name = "lg"; section.line = "AFL6-35"; section.from = "gp1"; section.to = "gp3";
+            if( false == Model.empty() ) { catenary::earthing_holder holder; holder.pole = "gd"; holder.lpn_model = Model; section.set_holder( holder ); }
+            std::string text { catenary::write_gantry( gate ) + "\n" };
+            for( auto const *item : { &p1, &drop, &p3 } ) { text += catenary::write_suspension( *item ) + "\n"; }
+            text += catenary::write_chain( line ) + "\n" + catenary::write_earthing( section ) + "\n";
+            { std::ofstream out { "tests/catenary/td_lpn_bramka_test.scm", std::ios::binary }; out << text; }
+            catenary_scene_clear(); errors.clear(); logs.clear();
+            auto const from { simulation::State.created.size() };
+            cParser directive( "td_lpn_bramka_test.scm endcatenary" );
+            catenary_scene_load( directive );
+            catenary_scene_resolve();
+            Lpn = Holder = glm::dvec3 { 1e9, 0.0, 0.0 };
+            for( auto i { from }; i < simulation::State.created.size(); ++i ) {
+                auto const &e { simulation::State.created[ i ].entry };
+                auto const &p { simulation::State.created[ i ].position };
+                if( e.find( "lpn/4870-lpn.t3d" ) != std::string::npos ) { Holder = p; }
+                // poprzecznik na zwisie: ten między słupami (z = 100)
+                if( e.find( "lpn/lpn-v" ) != std::string::npos && std::abs( p.z - 100.0 ) < 5.0 ) { Lpn = p; }
+            }
+            std::remove( "tests/catenary/td_lpn_bramka_test.scm" );
+        };
+        glm::dvec3 lpn, holder;
+        lpnrun( "", lpn, holder );
+        auto const top { drop.pole[ 1 ] + 0.90 };
+        auto const plan { std::hypot( lpn.x - want_auto.x, lpn.z - want_auto.z ) };
+        std::printf( "  LPN na bramce: poprzecznik %.3f %.3f %.3f, 4870-lpn %.3f %.3f %.3f, od miejsca 6840 w planie %.3f (chce 0,110), nad gora dzwigara %.3f (chce 0,885)\n",
+            lpn.x, lpn.y, lpn.z, holder.x, holder.y, holder.z, plan, lpn.y - top );
+        auto lpngood { glm::length( lpn - holder ) < 1e-3 && std::abs( plan - 0.11 ) < 0.02 && std::abs( lpn.y - top - 0.885 ) < 1e-3 };
+        lpnrun( "lpn-vw-p-n-06", lpn, holder );
+        auto const refused { std::any_of( logs.begin(), logs.end(), []( std::string const &L ) { return L.find( "doesn't go on a gantry" ) != std::string::npos; } ) };
+        lpngood = lpngood && refused && holder.x > 1e8;
+        check( lpngood, "LPN na bramce: prosty na 4870-lpn w zerze, mount na gorze dzwigara w miejscu 6840; wychylny na bramce odrzucony" );
     }
 
     // 6a5. uszynienie przez słup z kilkoma wysięgnikami (para rozstawionych + trzeci w osi słupa): jeden uchwyt na słup, obrócony
