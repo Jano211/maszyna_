@@ -52,6 +52,23 @@ namespace
 // 7630 is the resin 7030 (a suspension one), with no 7030 yet
 constexpr std::array<std::pair<char const *, char const *>, 3> kResinInsulators{{{"7100", "7600-01"}, {"7010", "7610-01"}, {"7020", "7620-01"}}};
 
+// the state of the wires of earthing section Index (its ropes, the feeder, the cables of the LPN): default, new, worn, black, tarnished
+void render_earthing_wires(std::size_t const Index, catenary::earthing const &Earthing)
+{
+	std::array<std::string, 5> const names{STR("default##wires"), STR(catenary::kEarthingWires[0]), STR(catenary::kEarthingWires[1]), STR(catenary::kEarthingWires[2]), STR(catenary::kEarthingWires[3])};
+	std::array<char const *, 5> const items{names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str()};
+	auto state{Earthing.wires + 1};
+	ImGui::SetNextItemWidth(130.0f);
+	if (ImGui::Combo(STR_C("Wires"), &state, items.data(), static_cast<int>(items.size())))
+	{
+		auto data{Earthing};
+		data.wires = state - 1;
+		catenary_earthing_update(Index, data);
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The state of the ropes of the whole section (the earthing, the feeder, the cables of the LPN), coloured as aluminium wires of the catenary in that state"));
+}
+
 // LPN on a pole (the user 2026-11-28): the model instead of the default one (a through one, a strain one at the ends of the section) and
 // the height of its zero against the top of the pole. True when changed
 bool render_lpn_holder(catenary::earthing_holder &Holder, catenary::cantilever_catalog const &Catalog)
@@ -5838,6 +5855,10 @@ void catenary_editor::render_catenary_earthing_ui()
 		}
 		if (ImGui::SmallButton(STR_C("Remove")))
 			catenary_earthing_remove(index);
+		// the state of the ropes / cables of the whole section (the user 2026-11-29), coloured as the aluminium wires of the catenary
+		// in that state; "default" - the matt AFL as before
+		ImGui::SameLine();
+		render_earthing_wires(index, *earthing);
 		ImGui::PopID();
 	}
 }

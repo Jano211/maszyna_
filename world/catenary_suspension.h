@@ -3,8 +3,10 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -300,6 +302,14 @@ struct earthing_holder {
 // łańcuchów (wstawiony / usunięty słup łańcucha sam wchodzi do sekcji); "start" / "end" - rodzaj końca: anchor (kotwienie z izolacją
 // 13-0491), plain (bez izolacji 13-0492), split (punkt izolujący 13-0493 w przęśle do następnej sekcji); brak - lina kończy się
 // na uchwycie. Stary zapis "poles <lista>" (słupy wprost) dalej czytany
+// nazwy stanów lin sekcji uszynienia / przewodu wzmacniającego / LPN we wpisie ("wires <nazwa>"), w kolejności stanów drutów sieci
+inline constexpr std::array<char const *, 4> kEarthingWires { "new", "worn", "black", "tarnished" };
+// numer stanu z nazwy; -1 - nieznana
+inline int earthing_wires_state( std::string_view const Name ) {
+    for( std::size_t k = 0; k < kEarthingWires.size(); ++k ) { if( Name == kEarthingWires[ k ] ) { return static_cast<int>( k ); } }
+    return -1;
+}
+
 struct earthing {
     std::string name;
     double      range_max { 1000.0 };
@@ -311,6 +321,9 @@ struct earthing {
     std::vector<std::string> poles;
     std::vector<earthing_holder> holders;   // tylko słupy z ustawieniami innymi niż domyślne
     std::string skin;
+    // stan lin / kabli sekcji (użytkownik 2026-11-29, "wires new|worn|black|tarnished"): kolor jak drutów sieci aluminiowej w tym stanie
+    // (traction_materials.txt); -1 - bez wpisu, dotychczasowy kolor zmatowiałego AFL
+    int wires { -1 };
     // ustawienia uchwytu na słupie (podwieszeniu) o tej nazwie; domyślne, gdy nie ma wpisu
     earthing_holder holder( std::string const &Pole ) const {
         for( auto const &item : holders ) { if( item.pole == Pole ) { return item; } }
