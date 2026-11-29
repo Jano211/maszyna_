@@ -4232,8 +4232,21 @@ struct disconnector_host {
 // odłącznika; kołyska obrócona wg stanu (zamknięty 0, otwarty pół, uszyniony cały kąt push -> push_end); izolator napędowy od przegubu
 // kołyski w dół do drążka, którego oś to pion przez dół izolatora w pozycji zamkniętej (układ korbowo-wodzikowy). Zwraca dół izolatora
 // (zaczep drążka) w scenerii
+// zaciski podstawy w scenerii (wire_in, wire_out, wire_ground); bez łańcucha (liczenie brył) - przybliżenie z osi i pionu, bok podstawy
+// Y = pion x oś (jak części span_part)
+void
+disconnector_unit_wires( disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, std::array<glm::dvec3, 3> &Wires ) {
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const origin { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 };
+    auto const side { glm::cross( up, Frame.axis ) };
+    auto const place = [ &origin, &Frame, &up, &side ]( std::array<double, 3> const &Point ) {
+        return origin + Frame.axis * Point[ 0 ] + side * Point[ 1 ] + up * Point[ 2 ]; };
+    Wires = { place( Unit.wire_in ), place( Unit.wire_out ), place( Unit.wire_ground ) };
+}
+
 glm::dvec3
-disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, disconnector_host const &Host ) {
+disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, disconnector_host const &Host,
+                         std::array<glm::dvec3, 3> &Wires ) {
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     auto const origin { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 };
     // punkt (x wzdłuż osi, z w górę) układu podstawy -> sceneria
@@ -4251,8 +4264,14 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
     auto const guide { rest[ 0 ] + Unit.rod[ 0 ] };                        // pion drążka (x w układzie podstawy)
     auto const reach { std::abs( top[ 0 ] - guide ) };
     std::array const bottom { guide, top[ 1 ] - std::sqrt( std::max( 0.0, length * length - reach * reach ) ) };
+    disconnector_unit_wires( Frame, Unit, Wires );
     if( Host.chain != nullptr ) {
-        span_part( *Host.chain, Host.span, Unit.base, origin, -Frame.axis, nullptr, 0, nullptr );
+        // zaciski z położenia podstawy (te same osie co model)
+        double const points[ 3 ][ 3 ] {
+            { Unit.wire_in[ 0 ], Unit.wire_in[ 1 ], Unit.wire_in[ 2 ] },
+            { Unit.wire_out[ 0 ], Unit.wire_out[ 1 ], Unit.wire_out[ 2 ] },
+            { Unit.wire_ground[ 0 ], Unit.wire_ground[ 1 ], Unit.wire_ground[ 2 ] } };
+        span_part( *Host.chain, Host.span, Unit.base, origin, -Frame.axis, points, 3, Wires.data() );
         auto const c { std::cos( turn ) }, s { std::sin( turn ) };
         span_part( *Host.chain, Host.span, Unit.cradle, scene( Unit.swing[ 0 ], Unit.swing[ 2 ] ), -( Frame.axis * c + up * s ), nullptr, 0, nullptr );
         // izolator: oś Z modelu od dołu do przegubu; X = ( Z.z, -Z.x ) w płaszczyźnie oś-pion
@@ -4264,7 +4283,7 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
 
 // zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd; nóż z modeli (disconnector_unit) zamiast zaślepki, gdy jest w danych
 void
-disconnector_assembly( scene_disconnector const &Item, disconnector_frame const &Frame, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host ) {
+disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host ) {
     auto const &card { Item.data.card };
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     auto const earthing { card == "0663" || card == "0664" };
@@ -4273,10 +4292,21 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame const 
     auto const motor { card.size() == 4 && card[ 2 ] == '7' };
     if( unit != nullptr ) {
         // drążek 6116-1 od dołu izolatora napędowego pionowo do napędu
-        auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host ) };
+        std::array<glm::dvec3, 3> wires;
+        auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host, wires ) };
         glm::dvec3 const foot { rod.x, Frame.pole.y + kDriveHeight, rod.z };
         add_tube( Solid, { rod, foot }, 0.02 );
         add_box( Solid, foot - up * ( motor ? 0.30 : 0.20 ), Frame.toward, motor ? 0.40 : 0.22, motor ? 0.30 : 0.18 );   // 7470-1 / 7460-1
+        if( unit->wires ) {
+            // linki od sieci w zaciski podstawy ("od" - wire_in, "do" - wire_out, strona kołyski); z zacisku uszyniającego przewód łukiem
+            // do słupa i po nim w dół do uszynienia (ZAŁOŻENIE: do 0,3 m nad główką szyny, jak kabel zasilacza)
+            Frame.terminals[ 0 ] = wires[ 0 ];
+            Frame.terminals[ 1 ] = wires[ 1 ];
+            auto const face { Frame.pole + Frame.toward * 0.12 };
+            glm::dvec3 const down { face.x, wires[ 2 ].y - 0.4, face.z };
+            add_tube( Solid, connector_arc( wires[ 2 ], down, 0.15 ), kConnectorRadius );
+            add_tube( Solid, { down, glm::dvec3 { face.x, Frame.pole.y + 0.3, face.z } }, kConnectorRadius );
+        }
         return;
     }
     auto const beam { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 - up * 0.40 };

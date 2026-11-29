@@ -13,7 +13,11 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   pionie przez dół izolatora w pozycji zamkniętej (korbowo-wodzikowy, przy 34° przesuw 0,142 m i przechył ok. 5,5°); drążek od dołu
   izolatora pionowo do napędu (zaślepka skrzynki jak dotąd). Modele stawiane jako części przęsła (span_part) – stan zmieniony
   w edytorze przestawia je od razu. 7420 – nadal zaślepka (wpis `disconnector_unit 7420`, gdy dojdą modele).
-- DO ZROBIENIA: punkty zacisków linek (`wire_1/2`) na podstawie – linki dalej idą do zaślepkowych zacisków ±0,45 m; konstrukcja 4750
+- 22:15: 7430-01 z zaciskami `wire_in` (linka „od”, zasilanie), `wire_out` (linka „do”, strona kołyski – uszyniana), `wire_ground`
+  (zacisk uszyniający). Linki do łańcuchów wpinane w zaciski (położenia z span_part, te same osie co model); z `wire_ground` przewód łukiem
+  do słupa i w dół do 0,3 m nad główką (ZAŁOŻENIE – do uszynienia, jak kabel zasilacza). Przypisanie in = „od”, out = „do” wg opisu
+  stanu „earthed” (strona „do” zwarta z szynami) – ZAŁOŻENIE do potwierdzenia.
+- DO ZROBIENIA: konstrukcja 4750
   pod podstawą (dziś podstawa wisi na wysokości zaślepki); skrzynka 7460 z wajchą zamiast pudełka.
 - Test te: „odłącznik 7430: części 3/3/3, przegub wyżej przy otwartym 0,074, przy uszynionym 0,142” OK.
 
