@@ -43,3 +43,7 @@ struct catenary_power_feeder {
     int trips { 0 };               // wyłączenia z rzędu
 };
 bool catenary_power_feeder_state( std::string const &Name, catenary_power_feeder &State );
+// podgląd obwodów w edytorze (użytkownik 2026-11-30): część obwodu (wyspa), do której należy przęsło w miejscu Point (rzut na
+// przęsło; przęsło z izolatorem sekcyjnym ma dwie). Ten sam numer - połączone ze sobą elektrycznie; -1 - bez zasilacza (odpięte,
+// za otwartym odłącznikiem, poza obwodem). Earthed: w tej części jest zwarcie z szynami (odłącznik uszyniony)
+int catenary_power_island_near( TTraction const &Span, glm::dvec3 const &Point, bool &Earthed );

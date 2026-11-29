@@ -391,6 +391,24 @@ int main() {
         check( track2 > 100.0, "kabina: prad plynie tez siecia toru 2", track2, 250.0 );
         near( feeder_current( map, "A" ) + feeder_current( map, "B" ), 1000.0, 0.05, "kabina: podstacje razem = pociag" );
     }
+    // wyspy do podglądu w edytorze: z zasilaczem, bez niego, ze zwarciem uszynionym
+    {
+        circuit c;
+        std::vector<int> fed, dead, earthed;
+        auto const a { chain( c, 3, R, fed ) };
+        c.add_source( supply( "A", a ) );
+        chain( c, 3, R, dead );
+        auto const e { chain( c, 3, R, earthed ) };
+        auto shorted { supply( "U", e ) };
+        shorted.earth = true;
+        c.add_source( shorted );
+        c.prepare();
+        auto const node = [ &c ]( int const Branch ) { return c.branches()[ Branch ].a; };
+        check( c.island_fed( node( fed.back() ) ) && false == c.island_earthed( node( fed.back() ) ), "wyspa z zasilaczem: zasilona, bez zwarcia" );
+        check( false == c.island_fed( node( dead.back() ) ) && false == c.island_earthed( node( dead.back() ) ), "wyspa bez zasilacza: nie zasilona" );
+        check( false == c.island_fed( node( earthed.back() ) ) && c.island_earthed( node( earthed.back() ) ), "wyspa uszyniona: zwarcie, bez zasilacza" );
+        check( c.island( node( fed.front() ) ) == c.island( node( fed.back() ) ) && c.island( node( fed.back() ) ) != c.island( node( dead.back() ) ), "wyspy: ta sama w lancuchu, rozne miedzy" );
+    }
     std::printf( Failures == 0 ? "wszystko OK\n" : "BLEDY: %d\n", Failures );
     return Failures == 0 ? 0 : 1;
 }

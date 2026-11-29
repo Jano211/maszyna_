@@ -27,6 +27,8 @@ http://mozilla.org/MPL/2.0/.
 #include "utilities/Globals.h"
 #include "world/Track.h"
 #include "world/catenary_scene.h"
+#include "world/catenary_power_scene.h"
+#include <map>
 #include "editor/editorSettings.hpp"
 #include "world/catenary_layout.h"
 #include "world/catenary_overlap.h"
@@ -501,6 +503,90 @@ struct span_check
 	double radius{0.0};
 	double limit{0.0};
 	int chain{-1};
+	std::size_t member{0}; // the span between the suspensions member and member + 1 of the chain
+};
+
+// a colour of its own for a number (a section, a part of the circuit): the hues spread by the golden ratio, so that numbers next
+// to each other differ the most
+ImU32 numbered_colour(int const Number, int const Alpha)
+{
+	auto const hue{std::fmod(0.13 + 0.618034 * static_cast<double>(std::abs(Number)), 1.0)};
+	float r{0.f};
+	float g{0.f};
+	float b{0.f};
+	ImGui::ColorConvertHSVtoRGB(static_cast<float>(hue), 0.75f, 0.95f, r, g, b);
+	return IM_COL32(static_cast<int>(r * 255.f), static_cast<int>(g * 255.f), static_cast<int>(b * 255.f), Alpha);
+}
+
+// the colourings of the spans by the sections and by the circuit (the user 2026-11-30): a span in one or two parts (a section
+// insulator in it), each with its colour
+struct span_paint
+{
+	std::array<ImU32, 2> colour{0, 0};
+	bool cut{false}; // two parts, split at point
+	glm::dvec3 point{0.0};
+};
+
+// the section insulators of the chains, taken once per drawing of the overlay
+class span_painter
+{
+  public:
+	span_painter(bool const Sections, bool const Circuits) : m_sections{Sections}, m_circuits{Circuits} {}
+	// the span member of the chain from A to B: false - the colourings are off (the catalogue colours)
+	bool paint(int const Chain, std::size_t const Member, glm::dvec3 const &A, glm::dvec3 const &B, span_paint &Paint)
+	{
+		if (Chain < 0 || (false == m_sections && false == m_circuits))
+			return false;
+		auto const *data{catenary_chain_get(static_cast<std::size_t>(Chain))};
+		if (data == nullptr)
+			return false;
+		auto const &marks{insulators(Chain)};
+		auto const span{Member + (data->anchor_start.empty() ? 0u : 1u)};
+		int section{0};
+		for (auto const &mark : marks)
+		{
+			if (mark.span < span)
+				++section;
+			else if (mark.span == span && false == Paint.cut)
+			{
+				Paint.cut = true;
+				Paint.point = glm::dvec3{mark.point[0], mark.point[1], mark.point[2]};
+			}
+		}
+		if (m_sections)
+		{
+			Paint.colour[0] = numbered_colour(Chain * 17 + section, 230);
+			Paint.colour[1] = numbered_colour(Chain * 17 + section + 1, 230);
+			return true;
+		}
+		auto const *traction{catenary_chain_member_span(static_cast<std::size_t>(Chain), Member)};
+		auto const middle{Paint.cut ? Paint.point : 0.5 * (A + B)};
+		std::array<glm::dvec3, 2> const probes{0.5 * (A + middle), 0.5 * (middle + B)};
+		for (std::size_t part = 0; part < probes.size(); ++part)
+		{
+			auto earthed{false};
+			auto const island{traction != nullptr ? catenary_power_island_near(*traction, probes[part], earthed) : -1};
+			if (earthed)
+				Paint.colour[part] = IM_COL32(150, 30, 30, 235);
+			else if (island >= 0)
+				Paint.colour[part] = numbered_colour(island, 230);
+			else
+				Paint.colour[part] = IM_COL32(130, 130, 130, 170);
+		}
+		return true;
+	}
+
+  private:
+	std::vector<catenary_insulator_mark> const &insulators(int const Chain)
+	{
+		auto found{m_marks.find(Chain)};
+		if (found == m_marks.end())
+			found = m_marks.emplace(Chain, catenary_chain_insulators(static_cast<std::size_t>(Chain))).first;
+		return found->second;
+	}
+	bool m_sections{false};
+	bool m_circuits{false};
+	std::map<int, std::vector<catenary_insulator_mark>> m_marks;
 };
 
 // radius of the track over the span from the change of the direction of the cantilevers: R = length / angle
@@ -518,13 +604,14 @@ double span_radius(catenary::suspension const &A, catenary::suspension const &B,
 std::vector<span_check> spans_around(glm::dvec3 const &Camera, std::string const &Network, std::function<double(std::string const &, double)> const &Limit)
 {
 	std::vector<span_check> result;
-	auto const add = [&](std::size_t const From, std::size_t const To, std::string const &Symbol, int const Chain) {
+	auto const add = [&](std::size_t const From, std::size_t const To, std::string const &Symbol, int const Chain, std::size_t const Member = 0) {
 		auto const &a{*catenary_scene_get(From)};
 		auto const &b{*catenary_scene_get(To)};
 		span_check span;
 		span.from = From;
 		span.to = To;
 		span.chain = Chain;
+		span.member = Member;
 		span.length = glm::length(plan_of(wire_of(b)) - plan_of(wire_of(a)));
 		span.radius = span_radius(a, b, span.length);
 		span.limit = Limit(Symbol.empty() ? Network : Symbol, span.radius > kCurveRadius ? 0.0 : span.radius);
@@ -545,7 +632,7 @@ std::vector<span_check> spans_around(glm::dvec3 const &Camera, std::string const
 				continue;
 			if (glm::distance(wire_of(*catenary_scene_get(members[k])), Camera) > kCatenaryRange)
 				continue;
-			add(members[k], members[k + 1], data->type, static_cast<int>(chain));
+			add(members[k], members[k + 1], data->type, static_cast<int>(chain), k);
 		}
 	}
 	std::vector<std::size_t> nearby;
@@ -837,6 +924,8 @@ struct catenary_view_flags
 	bool anchors{true}; // the tensioning devices: from the pole to the pulley, the weights
 	bool spans{true}; // the spans as lines between the poles
 	bool span_colours{true}; // their colour by the limit of the catalogue: red over it
+	bool span_sections{false}; // (the user 2026-11-30) each run of spans between anchors and section insulators in its own colour
+	bool span_circuits{false}; // (the user 2026-11-30) the spans connected in the circuit with power in one colour, without power grey
 	bool span_lengths{true}; // their length (and limit, radius) written at their middle
 	bool remarks{true}; // the poles with remarks of Iet-107 ringed (selected chain)
 	bool staggers{true}; // the staggers written at the poles of the selected chain
@@ -858,6 +947,8 @@ std::pair<char const *, bool catenary_view_flags::*> const kViewNames[] = {
 	{"anchors", &catenary_view_flags::anchors},
 	{"spans", &catenary_view_flags::spans},
 	{"span_colours", &catenary_view_flags::span_colours},
+	{"span_sections", &catenary_view_flags::span_sections},
+	{"span_circuits", &catenary_view_flags::span_circuits},
 	{"span_lengths", &catenary_view_flags::span_lengths},
 	{"remarks", &catenary_view_flags::remarks},
 	{"staggers", &catenary_view_flags::staggers},
@@ -940,6 +1031,16 @@ void catenary_view_menu()
 	ImGui::Separator();
 	item(STR_C("Spans"), CatenaryView.spans, STR_C("The spans as lines between the poles; the selected chain is drawn always"));
 	item(STR_C("Span colours by the catalogue"), CatenaryView.span_colours, STR_C("Red over the limit of the catalogue (with the checks on), green within it; off: all of one colour"));
+	// the two colourings by the sections and by the circuit go one at a time: the last one switched on stays
+	auto const sections{CatenaryView.span_sections};
+	auto const circuits{CatenaryView.span_circuits};
+	item(STR_C("Span colours by sections"), CatenaryView.span_sections, STR_C("Each run of spans from an anchor or a section insulator to the next one in its own colour"));
+	item(STR_C("Span colours by the circuit"), CatenaryView.span_circuits,
+	     STR_C("The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red"));
+	if (CatenaryView.span_sections && false == sections)
+		CatenaryView.span_circuits = false;
+	if (CatenaryView.span_circuits && false == circuits)
+		CatenaryView.span_sections = false;
 	item(STR_C("Span lengths"), CatenaryView.span_lengths, STR_C("The length of each span with its limit and the radius, at its middle"));
 	ImGui::Separator();
 	item(STR_C("Iet-107 remarks"), CatenaryView.remarks, STR_C("The poles of the selected chain with remarks of Iet-107 ringed"));
@@ -950,10 +1051,19 @@ void catenary_view_menu()
 	item(STR_C("Section insulators"), CatenaryView.insulators, STR_C("The section insulators in the spans, with the power sources before and after them; LMB on the insulator selects it"));
 	item(STR_C("Disconnectors"), CatenaryView.disconnectors, STR_C("The disconnectors with their numbers: green closed, grey open, red earthed. They're set on the Power page"));
 	ImGui::Separator();
+	// the colourings by the sections and by the circuit are ways to colour the spans, not views: both stay as they are
+	auto const set_all = [](bool const Value) {
+		auto const sections{CatenaryView.span_sections};
+		auto const circuits{CatenaryView.span_circuits};
+		for (auto const &view : kViewNames)
+			CatenaryView.*view.second = Value;
+		CatenaryView.span_sections = sections;
+		CatenaryView.span_circuits = circuits;
+	};
 	if (ImGui::MenuItem(STR_C("Show all")))
-		CatenaryView = catenary_view_flags{true, true, true, true, true, true, true, true, true, true, true, true, true};
+		set_all(true);
 	if (ImGui::MenuItem(STR_C("Hide all")))
-		CatenaryView = catenary_view_flags{false, false, false, false, false, false, false, false, false, false, false, false, false};
+		set_all(false);
 	ImGui::EndMenu();
 	catenary_view_sync();
 }
@@ -11051,6 +11161,7 @@ void catenary_editor::draw_catenary_overlay() const
 	}
 	// spans against the catalogue: green within the limit, red over it; the selected chain brighter
 	auto const network{panel_network()};
+	span_painter painter{CatenaryView.span_sections, CatenaryView.span_circuits};
 	for (auto const &span : spans_around(camera, network, [this](std::string const &Symbol, double const Radius) { return span_limit_at(Symbol, Radius); }))
 	{
 		auto const a{wire_of(*catenary_scene_get(span.from))};
@@ -11063,8 +11174,22 @@ void catenary_editor::draw_catenary_overlay() const
 		if (limit > 0.0 && tool.zigzag && (span.radius <= 0.0 || span.radius >= kCurveRadius))
 			limit *= std::sqrt(span_kind_of(span.from, span.to).b / 3.24);
 		auto const over{CatenaryView.span_colours && tool.checks && limit > 0.0 && span.length > limit + 0.05};
-		auto const colour{over ? overlay_color::invalid : chosen ? overlay_color::selected : span.chain >= 0 ? IM_COL32(90, 230, 120, 200) : IM_COL32(90, 230, 120, 110)};
-		projection.line(drawlist, a, b, colour, over || chosen ? 2.5f : 1.2f);
+		auto colour{over ? overlay_color::invalid : chosen ? overlay_color::selected : span.chain >= 0 ? IM_COL32(90, 230, 120, 200) : IM_COL32(90, 230, 120, 110)};
+		// by the sections or by the circuit: in place of the catalogue colours, the selected chain thicker
+		if (span_paint paint; painter.paint(span.chain, span.member, a, b, paint))
+		{
+			auto const width{chosen ? 3.5f : 2.0f};
+			if (paint.cut)
+			{
+				projection.line(drawlist, a, paint.point, paint.colour[0], width);
+				projection.line(drawlist, paint.point, b, paint.colour[1], width);
+			}
+			else
+				projection.line(drawlist, a, b, paint.colour[0], width);
+			colour = paint.colour[0];
+		}
+		else
+			projection.line(drawlist, a, b, colour, over || chosen ? 2.5f : 1.2f);
 		ImVec2 middle;
 		if (CatenaryView.span_lengths && projection.project(0.5 * (a + b), middle))
 		{

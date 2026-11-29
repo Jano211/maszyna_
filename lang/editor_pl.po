@@ -17767,3 +17767,15 @@ msgstr "Brak pojazdu w promieniu 50 m od kamery"
 
 msgid "Leave the editor into the cab of the nearest vehicle"
 msgstr "Wyjście z edytora do kabiny najbliższego pojazdu"
+
+msgid "Span colours by sections"
+msgstr "Kolory przęseł wg odcinków"
+
+msgid "Each run of spans from an anchor or a section insulator to the next one in its own colour"
+msgstr "Każdy odcinek przęseł od kotwienia albo izolatora sekcyjnego do następnego w swoim kolorze"
+
+msgid "Span colours by the circuit"
+msgstr "Kolory przęseł wg obwodu"
+
+msgid "The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red"
+msgstr "Przęsła połączone ze sobą w obwodzie (łączniki, zamknięte odłączniki) pod napięciem w jednym kolorze; bez napięcia szare, uszynione ciemnoczerwone"

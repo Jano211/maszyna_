@@ -16,6 +16,7 @@ http://mozilla.org/MPL/2.0/.
 
 class cParser;
 class TAnimModel;
+class TTraction;
 
 // obsługa dyrektywy "catenary" ze scenerii: wczytuje wskazany plik podwieszeń
 // Offset: przesunięcie bloku "origin", w którym stoi dyrektywa (punkty pliku są względem niego); nullptr = bez
@@ -135,6 +136,8 @@ catenary::chain const *catenary_chain_get( std::size_t Index );
 std::string catenary_chain_file( std::size_t Index );
 // numery podwieszeń łańcucha po kolei (catenary_scene_size() w miejscu brakującego)
 std::vector<std::size_t> catenary_chain_members( std::size_t Index );
+// przęsło łańcucha między jego podwieszeniami Member i Member+1 (numeracja catenary_chain_members, bez kotwień); nullptr - nie ma
+TTraction const *catenary_chain_member_span( std::size_t Index, std::size_t Member );
 // dodaje łańcuch (podwieszenia muszą mieć nazwy i być w tym samym pliku) i od razu robi jego przęsła. zwraca numer
 std::size_t catenary_chain_add( std::string const &File, catenary::chain const &Data );
 // zmienia łańcuch i robi jego przęsła od nowa (mniej niż dwa podwieszenia = łańcuch usunięty)

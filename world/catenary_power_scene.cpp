@@ -190,8 +190,10 @@ void catenary_power_changed() {
     State.spans.clear();
 }
 
-void catenary_power_update( double const Dt ) {
-    if( Dt <= 0.0 ) { return; }
+namespace {
+
+// obwód przebudowany, gdy coś się zmieniło (zgłoszone albo widoczne po liczbie przęseł, zasilaczy, stanie odłączników)
+void refresh() {
     if( State.dirty
      || State.disconnectors != catenary_disconnector_generation()
      || State.sourcecount != simulation::Powergrid.sequence().size()
@@ -206,6 +208,13 @@ void catenary_power_update( double const Dt ) {
         }
         if( count != State.spancount ) { rebuild(); }
     }
+}
+
+} // namespace
+
+void catenary_power_update( double const Dt ) {
+    if( Dt <= 0.0 ) { return; }
+    refresh();
     if( State.spans.empty() ) { return; }
     auto &circuit { State.map.network };
     circuit.clear_loads();
@@ -248,4 +257,24 @@ bool catenary_power_feeder_state( std::string const &Name, catenary_power_feeder
     Feeder.timer = item.tripped ? item.timer : 0.0;
     Feeder.trips = item.trips;
     return true;
+}
+
+int catenary_power_island_near( TTraction const &Span, glm::dvec3 const &Point, bool &Earthed ) {
+    Earthed = false;
+    refresh();
+    auto const found { State.spans.find( &Span ) };
+    if( found == State.spans.end() ) { return -1; }
+    auto &circuit { State.map.network };
+    circuit.prepare();
+    // miejsce na przęśle: rzut punktu na odcinek od końca 0 do końca 1
+    auto const chord { Span.pPoint2 - Span.pPoint1 };
+    auto const length { glm::dot( chord, chord ) };
+    auto const along { length > 1e-6 ? std::clamp( glm::dot( Point - Span.pPoint1, chord ) / length, 0.0, 1.0 ) : 0.5 };
+    int branch { -1 };
+    double position { 0.5 };
+    if( false == State.map.locate( found->second, along, branch, position ) || branch < 0
+     || branch >= static_cast<int>( circuit.branches().size() ) ) { return -1; }
+    auto const node { circuit.branches()[ branch ].a };
+    Earthed = circuit.island_earthed( node );
+    return circuit.island_fed( node ) ? circuit.island( node ) : -1;
 }

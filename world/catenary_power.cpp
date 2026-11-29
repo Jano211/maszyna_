@@ -149,6 +149,18 @@ bool circuit::island_powered( int const Node ) const {
     return ( which >= 0 && which < static_cast<int>( m_islandsources.size() ) ) && false == m_islandsources[ which ].empty();
 }
 
+bool circuit::island_fed( int const Node ) const {
+    auto const which { island( Node ) };
+    if( which < 0 || which >= static_cast<int>( m_islandsources.size() ) ) { return false; }
+    return std::ranges::any_of( m_islandsources[ which ], [ this ]( int const Source ) { return false == m_sources[ Source ].earth; } );
+}
+
+bool circuit::island_earthed( int const Node ) const {
+    auto const which { island( Node ) };
+    if( which < 0 || which >= static_cast<int>( m_islandsources.size() ) ) { return false; }
+    return std::ranges::any_of( m_islandsources[ which ], [ this ]( int const Source ) { return m_sources[ Source ].earth; } );
+}
+
 void circuit::build_islands() {
     auto const count { m_voltage.size() };
     std::vector<int> parent( count );

@@ -21,6 +21,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   przez `Global.editor_enter_vehicle` jak „Postaw i jedź").
 - Połączenia z innymi łańcuchami: zmiana samego „at" (pole „m", przeciągane) idzie skrótem `connection_spans_moved` w
   `catenary_chain_update` – tylko `span_extras` przęseł tych połączeń, bez przebudowy łańcucha (wcześniej ok. 2 s na każdą zmianę).
+- Widok → Sieć: „Kolory przęseł wg odcinków" (każdy odcinek łańcucha między kotwieniem / izolatorem sekcyjnym swój kolor,
+  przęsło z izolatorem w dwóch kolorach) i „wg obwodu" (`catenary_power_island_near`: wyspa obwodu z zasilaczem – kolor wyspy,
+  bez zasilacza szare, z odłącznikiem uszynionym ciemnoczerwone). Jedno na raz, domyślnie wyłączone. `span_painter` w
+  editormodecatenary.cpp; `circuit::island_fed / island_earthed` (test w test_power.cpp). W exe NIESPRAWDZONE.
 - Do zrobienia: model skrzynki 7460 z wajchą (wtedy klikana też skrzynka), podświetlenie pod kursorem (renderer GL 4.6), 4750,
   7420, potwierdzenie wire_in/wire_out.
 
