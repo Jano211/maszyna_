@@ -2,6 +2,17 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 20:05 – stan lin sekcji uszynienia / wzmacniającego / LPN (w exe NIESPRAWDZONE)
+
+- Użytkownik 19:40: w panelu sekcji (tam, gdzie „Usuń”, granice itd.) wybór stanu drutów, nie tekstury. Wpis sekcji
+  `wires new|worn|black|tarnished` (`earthing::wires`, -1 bez wpisu = dotychczasowy kolor zmatowiałego AFL). Combo „Druty” przy
+  każdej sekcji (`render_earthing_wires`); nowe hasła „default##wires” i tooltip w editor_pl.po (wgrane na G:).
+- Rysowanie: liny przęsła w 5 kubełkach (`catenary_solid::alu` / `attached_alu` / `scene_chain::span_alu` – std::array kAluStates):
+  0 bez stanu, 1..4 = stan; kolor `catenary_alu_metal( kubełek )` = aluminiowe druty sieci w tym stanie z traction_materials.txt.
+  Zmiana nagłówków catenary_span.h i catenary_suspension.h (pełna przebudowa). scenewalk.cpp (renderer gl46) rysuje 5 kubełków –
+  tu tylko przeczytany, nie kompilowany (brak podmodułów).
+- Test te: zapis / odczyt „wires black” w sekcji LPN OK; ts, tsc OK.
+
 ## START TUTAJ – 2026-11-29 19:45 – przewody LPN: AFL-6 35 / 70 / 120 wg katalogu ELPAR
 
 - Użytkownik 19:37: przekroje 35, 70 i 120 („przejściowych nie będzie widać różnicy”), dane z elpar.pl/produkt/afl-6: 35 – 8,0 mm,

@@ -155,7 +155,7 @@ struct scene_chain {
     std::vector<catenary::solid_vertex> middle_solid[ 2 ];
     std::vector<std::vector<TAnimModel *>> span_parts;   // przęsło k: części w przęśle (izolator sekcyjny i jego osprzęt)
     std::vector<std::vector<catenary::solid_vertex>> span_rope; // przęsło k: bryły dołączone poza linkami wysięgników (do odświeżenia linek)
-    std::vector<std::vector<catenary::solid_vertex>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN
+    std::vector<std::array<std::vector<catenary::solid_vertex>, kAluStates>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN, wg stanu sekcji
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
 };
@@ -5726,7 +5726,7 @@ lpn_span( scene_earthing const &Earthing, std::size_t const A, std::size_t const
 // lina uszynienia w przęśle łańcucha: gdy słupy obu końców przęsła są kolejnymi słupami uszynienia (albo przęsło z punktem
 // izolującym do następnej sekcji). Zwis z naciągu liny (earthing_line), na końcu z kotwieniem lina dochodzi do łańcucha kotwienia
 void
-earthing_rope( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid ) {
+earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std::vector<catenary::solid_vertex>, kAluStates> &Buckets ) {
     if( Earthings.empty() ) { return; }
     auto const offset { Chain.data.anchor_start.empty() ? 0u : 1u };
     if( Span < offset || Span + 1 - offset >= Chain.data.suspensions.size() ) { return; }
@@ -5735,6 +5735,8 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::vector<cat
     if( a >= Suspensions.size() || b >= Suspensions.size() || a == b ) { return; }
     for( auto const &earthing : Earthings ) {
         if( earthing.removed || earthing.file != Chain.file ) { continue; }
+        // kubełek wg stanu lin sekcji (użytkownik 2026-11-29): 0 bez stanu, 1..4 nowe / przejściowe / czarne / zaśniedziałe
+        auto &Solid { Buckets[ earthing.data.wires >= 0 && earthing.data.wires < 4 ? static_cast<std::size_t>( earthing.data.wires ) + 1 : 0 ] };
         auto const &poles { earthing.path };
         auto const point = [ & ]( std::size_t const Pole, glm::dvec3 &Point ) {
             auto const anchored { earthing.anchored.find( Pole ) };
@@ -6170,7 +6172,7 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     }
     // linki stalowe razem z liną kotwienia (kolor stali)
     if( Span < Chain.span_rope.size() ) { steel.insert( steel.begin(), Chain.span_rope[ Span ].begin(), Chain.span_rope[ Span ].end() ); }
-    static std::vector<catenary::solid_vertex> const none;
+    static std::array<std::vector<catenary::solid_vertex>, kAluStates> const none;
     auto const &alu { Span < Chain.span_alu.size() ? Chain.span_alu[ Span ] : none };
     // także pusto: linki mogły zniknąć (podwieszenie złożone od nowa bez nich)
     catenary_span_attach( *Chain.spans[ Span ], steel, copper, alu, lines );
@@ -6269,7 +6271,7 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
             overlap_insulators( Chain, Span, rope );
         }
         // lina uszynienia grupowego (przewód wzmacniający, kable LPN) między słupami przęsła - aluminium (AFL)
-        std::vector<catenary::solid_vertex> alu;
+        std::array<std::vector<catenary::solid_vertex>, kAluStates> alu;
         earthing_rope( Chain, Span, alu );
         if( Chain.span_rope.size() < Chain.spans.size() ) { Chain.span_rope.resize( Chain.spans.size() ); }
         if( Chain.span_alu.size() < Chain.spans.size() ) { Chain.span_alu.resize( Chain.spans.size() ); }
@@ -8567,7 +8569,9 @@ catenary_chain_span_solids( std::size_t const Index ) {
     if( Index >= Chains.size() ) { return 0; }
     std::size_t triangles { 0 };
     for( auto const &rope : Chains[ Index ].span_rope ) { triangles += rope.size() / 3; }
-    for( auto const &alu : Chains[ Index ].span_alu ) { triangles += alu.size() / 3; }
+    for( auto const &buckets : Chains[ Index ].span_alu ) {
+        for( auto const &alu : buckets ) { triangles += alu.size() / 3; }
+    }
     return triangles;
 }
 

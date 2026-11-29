@@ -13,6 +13,7 @@ http://mozilla.org/MPL/2.0/.
 
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -55,12 +56,17 @@ int catenary_span_code( TTraction const &Traction );
 bool catenary_span_lines( TTraction &Traction, gfx::vertex_array &Vertices );
 // bryły przęsła do oglądania z bliska: przewody i liny w prawdziwej grubości oraz osprzęt (bryły zastępcze w miejscach połączeń).
 // osobno, bo rysowane są z różnych materiałów; pusty uchwyt oznacza, że nie ma czego rysować
+// kubełki lin aluminiowych przęsła wg stanu (catenary_solid::alu)
+inline constexpr std::size_t kAluStates { 5 };
+
 struct catenary_solid {
     gfx::geometry_handle wires;
     gfx::geometry_handle fittings;
     gfx::geometry_handle rope;      // bryła dołączona z zewnątrz (lina urządzenia naprężającego na końcu przęsła), stal
     gfx::geometry_handle copper;    // bryła dołączona z zewnątrz w kolorze przewodów (linki 9811 wysięgników), jak przewody
-    gfx::geometry_handle alu;       // bryła dołączona z zewnątrz, aluminium (liny AFL uszynienia, przewodów wzmacniających, kable LPN)
+    // bryły dołączone z zewnątrz, aluminium (liny AFL uszynienia, przewodów wzmacniających, kable LPN), wg stanu lin sekcji:
+    // [0] bez stanu (dotychczasowy kolor), [1..4] nowe, przejściowe, czarne, zaśniedziałe
+    std::array<gfx::geometry_handle, kAluStates> alu;
 };
 // bryły tworzone są, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
 catenary_solid catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera );
@@ -74,7 +80,7 @@ void catenary_span_release( TTraction &Traction );
 // MSVC sprawdza już przy deklaracji i nie kompiluje (C2036) w plikach bez world/catenary_network.h
 // Lines - linki jako odcinki (pary punktów), rysowane z daleka w liniach przęsła
 bool catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
-    std::vector<catenary::solid_vertex> const &Alu, std::vector<catenary::vec3> const &Lines );
+    std::array<std::vector<catenary::solid_vertex>, kAluStates> const &Alu, std::vector<catenary::vec3> const &Lines );
 
 // skrzyżowania przewodów nad rozjazdami (karta 33-0561): przęsła, które w planie mogą krzyżować się z danym. Podaje je scena
 // (łańcuchy sieci), bo przęsło nie zna innych przęseł; nullptr = bez ogranicznika. Ogranicznik rysuje przęsło dolne, w bryłach
@@ -93,8 +99,9 @@ struct catenary_metal {
 catenary_metal const &catenary_span_metal( TTraction const &Traction, bool Fitting );
 // wygląd liny stalowej (cięgło 4490 urządzenia naprężającego)
 catenary_metal const &catenary_rope_metal();
-// wygląd lin aluminiowo-stalowych AFL (uszynienie, przewody wzmacniające, kable LPN)
-catenary_metal const &catenary_alu_metal();
+// wygląd lin aluminiowo-stalowych AFL (uszynienie, przewody wzmacniające, kable LPN) w kubełku Bucket (catenary_solid::alu): 0 - dotychczasowy
+// zmatowiały, 1..4 - jak druty aluminiowe sieci w stanie nowe / przejściowe / czarne / zaśniedziałe
+catenary_metal const &catenary_alu_metal( std::size_t Bucket = 0 );
 // materiał brył przęseł (przewody, liny, osprzęt zastępczy), oświetlany: textures/siec_trakcyjna/przewody.mat, bez niego wbudowany
 // "colored"; kolor bryły idzie z oświetlenia (diffuse). Pobierany przy tworzeniu pierwszej bryły (wątek główny); null_handle do
 // tego czasu - wtedy bryły rysowane jak dawniej, płaskim kolorem

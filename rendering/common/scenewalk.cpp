@@ -2990,7 +2990,9 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 		// the ropes of the tensioning devices and the steel cords (galvanised steel)
 		draw(solid.rope, catenary_rope_metal(), flat(catenary_rope_metal()));
 		// the AFL ropes of the earthing, the feeders and the cables of the LPN (aluminium)
-		draw(solid.alu, catenary_alu_metal(), flat(catenary_alu_metal()));
+		// (by the state of the wires of their section, the user 2026-11-29)
+		for (std::size_t bucket = 0; bucket < solid.alu.size(); ++bucket)
+			draw(solid.alu[bucket], catenary_alu_metal(bucket), flat(catenary_alu_metal(bucket)));
 		if (m_renderpass.draw_mode != rendermode::shadows)
 			walk_blending(blending);
 	}

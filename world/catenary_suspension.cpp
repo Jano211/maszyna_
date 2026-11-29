@@ -274,7 +274,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                     else { report( line.name, "unknown end \"" + value + "\" of an earthing (anchor, plain, split or none)" ); good = false; }
                 }
                 else if( key == "poles" ) {
-                    while( index < count && Tokens[ index ] != "endearthing" && Tokens[ index ] != "node" && Tokens[ index ] != "skin" && Tokens[ index ] != "holder" && Tokens[ index ] != "line" ) { line.poles.push_back( Tokens[ index++ ] ); }
+                    while( index < count && Tokens[ index ] != "endearthing" && Tokens[ index ] != "node" && Tokens[ index ] != "skin" && Tokens[ index ] != "holder" && Tokens[ index ] != "line" && Tokens[ index ] != "wires" ) { line.poles.push_back( Tokens[ index++ ] ); }
                 }
                 else if( key == "holder" && index < count ) {
                     earthing_holder holder;
@@ -302,6 +302,11 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 }
                 else if( key == "skin" && index < count ) { line.skin = Tokens[ index++ ]; }
                 else if( key == "line" && index < count ) { line.line = Tokens[ index++ ]; }
+                else if( key == "wires" && index < count ) {
+                    auto const &value { Tokens[ index++ ] };
+                    line.wires = earthing_wires_state( value );
+                    if( line.wires < 0 ) { report( line.name, "unknown state of the wires \"" + value + "\" (new, worn, black or tarnished)" ); good = false; }
+                }
                 else { report( line.name, "unexpected token \"" + key + "\" in an earthing" ); good = false; }
             }
             if( false == closed ) { report( line.name, "missing \"endearthing\"" ); good = false; }
@@ -746,6 +751,7 @@ std::string write_earthing( earthing const &Entry ) {
     std::string text { "node " + number( Entry.range_max ) + " " + number( Entry.range_min ) + " " + ( Entry.name.empty() ? std::string( "none" ) : Entry.name ) + " earthing" };
     if( false == Entry.skin.empty() ) { text += " skin " + Entry.skin; }
     if( false == Entry.line.empty() ) { text += " line " + Entry.line; }
+    if( Entry.wires >= 0 && Entry.wires < 4 ) { text += std::string { " wires " } + kEarthingWires[ static_cast<std::size_t>( Entry.wires ) ]; }
     if( Entry.section() ) {
         text += " from " + Entry.from + " to " + Entry.to;
         if( false == Entry.start.empty() ) { text += " start " + Entry.start; }

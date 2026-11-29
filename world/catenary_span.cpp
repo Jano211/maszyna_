@@ -38,7 +38,7 @@ struct catenary_span {
     bool solidloaded { false };
     std::vector<catenary::solid_vertex> attached;               // bryła dołączona (lina kotwienia), układ scenerii
     std::vector<catenary::solid_vertex> attached_copper;        // bryła dołączona w kolorze przewodów (linki wysięgników), układ scenerii
-    std::vector<catenary::solid_vertex> attached_alu;           // bryła dołączona aluminiowa (liny AFL, kable LPN), układ scenerii
+    std::array<std::vector<catenary::solid_vertex>, kAluStates> attached_alu;   // bryły dołączone aluminiowe (liny AFL, kable LPN) wg stanu
     std::vector<catenary::vec3> attached_lines;                 // linki dołączone jako odcinki (pary punktów) w liniach przęsła - z daleka
     std::shared_ptr<catenary::network_definition> own;          // kopia typu z naciągiem z dopisku "tension"
     bool rope2set[ 2 ] { false, false };                        // końce drugiej liny nośnej z dopisku "rope2"
@@ -337,7 +337,7 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
         release( Span.solid.fittings );
         release( Span.solid.rope );
         release( Span.solid.copper );
-        release( Span.solid.alu );
+        for( auto &alu : Span.solid.alu ) { release( alu ); }
     }
     Span.solid = {};
     Span.solidloaded = false;
@@ -474,9 +474,12 @@ catenary_rope_metal() {
 
 // wygląd lin AFL (aluminium na rdzeniu stalowym, zmatowiałe: szarość jaśniejsza i bardziej matowa niż ocynk)
 catenary_metal const &
-catenary_alu_metal() {
+catenary_alu_metal( std::size_t const Bucket ) {
     static catenary_metal const alu { { 0.62f, 0.63f, 0.64f }, 0.7f, 0.25f, 0.15f };
-    return alu;
+    if( Bucket == 0 || Bucket >= kAluStates ) { return alu; }
+    if( false == MetalsLoaded ) { load_metals(); }
+    // stan lin sekcji 0..3 (nowe, przejściowe, czarne, zaśniedziałe) -> stan drutów w tabeli (nowa, przejściowa, czarna, zaśniedziała)
+    return Metals[ 1 ][ 0 ][ Bucket - 1 ];
 }
 
 int
@@ -542,7 +545,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
             release( span.solid.fittings );
             release( span.solid.rope );
             release( span.solid.copper );
-            release( span.solid.alu );
+            for( auto &alu : span.solid.alu ) { release( alu ); }
             span.solid = {};
             span.solidloaded = false;
             return {};
@@ -665,9 +668,10 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         auto data { vertices( Traction, span.attached_copper ) };
         span.solid.copper = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
-    if( false == span.attached_alu.empty() ) {
-        auto data { vertices( Traction, span.attached_alu ) };
-        span.solid.alu = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
+    for( std::size_t bucket = 0; bucket < kAluStates; ++bucket ) {
+        if( span.attached_alu[ bucket ].empty() ) { continue; }
+        auto data { vertices( Traction, span.attached_alu[ bucket ] ) };
+        span.solid.alu[ bucket ] = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
     span.solidloaded = ( span.solid.wires != null_handle );
     return ( span.solidloaded ? span.solid : catenary_solid() );
@@ -685,7 +689,7 @@ drop_solid( TTraction &Traction ) {
     release( span.solid.fittings );
     release( span.solid.rope );
     release( span.solid.copper );
-    release( span.solid.alu );
+    for( auto &alu : span.solid.alu ) { release( alu ); }
     span.solid = {};
     span.solidloaded = false;
 }
@@ -715,7 +719,7 @@ catenary_span_release( TTraction &Traction ) {
 // bryła spoza przęsła rysowana razem z nim (lina kotwienia); zrobi się przy następnym podejściu kamery
 bool
 catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vertex> const &Triangles, std::vector<catenary::solid_vertex> const &Copper,
-    std::vector<catenary::solid_vertex> const &Alu, std::vector<catenary::vec3> const &Lines ) {
+    std::array<std::vector<catenary::solid_vertex>, kAluStates> const &Alu, std::vector<catenary::vec3> const &Lines ) {
     if( false == static_cast<bool>( Traction.m_catenaryspan ) ) { return false; }
     drop_solid( Traction );
     Traction.m_catenaryspan->attached = Triangles;

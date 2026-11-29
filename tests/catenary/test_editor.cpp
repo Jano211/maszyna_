@@ -1017,7 +1017,7 @@ int main( int, char *argv[] ) {
         catenary::chain line;
         line.name = "nl"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "l1", "l2", "l3", "l4", "l5" };
         catenary::earthing lpn;
-        lpn.name = "lpn1"; lpn.line = "AFL6-35"; lpn.from = "l1"; lpn.to = "l5";
+        lpn.name = "lpn1"; lpn.line = "AFL6-35"; lpn.from = "l1"; lpn.to = "l5"; lpn.wires = 2;   // 2026-11-29: kable czarne
         catenary::earthing_holder middle; middle.pole = "l3"; middle.lpn_model = "lpn-vp-o-w-01"; middle.raise = 0.3;
         lpn.set_holder( middle );
         // 2026-11-29: wychylny na l2 - pojedyncze C120 w zerze i w pivotach mount_1 / mount_2 (0,40 / 0,80 m niżej)
@@ -1035,7 +1035,8 @@ int main( int, char *argv[] ) {
         catenary::parse_suspensions( words, "lpn", parsed, problems );
         auto const written { catenary::write_earthing( lpn ) };
         auto good { problems.empty() && parsed.earthings.size() == 1 && catenary::write_earthing( parsed.earthings[ 0 ] ) == written
-            && written.find( " holder l3 raise 0.3 lpn_model lpn-vp-o-w-01" ) != std::string::npos };
+            && written.find( " holder l3 raise 0.3 lpn_model lpn-vp-o-w-01" ) != std::string::npos
+            && written.find( " line AFL6-35 wires black " ) != std::string::npos && parsed.earthings[ 0 ].wires == 2 };
         { std::ofstream out { "tests/catenary/td_lpn_test.scm", std::ios::binary }; out << text; }
         catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
         auto const before { simulation::State.created.size() };
