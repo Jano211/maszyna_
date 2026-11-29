@@ -97,7 +97,7 @@ void roll_quarter( cantilever_placement &Placement ) {
     std::copy( std::begin( rolled ), std::end( rolled ), std::begin( Placement.rotation ) );
 }
 
-std::set<std::string> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly", "endlpn", "endlpn_mount" };
+std::set<std::string> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly", "endlpn", "endlpn_mount", "enddisconnector_unit" };
 std::set<std::string> const block_starts { "part", "registration", "scheme", "rules", "models", "pole", "mount", "assembly" };
 
 // opis argumentów klocka sposobu składania; nullptr dla nieznanego
@@ -416,6 +416,39 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
             }
             if( m_lpn_models.count( model.name ) ) { report( entry, "defined more than once, the first definition stays" ); continue; }
             m_lpn_models.emplace( model.name, model );
+            continue;
+        }
+
+        if( token == "disconnector_unit" ) {
+            if( index >= count ) { report( "", "\"disconnector_unit\" without a name" ); break; }
+            catenary::disconnector_unit unit;
+            unit.name = Tokens[ index++ ];
+            auto const entry { "disconnector_unit \"" + unit.name + "\"" };
+            auto good { true };
+            auto closed { false };
+            while( index < count && good ) {
+                auto const key { Tokens[ index++ ] };
+                if( key == "enddisconnector_unit" ) { closed = true; break; }
+                if( key == "base" || key == "cradle" || key == "insulator" ) {
+                    if( index >= count ) { good = false; break; }
+                    ( key == "base" ? unit.base : key == "cradle" ? unit.cradle : unit.insulator ) = Tokens[ index++ ];
+                }
+                else if( key == "swing" ) { for( auto &value : unit.swing ) { number( value, good ); } }
+                else if( key == "push" ) { for( auto &value : unit.push ) { number( value, good ); } }
+                else if( key == "push_end" ) { for( auto &value : unit.push_end ) { number( value, good ); } }
+                else if( key == "rod" ) { for( auto &value : unit.rod ) { number( value, good ); } }
+                else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
+            }
+            if( good && closed && ( unit.base.empty() || unit.cradle.empty() || unit.insulator.empty() ) ) {
+                report( entry, "needs \"base\", \"cradle\" and \"insulator\"" );
+                good = false;
+            }
+            if( false == good || false == closed ) {
+                if( good ) { report( entry, "missing \"enddisconnector_unit\"" ); }
+                skip();
+                continue;
+            }
+            m_disconnector_units.push_back( unit );
             continue;
         }
 
@@ -849,6 +882,11 @@ catenary::lpn_mount const *cantilever_catalog::lpn_mount_nearest( double const W
         if( best == nullptr || std::abs( mount.width - Width ) < std::abs( best->width - Width ) ) { best = &mount; }
     }
     return best;
+}
+
+catenary::disconnector_unit const *cantilever_catalog::disconnector_unit( std::string_view const Name ) const {
+    auto const found { std::ranges::find_if( m_disconnector_units, [ Name ]( catenary::disconnector_unit const &Unit ) { return Unit.name == Name; } ) };
+    return ( found != m_disconnector_units.end() ? &*found : nullptr );
 }
 
 catenary::lpn_mount const *cantilever_catalog::lpn_gantry_mount() const {

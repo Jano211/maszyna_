@@ -28,6 +28,7 @@
 #include <array>
 #include <map>
 #include <set>
+#include <string_view>
 #include <string>
 #include <vector>
 
@@ -315,6 +316,21 @@ struct lpn_mount {
     std::array<double, 3> beam { 0.0, 0.0, 0.0 };
 };
 
+// odłącznik z modeli (użytkownik 2026-11-29, 7430 ze stykiem uszyniającym): podstawa, kołyska obracana wokół punktu "swing" podstawy
+// i izolator napędowy na przegubie kołyski, pchany od dołu drążkiem po pionie (układ korbowo-wodzikowy). Wpis
+// "disconnector_unit <nóż, np. 7430> base <model> swing <x y z> cradle <model> push <x y z> push_end <x y z> insulator <model>
+// rod <x y z> enddisconnector_unit": push / push_end - przegub izolatora na kołysce (w układzie kołyski) w pozycji zamkniętej i przy
+// pełnym obrocie (uszyniony); otwarty - w połowie kąta. rod - dół izolatora (zaczep drążka) względem jego zera (zero = przegub z kołyską).
+// Układ podstawy: X wzdłuż noża (osi odłącznika), Z w górę, kołyska obraca się od +X ku +Z
+struct disconnector_unit {
+    std::string name;
+    std::string base, cradle, insulator;
+    std::array<double, 3> swing { 0.0, 0.0, 0.0 };
+    std::array<double, 3> push { 0.0, 0.0, 0.0 };
+    std::array<double, 3> push_end { 0.0, 0.0, 0.0 };
+    std::array<double, 3> rod { 0.0, 0.0, 0.0 };
+};
+
 // jeden klocek sposobu składania: słowo kluczowe i jego argumenty, jak w pliku danych
 struct cantilever_step {
     std::string op;
@@ -399,6 +415,8 @@ public:
     catenary::lpn_mount const *lpn_mount_nearest( double Width, bool Spread ) const;
     // mocowanie LPN na dźwigar bramki; nullptr - żadne
     catenary::lpn_mount const *lpn_gantry_mount() const;
+    // odłącznik z modeli dla noża Name (np. "7430"); nullptr - zaślepka
+    catenary::disconnector_unit const *disconnector_unit( std::string_view Name ) const;
     cantilever_assembly const *assembly( std::string const &Name ) const;
     // karta z tej samej dziesiątki co Card, której pasmo A obejmuje podaną odległość; nullptr gdy żadna
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;
@@ -433,6 +451,7 @@ private:
     std::vector<catenary::earthing_line> m_earthing_lines;
     std::map<std::string, catenary::lpn_model> m_lpn_models;
     std::vector<catenary::lpn_mount> m_lpn_mounts;
+    std::vector<catenary::disconnector_unit> m_disconnector_units;
     std::map<std::string, cantilever_assembly> m_assemblies;
     std::map<std::string, gantry_mast> m_masts;
     std::map<std::string, gantry_beam> m_beams;
