@@ -2,6 +2,13 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 20:20 – linka wysięgu (4490-00) miedziana
+
+- Użytkownik 19:46: z czego jest linka podciągająca wysięg pomocniczy. Karty: 23-1110 (z- KATALOG 3, s. 55) poz. 41 = 9811-1 w metrach
+  (3,10 m, z 6301-1 ×2 i 6311-1 ×3) – rodzina 9811 to linki Cu (L16 dla -1); teowniki 23-0114 (kolprojekt1.pdf s. 64) poz. 21 =
+  9812-1 „L10”, 1,60 m. Obie miedziane. 4490-00 (zastępuje 9811/9812 w rolach cord i arms_cord) bez `steel` – w kolorze przewodów
+  (dane i gen_cantilevers.py; traction_cantilevers.txt wgrany na G:).
+
 ## START TUTAJ – 2026-11-29 20:05 – stan lin sekcji uszynienia / wzmacniającego / LPN (w exe NIESPRAWDZONE)
 
 - Użytkownik 19:40: w panelu sekcji (tam, gdzie „Usuń”, granice itd.) wybór stanu drutów, nie tekstury. Wpis sekcji
