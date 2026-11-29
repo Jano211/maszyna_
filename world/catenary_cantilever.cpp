@@ -437,6 +437,9 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 else if( key == "push" ) { for( auto &value : unit.push ) { number( value, good ); } }
                 else if( key == "push_end" ) { for( auto &value : unit.push_end ) { number( value, good ); } }
                 else if( key == "rod" ) { for( auto &value : unit.rod ) { number( value, good ); } }
+                else if( key == "wire_in" ) { unit.wires = true; for( auto &value : unit.wire_in ) { number( value, good ); } }
+                else if( key == "wire_out" ) { unit.wires = true; for( auto &value : unit.wire_out ) { number( value, good ); } }
+                else if( key == "wire_ground" ) { unit.wires = true; for( auto &value : unit.wire_ground ) { number( value, good ); } }
                 else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
             }
             if( good && closed && ( unit.base.empty() || unit.cradle.empty() || unit.insulator.empty() ) ) {
