@@ -7,10 +7,11 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Użytkownik 18:34: doszły c210 / c210-59 (beton 1701, 210 mm, ma teraz C210-59) i wychylne lpn-vw-p-n-01/02 z bocznym mocowaniem:
   pivot mount_1 (0,0866 -0,1252 -1,0967) obrócony o 90° wokół Z (oś X pivota = +Y modelu, czyli w poprzek toru, w bok słupa).
 - Kod: pivot, którego oś X nie idzie wzdłuż X poprzecznika (`lpn_side_pivot`), dostaje CXXX NAJBLIŻSZE głębokości słupa na swojej
-  wysokości (`lpn_mount_nearest`; 1611-11 pod czubkiem 0,213 → C210) i jest dosuwany wzdłuż swojej osi X do bocznej ściany słupa
-  (pół głębokości od osi). ZAŁOŻENIE do potwierdzenia: w modelu pivot stoi na 0,125 od osi (jak pod słup 250 mm), po dosunięciu
-  przód mocowania może odejść od wspornika poprzecznika o 1–2 cm.
-- Test te: „LPN boczne: c210, od osi słupa w poprzek 0,1067” – OK.
+  wysokości (`lpn_mount_nearest`; 1611-11 pod czubkiem 0,213 → C210). Użytkownik 18:44: „do 5 cm pierdolić te błędy, ale próbuj
+  przesuwać cały poprzecznik w bok” – `lpn_side_shift`: cały poprzecznik (z mocowaniami i punktami kabli) przesunięty wzdłuż osi X
+  pierwszego bocznego pivota tak, że pivot siada na bocznej ścianie (pół głębokości od osi); w modelu pivot 0,125 od osi, na 1611-11
+  przesunięcie 18,5 mm. Powyżej 5 cm – uwaga w logu (`note`).
+- Test te: „LPN boczne: c210, od osi słupa w poprzek 0,1067, zero przesunięte w bok 0,0185” – OK.
 
 ## START TUTAJ – 2026-11-29 18:40 – mocowania poprzeczników LPN: CXXX, CXXX-59, 4870-lpn na bramce (w exe NIESPRAWDZONE)
 
