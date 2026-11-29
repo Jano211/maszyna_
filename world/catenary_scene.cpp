@@ -5116,35 +5116,45 @@ lpn_side_pivot( catenary::lpn_model::pivot const &Pivot ) {
     return std::abs( Pivot.axes[ 0 ] ) < 0.5;
 }
 
+// boczny pivot w zerze poprzecznika (lpn-hw-o-n-01, użytkownik 2026-11-29 18:48): mocowanie domyślne w zerze też jest od boku - zamiast
+// CXXX / CXXX-59 na czole słupa stoi boczne w tym pivocie, a zero poprzecznika siada na bocznej ścianie, w osi słupa wzdłuż kabli
+bool
+lpn_zero_on_side( catenary::lpn_model const &Model ) {
+    return Model.swing && std::ranges::any_of( Model.mounts, []( catenary::lpn_model::pivot const &Pivot ) {
+        return lpn_side_pivot( Pivot ) && std::hypot( Pivot.position[ 0 ], Pivot.position[ 1 ], Pivot.position[ 2 ] ) < 1e-3; } );
+}
+
 // mocowania poprzecznika LPN na słupie (użytkownik 2026-11-29): prosty - jedno CXXX-59 (rozstawione uchwyty) w zerze modelu; wychylny -
 // pojedyncze CXXX w zerze i w każdym pivocie mount_N (obrót z pivota). CXXX wg grubości słupa wzdłuż kabli (Thick); brak pasującego -
 // poprzecznik bez mocowań, uwaga w Note. Pivot z boku słupa: CXXX najbliższe głębokości słupa na wysokości pivota
 void
 lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_pole const &Pole, catenary::cantilever_placement const &Lpn, double const Thick, earthing_place &Place ) {
     auto const *catalog { cantilevers() };
-    auto const *mount { catalog->lpn_mount_for( Thick, false == Model.swing ) };
-    if( mount == nullptr ) {
-        Place.note = std::string { "no LPN mount" } + ( Model.swing ? "" : " with spread holders" ) + " for a pole "
-            + std::to_string( static_cast<int>( Thick * 1000.0 + 0.5 ) ) + " mm thick";
-        return;
-    }
     catenary::cantilever_placement placement { Lpn };
     placement.role = "lpn_mount";
-    placement.part = mount->name;
-    placement.model = mount->model;
-    Place.parts.push_back( placement );
+    if( false == lpn_zero_on_side( Model ) ) {
+        auto const *mount { catalog->lpn_mount_for( Thick, false == Model.swing ) };
+        if( mount == nullptr ) {
+            Place.note = std::string { "no LPN mount" } + ( Model.swing ? "" : " with spread holders" ) + " for a pole "
+                + std::to_string( static_cast<int>( Thick * 1000.0 + 0.5 ) ) + " mm thick";
+            return;
+        }
+        placement.part = mount->name;
+        placement.model = mount->model;
+        Place.parts.push_back( placement );
+    }
     if( false == Model.swing ) { return; }
     for( auto const &pivot : Model.mounts ) {
         auto at { placement };
         for( int axis = 0; axis < 3; ++axis ) { at.position[ axis ] = Lpn.position[ axis ] + pivot.position[ axis ]; }
         lpn_pivot_rotation( pivot, at.rotation );
-        if( lpn_side_pivot( pivot ) ) {
-            // boczne: CXXX wg głębokości słupa na wysokości pivota; poprzecznik już przesunięty w bok (lpn_side_shift), pivot zostaje
-            if( auto const *side { catalog->lpn_mount_nearest( Pole.depth( at.position[ 2 ] ), false ) }; side != nullptr ) {
-                at.part = side->name;
-                at.model = side->model;
-            }
-        }
+        // boczne: CXXX wg głębokości słupa na wysokości pivota (poprzecznik już przesunięty w bok - lpn_side_shift), czołowe - wg grubości
+        auto const *mount { lpn_side_pivot( pivot )
+            ? catalog->lpn_mount_nearest( Pole.depth( at.position[ 2 ] ), false )
+            : catalog->lpn_mount_for( Thick, false ) };
+        if( mount == nullptr ) { continue; }
+        at.part = mount->name;
+        at.model = mount->model;
         Place.parts.push_back( at );
     }
 }
@@ -5154,7 +5164,7 @@ lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_pole con
 // większe przesunięcie - uwaga w logu. Lpn - poprzecznik w układzie słupa (zero na ścianie, oś słupa pół grubości w +X)
 double constexpr kLpnSideShiftNote { 0.05 };
 void
-lpn_side_shift( catenary::lpn_model const &Model, catenary::cantilever_pole const &Pole, double const Thick, catenary::cantilever_placement &Lpn, earthing_place &Place ) {
+lpn_side_shift( catenary::lpn_model const &Model, catenary::cantilever_pole const &Pole, catenary::cantilever_placement &Lpn, earthing_place &Place ) {
     if( false == Model.swing ) { return; }
     auto const found { std::ranges::find_if( Model.mounts, lpn_side_pivot ) };
     if( found == Model.mounts.end() ) { return; }
@@ -5162,7 +5172,8 @@ lpn_side_shift( catenary::lpn_model const &Model, catenary::cantilever_pole cons
     auto const depth { Pole.depth( Lpn.position[ 2 ] + pivot.position[ 2 ] ) };
     std::array const into { pivot.axes[ 0 ], pivot.axes[ 1 ] };
     // odległość pivota od osi słupa wzdłuż jego osi X (ujemna - przed słupem) i ile brakuje do ściany
-    auto const along { ( pivot.position[ 0 ] - 0.5 * Thick ) * into[ 0 ] + pivot.position[ 1 ] * into[ 1 ] };
+    // pivot w układzie słupa (oś słupa w zerze): Lpn - zero poprzecznika na czole (-pół grubości) albo w osi (zero od boku)
+    auto const along { ( Lpn.position[ 0 ] + pivot.position[ 0 ] ) * into[ 0 ] + ( Lpn.position[ 1 ] + pivot.position[ 1 ] ) * into[ 1 ] };
     auto const move { -0.5 * depth - along };
     Lpn.position[ 0 ] += move * into[ 0 ];
     Lpn.position[ 1 ] += move * into[ 1 ];
@@ -5261,8 +5272,9 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
         // zero modelu na ścianie słupa, jak kotwienia (użytkownik 2026-11-28: nie w osi) - pół grubości słupa wzdłuż toru przed oś, model
         // ciągnie się w +X przez słup; słup bez szerokości w danych - głębokość na tej wysokości
         auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
-        placement.position[ 0 ] = -0.5 * thick;
-        lpn_side_shift( *model, *pole, thick, placement, Place );
+        // mocowanie domyślne od boku (zero na bocznej ścianie): zero w osi słupa wzdłuż kabli
+        placement.position[ 0 ] = lpn_zero_on_side( *model ) ? 0.0 : -0.5 * thick;
+        lpn_side_shift( *model, *pole, placement, Place );
         Place.parts.push_back( placement );
         lpn_pole_mounts( *model, *pole, placement, thick, Place );
     }
