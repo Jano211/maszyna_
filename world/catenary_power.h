@@ -106,6 +106,9 @@ public:
     // podział na wyspy po zmianie układu (solve robi to sam); czy wyspa węzła ma jakikolwiek zasilacz
     void prepare();
     bool island_powered( int Node ) const;
+    // czy wyspa węzła ma zasilacz (nie zwarcie odłącznikiem uszynionym) i czy jest w niej zwarcie z szynami; po prepare()
+    bool island_fed( int Node ) const;
+    bool island_earthed( int Node ) const;
 
 private:
     // rozkład wyspy: numeracja, obwiednia, wartości L i D

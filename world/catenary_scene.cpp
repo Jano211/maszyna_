@@ -7767,6 +7767,14 @@ catenary_chain_members( std::size_t const Index ) {
     return members;
 }
 
+TTraction const *
+catenary_chain_member_span( std::size_t const Index, std::size_t const Member ) {
+    if( Index >= Chains.size() || Chains[ Index ].removed ) { return nullptr; }
+    auto const &chain { Chains[ Index ] };
+    auto const span { Member + ( chain.data.anchor_start.empty() ? 0u : 1u ) };
+    return span < chain.spans.size() ? chain.spans[ span ] : nullptr;
+}
+
 std::size_t
 catenary_chain_add( std::string const &File, catenary::chain const &Data ) {
     scene_chain chain;
