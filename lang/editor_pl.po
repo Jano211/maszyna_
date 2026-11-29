@@ -17752,3 +17752,6 @@ msgstr "domyślne##wires"
 
 msgid "The state of the ropes of the whole section (the earthing, the feeder, the cables of the LPN), coloured as aluminium wires of the catenary in that state"
 msgstr "Stan lin całej sekcji (uszynienia, przewodu wzmacniającego, kabli LPN), w kolorze aluminiowych drutów sieci w tym stanie"
+
+msgid "Disconnector {} ({}): {} - LMB: {}"
+msgstr "Odłącznik {} ({}): {} - LPM: {}"

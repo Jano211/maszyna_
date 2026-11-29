@@ -15,6 +15,7 @@ http://mozilla.org/MPL/2.0/.
 #include <string>
 
 class cParser;
+class TAnimModel;
 
 // obsługa dyrektywy "catenary" ze scenerii: wczytuje wskazany plik podwieszeń
 // Offset: przesunięcie bloku "origin", w którym stoi dyrektywa (punkty pliku są względem niego); nullptr = bez
@@ -211,6 +212,12 @@ bool catenary_disconnector_update( std::size_t Index, catenary::disconnector con
 void catenary_disconnector_remove( std::size_t Index );
 // przełączenie po nazwie (event "disconnector"), we wszystkich plikach; false, gdy takiego nie ma. State: 0 zamknięty, 1 otwarty, 2 uszyniony
 bool catenary_disconnector_switch( std::string const &Name, int State );
+// animacja przełączania (event, klik): kołyska / nóż i wajcha dochodzą do stanu; wywoływać co klatkę. Zwraca liczbę poruszanych
+std::size_t catenary_disconnector_animate( double Dt );
+// klik w model odłącznika w wolnej kamerze (użytkownik 2026-11-29): przełącza do następnego stanu jak event; false - to nie odłącznik
+bool catenary_disconnector_click( TAnimModel const *Model );
+// odłącznik, do którego należy model: nazwa, karta, stan i stan po kliknięciu (podpowiedź); false - to nie odłącznik
+bool catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std::string &Card, int &State, int &Next );
 // rośnie przy każdej zmianie odłączników (obwód prądu się wtedy przebudowuje)
 std::size_t catenary_disconnector_generation();
 // przęsła i ich końce w punktach "from" i "to"; false, gdy punktu nie ma (łańcuch, podwieszenie spoza niego, brak przęsła)

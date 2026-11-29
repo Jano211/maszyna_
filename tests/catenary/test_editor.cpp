@@ -1683,6 +1683,14 @@ int main( int, char *argv[] ) {
             auto const cardtext { catenary::write_disconnector( carded ) };
             std::printf( "  odlacznik z karta: bez karty %zu, 0661 %zu, 0664 z kablem %zu trojkatow; %s\n", without, assembled, cabled, cardtext.c_str() );
             check( without == 0 && assembled > 100 && cabled > 50 && cardtext.find( " card 0664" ) != std::string::npos, "odlacznik: zaslepka zespolu 0661/0664, linki do lancuchow, kabel zasilacza" );
+            // animacja przełączenia: stan od razu, kołyska dochodzi w 1,5 s (z uszynionego do zamkniętego: cała droga)
+            auto const toggled { catenary_disconnector_switch( "od19", 0 ) && catenary_disconnector_get( index )->state == 0 };
+            auto const half { catenary_disconnector_animate( 0.5 ) };
+            auto const more { catenary_disconnector_animate( 0.5 ) };
+            auto const done { catenary_disconnector_animate( 1.0 ) };
+            auto const idle { catenary_disconnector_animate( 1.0 ) };
+            std::printf( "  odlacznik animacja: w ruchu %zu, %zu, po 2 s %zu, potem %zu\n", half, more, done, idle );
+            check( toggled && half == 1 && more == 1 && done == 0 && idle == 0, "odlacznik: przelaczenie od razu, animacja kolyski 1,5 s" );
             catenary_disconnector_remove( index );
         }
         std::remove( "tests/catenary/td_izolator_test.scm" );
