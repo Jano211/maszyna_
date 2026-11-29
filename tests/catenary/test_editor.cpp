@@ -1045,7 +1045,7 @@ int main( int, char *argv[] ) {
         std::map<std::string, int> made;
         int onskin { 0 }, attop { 0 }, onface { 0 }, mountskin { 0 }, mountface { 0 };
         std::vector<double> swinglevels;
-        double sideat { -1.0 };
+        double sideat { -1.0 }, sidezero { -1.0 };
         std::string sidename;
         for( auto i { before }; i < simulation::State.created.size(); ++i ) {
             auto const &e { simulation::State.created[ i ].entry };
@@ -1065,7 +1065,8 @@ int main( int, char *argv[] ) {
                 auto const &p { simulation::State.created[ i ].position };
                 if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++mountskin; }
                 auto const k { std::round( p.z / 60.0 ) };
-                if( std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++mountface; }
+                if( std::abs( p.z - 180.0 ) > 1.0 && std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++mountface; }
+                if( std::abs( p.z - 180.0 ) < 1.0 ) { sidezero = std::abs( p.x - entry.pole[ 0 ] ); }
                 if( file == "c120" && std::abs( p.z - 60.0 ) < 1.0 ) { swinglevels.push_back( p.y ); }
                 continue;
             }
@@ -1073,7 +1074,7 @@ int main( int, char *argv[] ) {
             // zero modelu na czubku słupa (1611-11: top 8,2 nad główką szyny 0,2) - ręcznie 0,3 wyżej
             auto const y { simulation::State.created[ i ].position.y };
             if( std::abs( y - 8.4 ) < 1e-3 || std::abs( y - 8.7 ) < 1e-3 ) { ++attop; }
-            // zero na ścianie słupa: pół szerokości 1611-11 (0,12 m) od osi słupa wzdłuż toru (2026-11-28)
+            // zero na ścianie słupa: pół szerokości 1611-11 (0,12 m) od osi słupa wzdłuż toru (2026-11-28); l4 z bocznym mocowaniem przesunięty w bok
             auto const &p { simulation::State.created[ i ].position };
             auto const k { std::round( p.z / 60.0 ) };
             if( std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++onface; }
@@ -1086,15 +1087,18 @@ int main( int, char *argv[] ) {
         // pivot bocznego 1,097 m pod zerem LPN (8,4 nad główką; główka 0,2 nad zerem scenerii) - głębokość 1611-11 tam
         auto const *sidepole { catenary_scene_catalog() != nullptr ? catenary_scene_catalog()->pole( entry.pole_type ) : nullptr };
         auto const sidedepth { sidepole != nullptr ? sidepole->depth( 8.2 - 1.09669 ) : 0.0 };
-        std::printf( "  LPN boczne: %s, od osi slupa w poprzek %.4f (chce pol glebokosci %.4f)\n", sidename.c_str(), sideat, 0.5 * sidedepth );
-        auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 };
+        // cały poprzecznik w bok (użytkownik 18:44): pivot z modelu 0,1252 od osi siada na ścianie, zero (i C120 w nim) przesunięte o resztę
+        auto const shift { 0.12523 - 0.5 * sidedepth };
+        std::printf( "  LPN boczne: %s, od osi slupa w poprzek %.4f (chce pol glebokosci %.4f), zero przesuniete w bok %.4f (chce %.4f)\n", sidename.c_str(), sideat,
+            0.5 * sidedepth, sidezero, shift );
+        auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 && std::abs( sidezero - shift ) < 2e-3 };
         auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - 8.4 ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( 8.4 - 0.40005 ) ) < 1e-3
             && std::abs( swinglevels[ 0 ] - ( 8.4 - 0.8007 ) ) < 1e-3 };
         std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, mocowania na lpn %d / na scianie %d, wychylny %s, bryly przesel %zu\n",
             list.c_str(), onskin, attop, onface, mountskin, mountface, levels ? "w zerze i pivotach" : "ZLE", solids );
         good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vw-p-n-01" ] == 1 && made[ "lpn-vw-p-n-06" ] == 1 && made[ "lpn-vp-o-w-01" ] == 1
-            && onskin == 5 && attop == 5 && onface == 5 && solids > 0
-            && made[ "c120-59" ] == 3 && made[ "c120" ] == 4 && mountskin == 7 && mountface == 7 && levels && sidegood;
+            && onskin == 5 && attop == 5 && onface == 4 && solids > 0
+            && made[ "c120-59" ] == 3 && made[ "c120" ] == 4 && mountskin == 7 && mountface == 6 && levels && sidegood;
         std::remove( "tests/catenary/td_lpn_test.scm" );
         check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach; mocowania C120-59 / C120 w zerze i pivotach" );
     }
