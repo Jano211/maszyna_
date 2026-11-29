@@ -2,6 +2,24 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 21:55 – odłączniki: karty 0661–0677 i zamocowania 0541–0546, plan modeli
+
+- Zespoły 83-0661…0677 (tom 2, s. 17–24): wszystkie z tych samych klocków, jedno wykonanie (11): 4820-1/-2 (wsporniki na górze;
+  4830 = to samo z innym mocowaniem, użytkownik: „ogarnie się z klocków LPN”), 7200-1 (izolator wsporczy, ten z LPN), 6116-1 (drążek;
+  model jest, wymiar podobno zły – i tak proceduralnie), 7420-1 (odłącznik sekcyjny), 7430-1 (ze stykiem uszyniającym, 0663/0664),
+  7460-1 (napęd ręczny, 0661–0667), 7470-1 (silnikowy, 0671/0672/0677 – na 0677 7460 przekreślone, ręcznie 7470), 4811-1 (tylko
+  silnikowe, NIEJASNE – może łącznik drążka z napędem). Nieparzyste – prostopadle do toru, parzyste – równolegle.
+- Zamocowania 23-0541/0542 (ręczny, prost./równol.), 0545/0546 (silnikowy) – tom 1 s. 157–160: poz. 1 4750 (wysięg pod zespół na
+  górze), ~3 m niżej poz. 2 4770 (prowadnica drążka), ~3 m niżej poz. 3 2× 4790 (ręczny) / 4780 (silnikowy) – wsporniki napędu.
+  Wykonania (0500 objaśnienia): 1 – C120–200, 4 – bramki C140–200, 5 – bramki C240 (nie w równoległym), 6 – przestrzenne 400,
+  7 – dwuteowniki 180/200 na palach, 8 – 220/240 na palach, 10 – C120 na palach, 11 – C140/160, 12 – C180/200. Tabela 0541 (OCR):
+  4750-6 wyk. 1,6; -1 wyk. 4; -2 wyk. 5; -3 wyk. 7; -8; -10; -11; -12 (4770/4790 jak 4750, w wyk. 7 -4). W równoległych inna
+  numeracja (do sprawdzenia na karcie). 0546: „patrz Uzupełnienie nr 1: 13-0547, 13-0549” (napęd 7490?). Betonów i wirowanych w 054x nie ma.
+- Użytkownik 21:46: najpierw robi skrzynkę napędu ręcznego z wajchą i same odłączniki z ruchomymi stykami i izolatorem („żeby można
+  było odłączyć”). Ma też 7470, 7490 (z uzupełnienia) i 3 nieopisane skrzynki. Prośba o eksport: nóż / wajcha / izolator obrotowy jako
+  submodele z originem na osi, zero = zamknięty; punkty `rod` (zaczep drążka) na odłączniku i skrzynce, `wire_N` – zaciski linek.
+- **Użytkownik 21:50: odłącznik ze stykiem uszyniającym (7430) – obrót 34 stopnie.**
+
 ## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
 
 - Użytkownik 20:55: wszystkie LPN przeeksportowane – punkty kabli po kolei 1-2-3 bez względu na wysokość (odporowe 1..3 i 4..6).
