@@ -18,7 +18,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Użytkownik 21:46: najpierw robi skrzynkę napędu ręcznego z wajchą i same odłączniki z ruchomymi stykami i izolatorem („żeby można
   było odłączyć”). Ma też 7470, 7490 (z uzupełnienia) i 3 nieopisane skrzynki. Prośba o eksport: nóż / wajcha / izolator obrotowy jako
   submodele z originem na osi, zero = zamknięty; punkty `rod` (zaczep drążka) na odłączniku i skrzynce, `wire_N` – zaciski linek.
-- **Użytkownik 21:50: odłącznik ze stykiem uszyniającym (7430) – obrót 34 stopnie.**
+- **Użytkownik 21:50: odłącznik ze stykiem uszyniającym (7430) – obrót 34 stopnie.** 21:51: to jedna kołyska – jednym ruchem
+  przepina z prądu (sieć) na uszynienie, nie ma osobnego noża uszyniającego; 0° = połączony z siecią, 34° = uszyniony.
 
 ## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
 
