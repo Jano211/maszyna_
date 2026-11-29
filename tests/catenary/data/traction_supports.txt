@@ -213,13 +213,15 @@ endearthing_line
 //   obrotowym 0301 ("insulator <czesc> wire <z>" - Z punktu wire modelu; "insulator_new" - na nowych izolatorach, ustawienie "new");
 //   na zwisach bramek wysiegnik 4950-01 (gantry_arm, ulozony jak 6132 - NA OKO); bez przylaczy 13-0885. 49xx, 4950 i 0301 na teksturze
 //   uszynienia (uzytkownik 2026-11-16; "skin" wysiegnikow, 4950 i 0301 bez wpisu - jak 6130).
-//   -05 AFL95, -07 AFL185, -09 AFL240; "1" na koncu (-051/-071/-091) - to samo na nowych izolatorach (uzytkownik 2026-11-16).
+//   Wg karty 0301 (stary i nowy Kolprojekt, 2026-11-29): -05 AFL70, -07 AFL120, -09 AFL185 (zaciski 5160-5/-7/-9); "1" na koncu
+//   (-051/-071/-091) - to samo na nowych izolatorach (uzytkownik 2026-11-16). Dawne AFL95 / AFL240 (nie z katalogu) usuniete;
+//   120 jako "AFL120-wz" (AFL120 to lina uszynienia grupowego).
 //   Koniec "anchor" = kotwienie przewodu wzmacniajacego, karta 23-0419 starego Kolprojektu (kolprojekt1.pdf s. 157): od czola
-//   konstrukcji 4450-1, 4710-1, izolator 7210-1 (= ESN-2025, model esn_2025), 4420-1, zacisk 5180-4 (AFL50-95) / 5180-7 (AFL120-185) /
-//   5180-10 (AFL240 - ZALOZENIE wg numeracji; modele 5180-04/-07/-10 2026-11-28); tasma Al 0,70 m i koncowka 5630-5/-8 do polaczenia elektrycznego - bez modeli. Przegub 4450
+//   konstrukcji 4450-1, 4710-1, izolator 7210-1 (= ESN-2025, model esn_2025), 4420-1, zacisk 5180-4 (AFL50-95: AFL70) / 5180-7 (AFL120-185) /
+//   5180-10 (AFL240 - dzis nieuzywany; modele 5180-04/-07/-10 2026-11-28); tasma Al 0,70 m i koncowka 5630-5/-8 do polaczenia elektrycznego - bez modeli. Przegub 4450
 //   w uchwytach kotwienia stalego sieci (brackets 0403, jak w uszynieniu). "plain" i "split" - nie ma (na kartach brak).
-//   ZALOZENIA: srednice i masy AFL-6 95/185/240 z tablic producentow (nie z katalogu), naciag 400 daN (w papierach brak) - do potwierdzenia.
-earthing_line AFL95 feeder description AFL 95 - przewod wzmacniajacy enddescription diameter 0.0135 mass 0.382 tension 400
+//   Srednice i masy AFL-6 70/120/185 z katalogu ELPAR (elpar.pl/produkt/afl-6); ZALOZENIE: naciag 400 daN (w papierach brak).
+earthing_line AFL70 feeder description AFL 70 - przewod wzmacniajacy enddescription diameter 0.0113 mass 0.270 tension 400
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
   insulator 0301-05 wire -0.52
   insulator_new 0301-051 wire -0.64
@@ -228,7 +230,7 @@ earthing_line AFL95 feeder description AFL 95 - przewod wzmacniajacy enddescript
   brackets 0403
   chain anchor 4450-01 0.0747 4710-01 0.075 esn_2025 0.60043 4420-01 0.93 5180-04 0.14724
 endearthing_line
-earthing_line AFL185 feeder description AFL 185 - przewod wzmacniajacy enddescription diameter 0.0190 mass 0.755 tension 400
+earthing_line AFL120-wz feeder description AFL 120 - przewod wzmacniajacy enddescription diameter 0.0156 mass 0.503 tension 400
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
   insulator 0301-07 wire -0.52
   insulator_new 0301-071 wire -0.64
@@ -237,14 +239,14 @@ earthing_line AFL185 feeder description AFL 185 - przewod wzmacniajacy enddescri
   brackets 0403
   chain anchor 4450-01 0.0747 4710-01 0.075 esn_2025 0.60043 4420-01 0.93 5180-07 0.14724
 endearthing_line
-earthing_line AFL240 feeder description AFL 240 - przewod wzmacniajacy enddescription diameter 0.0218 mass 0.964 tension 400
+earthing_line AFL185 feeder description AFL 185 - przewod wzmacniajacy enddescription diameter 0.0192 mass 0.757 tension 400
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
   insulator 0301-09 wire -0.56
   insulator_new 0301-091 wire -0.68
   gantry_arm 4950-01 drop 0.0 wire 0.0 -1.12552 0.88067
-  guide 5180-10 -0.14724 0.0 -0.00227 -0.07392 0.0 -0.03375 -0.04314 0.00006 -0.07688 0.01294 0.00006 -0.18442
+  guide 5180-07 -0.14724 0.0 -0.00227 -0.07392 0.0 -0.03375 -0.04314 0.00006 -0.07688 0.01294 0.00006 -0.18442
   brackets 0403
-  chain anchor 4450-01 0.0747 4710-01 0.075 esn_2025 0.60043 4420-01 0.93 5180-10 0.14724
+  chain anchor 4450-01 0.0747 4710-01 0.075 esn_2025 0.60043 4420-01 0.93 5180-07 0.14724
 endearthing_line
 
 // ---- przewod rozdzielczy 3 kV (karta 23-0639, uzytkownik 2026-11-22: "zrob wszystko, co sie da, na placeholderach") ------------------
@@ -256,8 +258,8 @@ endearthing_line
 //   <podwieszenie> 0650|0652 <nazwa sekcji>" w lancuchu, przez odlacznik - "to <nazwa sekcji> -" w odlaczniku (0651/0653).
 earthing_line L185 feeder description L 185 Cu - przewod rozdzielczy 3 kV (0639 wyk. 1) enddescription diameter 0.0176 mass 1.65 tension 400
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
-  insulator 0301-07 wire -0.52
-  insulator_new 0301-071 wire -0.64
+  insulator 0301-09 wire -0.56
+  insulator_new 0301-091 wire -0.68
   gantry_arm 4950-01 drop 0.0 wire 0.0 -1.12552 0.88067
   guide 5180-07 -0.14724 0.0 -0.00227 -0.07392 0.0 -0.03375 -0.04314 0.00006 -0.07688 0.01294 0.00006 -0.18442
   brackets 0403
@@ -265,8 +267,8 @@ earthing_line L185 feeder description L 185 Cu - przewod rozdzielczy 3 kV (0639 
 endearthing_line
 earthing_line 2xL185 feeder description 2 x L 185 Cu - przewod rozdzielczy 3 kV (0639 wyk. 2) enddescription diameter 0.0249 mass 3.30 tension 800
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
-  insulator 0301-07 wire -0.52
-  insulator_new 0301-071 wire -0.64
+  insulator 0301-09 wire -0.56
+  insulator_new 0301-091 wire -0.68
   gantry_arm 4950-01 drop 0.0 wire 0.0 -1.12552 0.88067
   guide 5180-07 -0.14724 0.0 -0.00227 -0.07392 0.0 -0.03375 -0.04314 0.00006 -0.07688 0.01294 0.00006 -0.18442
   brackets 0403
@@ -274,8 +276,8 @@ earthing_line 2xL185 feeder description 2 x L 185 Cu - przewod rozdzielczy 3 kV 
 endearthing_line
 earthing_line 3xL185 feeder description 3 x L 185 Cu - przewod rozdzielczy 3 kV (0639 wyk. 4) enddescription diameter 0.0305 mass 4.95 tension 1200
   arms 4910 4920 4930 4940 ESN-2141 ESN-2510 ESN-2635A
-  insulator 0301-07 wire -0.52
-  insulator_new 0301-071 wire -0.64
+  insulator 0301-09 wire -0.56
+  insulator_new 0301-091 wire -0.68
   gantry_arm 4950-01 drop 0.0 wire 0.0 -1.12552 0.88067
   guide 5180-07 -0.14724 0.0 -0.00227 -0.07392 0.0 -0.03375 -0.04314 0.00006 -0.07688 0.01294 0.00006 -0.18442
   brackets 0403

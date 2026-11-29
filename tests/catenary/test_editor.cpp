@@ -1157,7 +1157,7 @@ int main( int, char *argv[] ) {
         check( good, "LPN z mocowaniem od boku w zerze: bez czolowego, dwa boczne, zero w osi slupa na bocznej scianie; domyslnie od toru, obrocony do toru" );
     }
 
-    // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL95"; wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
+    // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL70" (2026-11-29, wcześniej AFL95); wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
     // uchwyt na izolatorze 0301 (-05, "new" -> -051), domyślnie od toru; koniec "anchor" = kotwienie 23-0419 (4450, 4710, 7210, 4420, 5180)
     {
         std::vector<catenary::suspension> poles;
@@ -1172,7 +1172,7 @@ int main( int, char *argv[] ) {
         catenary::chain line;
         line.name = "nf"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "f1", "f2", "f3", "f4" };
         catenary::earthing feeder;
-        feeder.name = "wz1"; feeder.line = "AFL95"; feeder.from = "f1"; feeder.to = "f4"; feeder.start = "anchor";
+        feeder.name = "wz1"; feeder.line = "AFL70"; feeder.from = "f1"; feeder.to = "f4"; feeder.start = "anchor";
         catenary::earthing_holder s3; s3.pole = "f3"; s3.feeder_arm = "4930"; s3.fresh = true;
         feeder.set_holder( s3 );
         catenary::earthing_holder s4; s4.pole = "f4"; s4.away = true;
@@ -1186,7 +1186,7 @@ int main( int, char *argv[] ) {
         catenary::parse_suspensions( words, "wzmacniajacy", parsed, problems );
         auto const written { catenary::write_earthing( feeder ) };
         auto good { problems.empty() && parsed.earthings.size() == 1 && catenary::write_earthing( parsed.earthings[ 0 ] ) == written
-            && written.find( " line AFL95 " ) != std::string::npos && written.find( " holder f3 feeder_arm 4930 new" ) != std::string::npos };
+            && written.find( " line AFL70 " ) != std::string::npos && written.find( " holder f3 feeder_arm 4930 new" ) != std::string::npos };
         { std::ofstream out { "tests/catenary/td_wzmacniajacy_test.scm", std::ios::binary }; out << text; }
         catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
         auto const before { simulation::State.created.size() };
@@ -1250,7 +1250,7 @@ int main( int, char *argv[] ) {
             catenary_disconnector_remove( index );
         }
         std::remove( "tests/catenary/td_wzmacniajacy_test.scm" );
-        check( good, "przewod wzmacniajacy: sekcja z line AFL95, wysiegniki 49xx wg glebokosci, izolatory 0301, kotwienie 23-0419" );
+        check( good, "przewod wzmacniajacy: sekcja z line AFL70, wysiegniki 49xx wg glebokosci, izolatory 0301, kotwienie 23-0419" );
     }
 
     // 6a8. przewód wzmacniający - izolator obrotowy 0301 odciągnięty przez przewód (zdjęcie użytkownika 2026-11-16): na prostej przy równych
