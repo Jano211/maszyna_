@@ -4974,9 +4974,9 @@ earthing_split_partner( std::string const &File, std::size_t const Pole, scene_e
     return Earthings.size();
 }
 
-// ciężar izolatora 0301 z uchwytem i zawieszką (użytkownik 2026-11-16): 10,5 kg przy najlżejszym przewodzie (AFL95, 0,382 kg/m),
-// 11 kg przy najcięższym (AFL240, 0,964 kg/m), pomiędzy liniowo wg masy przewodu; sam izolator 6,2 kg
-double const kFeederHangerLight { 10.5 }, kFeederHangerHeavy { 11.0 }, kFeederLineLight { 0.382 }, kFeederLineHeavy { 0.964 };
+// ciężar izolatora 0301 z uchwytem i zawieszką (użytkownik 2026-11-16): 10,5 kg przy najlżejszym przewodzie, 11 kg przy najcięższym,
+// pomiędzy liniowo wg masy przewodu; sam izolator 6,2 kg. Przewody wg karty 0301 (2026-11-29): AFL70 0,270 kg/m - AFL185 0,757 kg/m
+double const kFeederHangerLight { 10.5 }, kFeederHangerHeavy { 11.0 }, kFeederLineLight { 0.270 }, kFeederLineHeavy { 0.757 };
 double const kFeederInsulatorMass { 6.2 };
 
 // miejsce liny na słupie przed Standing w sekcji Earthing (scenerii); false - Standing pierwszy albo nie w sekcji. Na zwisach bramek

@@ -2,6 +2,15 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 20:35 – przewody wzmacniające wg karty 0301: AFL70 / AFL120-wz / AFL185
+
+- Karta 0301 (nowy 53-0301 i stary 23-0301): „Podwieszenia przewodu wzmacniającego AFL 70, 120, 185”, wyk. 5/7/9 = zaciski 5160-5/-7/-9
+  = 70/120/185. Dawne AFL95/185/240 (-05/-07/-09) było z pamięci użytkownika („chuj wie skąd to wziąłem. Bierz tak jak katalog mówi”).
+  Teraz: AFL70 (0301-05, kotwienie 5180-04), AFL120-wz (nazwa – AFL120 to lina uszynienia grupowego; 0301-07, 5180-07), AFL185
+  (0301-09, 5180-07); średnice i masy z katalogu ELPAR, naciąg 400 daN dalej na oko. Przewody rozdzielcze L185 / 2xL185 / 3xL185 na
+  0301-09 (185, ZAŁOŻENIE – wcześniej -07). Ciężar izolatora 0301 liniowo między AFL70 (0,270 kg/m) a AFL185 (0,757). Sekcje
+  z „line AFL95/AFL240” w scenerii trzeba przepiąć (nieznany przewód = pierwszy z listy, czyli uszynienie AFL120).
+
 ## START TUTAJ – 2026-11-29 20:20 – linka wysięgu (4490-00) miedziana
 
 - Użytkownik 19:46: z czego jest linka podciągająca wysięg pomocniczy. Karty: 23-1110 (z- KATALOG 3, s. 55) poz. 41 = 9811-1 w metrach
