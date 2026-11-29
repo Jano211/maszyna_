@@ -391,6 +391,8 @@ public:
     std::map<std::string, catenary::lpn_model> const &lpn_models() const { return m_lpn_models; }
     // mocowanie LPN na słup o grubości Width (wzdłuż kabli; ±5 mm) z rozstawionymi uchwytami (Spread) albo pojedyncze; nullptr - żadne
     catenary::lpn_mount const *lpn_mount_for( double Width, bool Spread ) const;
+    // to samo, ale najbliższe grubości (mocowanie z boku słupa na jego głębokość, która się zbiega); nullptr - żadnego
+    catenary::lpn_mount const *lpn_mount_nearest( double Width, bool Spread ) const;
     // mocowanie LPN na dźwigar bramki; nullptr - żadne
     catenary::lpn_mount const *lpn_gantry_mount() const;
     cantilever_assembly const *assembly( std::string const &Name ) const;

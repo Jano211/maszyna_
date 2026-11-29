@@ -2,6 +2,16 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 18:55 – C210, boczne mocowanie LPN (lpn-vw-p-n-01/02) (w exe NIESPRAWDZONE)
+
+- Użytkownik 18:34: doszły c210 / c210-59 (beton 1701, 210 mm, ma teraz C210-59) i wychylne lpn-vw-p-n-01/02 z bocznym mocowaniem:
+  pivot mount_1 (0,0866 -0,1252 -1,0967) obrócony o 90° wokół Z (oś X pivota = +Y modelu, czyli w poprzek toru, w bok słupa).
+- Kod: pivot, którego oś X nie idzie wzdłuż X poprzecznika (`lpn_side_pivot`), dostaje CXXX NAJBLIŻSZE głębokości słupa na swojej
+  wysokości (`lpn_mount_nearest`; 1611-11 pod czubkiem 0,213 → C210) i jest dosuwany wzdłuż swojej osi X do bocznej ściany słupa
+  (pół głębokości od osi). ZAŁOŻENIE do potwierdzenia: w modelu pivot stoi na 0,125 od osi (jak pod słup 250 mm), po dosunięciu
+  przód mocowania może odejść od wspornika poprzecznika o 1–2 cm.
+- Test te: „LPN boczne: c210, od osi słupa w poprzek 0,1067” – OK.
+
 ## START TUTAJ – 2026-11-29 18:40 – mocowania poprzeczników LPN: CXXX, CXXX-59, 4870-lpn na bramce (w exe NIESPRAWDZONE)
 
 - Użytkownik (2026-11-29 18:05): modele w models\siec_trakcyjna\lpn – `cXXX` (pojedyncze) i `cXXX-59` (rozstawione uchwyty), XXX =
@@ -18,8 +28,7 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   w edytorze po „!”). `lpn_gantry_place` – na zwisie / nodze bramki: miejsce wzdłuż dźwigara jak 6840 (shift, domyślnie 1 m od skraju
   przy poprzednim słupie), góra dźwigara = zero zwisu + gantry_top (0,90, jak 6840), Y poprzecznika wzdłuż dźwigara, X w poprzek w
   stronę trasy; suwak wysokości na bramce nie działa. Wychylny na bramce – odmowa do logu. Części z polem `model` stawiane z tej ścieżki.
-- DO USTALENIA z użytkownikiem: 1701 (beton, 210 mm wzdłuż toru) nie pasuje do żadnego CXXX – dziś bez mocowania; dwuteowniki
-  1665–1667 (200) biorą C200.
+- 1701 (beton, 210 mm) – C210 od 18:55; dwuteowniki 1665–1667 (200) biorą C200.
 - Testy: te „LPN: … mocowania C120-59 / C120 w zerze i pivotach” i nowy „LPN na bramce …” OK; te, tsc, tc, tk OK.
 
 ## START TUTAJ – 2026-11-28 23:45 – bryły przęseł oświetlane materiałem, AFL aluminium, koniec gołej "siec" (w exe NIESPRAWDZONE)

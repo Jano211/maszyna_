@@ -841,6 +841,15 @@ catenary::lpn_mount const *cantilever_catalog::lpn_mount_for( double const Width
     return nullptr;
 }
 
+catenary::lpn_mount const *cantilever_catalog::lpn_mount_nearest( double const Width, bool const Spread ) const {
+    catenary::lpn_mount const *best { nullptr };
+    for( auto const &mount : m_lpn_mounts ) {
+        if( mount.gantry || mount.spread != Spread ) { continue; }
+        if( best == nullptr || std::abs( mount.width - Width ) < std::abs( best->width - Width ) ) { best = &mount; }
+    }
+    return best;
+}
+
 catenary::lpn_mount const *cantilever_catalog::lpn_gantry_mount() const {
     auto const found { std::ranges::find_if( m_lpn_mounts, []( catenary::lpn_mount const &Mount ) { return Mount.gantry; } ) };
     return ( found != m_lpn_mounts.end() ? &*found : nullptr );
