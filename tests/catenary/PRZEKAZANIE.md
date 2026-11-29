@@ -21,6 +21,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - **Użytkownik 21:50: odłącznik ze stykiem uszyniającym (7430) – obrót 34 stopnie.** 21:51: to jedna kołyska – jednym ruchem
   przepina z prądu (sieć) na uszynienie, nie ma osobnego noża uszyniającego; 0° = połączony z siecią, 34° = uszyniony; pośrodku
   (~17°) teoretycznie rozpięta – to stan „otwarty” (21:51).
+- 21:52: izolator napędowy podąża za kołyską – pcha ją przez obrotowe złożenie (przegub). W kodzie jako dźwignia: izolator obraca się
+  wokół swojego przegubu na dole tak, by jego punkt na górze trafiał w przegub na kołysce. Do eksportu: izolator napędowy jako
+  submodel z originem na osi dolnego przegubu, pusty `push` na jego górze (przegub z kołyską) i pusty `push` na kołysce (to samo
+  miejsce w pozycji 0°); kod liczy kąt izolatora z położenia przegubu kołyski.
 
 ## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
 
