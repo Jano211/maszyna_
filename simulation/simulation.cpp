@@ -155,6 +155,8 @@ state_manager::update( double const Deltatime, int Iterationcount ) {
         }
         catenary_scene_sway( totaltime, Global.pCamera.Pos, surface + glm::dvec3 { simulation::Environment.wind() } );
     }
+    // odłączniki przełączone eventem albo kliknięciem: kołyska / nóż i wajcha dochodzą do nowego położenia
+    catenary_disconnector_animate( totaltime );
     Timer::subsystem.sim_powergrid.stop();
     // road junctions, level crossings and the points road vehicles appear at; ahead of the vehicles, so the drivers act on what these decide
     Timer::subsystem.sim_roads.start();

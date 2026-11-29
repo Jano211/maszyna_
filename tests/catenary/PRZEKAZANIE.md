@@ -2,6 +2,23 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 23:10 – odłącznik: animacja przełączania, klik w wolnej kamerze, skrzynka z wajchą (w exe NIESPRAWDZONE)
+
+- Animacja: `scene_disconnector::shown` (−1 = stoi w stanie, inaczej pokazywany ułamek drogi 0..1), `catenary_disconnector_switch`
+  zostawia stary pokazany stan i zmienia stan od razu (prąd przełącza się natychmiast), `catenary_disconnector_animate(Dt)`
+  (z `state_manager::update`, po kołysaniu) przesuwa `shown` do celu w 1,5 s (`kDisconnectorTravel`) i co 0,05 s przestawia
+  przęsło (`refresh_disconnector`, czyli przebudowa przęsła – drogo; lepiej kiedyś `catenary_part_place` na samych częściach).
+  Edytor (`catenary_disconnector_update`) – od razu, bez animacji. Test: „odlacznik: przelaczenie od razu, animacja kolyski 1,5 s".
+- Klik: części modelowe odłącznika (podstawa, kołyska, izolator 7430) są w `DisconnectorParts` (model → indeks odłącznika),
+  czyszczone w `drop_span_parts`. `drivermouseinput.cpp`, FreeFly + ControlPicking, LPM: `catenary_disconnector_click` przed
+  `Region->on_click`. Cykl: zwykły zamknięty↔otwarty; ze stykiem uszyniającym (0663/0664) zamknięty→otwarty→uszyniony→otwarty→
+  zamknięty (`closing`). Podpowiedź w `drivermode.cpp` (`disconnector_tooltip`), także bez trybu debug: „Odłącznik X (karta): stan –
+  LPM: następny" (`lang/editor_pl.po`, klucz z `{}` przez `std::vformat`).
+- Skrzynka napędu: placeholder `disconnector_drive` (bryła) z wajchą 0,45 m, −40°..+40° wg pokazanego stanu; napęd silnikowy bez
+  wajchy. Skrzynka i wajcha to bryły, nie modele – w nie się NIE klika (klik tylko w modele na górze słupa).
+- Do zrobienia: model skrzynki 7460 z wajchą (wtedy klikana też skrzynka), podświetlenie pod kursorem (renderer GL 4.6), 4750,
+  7420, potwierdzenie wire_in/wire_out.
+
 ## START TUTAJ – 2026-11-29 22:30 – odłącznik 7430 z modeli: kołyska i izolator napędowy (w exe NIESPRAWDZONE)
 
 - Modele użytkownika (components): `7430-01` (podstawa, punkt `swing` – oś kołyski), `7430-kolyska` (zero na osi; `slide` / `slide_end`

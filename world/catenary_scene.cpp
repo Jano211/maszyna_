@@ -23,6 +23,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_overlap.h"
 #include "world/Traction.h"
 #include "model/AnimModel.h"
+#include <map>
 #include <set>
 #include "simulation/simulation.h"
 #include "utilities/Globals.h"
@@ -237,8 +238,15 @@ struct scene_disconnector {
     catenary::disconnector data;
     std::string file;
     bool removed { false };
+    // przełączanie z animacją (event, klik - użytkownik 2026-11-29): pokazane położenie kołyski / noża i wajchy jako część pełnego obrotu
+    // (0 zamknięty ... 1 uszyniony / otwarty bez styku uszyniającego); ujemne - wg stanu (bez animacji, np. po zmianie w edytorze)
+    double shown { -1.0 };
+    double redraw { 0.0 };          // czas od ostatniego przestawienia w czasie animacji
+    bool closing { false };         // klik przy otwartym 7430: true - do zamkniętego, false - do uszynionego
 };
 std::vector<scene_disconnector> Disconnectors;
+// modele odłączników z danych (kołyska, izolator, podstawa) -> numer odłącznika w Disconnectors: klik w wolnej kamerze
+std::map<TAnimModel const *, std::size_t> DisconnectorParts;
 std::size_t DisconnectorGeneration { 0 };
 
 // pył shaderów (catenary_dust.h) leży według wysokości nad główką szyny słupa, na którym część siedzi (zero słupa; fundament
@@ -4226,7 +4234,31 @@ void span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, g
 struct disconnector_host {
     scene_chain *chain { nullptr };
     std::size_t span { 0 };
+    std::size_t index { static_cast<std::size_t>( -1 ) };   // numer odłącznika (klik w model)
 };
+
+// położenie kołyski / noża wg stanu jako część pełnego obrotu: odłącznik ze stykiem uszyniającym (0663/0664) - zamknięty 0, otwarty pół,
+// uszyniony cały; zwykły - otwarty cały
+double
+disconnector_target( scene_disconnector const &Item ) {
+    auto const earthing { Item.data.card == "0663" || Item.data.card == "0664" };
+    if( earthing ) { return 0.5 * Item.data.state; }
+    return Item.data.state != 0 ? 1.0 : 0.0;
+}
+
+// pokazane położenie: w czasie animacji - bieżące, inaczej wg stanu
+double
+disconnector_shown( scene_disconnector const &Item ) {
+    return Item.shown >= 0.0 ? Item.shown : disconnector_target( Item );
+}
+
+// części przęsła z odłącznika (od numeru Before), klikalne w wolnej kamerze
+void
+disconnector_clickable( disconnector_host const &Host, std::size_t const Before ) {
+    if( Host.chain == nullptr || Host.index == static_cast<std::size_t>( -1 ) ) { return; }
+    auto const &parts { Host.chain->span_parts[ Host.span ] };
+    for( auto k { Before }; k < parts.size(); ++k ) { DisconnectorParts[ parts[ k ] ] = Host.index; }
+}
 
 // odłącznik z modeli (disconnector_unit, użytkownik 2026-11-29): podstawa w środku między zaciskami na wysokości zacisków, X wzdłuż osi
 // odłącznika; kołyska obrócona wg stanu (zamknięty 0, otwarty pół, uszyniony cały kąt push -> push_end); izolator napędowy od przegubu
@@ -4253,7 +4285,7 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
     auto const scene = [ &origin, &Frame, &up ]( double const X, double const Z ) { return origin + Frame.axis * X + up * Z; };
     auto const angle_of = []( std::array<double, 3> const &Point ) { return std::atan2( Point[ 2 ], Point[ 0 ] ); };
     auto const full { angle_of( Unit.push_end ) - angle_of( Unit.push ) };
-    auto const turn { Item.data.state == 2 ? full : Item.data.state == 1 ? 0.5 * full : 0.0 };
+    auto const turn { full * disconnector_shown( Item ) };
     // przegub izolatora na kołysce: swing + obrót punktu push o turn (od +X ku +Z)
     auto const hinge = [ &Unit ]( double const Turn ) {
         auto const c { std::cos( Turn ) }, s { std::sin( Turn ) };
@@ -4266,6 +4298,7 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
     std::array const bottom { guide, top[ 1 ] - std::sqrt( std::max( 0.0, length * length - reach * reach ) ) };
     disconnector_unit_wires( Frame, Unit, Wires );
     if( Host.chain != nullptr ) {
+        auto const before { Host.chain->span_parts[ Host.span ].size() };
         // zaciski z położenia podstawy (te same osie co model)
         double const points[ 3 ][ 3 ] {
             { Unit.wire_in[ 0 ], Unit.wire_in[ 1 ], Unit.wire_in[ 2 ] },
@@ -4277,8 +4310,25 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
         // izolator: oś Z modelu od dołu do przegubu; X = ( Z.z, -Z.x ) w płaszczyźnie oś-pion
         auto const zx { ( top[ 0 ] - bottom[ 0 ] ) / std::max( length, 1e-6 ) }, zz { ( top[ 1 ] - bottom[ 1 ] ) / std::max( length, 1e-6 ) };
         span_part( *Host.chain, Host.span, Unit.insulator, scene( top[ 0 ], top[ 1 ] ), -( Frame.axis * zz - up * zx ), nullptr, 0, nullptr );
+        disconnector_clickable( Host, before );
     }
     return scene( bottom[ 0 ], bottom[ 1 ] );
+}
+
+// zaślepka napędu (użytkownik 2026-11-29: „placeholderowa skrzynka z jakąś dźwignią”): skrzynka pod końcem drążka, od strony toru wajcha
+// wychylana w płaszczyźnie osi odłącznika od -40 st. (zamknięty) do +40 st. (położenie pełne) wg Shown; silnikowy - bez wajchy
+double constexpr kLeverLength { 0.45 };
+void
+disconnector_drive( disconnector_frame const &Frame, glm::dvec3 const &Foot, double const Shown, bool const Motor, std::vector<catenary::solid_vertex> &Solid ) {
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const box { Foot - up * ( Motor ? 0.30 : 0.20 ) };
+    add_box( Solid, box, Frame.toward, Motor ? 0.40 : 0.22, Motor ? 0.30 : 0.18 );        // 7470-1 / 7460-1
+    if( Motor ) { return; }
+    auto const pivot { box + Frame.toward * 0.14 };
+    auto const angle { ( -40.0 + 80.0 * std::clamp( Shown, 0.0, 1.0 ) ) * std::numbers::pi / 180.0 };
+    auto const handle { pivot + ( up * std::cos( angle ) + Frame.axis * std::sin( angle ) ) * kLeverLength };
+    add_tube( Solid, { pivot, handle }, 0.015 );
+    add_box( Solid, handle, Frame.toward, 0.06, 0.04 );                                     // rękojeść
 }
 
 // zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd; nóż z modeli (disconnector_unit) zamiast zaślepki, gdy jest w danych
@@ -4291,12 +4341,12 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
     auto const *unit { catalog != nullptr ? catalog->disconnector_unit( earthing ? "7430" : "7420" ) : nullptr };
     auto const motor { card.size() == 4 && card[ 2 ] == '7' };
     if( unit != nullptr ) {
-        // drążek 6116-1 od dołu izolatora napędowego pionowo do napędu
+        // drążek 6116-1 od dołu izolatora napędowego pionowo do napędu (skrzynka stoi, koniec drążka i wajcha idą za stanem)
         std::array<glm::dvec3, 3> wires;
         auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host, wires ) };
         glm::dvec3 const foot { rod.x, Frame.pole.y + kDriveHeight, rod.z };
         add_tube( Solid, { rod, foot }, 0.02 );
-        add_box( Solid, foot - up * ( motor ? 0.30 : 0.20 ), Frame.toward, motor ? 0.40 : 0.22, motor ? 0.30 : 0.18 );   // 7470-1 / 7460-1
+        disconnector_drive( Frame, foot, disconnector_shown( Item ), motor, Solid );
         if( unit->wires ) {
             // linki od sieci w zaciski podstawy ("od" - wire_in, "do" - wire_out, strona kołyski); z zacisku uszyniającego przewód łukiem
             // do słupa i po nim w dół do uszynienia (ZAŁOŻENIE: do 0,3 m nad główką szyny, jak kabel zasilacza)
@@ -6294,12 +6344,21 @@ carrier_body( scene_chain const &Chain, std::size_t const Span ) {
     return body;
 }
 
+// części przęsła usunięte (także z listy klikalnych modeli odłączników)
+void
+drop_span_parts( std::vector<TAnimModel *> &Parts ) {
+    for( auto *part : Parts ) {
+        DisconnectorParts.erase( part );
+        catenary_part_delete( part );
+    }
+    Parts.clear();
+}
+
 bool
 make_span( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() ) { return false; }
     if( Chain.span_parts.size() < Chain.spans.size() ) { Chain.span_parts.resize( Chain.spans.size() ); }
-    for( auto *part : Chain.span_parts[ Span ] ) { catenary_part_delete( part ); }
-    Chain.span_parts[ Span ].clear();
+    drop_span_parts( Chain.span_parts[ Span ] );
     // rozebrana sieć: zamiast przęsła sam nosiciel lin uszynienia i przewodu wzmacniającego (bez drutów, styku i prądu)
     auto const body { Chain.data.dismantled > 0 ? carrier_body( Chain, Span ) : span_body( Chain, Span ) };
     // przęsło już stoi (edytor): wczytane od nowa w miejscu, bez nowego fragmentu w banku geometrii sekcji
@@ -6328,8 +6387,7 @@ void
 span_extras( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() ) { return; }
     if( Chain.span_parts.size() < Chain.spans.size() ) { Chain.span_parts.resize( Chain.spans.size() ); }
-    for( auto *part : Chain.span_parts[ Span ] ) { catenary_part_delete( part ); }
-    Chain.span_parts[ Span ].clear();
+    drop_span_parts( Chain.span_parts[ Span ] );
     // przęsło do kotwienia rysuje z bliska jego linę (bryła proceduralna urządzenia naprężającego)
     if( auto *span { Chain.spans[ Span ] }; span != nullptr ) {
         std::vector<catenary::solid_vertex> rope;
@@ -6355,7 +6413,9 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
             chain_connections( Chain, Span, rope );
             // odłączniki z kartą, których linka "od" wychodzi z tego przęsła: zespół na słupie i obie linki
             for( auto const &item : Disconnectors ) {
-                if( disconnector_span( item, Chain ) == Span ) { disconnector_solid( item, rope, disconnector_host { &Chain, Span } ); }
+                if( disconnector_span( item, Chain ) == Span ) {
+                    disconnector_solid( item, rope, disconnector_host { &Chain, Span, static_cast<std::size_t>( &item - Disconnectors.data() ) } );
+                }
             }
             // izolator sekcyjny (modele; części przęsła stawiane od nowa razem z nim)
             section_insulator( Chain, Span, rope );
@@ -6413,7 +6473,7 @@ rebuild_chain( scene_chain &Chain ) {
     }
     assemble_middle( Chain );
     for( auto *span : Chain.spans ) { if( span != nullptr ) { catenary_span_delete( span ); } }
-    for( auto &parts : Chain.span_parts ) { for( auto *part : parts ) { catenary_part_delete( part ); } }
+    for( auto &parts : Chain.span_parts ) { drop_span_parts( parts ); }
     Chain.span_parts.clear();
     Chain.span_rope.clear();
     Chain.span_alu.clear();
@@ -8126,6 +8186,7 @@ catenary_disconnector_update( std::size_t const Index, catenary::disconnector co
     auto const before { Disconnectors[ Index ] };
     Disconnectors[ Index ].data = Data;
     Disconnectors[ Index ].removed = false;
+    Disconnectors[ Index ].shown = -1.0;    // zmiana w edytorze - od razu, bez animacji
     mark_changed( Disconnectors[ Index ].file );
     ++DisconnectorGeneration;
     // linka "od" mogła przejść na inne przęsło albo karta zniknąć: stare przęsło też od nowa
@@ -8166,7 +8227,9 @@ catenary_disconnector_switch( std::string const &Name, int const State ) {
     };
     for( auto &item : Disconnectors ) {
         if( item.removed || false == same( item.data.name, Name ) ) { continue; }
-        // przełączenie w czasie jazdy to stan, nie zmiana scenerii - plik nie jest oznaczany do zapisu
+        // przełączenie w czasie jazdy to stan, nie zmiana scenerii - plik nie jest oznaczany do zapisu; kołyska / nóż i wajcha dochodzą
+        // do nowego położenia w czasie (catenary_disconnector_animate)
+        if( item.shown < 0.0 ) { item.shown = disconnector_target( item ); }
         item.data.state = std::clamp( State, 0, 2 );
         found = true;
     }
@@ -8175,6 +8238,72 @@ catenary_disconnector_switch( std::string const &Name, int const State ) {
 }
 
 std::size_t catenary_disconnector_generation() { return DisconnectorGeneration; }
+
+// animacja przełączania: pełny obrót kDisconnectorTravel sekund; w czasie ruchu przęsło z odłącznikiem przestawiane co kDisconnectorRedraw s
+double constexpr kDisconnectorTravel { 1.5 };
+double constexpr kDisconnectorRedraw { 0.05 };
+std::size_t
+catenary_disconnector_animate( double const Dt ) {
+    std::size_t moving { 0 };
+    for( auto &item : Disconnectors ) {
+        if( item.removed || item.shown < 0.0 ) { continue; }
+        auto const target { disconnector_target( item ) };
+        auto const step { Dt / kDisconnectorTravel };
+        item.shown += std::clamp( target - item.shown, -step, step );
+        item.redraw += Dt;
+        auto const arrived { std::abs( target - item.shown ) < 1e-6 };
+        if( arrived || item.redraw >= kDisconnectorRedraw ) {
+            item.redraw = 0.0;
+            refresh_disconnector( item );
+        }
+        if( arrived ) { item.shown = -1.0; }
+        else { ++moving; }
+    }
+    return moving;
+}
+
+namespace {
+
+// następny stan po kliknięciu: zwykły - zamknięty <-> otwarty; ze stykiem uszyniającym (kołyska) - zamknięty -> otwarty -> uszyniony ->
+// otwarty -> zamknięty (otwarty pośrodku drogi kołyski)
+int
+disconnector_next( scene_disconnector &Item ) {
+    auto const earthing { Item.data.card == "0663" || Item.data.card == "0664" };
+    auto const state { Item.data.state };
+    if( false == earthing ) { return state == 0 ? 1 : 0; }
+    if( state == 0 ) { Item.closing = false; return 1; }
+    if( state == 2 ) { Item.closing = true; return 1; }
+    return Item.closing ? 0 : 2;
+}
+
+scene_disconnector *
+disconnector_of_model( TAnimModel const *Model ) {
+    auto const found { DisconnectorParts.find( Model ) };
+    if( found == DisconnectorParts.end() || found->second >= Disconnectors.size() || Disconnectors[ found->second ].removed ) { return nullptr; }
+    return &Disconnectors[ found->second ];
+}
+
+} // namespace
+
+bool
+catenary_disconnector_click( TAnimModel const *Model ) {
+    auto *item { disconnector_of_model( Model ) };
+    if( item == nullptr ) { return false; }
+    auto const next { disconnector_next( *item ) };
+    return catenary_disconnector_switch( item->data.name, next );
+}
+
+bool
+catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std::string &Card, int &State, int &Next ) {
+    auto *item { disconnector_of_model( Model ) };
+    if( item == nullptr ) { return false; }
+    auto copy { *item };
+    Name = item->data.name;
+    Card = item->data.card;
+    State = item->data.state;
+    Next = disconnector_next( copy );
+    return true;
+}
 
 namespace {
 
