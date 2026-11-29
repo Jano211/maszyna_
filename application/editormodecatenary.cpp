@@ -5815,6 +5815,10 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.nojumper = (false == jumper);
 					changed = true;
 				}
+				ImGui::SameLine();
+				changed |= ImGui::Checkbox(STR_C("Without a holder"), &holder.bare);
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", STR_C("No holder on this pole: the rope goes from the holder of the pole before to the next one, to this pole only the connection 13-0885. Not at the ends of the section"));
 			}
 			// the texture of the parts on this pole (Jan 2026-11-28); by default the one of the section, or of the cantilever on the pole
 			{

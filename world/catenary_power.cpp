@@ -491,8 +491,15 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
     };
     auto const gapped = []( span_input const &Span ) { return Span.gap[ 0 ] >= 0.0 && Span.gap[ 1 ] > Span.gap[ 0 ]; };
     auto const joined = [ & ]( span_input const &A, span_input const &B ) {
+        // przęsła łańcuchów: w obrębie łańcucha zawsze (granica elektryczna to przerwa izolatora), między łańcuchami - nie (tylko
+        // łączniki i odłączniki)
+        if( A.chain >= 0 || B.chain >= 0 ) { return A.chain == B.chain; }
         // przęsło z izolatorem: granica elektryczna w jego przerwie, z sąsiadami łączy się zawsze
         return A.power == B.power || section( A.power ) || section( B.power ) || gapped( A ) || gapped( B );
+    };
+    // bieżnia wspólna: przęsła łańcuchów - podane tylko dla zwartych; bez łańcucha - przy tej samej nazwie zasilacza
+    auto const shorted = []( span_input const &A, span_input const &B ) {
+        return ( A.chain >= 0 && B.chain >= 0 ) || A.power == B.power;
     };
     // końce przęseł (przęsło * 2 + koniec) łączone w węzły
     auto const count { Spans.size() };
@@ -507,7 +514,7 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
             join( item * 2 + end, static_cast<std::size_t>( next ) * 2 + span.nextend[ end ] );
         }
         for( auto const other : span.parallel ) {
-            if( other < 0 || other >= static_cast<int>( count ) || other == static_cast<int>( item ) || Spans[ other ].power != span.power ) { continue; }
+            if( other < 0 || other >= static_cast<int>( count ) || other == static_cast<int>( item ) || false == shorted( span, Spans[ other ] ) ) { continue; }
             for( int end = 0; end < 2; ++end ) {
                 for( int otherend = 0; otherend < 2; ++otherend ) {
                     if( distance( span.ends[ end ], Spans[ other ].ends[ otherend ] ) < 3.0 ) { join( item * 2 + end, static_cast<std::size_t>( other ) * 2 + otherend ); }
@@ -536,7 +543,7 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
         }
         branches[ item ] = network.add_branch( node_of( item * 2 ), node_of( item * 2 + 1 ), length * perm );
     }
-    // części sieci (końce połączone przęsłami): zasilacz przyłączony w każdej, w której są przęsła z jego nazwą
+    // części sieci (końce połączone przęsłami i odłącznikami): kabina sekcyjna bez przyłączy wchodzi w każdą z nich
     auto whole { parent };
     for( std::size_t item = 0; item < count; ++item ) {
         if( false == gapped( Spans[ item ] ) ) { whole[ find_root( whole, item * 2 ) ] = find_root( whole, item * 2 + 1 ); }
@@ -544,45 +551,67 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
     auto const linked = [ & ]( link_input const &Link ) {
         return Link.a >= 0 && Link.b >= 0 && Link.a < static_cast<int>( count ) && Link.b < static_cast<int>( count );
     };
-    // odłączniki: łączą części w jedną całość dla zasilaczy (w każdym stanie)
     for( auto const &link : Links ) {
         if( false == linked( link ) ) { continue; }
         whole[ find_root( whole, static_cast<std::size_t>( link.a ) * 2 + link.a_end ) ] = find_root( whole, static_cast<std::size_t>( link.b ) * 2 + link.b_end );
     }
-    std::map<std::pair<std::size_t, std::size_t>, std::pair<double, std::size_t>> nearest; // (zasilacz, część) -> (odległość, koniec)
+    // miejsca kabla bez przyłączy: zasilacz - jedno, najbliższe; kabina - najbliższe w każdej części (zasilacz, część) -> (odległość, koniec)
+    std::map<std::pair<std::size_t, std::size_t>, std::pair<double, std::size_t>> nearest;
     for( std::size_t item = 0; item < count; ++item ) {
         auto const found { named.find( Spans[ item ].power ) };
-        if( found == named.end() ) { continue; }
+        if( found == named.end() || false == Sources[ found->second ].feeds.empty() ) { continue; }
+        auto const &input { Sources[ found->second ] };
         // przęsło z izolatorem: jego zasilacz to część przed przerwą (koniec 0); koniec 1 należy już do sekcji za izolatorem
         for( int end = 0; end < ( gapped( Spans[ item ] ) ? 1 : 2 ); ++end ) {
-            auto const key { std::make_pair( found->second, find_root( whole, item * 2 + end ) ) };
-            auto const gap { distance( Spans[ item ].ends[ end ], Sources[ found->second ].location ) };
+            auto const key { std::make_pair( found->second, input.section ? find_root( whole, item * 2 + end ) : std::size_t { 0 } ) };
+            auto const gap { distance( Spans[ item ].ends[ end ], input.location ) };
             auto place { nearest.find( key ) };
             if( place == nearest.end() || gap < place->second.first ) { nearest[ key ] = { gap, item * 2 + end }; }
         }
     }
     std::map<std::size_t, int> buses;    // zasilacz -> węzeł jego szyny
+    auto const bus_of = [ & ]( std::size_t const Source ) {
+        auto bus { buses.find( Source ) };
+        if( bus != buses.end() ) { return bus->second; }
+        auto const &input { Sources[ Source ] };
+        bus = buses.emplace( Source, network.add_node() ).first;
+        if( false == input.section ) {
+            auto item { input.parameters };
+            item.node = bus->second;
+            for( auto const &kept : Previous ) {
+                if( kept.name != item.name ) { continue; }
+                item.tripped = kept.tripped;
+                item.locked = kept.locked;
+                item.timer = kept.timer;
+                item.trips = kept.trips;
+                item.conducting = kept.conducting;
+            }
+            network.add_source( item );
+            Result.sources.push_back( item.name );
+        }
+        return bus->second;
+    };
     for( auto const &[ key, place ] : nearest ) {
-        auto const &input { Sources[ key.first ] };
-        auto bus { buses.find( key.first ) };
-        if( bus == buses.end() ) {
-            bus = buses.emplace( key.first, network.add_node() ).first;
-            if( false == input.section ) {
-                auto item { input.parameters };
-                item.node = bus->second;
-                for( auto const &kept : Previous ) {
-                    if( kept.name != item.name ) { continue; }
-                    item.tripped = kept.tripped;
-                    item.locked = kept.locked;
-                    item.timer = kept.timer;
-                    item.trips = kept.trips;
-                    item.conducting = kept.conducting;
-                }
-                network.add_source( item );
-                Result.sources.push_back( item.name );
+        network.add_branch( bus_of( key.first ), node_of( place.second ), Sources[ key.first ].section ? config.cabin : config.feeder );
+    }
+    // przyłącza: zamknięte - kabel; uszynione - koniec przęsła zwarty z szynami; otwarte - nic
+    for( std::size_t index = 0; index < Sources.size(); ++index ) {
+        for( auto const &feed : Sources[ index ].feeds ) {
+            if( feed.span < 0 || feed.span >= static_cast<int>( count ) ) { continue; }
+            auto const node { node_of( static_cast<std::size_t>( feed.span ) * 2 + feed.end ) };
+            if( feed.state == 0 ) { network.add_branch( bus_of( index ), node, Sources[ index ].section ? config.cabin : config.feeder ); }
+            else if( feed.state == 2 ) {
+                source earth;
+                earth.name = "earth:" + Sources[ index ].parameters.name;
+                earth.node = node;
+                earth.voltage = 0.0;
+                earth.internal = kSwitchResistance;
+                earth.recuperation = true;
+                earth.earth = true;
+                network.add_source( earth );
+                Result.sources.push_back( earth.name );
             }
         }
-        network.add_branch( bus->second, node_of( place.second ), input.section ? config.cabin : config.feeder );
     }
     // odłączniki: zamknięty - gałąź, uszyniony - strona B zwarta z szynami (źródło 0 V przyjmujące prąd w obie strony, bez wyłącznika)
     for( auto const &link : Links ) {

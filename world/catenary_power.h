@@ -155,16 +155,33 @@ struct span_input {
     // gap[ 0 ] < 0. Część przed przerwą należy do końca 0, za nią - do końca 1; przęsło łączy się z sąsiadami obu końców bez względu
     // na nazwy zasilaczy (granica elektryczna jest w przerwie, nie na końcu przęsła)
     double gap[ 2 ] { -1.0, -1.0 };
+    // łańcuch, do którego należy przęsło (numer w scenerii); -1 - nieznany. Przęsła łańcuchów łączą się końcami tylko w obrębie
+    // łańcucha (izolator sekcyjny rozcina przerwą), a z innymi łańcuchami tylko przez łączniki i odłączniki (link_input) i bieżnię
+    // wspólną, którą wywołujący podaje tylko dla przęseł naprężenia zwartych (użytkownik 2026-11-30: „niech izolator tylko izoluje,
+    // reszta się wyklaruje"). Bez łańcucha (-1, stara budowa z testów) - jak dawniej: końce i bieżnia łączą się przy tej samej nazwie
+    // zasilacza
+    int chain { -1 };
+};
+// przyłącze zasilacza: odłącznik z kablem zasilacza (0655/0656) przy końcu przęsła; stan jak odłącznika (0 zamknięty, 1 otwarty,
+// 2 uszyniony - koniec przęsła zwarty z szynami)
+struct feed_input {
+    int span { -1 };
+    int end { 0 };
+    int state { 0 };
 };
 struct source_input {
     source parameters;                  // nazwa, napięcie, opór, wyłącznik (node nieistotny)
     double location[ 3 ] {};
     bool section { false };             // kabina sekcyjna (wpis "section"): szyna zbiorcza bez źródła
+    // przyłącza (odłączniki z kablem): zasilacz wchodzi w sieć tylko tam. Bez przyłączy - kablem w jednym miejscu, do końca przęsła
+    // z jego nazwą najbliższego zasilaczowi; kabina sekcyjna bez przyłączy - w każdej części sieci z jej nazwą (łączy sieci torów)
+    std::vector<feed_input> feeds;
 };
-// odłącznik: łączy koniec przęsła A z końcem przęsła B (numery na liście przęseł). Stan: 0 zamknięty (gałąź prawie bez oporu),
-// 1 otwarty (nic), 2 uszyniony (otwarty, a strona B zwarta z szynami - źródło 0 V bez oporu; zasilacz na tej sekcji wybije).
-// Części sieci połączone odłącznikiem (w każdym stanie) to dla zasilaczy jedna całość: zasilacz przyłącza się tylko w najbliższym
-// miejscu, a dalej prąd idzie przez odłączniki - otwarty odłącznik odcina sekcję także wtedy, gdy ma ona ten sam zasilacz
+// odłącznik albo łącznik (0642 / 0648, z linią 3 kV 0650 / 0652 - zawsze stan 0): łączy koniec przęsła A z końcem przęsła B
+// (numery na liście przęseł). Stan: 0 zamknięty (gałąź prawie bez oporu), 1 otwarty (nic), 2 uszyniony (otwarty, a strona B
+// zwarta z szynami - źródło 0 V bez oporu; zasilacz na tej sekcji wybije). Zasilacz przyłącza się tylko w swoich przyłączach
+// (albo w jednym, najbliższym miejscu), dalej prąd idzie przez przęsła, łączniki i odłączniki - otwarty odłącznik odcina sekcję
+// także wtedy, gdy ma ona ten sam zasilacz
 struct link_input {
     std::string name;
     int a { -1 }, a_end { 0 };

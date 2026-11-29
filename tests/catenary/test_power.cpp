@@ -1,3 +1,4 @@
+#include <array>
 // Test obwodu prądu stałego nowej sieci (world/catenary_power.h): przypadki policzone ręcznie.
 // Budowanie: g++ -std=c++17 -O2 -I. tests/catenary/test_power.cpp world/catenary_power.cpp -o tests/catenary/tp
 
@@ -390,6 +391,46 @@ int main() {
         auto const track2 { std::abs( map.network.branch_current( map.branch[ 160 + 40 ] ) ) };
         check( track2 > 100.0, "kabina: prad plynie tez siecia toru 2", track2, 250.0 );
         near( feeder_current( map, "A" ) + feeder_current( map, "B" ), 1000.0, 0.05, "kabina: podstacje razem = pociag" );
+    }
+    // 15. sieć z łańcuchów (użytkownik 2026-11-30: izolator tylko izoluje, prąd idzie łącznikami i odłącznikami): tor 40 przęseł,
+    // izolatory w przęsłach 10 i 30, ten sam zasilacz wszędzie; odłącznik przez izolator 10. Zasilacz bez przyłączy - jedno miejsce
+    // (przy x = 0): sekcja środkowa tylko przez odłącznik, część za izolatorem 30 bez prądu; z przyłączem przy przęśle 35 - zasilana
+    {
+        auto const station = []( int const State, bool const Feed ) {
+            std::vector<span_input> spans;
+            track( spans, 40, 0.0, 0.0, []( int ) { return std::string( "A" ); } );
+            for( auto &span : spans ) { span.chain = 0; }
+            for( int gapped : { 10, 30 } ) { spans[ gapped ].gap[ 0 ] = 0.45; spans[ gapped ].gap[ 1 ] = 0.55; }
+            link_input link;
+            link.name = "od10";
+            link.a = 10; link.a_end = 0;
+            link.b = 10; link.b_end = 1;
+            link.state = State;
+            auto supply { feeder( "A", 0.0, 10.0 ) };
+            if( Feed ) { supply.feeds = { feed_input { 0, 0, 0 }, feed_input { 35, 0, 0 } }; }
+            mapping map;
+            build( spans, { supply }, map, {}, { link } );
+            map.network.prepare();
+            return std::array<bool, 3> { map.branch[ 5 ] >= 0, map.branch[ 20 ] >= 0, map.branch[ 35 ] >= 0 };
+        };
+        auto const closed { station( 0, false ) }, open { station( 1, false ) }, fed { station( 1, true ) };
+        check( closed[ 0 ] && closed[ 1 ] && false == closed[ 2 ], "lancuch: odlacznik zamkniety - srodek zasilony, za drugim izolatorem bez pradu" );
+        check( open[ 0 ] && false == open[ 1 ] && false == open[ 2 ], "lancuch: odlacznik otwarty - srodek bez pradu mimo tego samego zasilacza" );
+        check( fed[ 0 ] && false == fed[ 1 ] && fed[ 2 ], "lancuch: przylacza zasilacza przy przeslach 0 i 35, srodek za otwartym odlacznikiem bez pradu" );
+    }
+    // 16. dwa łańcuchy (tory) stykające się końcami: bez łącznika osobno, z łącznikiem (link stanu 0) - drugi tor zasilany przez niego
+    for( auto const joined : { false, true } ) {
+        std::vector<span_input> spans;
+        track( spans, 10, 0.0, 0.0, []( int ) { return std::string( "A" ); } );
+        track( spans, 10, 500.0, 0.0, []( int ) { return std::string( "A" ); } );
+        for( std::size_t item = 0; item < spans.size(); ++item ) { spans[ item ].chain = item < 10 ? 0 : 1; }
+        spans[ 9 ].next[ 1 ] = 10; spans[ 9 ].nextend[ 1 ] = 0;
+        spans[ 10 ].next[ 0 ] = 9; spans[ 10 ].nextend[ 0 ] = 1;
+        std::vector<link_input> links;
+        if( joined ) { link_input connection; connection.name = "0642"; connection.a = 5; connection.b = 15; links.push_back( connection ); }
+        mapping map;
+        build( spans, { feeder( "A", 0.0, 10.0 ) }, map, {}, links );
+        check( map.branch[ 2 ] >= 0 && ( map.branch[ 17 ] >= 0 ) == joined, joined ? "lancuchy z lacznikiem: drugi tor zasilany" : "lancuchy bez lacznika: drugi tor bez pradu, choc styka sie koncem" );
     }
     // wyspy do podglądu w edytorze: z zasilaczem, bez niego, ze zwarciem uszynionym
     {

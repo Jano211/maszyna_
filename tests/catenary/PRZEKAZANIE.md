@@ -25,6 +25,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   przęsło z izolatorem w dwóch kolorach) i „wg obwodu" (`catenary_power_island_near`: wyspa obwodu z zasilaczem – kolor wyspy,
   bez zasilacza szare, z odłącznikiem uszynionym ciemnoczerwone). Jedno na raz, domyślnie wyłączone. `span_painter` w
   editormodecatenary.cpp; `circuit::island_fed / island_earthed` (test w test_power.cpp). W exe NIESPRAWDZONE.
+- OBWÓD PRĄDU – nowe zasady (użytkownik 2026-11-30 00:40, „izolator tylko izoluje, reszta się wyklaruje"; starego liczenia nie
+  trzeba zachowywać, stara sieć z mastera tego nie używa): `span_input.chain` – końce przęseł łączą się tylko w obrębie łańcucha
+  (izolator = przerwa), między łańcuchami tylko łączniki 0642/0648 (link), 0650/0652 (przęsła przy tej samej linii 3 kV łączone
+  przez nią), odłączniki i zwarte przęsło naprężenia (`chains_shorted`, ten sam warunek co rysowanie 0640). Zasilacz wchodzi tylko
+  w przyłączach = odłączniki z kablem zasilacza (`feed_input`, stan odłącznika), bez nich – jeden kabel do najbliższego końca
+  przęsła z jego nazwą; kabina sekcyjna bez przyłączy – w każdej części jak dawniej. Nazwa zasilacza przy izolatorze zostaje tylko
+  jako „czyje to przęsła" (przyłącza, kabel). Testy 15, 16 w test_power.cpp. Scena: `catenary_span_chains`,
+  `catenary_chains_shorted`, `catenary_connection_links`, `catenary_disconnector_feed`. Do sprawdzenia w grze.
+- Uszynienie: słup bez uchwytu („holder <słup> bare", checkbox „Bez uchwytu"; użytkownik 2026-11-30 – w przęsłach naprężenia PKP nie
+  wszędzie dało mocowanie): `earthing_place_bare` – bez części, lina w tym miejscu na przęśle od poprzedniego słupu z uchwytem do
+  następnego (zwis jak earthing_rope_piece), przyłącze 13-0885 do ściany słupu na wysokości liny. Na końcach sekcji ignorowane.
 - Do zrobienia: model skrzynki 7460 z wajchą (wtedy klikana też skrzynka), podświetlenie pod kursorem (renderer GL 4.6), 4750,
   7420, potwierdzenie wire_in/wire_out.
 

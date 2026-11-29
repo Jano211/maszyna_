@@ -3906,6 +3906,14 @@ connector_kind( int const Code, bool const Singlewire, bool const Tworopes ) {
     return Tworopes ? 32 : 3;
 }
 
+// przęsło naprężenia łańcuchów A i B zwarte łącznikiem 0640: ten sam zasilacz obu (jak w panelu przęseł naprężenia) i żaden koniec
+// nie izolowany; izolowane - bez łączników. Rysowanie łącznika i obwód prądu biorą to samo
+bool
+chains_shorted( catenary::chain const &A, catenary::chain const &B ) {
+    return false == A.power.empty() && A.power != "none" && A.power == B.power && false == A.isolated[ 0 ] && false == A.isolated[ 1 ]
+        && false == B.isolated[ 0 ] && false == B.isolated[ 1 ];
+}
+
 void
 overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid ) {
     auto const index { static_cast<std::size_t>( &Chain - Chains.data() ) };
@@ -3924,10 +3932,7 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
         if( std::find( Chains[ c ].spans.begin(), Chains[ c ].spans.end(), other ) != Chains[ c ].spans.end() ) { otherchain = c; }
     }
     if( otherchain >= Chains.size() || otherchain > index ) { return; }   // rysuje łańcuch o wyższym numerze (przy wczytaniu ten drugi już jest)
-    // zwarte = ten sam zasilacz obu łańcuchów (jak w panelu przęseł naprężenia) i żaden koniec nie izolowany; izolowane - bez łączników
-    auto const &power { Chain.data.power };
-    auto const &otherdata { Chains[ otherchain ].data };
-    if( power.empty() || power == "none" || power != otherdata.power || Chain.data.isolated[ 0 ] || Chain.data.isolated[ 1 ] || otherdata.isolated[ 0 ] || otherdata.isolated[ 1 ] ) { return; }
+    if( false == chains_shorted( Chain.data, Chains[ otherchain ].data ) ) { return; }
     auto const length { glm::length( b - a ) };
     if( length < 2.0 * kConnectorFromPole ) { return; }
     // słup krzyżowy to koniec części wspólnej: przęsło przed (za) nim nie jest już wspólne z tym łańcuchem albo go nie ma.
@@ -5466,12 +5471,57 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
 }
 
 bool
-earthing_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place ) {
-    if( auto const *line { earthing_line_of( Earthing ) }; line != nullptr && line->lpn ) { return lpn_place_at( Earthing, Standing, Place, *line ); }
+earthing_place_held( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place ) {
     glm::dvec3 pull, previous;
     auto const pulled { earthing_feeder_pull( Earthing, Standing, pull ) };
     auto const before { earthing_previous( Earthing, Standing, previous ) };
     return earthing_place_of( Standing, earthing_holder_of( Earthing, Standing ), Place, earthing_line_of( Earthing ), pulled ? &pull : nullptr, before ? &previous : nullptr );
+}
+
+// słup bez uchwytu ("bare", użytkownik 2026-11-30): bez części, lina w tym miejscu na przęśle od uchwytu poprzedniego słupu z uchwytem
+// do następnego (ten sam zwis co earthing_rope_piece), przyłącze 13-0885 z liny do ściany słupu na wysokości liny
+bool
+earthing_place_bare( scene_earthing const &Earthing, std::size_t const At, earthing_place &Place ) {
+    auto const &path { Earthing.path };
+    auto const held = [ & ]( std::size_t const K ) { return false == earthing_holder_of( Earthing, path[ K ] ).bare; };
+    auto before { At };
+    while( before > 0 && ( before == At || false == held( before ) ) ) { --before; }
+    auto after { At };
+    while( after + 1 < path.size() && ( after == At || false == held( after ) ) ) { ++after; }
+    earthing_place first, last;
+    if( false == earthing_place_held( Earthing, path[ At ], Place ) || false == earthing_place_held( Earthing, path[ before ], first )
+     || false == earthing_place_held( Earthing, path[ after ], last ) ) { return false; }
+    double reach { 0.0 }, whole { 0.0 };
+    for( auto k { before }; k < after; ++k ) {
+        auto const piece { earthing_plan_distance( path[ k ], path[ k + 1 ] ) };
+        whole += piece;
+        if( k < At ) { reach += piece; }
+    }
+    auto const t { whole > 1e-6 ? reach / whole : 0.5 };
+    auto const *line { earthing_line_of( Earthing ) };
+    auto const length { glm::length( last.wire - first.wire ) };
+    auto const sag { line != nullptr ? line->sag( length ) : 0.01 * length };
+    Place.parts.clear();
+    Place.wire = first.wire + ( last.wire - first.wire ) * t - glm::dvec3 { 0.0, sag * 4.0 * t * ( 1.0 - t ), 0.0 };
+    glm::dvec3 const axis { Place.origin.x, Place.wire.y, Place.origin.z };
+    auto toward { Place.wire - axis };
+    toward.y = 0.0;
+    auto const *pole { cantilevers() != nullptr ? cantilevers()->pole( Suspensions[ path[ At ] ].data.pole_type ) : nullptr };
+    auto const thick { pole != nullptr && pole->width > 0.0 ? pole->width : pole != nullptr ? pole->depth( Place.wire.y - Place.origin.y ) : 0.20 };
+    Place.lug = glm::length( toward ) > 1e-3 ? axis + glm::normalize( toward ) * ( 0.5 * thick ) : axis;
+    Place.has_lug = true;
+    return true;
+}
+
+bool
+earthing_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthing_place &Place ) {
+    if( auto const *line { earthing_line_of( Earthing ) }; line != nullptr && line->lpn ) { return lpn_place_at( Earthing, Standing, Place, *line ); }
+    // słup bez uchwytu w środku sekcji; na końcach sekcji zawsze uchwyt
+    if( auto const found { std::find( Earthing.path.begin(), Earthing.path.end(), Standing ) };
+        found != Earthing.path.end() && found != Earthing.path.begin() && found + 1 != Earthing.path.end() && earthing_holder_of( Earthing, Standing ).bare ) {
+        return earthing_place_bare( Earthing, static_cast<std::size_t>( found - Earthing.path.begin() ), Place );
+    }
+    return earthing_place_held( Earthing, Standing, Place );
 }
 
 // przęsła łańcuchów pliku: (łańcuch, przęsło, słup na początku, słup na końcu) - słupy jako wpisy stawiające słup
@@ -5906,7 +5956,9 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             if( earthing.anchored.count( Pole ) ) { return; }
             auto const holder { earthing_holder_of( earthing, Pole ) };
             earthing_place place;
-            if( holder.nojumper || false == earthing_place_of( Pole, holder, place, earthing_line_of( earthing ) ) || false == place.has_lug ) { return; }
+            // słup bez uchwytu: przyłącze z liny do ściany słupu (earthing_place_bare)
+            auto const placed { holder.bare ? earthing_place_at( earthing, Pole, place ) : earthing_place_of( Pole, holder, place, earthing_line_of( earthing ) ) };
+            if( holder.nojumper || false == placed || false == place.has_lug ) { return; }
             auto way { Toward - Rope };
             way.y = 0.0;
             if( glm::length( way ) < 0.1 ) { return; }
@@ -8396,6 +8448,90 @@ catenary_disconnector_ends( std::size_t const Index, TTraction *&From, int &From
     auto const &item { Disconnectors[ Index ] };
     return disconnector_end( item.file, item.data.from_chain, item.data.from_point, From, FromEnd )
         && disconnector_end( item.file, item.data.to_chain, item.data.to_point, To, ToEnd );
+}
+
+bool
+catenary_disconnector_feed( std::size_t const Index, TTraction *&From, int &FromEnd ) {
+    if( Index >= Disconnectors.size() || Disconnectors[ Index ].removed || Disconnectors[ Index ].data.to_chain != "cable" ) { return false; }
+    auto const &item { Disconnectors[ Index ] };
+    return disconnector_end( item.file, item.data.from_chain, item.data.from_point, From, FromEnd );
+}
+
+void
+catenary_span_chains( std::unordered_map<TTraction const *, int> &Owners ) {
+    Owners.clear();
+    for( std::size_t chain = 0; chain < Chains.size(); ++chain ) {
+        if( Chains[ chain ].removed ) { continue; }
+        for( auto const *span : Chains[ chain ].spans ) {
+            if( span != nullptr ) { Owners.emplace( span, static_cast<int>( chain ) ); }
+        }
+    }
+}
+
+bool
+catenary_chains_shorted( int const A, int const B ) {
+    if( A < 0 || B < 0 || A >= static_cast<int>( Chains.size() ) || B >= static_cast<int>( Chains.size() ) ) { return false; }
+    return A == B || chains_shorted( Chains[ A ].data, Chains[ B ].data );
+}
+
+namespace {
+
+// koniec przęsła, do którego w obwodzie należy miejsce Point: przęsło z izolatorem - strona przerwy, bez niego - bliższy koniec
+int
+span_end_at( TTraction const &Span, glm::dvec3 const &Point ) {
+    auto const dx { Span.pPoint2.x - Span.pPoint1.x }, dz { Span.pPoint2.z - Span.pPoint1.z };
+    auto const plan { std::hypot( dx, dz ) };
+    if( plan < 1e-3 ) { return 0; }
+    auto const along { ( ( Point.x - Span.pPoint1.x ) * dx + ( Point.z - Span.pPoint1.z ) * dz ) / plan };
+    double from, to;
+    if( catenary_span_contact_gap( Span, from, to ) ) { return along < 0.5 * ( from + to ) ? 0 : 1; }
+    return along < 0.5 * plan ? 0 : 1;
+}
+
+} // namespace
+
+std::vector<catenary_span_link>
+catenary_connection_links() {
+    std::vector<catenary_span_link> links;
+    // łączniki z linią 3 kV: przęsła przyłączone do tej samej linii łączone przez nią (linia - jeden przewód, bez oporu)
+    std::map<std::pair<std::string, std::string>, std::vector<std::pair<TTraction *, int>>> lines;
+    for( auto const &chain : Chains ) {
+        if( chain.removed || chain.data.dismantled > 0 ) { continue; }
+        auto const offset { chain.data.anchor_start.empty() ? 0u : 1u };
+        for( auto const &connection : chain.data.connections ) {
+            auto const found { std::find( chain.data.suspensions.begin(), chain.data.suspensions.end(), connection.after ) };
+            if( found == chain.data.suspensions.end() ) { continue; }
+            auto const span { static_cast<std::size_t>( found - chain.data.suspensions.begin() ) + offset };
+            if( span >= chain.spans.size() || chain.spans[ span ] == nullptr ) { continue; }
+            // miejsce łącznika jak przy rysowaniu (chain_connections)
+            double wa[ 3 ], wb[ 3 ], ra[ 3 ], rb[ 3 ];
+            bool anchoreda, anchoredb;
+            if( false == chain_point( chain, span, wa, ra, anchoreda ) || false == chain_point( chain, span + 1, wb, rb, anchoredb ) ) { continue; }
+            glm::dvec3 const a { wa[ 0 ], wa[ 1 ], wa[ 2 ] }, b { wb[ 0 ], wb[ 1 ], wb[ 2 ] };
+            auto const plan { std::hypot( b.x - a.x, b.z - a.z ) };
+            if( plan < 1e-3 ) { continue; }
+            auto const place { a + ( b - a ) * std::clamp( ( connection.at < 0.0 ? kConnectorFromPole : connection.at ) / plan, 0.0, 1.0 ) };
+            auto *here { chain.spans[ span ] };
+            auto const hereend { span_end_at( *here, place ) };
+            if( connection.card == "0650" || connection.card == "0652" ) {
+                lines[ { chain.file, connection.other } ].emplace_back( here, hereend );
+                continue;
+            }
+            for( auto const &other : Chains ) {
+                if( other.removed || other.data.dismantled > 0 || other.file != chain.file || other.data.name != connection.other || &other == &chain ) { continue; }
+                for( auto *there : other.spans ) {
+                    if( there == nullptr || false == connector_cut_of( *there, place ).valid() ) { continue; }
+                    links.push_back( { here, hereend, there, span_end_at( *there, place ) } );
+                    break;
+                }
+                break;
+            }
+        }
+    }
+    for( auto const &[ line, ends ] : lines ) {
+        for( std::size_t k = 1; k < ends.size(); ++k ) { links.push_back( { ends[ k - 1 ].first, ends[ k - 1 ].second, ends[ k ].first, ends[ k ].second } ); }
+    }
+    return links;
 }
 
 bool

@@ -13,6 +13,7 @@ http://mozilla.org/MPL/2.0/.
 #pragma once
 
 #include <string>
+#include <unordered_map>
 
 class cParser;
 class TAnimModel;
@@ -225,6 +226,20 @@ bool catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std
 std::size_t catenary_disconnector_generation();
 // przęsła i ich końce w punktach "from" i "to"; false, gdy punktu nie ma (łańcuch, podwieszenie spoza niego, brak przęsła)
 bool catenary_disconnector_ends( std::size_t Index, TTraction *&From, int &FromEnd, TTraction *&To, int &ToEnd );
+// odłącznik z kablem zasilacza (strona "do" - "cable"): przęsło i koniec po stronie "od" (przyłącze zasilacza w obwodzie); false - inny
+bool catenary_disconnector_feed( std::size_t Index, TTraction *&From, int &FromEnd );
+// obwód prądu (catenary_power_scene, użytkownik 2026-11-30: izolator tylko izoluje, prąd idzie łącznikami i odłącznikami):
+// łańcuch każdego przęsła nowej sieci; przęsło naprężenia łańcuchów A i B zwarte (łącznik 0640); łączniki 0642 / 0648 / 0650 / 0652
+// jako połączenia końców przęseł (przęsło z izolatorem - koniec po stronie przerwy, w której stoi łącznik)
+void catenary_span_chains( std::unordered_map<TTraction const *, int> &Owners );
+bool catenary_chains_shorted( int A, int B );
+struct catenary_span_link {
+    TTraction *a { nullptr };
+    int a_end { 0 };
+    TTraction *b { nullptr };
+    int b_end { 0 };
+};
+std::vector<catenary_span_link> catenary_connection_links();
 // punkt przewodu jezdnego w punkcie "from" (znacznik w edytorze)
 bool catenary_disconnector_point( std::size_t Index, double *Point );
 std::string catenary_scene_new_disconnector_name( std::string const &File );

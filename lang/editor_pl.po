@@ -17721,3 +17721,9 @@ msgstr "Kolory przęseł wg obwodu"
 
 msgid "The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red"
 msgstr "Przęsła połączone ze sobą w obwodzie (łączniki, zamknięte odłączniki) pod napięciem w jednym kolorze; bez napięcia szare, uszynione ciemnoczerwone"
+
+msgid "Without a holder"
+msgstr "Bez uchwytu"
+
+msgid "No holder on this pole: the rope goes from the holder of the pole before to the next one, to this pole only the connection 13-0885. Not at the ends of the section"
+msgstr "Bez uchwytu na tym słupie: lina idzie od uchwytu poprzedniego słupu do następnego, do tego słupa tylko przyłącze 13-0885. Nie na końcach sekcji"

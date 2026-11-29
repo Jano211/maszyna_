@@ -854,6 +854,22 @@ int main( int, char *argv[] ) {
         std::printf( "  uszynienie: uchwytow %d, czesci %zu\n", holders, catenary_earthing_parts( 0 ) );
         for( auto const &l : logs ) { if( l.find( "earthing" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
         good = good && holders == 3 && catenary_earthing_parts( 0 ) == 3 && errors.empty();
+        // słup bez uchwytu (użytkownik 2026-11-30): środkowy e2 - bez części, zapis "bare"; na końcu sekcji ustawienie bez znaczenia
+        {
+            auto bare { *catenary_earthing_get( 0 ) };
+            catenary::earthing_holder middle; middle.pole = "e2"; middle.bare = true;
+            bare.set_holder( middle );
+            auto const parts { catenary_earthing_update( 0, bare ) ? catenary_earthing_parts( 0 ) : 0u };
+            auto const text { catenary::write_earthing( bare ) };
+            catenary::earthing_holder end; end.pole = "e1"; end.bare = true;
+            bare.set_holder( end );
+            auto const ends { catenary_earthing_update( 0, bare ) ? catenary_earthing_parts( 0 ) : 0u };
+            std::printf( "  uszynienie, e2 bez uchwytu: czesci %zu (z e1 'bare' na koncu %zu); %s\n", parts, ends, text.c_str() );
+            good = good && parts == 2 && ends == 2 && text.find( "holder e2 bare" ) != std::string::npos;
+            middle.bare = false; end.bare = false;
+            bare.set_holder( middle ); bare.set_holder( end );
+            good = good && catenary_earthing_update( 0, bare ) && catenary_earthing_parts( 0 ) == 3;
+        }
         // edycja: uszynienie przez dwa słupy - uchwyty od nowa
         auto shorter { *catenary_earthing_get( 0 ) };
         shorter.poles = { "e1", "e2" };

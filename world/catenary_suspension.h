@@ -295,7 +295,11 @@ struct earthing_holder {
     double      raise { 0.0 };
     double      shift { 0.0 };
     bool        nojumper { false };
-    bool plain() const { return feeder_arm.empty() && lpn_model.empty() && skin.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper; }
+    // słup bez uchwytu (użytkownik 2026-11-30: w przęsłach naprężenia PKP nie wszędzie dało wysięgnik / mocowanie): lina idzie od
+    // uchwytu poprzedniego słupu do następnego, do tego słupa tylko przyłącze 13-0885 z liny. Wpis "holder <słup> bare"; końce sekcji
+    // zawsze z uchwytem
+    bool        bare { false };
+    bool plain() const { return feeder_arm.empty() && lpn_model.empty() && skin.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper && false == bare; }
 };
 
 // sekcja uszynienia grupowego (Jan 2026-11-09): "from <podwieszenie> to <podwieszenie>" - słupy pomiędzy wyznacza exe po przęsłach
