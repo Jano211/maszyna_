@@ -157,7 +157,7 @@ struct scene_chain {
     std::vector<catenary::solid_vertex> middle_solid[ 2 ];
     std::vector<std::vector<TAnimModel *>> span_parts;   // przęsło k: części w przęśle (izolator sekcyjny i jego osprzęt)
     std::vector<std::vector<catenary::solid_vertex>> span_rope; // przęsło k: bryły dołączone poza linkami wysięgników (do odświeżenia linek)
-    std::vector<std::vector<catenary::solid_vertex>> span_copper; // przęsło k: łączniki 0640 / 0642 / 0648 / 0650 / 0652 - linka miedziana
+    std::vector<std::vector<catenary::solid_vertex>> span_copper; // przęsło k: łączniki 0640 / 0642 / 0648 / 0650 / 0652 i linki odłączników - miedź
     std::vector<std::array<std::vector<catenary::solid_vertex>, kAluStates>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN, wg stanu sekcji
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
@@ -4335,7 +4335,8 @@ disconnector_drive( disconnector_frame const &Frame, glm::dvec3 const &Foot, dou
 
 // zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd; nóż z modeli (disconnector_unit) zamiast zaślepki, gdy jest w danych
 void
-disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host ) {
+disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame, std::vector<catenary::solid_vertex> &Solid,
+    std::vector<catenary::solid_vertex> &Cables, disconnector_host const &Host ) {
     auto const &card { Item.data.card };
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     auto const earthing { card == "0663" || card == "0664" };
@@ -4356,8 +4357,8 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
             Frame.terminals[ 1 ] = wires[ 1 ];
             auto const face { Frame.pole + Frame.toward * 0.12 };
             glm::dvec3 const down { face.x, wires[ 2 ].y - 0.4, face.z };
-            add_tube( Solid, connector_arc( wires[ 2 ], down, 0.15 ), kConnectorRadius );
-            add_tube( Solid, { down, glm::dvec3 { face.x, Frame.pole.y + 0.3, face.z } }, kConnectorRadius );
+            add_tube( Cables, connector_arc( wires[ 2 ], down, 0.15 ), kConnectorRadius );
+            add_tube( Cables, { down, glm::dvec3 { face.x, Frame.pole.y + 0.3, face.z } }, kConnectorRadius );
         }
         return;
     }
@@ -4451,15 +4452,16 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
     add_tube( Solid, connector_drop( glm::dvec3 { over.x, start.y, over.z }, rope, cut.along ), kConnectorRadius );
 }
 
-// cały odłącznik z kartą: zespół i linki "od" / "do"
+// cały odłącznik z kartą: zespół (Solid) i linki "od" / "do" (Cables - miedziane, użytkownik 2026-11-30)
 void
-disconnector_solid( scene_disconnector const &Item, std::vector<catenary::solid_vertex> &Solid, disconnector_host const &Host = {} ) {
+disconnector_solid( scene_disconnector const &Item, std::vector<catenary::solid_vertex> &Solid, std::vector<catenary::solid_vertex> &Cables,
+    disconnector_host const &Host = {} ) {
     if( Item.removed || Item.data.card.empty() ) { return; }
     disconnector_frame frame;
     if( false == disconnector_frame_of( Item, frame ) ) { return; }
-    disconnector_assembly( Item, frame, Solid, Host );
-    disconnector_cable( Item, frame, Item.data.from_chain, Item.data.from_point, frame.terminals[ 0 ], Solid );
-    disconnector_cable( Item, frame, Item.data.to_chain, Item.data.to_point, frame.terminals[ 1 ], Solid );
+    disconnector_assembly( Item, frame, Solid, Cables, Host );
+    disconnector_cable( Item, frame, Item.data.from_chain, Item.data.from_point, frame.terminals[ 0 ], Cables );
+    disconnector_cable( Item, frame, Item.data.to_chain, Item.data.to_point, frame.terminals[ 1 ], Cables );
 }
 
 // przęsło łańcucha "od", które rysuje odłącznik: od punktu "from" w głąb łańcucha (za ostatnim punktem - przed nim)
@@ -6419,7 +6421,7 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
             // odłączniki z kartą, których linka "od" wychodzi z tego przęsła: zespół na słupie i obie linki
             for( auto const &item : Disconnectors ) {
                 if( disconnector_span( item, Chain ) == Span ) {
-                    disconnector_solid( item, rope, disconnector_host { &Chain, Span, static_cast<std::size_t>( &item - Disconnectors.data() ) } );
+                    disconnector_solid( item, rope, copper, disconnector_host { &Chain, Span, static_cast<std::size_t>( &item - Disconnectors.data() ) } );
                 }
             }
             // izolator sekcyjny (modele; części przęsła stawiane od nowa razem z nim)
@@ -8824,7 +8826,7 @@ std::size_t
 catenary_disconnector_solid_size( std::size_t const Index ) {
     if( Index >= Disconnectors.size() ) { return 0; }
     std::vector<catenary::solid_vertex> solid;
-    disconnector_solid( Disconnectors[ Index ], solid );
+    disconnector_solid( Disconnectors[ Index ], solid, solid );
     return solid.size() / 3;
 }
 
