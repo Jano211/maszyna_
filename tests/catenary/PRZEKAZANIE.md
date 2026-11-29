@@ -2,6 +2,15 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-29 19:05 – lpn-hw-o-n-01: mocowanie domyślne od boku (w exe NIESPRAWDZONE)
+
+- Użytkownik 18:48: nowy lpn-hw-o-n-01 (poziomy, wychylny, odporowy, 6 punktów – pary 1-4, 2-5, 3-6 obok siebie w poprzek), pivoty
+  mount_1 w 0,0 i mount_2 1,579 m niżej, oba obrócone w bok słupa. „Tam gdzie jest mount w punkcie 0,0 – od boku też mocowane
+  domyślne mocowanie”: `lpn_zero_on_side` – bez CXXX na czole; zero poprzecznika w osi słupa wzdłuż kabli (nie na czole) i dosunięte
+  w bok do bocznej ściany jak inne boczne (`lpn_side_shift` liczy już od zera poprzecznika w układzie słupa). Oba boczne CXXX wg
+  głębokości na swojej wysokości; przesunięcie z pierwszego bocznego pivota (tu w zerze), dolny może odstawać o różnicę zbieżności.
+- Test te „LPN z mocowaniem od boku w zerze …” OK.
+
 ## START TUTAJ – 2026-11-29 18:55 – C210, boczne mocowanie LPN (lpn-vw-p-n-01/02) (w exe NIESPRAWDZONE)
 
 - Użytkownik 18:34: doszły c210 / c210-59 (beton 1701, 210 mm, ma teraz C210-59) i wychylne lpn-vw-p-n-01/02 z bocznym mocowaniem:

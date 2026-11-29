@@ -1103,6 +1103,50 @@ int main( int, char *argv[] ) {
         check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach; mocowania C120-59 / C120 w zerze i pivotach" );
     }
 
+    // 6a6c. LPN z mocowaniem domyślnym od boku (lpn-hw-o-n-01, użytkownik 2026-11-29 18:48): boczny pivot w zerze - bez CXXX na czole,
+    // dwa boczne CXXX wg głębokości, zero poprzecznika w osi słupa wzdłuż toru, na bocznej ścianie (pół głębokości w poprzek)
+    {
+        std::vector<catenary::suspension> poles;
+        for( int k = 0; k < 3; ++k ) {
+            auto item { entry };
+            item.name = "h" + std::to_string( k + 1 );
+            item.at[ 2 ] = item.rope[ 2 ] = item.pole[ 2 ] = 60.0 * k;
+            poles.push_back( item );
+        }
+        catenary::chain line;
+        line.name = "nh"; line.power = "pwr01"; line.type = "C120-2C"; line.suspensions = { "h1", "h2", "h3" };
+        catenary::earthing lpn;
+        lpn.name = "lpnh"; lpn.line = "AFL6-35"; lpn.from = "h1"; lpn.to = "h3";
+        catenary::earthing_holder middle; middle.pole = "h2"; middle.lpn_model = "lpn-hw-o-n-01";
+        lpn.set_holder( middle );
+        std::string text;
+        for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
+        text += catenary::write_earthing( lpn ) + "\n" + catenary::write_chain( line ) + "\n";
+        { std::ofstream out { "tests/catenary/td_lpn_bok_test.scm", std::ios::binary }; out << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        auto const before { simulation::State.created.size() };
+        cParser directive( "td_lpn_bok_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        int front { 0 }, side { 0 };
+        glm::dvec3 zero { 1e9, 0.0, 0.0 };
+        for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+            auto const &e { simulation::State.created[ i ].entry };
+            auto const &p { simulation::State.created[ i ].position };
+            if( std::abs( p.z - 60.0 ) > 1.0 || e.find( "siec_trakcyjna/lpn/" ) == std::string::npos ) { continue; }
+            if( e.find( "lpn/lpn-hw-o-n-01" ) != std::string::npos ) { zero = p; }
+            else if( e.find( "-59.t3d" ) != std::string::npos || e.find( "lpn/c120.t3d" ) != std::string::npos ) { ++front; }
+            else if( e.find( "lpn/c" ) != std::string::npos ) { ++side; }
+        }
+        std::remove( "tests/catenary/td_lpn_bok_test.scm" );
+        auto const *pole { catenary_scene_catalog() != nullptr ? catenary_scene_catalog()->pole( entry.pole_type ) : nullptr };
+        auto const half { pole != nullptr ? 0.5 * pole->depth( 8.2 ) : 0.0 };
+        std::printf( "  LPN od boku: czolowych %d, bocznych %d, zero wzdluz toru %.4f (chce 0), w poprzek %.4f (chce %.4f)\n", front, side,
+            std::abs( zero.z - 60.0 ), std::abs( zero.x - entry.pole[ 0 ] ), half );
+        check( front == 0 && side == 2 && std::abs( zero.z - 60.0 ) < 1e-3 && std::abs( std::abs( zero.x - entry.pole[ 0 ] ) - half ) < 1e-3,
+            "LPN z mocowaniem od boku w zerze: bez czolowego, dwa boczne, zero w osi slupa na bocznej scianie" );
+    }
+
     // 6a7. przewód wzmacniający (Jan 2026-11-16): sekcja jak uszynienie z "line AFL95"; wysięgniki 49xx wg głębokości słupa (1611-11 -> -02),
     // uchwyt na izolatorze 0301 (-05, "new" -> -051), domyślnie od toru; koniec "anchor" = kotwienie 23-0419 (4450, 4710, 7210, 4420, 5180)
     {
