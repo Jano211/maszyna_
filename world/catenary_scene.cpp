@@ -5109,11 +5109,19 @@ lpn_pivot_rotation( catenary::lpn_model::pivot const &Pivot, double *Rotation ) 
     }
 }
 
+// pivot mocowania z boku słupa (lpn-vw-p-n-01/02, użytkownik 2026-11-29 "boczne mocowanie"): oś X pivota (kierunek do słupa) nie wzdłuż X
+// poprzecznika (kabli), tylko w poprzek toru
+bool
+lpn_side_pivot( catenary::lpn_model::pivot const &Pivot ) {
+    return std::abs( Pivot.axes[ 0 ] ) < 0.5;
+}
+
 // mocowania poprzecznika LPN na słupie (użytkownik 2026-11-29): prosty - jedno CXXX-59 (rozstawione uchwyty) w zerze modelu; wychylny -
 // pojedyncze CXXX w zerze i w każdym pivocie mount_N (obrót z pivota). CXXX wg grubości słupa wzdłuż kabli (Thick); brak pasującego -
-// poprzecznik bez mocowań, uwaga w Note
+// poprzecznik bez mocowań, uwaga w Note. Pivot z boku słupa: CXXX najbliższe głębokości słupa na wysokości pivota, pivot dosunięty
+// wzdłuż swojej osi X do bocznej ściany słupa (ZAŁOŻENIE - do potwierdzenia z użytkownikiem; w modelu stoi na stałym odsunięciu)
 void
-lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_placement const &Lpn, double const Thick, earthing_place &Place ) {
+lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_pole const &Pole, catenary::cantilever_placement const &Lpn, double const Thick, earthing_place &Place ) {
     auto const *catalog { cantilevers() };
     auto const *mount { catalog->lpn_mount_for( Thick, false == Model.swing ) };
     if( mount == nullptr ) {
@@ -5131,6 +5139,20 @@ lpn_pole_mounts( catenary::lpn_model const &Model, catenary::cantilever_placemen
         auto at { placement };
         for( int axis = 0; axis < 3; ++axis ) { at.position[ axis ] = Lpn.position[ axis ] + pivot.position[ axis ]; }
         lpn_pivot_rotation( pivot, at.rotation );
+        if( lpn_side_pivot( pivot ) ) {
+            auto const depth { Pole.depth( at.position[ 2 ] ) };
+            auto const *side { catalog->lpn_mount_nearest( depth, false ) };
+            if( side == nullptr ) { continue; }
+            at.part = side->name;
+            at.model = side->model;
+            // oś słupa w planie: pół grubości za zerem poprzecznika (w +X); ściana boczna pół głębokości przed osią wzdłuż osi X pivota
+            std::array const centre { Lpn.position[ 0 ] + 0.5 * Thick, Lpn.position[ 1 ] };
+            std::array const into { pivot.axes[ 0 ], pivot.axes[ 1 ] };
+            auto const along { ( at.position[ 0 ] - centre[ 0 ] ) * into[ 0 ] + ( at.position[ 1 ] - centre[ 1 ] ) * into[ 1 ] };
+            auto const move { -0.5 * depth - along };
+            at.position[ 0 ] += move * into[ 0 ];
+            at.position[ 1 ] += move * into[ 1 ];
+        }
         Place.parts.push_back( at );
     }
 }
@@ -5227,7 +5249,7 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
         auto const thick { pole->width > 0.0 ? pole->width : pole->depth( placement.position[ 2 ] ) };
         placement.position[ 0 ] = -0.5 * thick;
         Place.parts.push_back( placement );
-        lpn_pole_mounts( *model, placement, thick, Place );
+        lpn_pole_mounts( *model, *pole, placement, thick, Place );
     }
     auto const &lpn { Place.parts.front() };
     auto const point = [ & ]( std::size_t const Wire ) {

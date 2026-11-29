@@ -1,6 +1,7 @@
 // Test części sieci trakcyjnej używanej przez edytor scenerii: tablice rozstawienia (traction_layout.txt), zapis wpisów
 // podwieszeń, dodawanie / zmiana / usuwanie podwieszeń na żywo z atrapą klas symulatora
 #include "stdafx.h"
+#include <cctype>
 #include "world/catenary_scene.h"
 #include "world/catenary_overlap.h"
 #include "world/catenary_network.h"
@@ -1022,6 +1023,9 @@ int main( int, char *argv[] ) {
         // 2026-11-29: wychylny na l2 - pojedyncze C120 w zerze i w pivotach mount_1 / mount_2 (0,40 / 0,80 m niżej)
         catenary::earthing_holder swing; swing.pole = "l2"; swing.lpn_model = "lpn-vw-p-n-06";
         lpn.set_holder( swing );
+        // boczne mocowanie (lpn-vw-p-n-01 na l4): C120 w zerze + CXXX z boku wg głębokości słupa, obrócone o 90 stopni, na bocznej ścianie
+        catenary::earthing_holder sided; sided.pole = "l4"; sided.lpn_model = "lpn-vw-p-n-01";
+        lpn.set_holder( sided );
         std::string text;
         for( auto const &item : poles ) { text += catenary::write_suspension( item ) + "\n"; }
         text += catenary::write_earthing( lpn ) + "\n" + catenary::write_chain( line ) + "\n";
@@ -1041,6 +1045,8 @@ int main( int, char *argv[] ) {
         std::map<std::string, int> made;
         int onskin { 0 }, attop { 0 }, onface { 0 }, mountskin { 0 }, mountface { 0 };
         std::vector<double> swinglevels;
+        double sideat { -1.0 };
+        std::string sidename;
         for( auto i { before }; i < simulation::State.created.size(); ++i ) {
             auto const &e { simulation::State.created[ i ].entry };
             auto const at { e.find( "siec_trakcyjna/lpn/" ) };
@@ -1048,12 +1054,19 @@ int main( int, char *argv[] ) {
             auto const file { e.substr( at + 19, e.find( ".t3d" ) - at - 19 ) };
             ++made[ file ];
             // mocowania C120 / C120-59 (1611-11: ceownik 120): na teksturze lpn, zerem w zerze poprzecznika (na ścianie słupa)
+            if( file.size() >= 4 && file[ 0 ] == 'c' && std::isdigit( static_cast<unsigned char>( file[ 1 ] ) ) && file.compare( 0, 4, "c120" ) != 0 ) {
+                // boczne: na l4 (z = 180), na bocznej ścianie - pół głębokości od osi słupa w poprzek toru
+                auto const &p { simulation::State.created[ i ].position };
+                sideat = std::abs( p.z - 180.0 ) < 1.0 ? std::abs( p.x - entry.pole[ 0 ] ) : -1.0;
+                sidename = file;
+                continue;
+            }
             if( file.compare( 0, 4, "c120" ) == 0 ) {
                 auto const &p { simulation::State.created[ i ].position };
                 if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++mountskin; }
                 auto const k { std::round( p.z / 60.0 ) };
                 if( std::abs( std::hypot( p.x - entry.pole[ 0 ], p.z - 60.0 * k ) - 0.06 ) < 1e-3 ) { ++mountface; }
-                if( file == "c120" ) { swinglevels.push_back( p.y ); }
+                if( file == "c120" && std::abs( p.z - 60.0 ) < 1.0 ) { swinglevels.push_back( p.y ); }
                 continue;
             }
             if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++onskin; }
@@ -1070,13 +1083,18 @@ int main( int, char *argv[] ) {
         for( auto const &l : logs ) { if( l.find( "earthing" ) != std::string::npos || l.find( "LPN" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
         auto const solids { catenary_chain_span_solids( 0 ) };
         std::sort( swinglevels.begin(), swinglevels.end() );
+        // pivot bocznego 1,097 m pod zerem LPN (8,4 nad główką; główka 0,2 nad zerem scenerii) - głębokość 1611-11 tam
+        auto const *sidepole { catenary_scene_catalog() != nullptr ? catenary_scene_catalog()->pole( entry.pole_type ) : nullptr };
+        auto const sidedepth { sidepole != nullptr ? sidepole->depth( 8.2 - 1.09669 ) : 0.0 };
+        std::printf( "  LPN boczne: %s, od osi slupa w poprzek %.4f (chce pol glebokosci %.4f)\n", sidename.c_str(), sideat, 0.5 * sidedepth );
+        auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 };
         auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - 8.4 ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( 8.4 - 0.40005 ) ) < 1e-3
             && std::abs( swinglevels[ 0 ] - ( 8.4 - 0.8007 ) ) < 1e-3 };
         std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, mocowania na lpn %d / na scianie %d, wychylny %s, bryly przesel %zu\n",
             list.c_str(), onskin, attop, onface, mountskin, mountface, levels ? "w zerze i pivotach" : "ZLE", solids );
-        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vp-p-n-01" ] == 1 && made[ "lpn-vw-p-n-06" ] == 1 && made[ "lpn-vp-o-w-01" ] == 1
+        good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vw-p-n-01" ] == 1 && made[ "lpn-vw-p-n-06" ] == 1 && made[ "lpn-vp-o-w-01" ] == 1
             && onskin == 5 && attop == 5 && onface == 5 && solids > 0
-            && made[ "c120-59" ] == 4 && made[ "c120" ] == 3 && mountskin == 7 && mountface == 7 && levels;
+            && made[ "c120-59" ] == 3 && made[ "c120" ] == 4 && mountskin == 7 && mountface == 7 && levels && sidegood;
         std::remove( "tests/catenary/td_lpn_test.scm" );
         check( good, "LPN: sekcja z line AFL6-35, odporowe na koncach, przelot w srodku, recznie odporowy wysoki 0,3 m wyzej, kable w przeslach; mocowania C120-59 / C120 w zerze i pivotach" );
     }
