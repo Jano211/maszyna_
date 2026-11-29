@@ -17755,3 +17755,15 @@ msgstr "Stan lin całej sekcji (uszynienia, przewodu wzmacniającego, kabli LPN)
 
 msgid "Disconnector {} ({}): {} - LMB: {}"
 msgstr "Odłącznik {} ({}): {} - LPM: {}"
+
+msgid "Drive the nearest vehicle"
+msgstr "Jedź najbliższym pojazdem"
+
+msgid "Leaves the editor straight into the cab of the vehicle nearest to the camera, within 50 m"
+msgstr "Wychodzi z edytora prosto do kabiny pojazdu najbliższego kamerze, do 50 m"
+
+msgid "No vehicle within 50 m of the camera"
+msgstr "Brak pojazdu w promieniu 50 m od kamery"
+
+msgid "Leave the editor into the cab of the nearest vehicle"
+msgstr "Wyjście z edytora do kabiny najbliższego pojazdu"
