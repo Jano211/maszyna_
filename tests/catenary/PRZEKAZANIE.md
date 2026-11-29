@@ -25,6 +25,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   wokół swojego przegubu na dole tak, by jego punkt na górze trafiał w przegub na kołysce. Do eksportu: izolator napędowy jako
   submodel z originem na osi dolnego przegubu, pusty `push` na jego górze (przegub z kołyską) i pusty `push` na kołysce (to samo
   miejsce w pozycji 0°); kod liczy kąt izolatora z położenia przegubu kołyski.
+  21:54: „kąt kątem, ale on się jeszcze przesunąć musi” – izolator nie tylko się przechyla, ale i przesuwa: układ korbowo-wodzikowy
+  (dół izolatora prowadzony po prostej przez napęd/drążek, góra na przegubie kołyski). Kod: góra = przegub kołyski przy danym kącie,
+  dół = punkt na prowadnicy w odległości długości izolatora od góry (rozwiązanie najbliższe pozycji 0°), izolator ustawiony od dołu
+  do góry. Do eksportu: pusty `slide` w miejscu dolnego przegubu przy 0° z osią X wzdłuż kierunku przesuwu – DO POTWIERDZENIA.
 
 ## START TUTAJ – 2026-11-29 21:10 – LPN: nowa kolejność punktów, wpisy z generatora, krzyżowo-kotwowy jako przelot
 
