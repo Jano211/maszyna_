@@ -47,6 +47,9 @@ bool catenary_power_feeder_state( std::string const &Name, catenary_power_feeder
 // przęsło; przęsło z izolatorem sekcyjnym ma dwie). Ten sam numer - połączone ze sobą elektrycznie; -1 - bez zasilacza (odpięte,
 // za otwartym odłącznikiem, poza obwodem). Earthed: w tej części jest zwarcie z szynami (odłącznik uszyniony)
 int catenary_power_island_near( TTraction const &Span, glm::dvec3 const &Point, bool &Earthed );
+// tryb uproszczony (użytkownik 2026-11-30): przęsło łańcucha bez podstacji / kabiny i bez zasilacza scenerii, niepołączone z takimi -
+// ma napięcie nominalne łańcucha, bez obwodu (odłączniki, izolatory i wyłączniki nic nie robią)
+bool catenary_power_basic( TTraction const &Span );
 // stan odpływu podstacji / kabiny nowej sieci (wyłącznik "podstacja.odpływ"); false - nie ma go w obwodzie
 struct catenary_power_outlet {
     double current { 0.0 };        // A, od szyny do sieci

@@ -777,8 +777,11 @@ traction_table::InitTraction() {
             traction->PowerSet( powersource );
         }
         else {
+            // przęsło nowej sieci bez zasilacza: podstacja z pliku sieci albo tryb uproszczony (napięcie nominalne łańcucha) - prąd
+            // liczy catenary_power_scene, bez błędu i bez dorobionego zasilacza
             if( traction->asPowerSupplyName != "*" // gwiazdka dla przęsła z izolatorem
-             && traction->asPowerSupplyName != "none" ) { // dopuszczamy na razie brak podłączenia?
+             && traction->asPowerSupplyName != "none" // dopuszczamy na razie brak podłączenia?
+             && false == traction->m_catenary ) {
                 // logowanie błędu i utworzenie zasilacza o domyślnej zawartości
                 ErrorLog( "Bad scenario: traction piece connected to nonexistent power source \"" + traction->asPowerSupplyName + "\"" );
                 scene::node_data nodedata;
