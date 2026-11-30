@@ -2466,8 +2466,9 @@ public:
         plate.part = "sign";
         plate.model = Model;
         auto const eye { foot + T.normal * footpart->eye };
-        // tablica przed uszami uchwytów, po stronie lica
-        plate.position[ 0 ] = Facing * 0.01;
+        // tablica przed uszami uchwytów, po stronie lica; 4 cm od osi rur (Jan 2026-11-30: tabliczka nad rombem wersji b/c wchodziła
+        // w ukośnik, rura 6001 ma promień 3 cm)
+        plate.position[ 0 ] = Facing * 0.04;
         plate.position[ 1 ] = eye.y;
         plate.position[ 2 ] = eye.z;
         double const turned[ 9 ] { 0.0, -Facing, 0.0, Facing, 0.0, 0.0, 0.0, 0.0, 1.0 };
