@@ -568,6 +568,14 @@ class span_painter
 		auto const *traction{catenary_chain_member_span(static_cast<std::size_t>(Chain), Member)};
 		auto const middle{Paint.cut ? Paint.point : 0.5 * (A + B)};
 		std::array<glm::dvec3, 2> const probes{0.5 * (A + middle), 0.5 * (middle + B)};
+		// a chain without a substation (the simple mode): the nominal voltage of the chain, no circuit - one colour (amber; grey at 0 V)
+		if (traction != nullptr && catenary_power_basic(*traction))
+		{
+			auto const colour{traction->NominalVoltage > 0.0f ? IM_COL32(217, 164, 65, 230) : IM_COL32(130, 130, 130, 170)};
+			Paint.colour[0] = colour;
+			Paint.colour[1] = colour;
+			return true;
+		}
 		for (std::size_t part = 0; part < probes.size(); ++part)
 		{
 			auto earthed{false};
@@ -1042,7 +1050,7 @@ void catenary_view_menu()
 	auto const circuits{CatenaryView.span_circuits};
 	item(STR_C("Span colours by sections"), CatenaryView.span_sections, STR_C("Each run of spans from an anchor or a section insulator to the next one in its own colour"));
 	item(STR_C("Span colours by the circuit"), CatenaryView.span_circuits,
-	     STR_C("The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red"));
+	     STR_C("The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red. Chains without a substation: amber, the nominal voltage of the chain with no circuit (0 V - grey)"));
 	if (CatenaryView.span_sections && false == sections)
 		CatenaryView.span_circuits = false;
 	if (CatenaryView.span_circuits && false == circuits)

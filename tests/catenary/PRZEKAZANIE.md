@@ -2,6 +2,19 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 23:15 – tryb uproszczony zasilania (bez podstacji: napięcie nominalne łańcucha), exe NIESPRAWDZONE
+
+Jan: „tryb basic low tier noob”: bez podstacji i kabiny druty mają 3 kV bez izolatorów i odłączników. Odłączniki w nim nic nie robią
+(mogą stać), tor bez prądu - napięcie łańcucha 0.
+- `catenary_power_scene.cpp`: `real_source` (podstacja / kabina z pliku sieci albo zasilacz wpisany w scenerię, nie dorobiony),
+  `mark_basic` w `rebuild`: łańcuchy łączone (odłączniki w dowolnym stanie, łączniki, zwarte przęsła naprężenia) w grupy; grupa bez
+  prawdziwego zasilacza (także przez kabel odpływu) - `State.basic`. `catenary_power_voltage`: przęsło z `basic` - `NominalVoltage`.
+  Połączenie z łańcuchem podstacji - cała grupa w pełnym modelu. Dorobione zasilacze nie zasilają obwodu.
+- `Traction.cpp`: przęsło nowej sieci (`m_catenary`) bez zasilacza w Powergrid - bez błędu w logu i bez dorobionego zasilacza
+  (podstacje nie są w Powergrid, więc wcześniej każda dawała błąd).
+- Edytor, widok „obwody”: łańcuchy uproszczone bursztynowe (#D9A441), przy 0 V szare. `catenary_power_basic(span)`.
+- Log „Catenary power: …” podaje liczbę przęseł w trybie uproszczonym.
+
 ## START TUTAJ – 2026-11-30 23:00 – podstacje na mapie, zmiana nazwy, odłącznik zasilający ręcznie, bez menu starych zasilaczy (exe NIESPRAWDZONE)
 
 - Strona Zasilanie: menu starych zasilaczy (`tractionpowersource`: „New power source”, „Power sources in the scenery”) usunięte razem
