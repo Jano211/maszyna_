@@ -18,6 +18,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - **Do zrobienia (Jan 2026-12-01 00:01):** opcja „W przęsła” (`tool.insert_spans`, checkbox „Into spans” obok „Chain: a span from
   the last pole”, editormodecatenary.cpp ~8184) domyślnie wyłączona (`editormodecatenary.h`: `insert_spans{true}` -> false) i bardziej
   widoczna - np. obok przycisków „Placing poles / Editing only” na stronie słupów albo z wyróżnieniem, gdy włączona.
+- **Do zrobienia (Jan 2026-12-01 00:14):** sieć w budowie (rozbiórka 4, odciąg pomocniczy podwiązany - catenary_scene.cpp ~716-845,
+  `kTiedCord`, podwiązanie linką od uchwytu 4210): gdy rura (wysięg pomocniczy) jest krótsza, niż wypada miejsce podwiązania, uchwyt
+  wyjeżdża w powietrze za koniec rury - trzymać uchwyt na rurze (przyciąć położenie do jej długości z zapasem), linka od tego miejsca.
 - Podstacja przy zjeździe pod prądem z izolowanego przęsła (wyjaśnione Janowi): zdrowe sekcje - nic nie wybija, łuk tylko na ślizgu;
   sekcja ze zwarciem / uszyniona - zwarcie przez pantograf, odpływ wybija, próba linii wykazuje zwarcie, dopóki lok stoi w przęśle.
 
