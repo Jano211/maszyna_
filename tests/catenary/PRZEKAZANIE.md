@@ -2,6 +2,20 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 23:00 – podstacje na mapie, zmiana nazwy, odłącznik zasilający ręcznie, bez menu starych zasilaczy (exe NIESPRAWDZONE)
+
+- Strona Zasilanie: menu starych zasilaczy (`tractionpowersource`: „New power source”, „Power sources in the scenery”) usunięte razem
+  z zapisem ich z edytora (`catenary_power_lines/saved`, blok w `editor_mode::save`). Gra czyta je jak dotąd, lista zasilaczy łańcucha
+  dalej je pokazuje („stary zasilacz”), ale najpierw podstacje i kabiny z plików sieci.
+- Podstacja / kabina: „Nowa …: LPM na mapie” i „Przesuń: LPM na mapie” (`power_placing/power_moving`, `power_cabin`,
+  `substation_moving`), znacznik z nazwą na mapie strony 6 (kabiny niebieskie). Położenie liczy się tylko dla odpływu bez odłącznika
+  (kabel do najbliższego przęsła z jej nazwą).
+- Zmiana nazwy: `catenary_substation_rename` - przepisuje `power` łańcuchów i izolatorów sekcyjnych i `partner` innych podstacji;
+  nazwa zajęta / pusta / ze spacją - nie. Test w te.
+- Odłącznik zasilający ręcznie: przycisk „Odłącznik zasilający na tym słupie” przy wybranym podwieszeniu (od łańcucha słupa do kabla,
+  zamknięty) i „Na wybranym słupie” w wierszu odpływu (od razu przypisany). `feeder_disconnector_at` w editormodecatenary.cpp.
+- Strona słupów domyślnie „tylko edycja” (`pole_insert{false}`; Jan nastawiał słupów klikiem po alt-tabie).
+
 ## START TUTAJ – 2026-11-30 22:30 – wskaźniki We na wysięgnikach (karta 13-2100), w exe NIESPRAWDZONE, NIE ZACOMMITOWANE
 
 Użytkownik: „cały zestaw wskaźników… ręcznie przez wybór słupa/wysięgnika i wybór wskaźnika”, papier z Kolprojektu. Jan chce, żeby
