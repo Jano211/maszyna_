@@ -17857,3 +17857,18 @@ msgstr "Nowa podstacja przy kamerze"
 
 msgid "%s in %s: give its name to the chains as the power source, and its feeders a disconnector with the feeder cable"
 msgstr "%s w %s: daj jej nazwę łańcuchom jako zasilacz, a odpływom odłącznik z kablem zasilacza"
+
+msgid "Catenary indicator"
+msgstr "Wskaźnik sieci trakcyjnej"
+
+msgid "A We indicator hung on the cantilever (card 13-2100): between the strut and the steady arm, where the gap between them fits the plate. Where it doesn't fit, the cantilever goes without it and the log says why"
+msgstr "Wskaźnik We zawieszony na wysięgniku (karta 13-2100): między ukośnikiem a wysięgiem pomocniczym, tam gdzie odstęp między nimi pasuje do tablicy. Gdzie się nie mieści, wysięgnik zostaje bez niego, a log mówi dlaczego"
+
+msgid "Indicator wear"
+msgstr "Zużycie wskaźnika"
+
+msgid "The texture variant of the plate: 1 is new, the next ones older"
+msgstr "Wariant tekstury tablicy: 1 to nowa, kolejne starsze"
+
+msgid "Indicator facing the other way"
+msgstr "Wskaźnik licem w drugą stronę"

@@ -174,5 +174,30 @@ int main() {
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
         failed = failed || !good;
     }
+    {
+        // wskaźnik We na wysięgniku (2026-11-30, karta 13-2100): nazwa, wariant tekstury, strona; zapis i odczyt, błędne wpisy
+        catenary::suspension_file file; std::vector<std::string> errors;
+        catenary::parse_suspensions( words(
+            "node 1000 0 s1 suspension support slup_1 contact p1 sign we9b 3 back endsuspension "
+            "node 1000 0 s2 suspension support slup_2 contact p1 sign we4a endsuspension "
+            "node 1000 0 s3 suspension support slup_3 contact p1 endsuspension" ), "we.scm", file, errors );
+        auto good { errors.empty() && file.entries.size() == 3 && file.entries[ 0 ].sign == "we9b" && file.entries[ 0 ].sign_skin == 3 && file.entries[ 0 ].sign_back
+            && file.entries[ 1 ].sign == "we4a" && file.entries[ 1 ].sign_skin == 1 && false == file.entries[ 1 ].sign_back && file.entries[ 2 ].sign.empty()
+            && catenary::write_suspension( file.entries[ 2 ] ).find( "sign" ) == std::string::npos };
+        std::string written;
+        for( auto const &entry : file.entries ) { written += catenary::write_suspension( entry ) + " "; }
+        catenary::suspension_file again; std::vector<std::string> none;
+        catenary::parse_suspensions( words( written ), "we2.scm", again, none );
+        good = good && none.empty() && again.entries.size() == 3 && catenary::write_suspension( again.entries[ 0 ] ) == catenary::write_suspension( file.entries[ 0 ] )
+            && catenary::write_suspension( again.entries[ 1 ] ) == catenary::write_suspension( file.entries[ 1 ] );
+        for( auto const *text : { "sign we7", "sign we4a 2", "sign we9a 4", "sign", "sign we1 back 1" } ) {
+            catenary::suspension_file bad; std::vector<std::string> badnews;
+            catenary::parse_suspensions( words( std::string( "node 1000 0 s9 suspension support slup_9 contact p1 " ) + text + " endsuspension" ), "we3.scm", bad, badnews );
+            good = good && false == badnews.empty();
+        }
+        std::printf( "wskazniki We: zapis i odczyt, warianty tekstury, bledne wpisy  %s\n", good ? "OK" : "BLAD" );
+        if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }

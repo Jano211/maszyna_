@@ -42,6 +42,8 @@ http://mozilla.org/MPL/2.0/.
 #include <array>
 #include <string_view>
 #include <cmath>
+#include <format>
+#include <vector>
 #include <filesystem>
 #include <functional>
 #include <set>
@@ -405,6 +407,9 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.arrester = Current.arrester;     // and the lightning arrester on it
 	Data.arrester_drop = Current.arrester_drop;
 	Data.arrester_away = Current.arrester_away;
+	Data.sign = Current.sign;             // and the We indicator on the cantilever
+	Data.sign_skin = Current.sign_skin;
+	Data.sign_back = Current.sign_back;
 	Data.dismantled = Current.dismantled; // and the dismantling of the pole
 	Data.dismantled_steady = Current.dismantled_steady;
 	Data.dismantled_insulators = Current.dismantled_insulators;
@@ -6510,7 +6515,7 @@ void catenary_editor::render_catenary_power_ui()
 				station.at[0] = Global.pCamera.Pos.x;
 				station.at[1] = Global.pCamera.Pos.y;
 				station.at[2] = Global.pCamera.Pos.z;
-				for (auto const *number : {"10", "20"})
+				for (auto const *number : {"10", "20", "30", "40"})
 				{
 					catenary::substation_outlet outlet;
 					outlet.name = number;
@@ -6935,6 +6940,66 @@ void catenary_editor::render_catenary_connections_ui()
 }
 
 // the settings of a dismantled pole: one change at a time, each with its undo
+// the We indicator (Ie-1) on the cantilever, card 13-2100 (the user 2026-11-30): the plate in the plane of the cantilever, its bottom corner
+// in the clamp 4210-2 on the steady arm, the top one in the holder 4760-1 on the strut, where the gap between them fits
+void catenary_editor::render_catenary_sign_ui(std::size_t const Index, catenary::suspension const &Data)
+{
+	auto const apply = [this, Index, &Data](catenary::suspension const &Changed) {
+		m_catenary.undo.push_back({++m_catenary.group, false, Index, Data, std::nullopt, false});
+		catenary_scene_update(Index, Changed);
+		m_catenary.probed = false;
+	};
+	std::vector<std::string> names{STR("none")};
+	for (auto const &kind : catenary::kSigns)
+		names.emplace_back(std::format("We{}", std::string_view(kind.name).substr(2)));
+	std::vector<char const *> items;
+	for (auto const &name : names)
+		items.push_back(name.c_str());
+	auto choice{0};
+	for (std::size_t k = 0; k < catenary::kSigns.size(); ++k)
+	{
+		if (Data.sign == catenary::kSigns[k].name)
+			choice = static_cast<int>(k) + 1;
+	}
+	ImGui::PushItemWidth(160.0f);
+	if (ImGui::Combo(STR_C("Catenary indicator"), &choice, items.data(), static_cast<int>(items.size())))
+	{
+		auto changed{Data};
+		changed.sign = choice > 0 ? catenary::kSigns[static_cast<std::size_t>(choice - 1)].name : std::string();
+		changed.sign_skin = 1;
+		apply(changed);
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("A We indicator hung on the cantilever (card 13-2100): between the strut and the steady arm, where the gap between them fits the plate. Where it doesn't fit, the cantilever goes without it and the log says why"));
+	auto const *kind{catenary::sign_named(Data.sign)};
+	if (kind == nullptr)
+	{
+		ImGui::PopItemWidth();
+		return;
+	}
+	ImGui::Indent();
+	if (auto const variants{catenary::sign_skins(*kind)}; variants > 1)
+	{
+		auto variant{std::clamp(Data.sign_skin, 1, variants)};
+		if (ImGui::SliderInt(STR_C("Indicator wear"), &variant, 1, variants))
+		{
+			auto changed{Data};
+			changed.sign_skin = variant;
+			apply(changed);
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("The texture variant of the plate: 1 is new, the next ones older"));
+	}
+	if (auto back{Data.sign_back}; ImGui::Checkbox(STR_C("Indicator facing the other way"), &back))
+	{
+		auto changed{Data};
+		changed.sign_back = back;
+		apply(changed);
+	}
+	ImGui::Unindent();
+	ImGui::PopItemWidth();
+}
+
 void catenary_editor::render_catenary_dismantled_ui(std::size_t const Index, catenary::suspension const &Data)
 {
 	auto &tool{m_catenary};
@@ -9756,6 +9821,9 @@ void catenary_editor::render_catenary_cantilever_ui()
 					}
 				}
 			}
+			// the We indicator on the cantilever (card 13-2100, the user 2026-11-30)
+			if (auto const *data{catenary_scene_get(static_cast<std::size_t>(tool.selected))}; data != nullptr)
+				render_catenary_sign_ui(static_cast<std::size_t>(tool.selected), *data);
 			// the brace 6506 (as on 102x) on another tubular cantilever; 102x has it of its own
 			if (auto const *data{catenary_scene_get(static_cast<std::size_t>(tool.selected))}; data != nullptr && data->has_pole
 				&& (data->card / 100 == 7 || data->card / 100 == 10 || data->card / 100 == 11 || data->card / 100 == 12) && data->card / 10 != 102)

@@ -35,7 +35,7 @@ std::string normalize_path( std::string Path ) {
 
 // słowa kluczowe wewnątrz wpisu podwieszenia
 bool is_keyword( std::string const &Token ) {
-    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "endsuspension" };
+    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "endsuspension" };
     return keywords.find( Token ) != keywords.end();
 }
 
@@ -533,6 +533,19 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 if( list.size() == 1 && to_number( list[ 0 ], entry.dismantled_tilt ) && std::abs( entry.dismantled_tilt ) <= 75.0 ) { entry.has_dismantled_tilt = true; }
                 else { report( entry.name, "\"dismantled_tilt\" needs one number of degrees, -75 to 75" ); entry.dismantled_tilt = 30.0; good = false; }
             }
+            else if( key == "sign" ) {
+                auto const *kind { list.empty() ? nullptr : sign_named( list[ 0 ] ) };
+                auto good_sign { kind != nullptr && list.size() <= 3 };
+                entry.sign_skin = 1;
+                entry.sign_back = false;
+                for( std::size_t k = 1; good_sign && k < list.size(); ++k ) {
+                    if( list[ k ] == "back" && false == entry.sign_back ) { entry.sign_back = true; }
+                    else if( k == 1 && list[ k ].size() == 1 && list[ k ][ 0 ] >= '1' && list[ k ][ 0 ] - '0' <= sign_skins( *kind ) ) { entry.sign_skin = list[ k ][ 0 ] - '0'; }
+                    else { good_sign = false; }
+                }
+                if( good_sign ) { entry.sign = list[ 0 ]; }
+                else { report( entry.name, "\"sign\" needs an indicator (we1, we2a, we3a, we4a-c, we8a-c, we9a-b), then optionally the texture variant and \"back\"" ); entry.sign.clear(); good = false; }
+            }
             else if( key == "arrester_away" ) {
                 if( list.empty() ) { entry.arrester_away = true; }
                 else { report( entry.name, "\"arrester_away\" takes no values" ); good = false; }
@@ -683,6 +696,7 @@ std::string write_suspension( suspension const &Entry ) {
     if( Entry.stay_hole != 0 ) { text += " stay_hole " + std::to_string( Entry.stay_hole ); }
     if( false == Entry.cord_band.empty() ) { text += " cord_band " + Entry.cord_band + " " + number( Entry.cord_band_at, 3 ); }
     if( false == Entry.pull_from.empty() ) { text += " pull_from " + Entry.pull_from; }
+    if( false == Entry.sign.empty() ) { text += " sign " + Entry.sign + ( Entry.sign_skin > 1 ? " " + std::to_string( Entry.sign_skin ) : std::string() ) + ( Entry.sign_back ? " back" : "" ); }
     return text + " endsuspension";
 }
 

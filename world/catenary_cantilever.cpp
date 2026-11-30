@@ -2433,6 +2433,48 @@ public:
         return true;
     }
     bool role_given( std::string const &Role ) const { return has_role( Role ); }
+    // wskaźnik We na wysięgniku (karta 13-2100, użytkownik 2026-11-30): tablica pionowo, dolny otwór w uchu obejmy Foot na wysięgu
+    // pomocniczym, górny (Height wyżej) w uchu uchwytu Top na ukośniku; położenie wynika z odstępu między nimi. Facing: +1 - lico
+    // w +X wysięgnika, -1 - w -X. Części: "sign" (model Model spoza katalogu części, względem katalogu modeli), "sign_clamp", "sign_cord_clamp"
+    bool place_sign( double const Facing, double const Height, std::string const &Model, std::string const &Foot, std::string const &Top, std::string &Reason ) {
+        auto const strutline { m_lines.find( "strut" ) }, steadyline { m_lines.find( "steady" ) };
+        auto const *strut { m_result.find( "strut" ) }, *steady { m_result.find( "steady" ) };
+        auto const *footpart { m_catalog.part( Foot ) }, *toppart { m_catalog.part( Top ) };
+        if( strutline == m_lines.end() || steadyline == m_lines.end() || strut == nullptr || steady == nullptr ) { Reason = "it needs a strut and a steady arm"; return false; }
+        if( footpart == nullptr || toppart == nullptr ) { Reason = "parts " + Foot + " / " + Top + " missing from the catalogue"; return false; }
+        auto const &S { strutline->second };
+        auto const &T { steadyline->second };
+        // S.o - S.n*e2 + S.d*s = T.o + T.n*e1 + (0, H) + T.d*t
+        auto const R { T.origin + T.normal * footpart->eye + vec2 { 0.0, Height } - S.origin + S.normal * toppart->eye };
+        auto const determinant { T.direction.y * S.direction.z - S.direction.y * T.direction.z };
+        if( std::abs( determinant ) < 1e-6 ) { Reason = "the strut and the steady arm are parallel"; return false; }
+        auto const s { ( T.direction.y * R.z - R.y * T.direction.z ) / determinant };
+        auto const t { ( S.direction.y * R.z - S.direction.z * R.y ) / determinant };
+        auto const top { S.at( s ) }, foot { T.at( t ) };
+        // na samych rurach (położenie względem początku części)
+        auto const on = [ this ]( cantilever_placement const &Tube, line const &Line, vec2 const &Point ) {
+            auto const along { dot( Point - vec2 { Tube.position[ 1 ], Tube.position[ 2 ] }, Line.direction ) };
+            auto const *tube { m_catalog.part( Tube.part ) };
+            return tube != nullptr && along >= 0.0 && along <= tube->length;
+        };
+        if( false == on( *steady, T, foot ) ) { Reason = "the gap between the strut and the steady arm never fits the plate on the steady arm"; return false; }
+        if( false == on( *strut, S, top ) ) { Reason = "the clamp would be off the strut"; return false; }
+        put( place( "sign_cord_clamp", footpart->name, foot, T.normal, rest_axis( "+z" ) ) );
+        put( place( "sign_clamp", toppart->name, top, S.normal * -1.0, rest_axis( "-z" ) ) );
+        cantilever_placement plate;
+        plate.role = "sign";
+        plate.part = "sign";
+        plate.model = Model;
+        auto const eye { foot + T.normal * footpart->eye };
+        // tablica przed uszami uchwytów, po stronie lica
+        plate.position[ 0 ] = Facing * 0.01;
+        plate.position[ 1 ] = eye.y;
+        plate.position[ 2 ] = eye.z;
+        double const turned[ 9 ] { 0.0, -Facing, 0.0, Facing, 0.0, 0.0, 0.0, 0.0, 1.0 };
+        std::copy( std::begin( turned ), std::end( turned ), std::begin( plate.rotation ) );
+        m_result.parts.push_back( plate );
+        return true;
+    }
     // kroki dokładane do gotowego wysięgnika: gdy się nie złożą, wysięgnik zostaje bez nich (części i uwagi sprzed),
     // z jedną uwagą Reason i przyczyną
     bool run_optional( std::vector<cantilever_step> const &Steps, std::string const &Reason ) {
@@ -2506,6 +2548,20 @@ bool solve_cantilever_once( cantilever_catalog const &Catalog, cantilever_scheme
                     Result.warnings.push_back( "cantilever " + label + ": the brace 6506 doesn't fit, left out (" + reason + ")" );
                 }
             }
+        }
+    }
+
+    // wskaźnik We (wpis "sign" podwieszenia): "#sign" = 1 / -1 - strona lica; obejmy z podmian albo 4210-02 / 4760-01
+    if( auto const sign { Input.overrides.find( "#sign" ) }; sign != Input.overrides.end() ) {
+        auto const given = [ &Input ]( std::string const &Role, std::string const &Default ) {
+            auto const lookup { Input.overrides.find( Role ) };
+            return lookup != Input.overrides.end() ? lookup->second : Default;
+        };
+        std::string reason;
+        auto const parts { Result.parts };
+        if( false == builder.place_sign( sign->second == "-1" ? -1.0 : 1.0, std::stod( given( "#sign_height", "0.762" ) ), given( "#sign_model", "" ), given( "sign_cord_clamp", "4210-02" ), given( "sign_clamp", "4760-01" ), reason ) ) {
+            Result.parts = parts;
+            Result.warnings.push_back( "cantilever " + label + ": the indicator doesn't fit, left out (" + reason + ")" );
         }
     }
 

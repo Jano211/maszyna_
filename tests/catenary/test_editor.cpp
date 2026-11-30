@@ -92,6 +92,23 @@ int main( int, char *argv[] ) {
         check( solved && with.parts.size() == plain.parts.size() + 3 && with.find( "link" ) != nullptr && written.find( " override link 6506-01" ) != std::string::npos,
             "zastrzal 6506 dolozony do wysiegnika 1124 przez nadpisania wpisu" );
     }
+    // wskaźnik We (2026-11-30, karta 13-2100): model z pkp/wskazniki z teksturą wariantu, obejmy 4210-02 i 4760-01; bez wpisu - bez nich
+    {
+        auto with { entry };
+        with.sign = "we9b";
+        with.sign_skin = 2;
+        auto const from { simulation::State.created.size() };
+        check( catenary_scene_update( index, with ), "wskaznik We: podwieszenie ze wskaznikiem sie sklada" );
+        auto plate { false };
+        auto clamps { 0 };
+        for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+            auto const &name { simulation::State.created[ item ].entry };
+            if( name.find( " pkp/wskazniki/we9b.t3d pkp/wskazniki/we9_2 " ) != std::string::npos ) { plate = true; }
+            if( name.find( "4760-01.t3d" ) != std::string::npos ) { ++clamps; }
+        }
+        check( plate && clamps == 1 && catenary::write_suspension( with ).find( " sign we9b 2 endsuspension" ) != std::string::npos, "wskaznik We: model z tekstura wariantu 2, uchwyt 4760-01 na ukosniku" );
+        check( catenary_scene_update( index, entry ), "wskaznik We: zdjety" );
+    }
     // odgromnik 7310 (2026-11-21/22): na słupie 1611-11 model 7310-01 przy szczycie, od strony toru; zapis "arrester <m>" i odczyt
     {
         auto with { entry };

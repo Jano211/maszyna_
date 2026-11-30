@@ -2,6 +2,23 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 22:30 – wskaźniki We na wysięgnikach (karta 13-2100), w exe NIESPRAWDZONE, NIE ZACOMMITOWANE
+
+Użytkownik: „cały zestaw wskaźników… ręcznie przez wybór słupa/wysięgnika i wybór wskaźnika”, papier z Kolprojektu. Jan chce, żeby
+przed commitem i pushem pytać (mniej małych commitów).
+- Karta 13-2100 (BPKiUI Łódź, `E:\SYF\INNE\PDF\Katalog ESN\z- KATALOG 4 -z.pdf`): tablica We1÷We9 w płaszczyźnie wysięgnika, dolny róg
+  w obejmie 4210-2 na wysięgu pomocniczym, górny w uchwycie 4760-1 na ukośniku. Położenie wynika z odstępu rur (tablica pionowo,
+  przekątna 0,762 m) - na 1110/1120 przy zasięgu 1,6 m wypada ~0,4 m od zaczepu ukośnika; 78 z 574 kart rurowych się nie mieści (log).
+- Wpis podwieszenia `sign <we1|we2a|we3a|we4a-c|we8a-c|we9a-b> [<wariant tekstury>] [back]` (`suspension::sign/sign_skin/sign_back`,
+  tablica `catenary::kSigns` w catenary_suspension.h: model pkp/wskazniki/<nazwa>, tekstury we8_1/_2, we9_1/_2/_3 = zużycie).
+  Solver: `assembler::place_sign` (nadpisania `#sign` ±1, `#sign_height`, `#sign_model`), części sign / sign_clamp / sign_cord_clamp.
+  Scena: tekstura z wariantu (`sign_skin`). Edytor: przy wybranym podwieszeniu combo „Catenary indicator”, suwak zużycia, „facing
+  the other way”; zmiana karty zostawia wskaźnik (keep_lifted).
+- Brak modeli: We1b/c, We2b/c, We3b/c, We9c, We10a–f, tabliczka „400”. We4b/c, We8b/c, We9b mocowane jak romb (dodatkowa tabliczka
+  nad górnym rogiem - do sprawdzenia z Janem).
+- Domyślne odpływy nowej podstacji / kabiny z edytora: 10, 20, 30, 40 (było 10, 20).
+- Testy: tc „wskaznik We jako opcja” OK, ts „wskazniki We” OK, te „wskaznik We” x3 OK; te, tsc, tk OK. .po: 5 nowych tekstów.
+
 ## START TUTAJ – 2026-11-30 01:40 – podstacje i kabiny z odpływami (etap C/D), w exe NIESPRAWDZONE
 
 Użytkownik 01:20: „stary wpis niech się czyta dla starych scenerii, rób nowe pod nowe”, nastawy z Głowackiego albo instrukcji PLK,
