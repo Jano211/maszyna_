@@ -898,7 +898,36 @@ int main( int, char *argv[] ) {
             auto const updated { catenary_substation_update( index, station ) && catenary_substation_get( index )->voltage == 3400.0 };
             auto const lines { catenary_scene_entries( "td_uszynienie_test.scm" ) };
             auto const saved { std::any_of( lines.begin(), lines.end(), [ & ]( std::string const &L ) { return L.find( station.name + " substation at 1 0 0 voltage 3400" ) != std::string::npos; } ) };
+            // zmiana nazwy: łańcuch z nią jako zasilaczem i współpracujący wyłącznik drugiej podstacji idą za nią; nazwa zajęta - nie
+            auto renamed { true };
+            {
+                catenary::substation other;
+                other.name = "td_ks_test";
+                catenary::substation_outlet paired; paired.name = "10"; paired.partner = station.name + ".10"; other.outlets.push_back( paired );
+                auto const second { catenary_substation_add( "td_uszynienie_test.scm", other ) };
+                std::size_t fed { catenary_chain_size() };
+                for( std::size_t k = 0; k < catenary_chain_size(); ++k ) { if( catenary_chain_get( k ) != nullptr ) { fed = k; break; } }
+                std::string powered;
+                if( fed < catenary_chain_size() ) {
+                    auto chain { *catenary_chain_get( fed ) };
+                    powered = chain.power;
+                    chain.power = station.name;
+                    catenary_chain_update( fed, chain );
+                }
+                renamed = catenary_substation_rename( index, "td_pt_nowa" ) && catenary_substation_get( index )->name == "td_pt_nowa"
+                    && catenary_substation_get( second )->outlets[ 0 ].partner == "td_pt_nowa.10"
+                    && ( fed >= catenary_chain_size() || catenary_chain_get( fed )->power == "td_pt_nowa" )
+                    && false == catenary_substation_rename( index, "td_ks_test" ) && false == catenary_substation_rename( index, "z spacja" );
+                if( fed < catenary_chain_size() ) {
+                    auto chain { *catenary_chain_get( fed ) };
+                    chain.power = powered;
+                    catenary_chain_update( fed, chain );
+                }
+                catenary_substation_remove( second );
+                std::printf( "  zmiana nazwy podstacji (lancuch %s): %d\n", fed < catenary_chain_size() ? "jest" : "brak", renamed ? 1 : 0 );
+            }
             catenary_substation_remove( index );
+            good = good && renamed;
             std::printf( "  podstacja %s: zmiana %d, w pliku %d, po usunieciu %d\n", station.name.c_str(), updated ? 1 : 0, saved ? 1 : 0, catenary_substation_get( index ) == nullptr ? 1 : 0 );
             good = good && updated && saved && catenary_substation_get( index ) == nullptr && station.name == "td_uszynienie_test_pt1";
         }

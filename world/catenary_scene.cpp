@@ -8389,6 +8389,38 @@ catenary_substation_update( std::size_t const Index, catenary::substation const 
     return true;
 }
 
+bool
+catenary_substation_rename( std::size_t const Index, std::string const &Name ) {
+    if( Index >= Substations.size() || Substations[ Index ].removed || Name.empty() || Name == "none" || Name.find_first_of( " \t;" ) != std::string::npos ) { return false; }
+    auto const old { Substations[ Index ].data.name };
+    if( Name == old ) { return true; }
+    if( std::ranges::any_of( Substations, [ &Name ]( scene_substation const &Other ) { return false == Other.removed && Other.data.name == Name; } ) ) { return false; }
+    Substations[ Index ].data.name = Name;
+    mark_changed( Substations[ Index ].file );
+    // wyłączniki współpracujące wskazują "<podstacja>.<odpływ>"
+    auto const prefix { old + "." };
+    for( auto &station : Substations ) {
+        auto touched { false };
+        for( auto &outlet : station.data.outlets ) {
+            if( outlet.partner.starts_with( prefix ) ) { outlet.partner = Name + "." + outlet.partner.substr( prefix.size() ); touched = true; }
+        }
+        if( touched ) { mark_changed( station.file ); }
+    }
+    // łańcuchy z nią jako zasilaczem (całe albo za izolatorem sekcyjnym)
+    for( std::size_t chain = 0; chain < Chains.size(); ++chain ) {
+        if( Chains[ chain ].removed ) { continue; }
+        auto data { Chains[ chain ].data };
+        auto touched { data.power == old };
+        if( touched ) { data.power = Name; }
+        for( auto &insulator : data.insulators ) {
+            if( insulator.power == old ) { insulator.power = Name; touched = true; }
+        }
+        if( touched ) { catenary_chain_update( chain, data ); }
+    }
+    ++DisconnectorGeneration;
+    return true;
+}
+
 void
 catenary_substation_remove( std::size_t const Index ) {
     if( Index >= Substations.size() || Substations[ Index ].removed ) { return; }

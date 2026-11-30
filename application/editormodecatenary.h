@@ -109,20 +109,12 @@ struct catenary_editor
 		std::string nested_key;
 		std::string nested_text;
 		bool nested_drag{false};
-		// power page (6): placing a power source (tractionpowersource) where the substation stands, the one selected, the settings of
-		// a new one; moving the selected one to the next click
+		// power page (6): placing a new substation / section cabin (power_cabin) where it stands, moving one (substation_moving: its
+		// index) to the next click
 		bool power_placing{false};
 		bool power_moving{false};
-		std::string power_selected;
-		char power_name[64]{""};
-		float power_voltage{3000.0f};
-		float power_resistance{0.2f};
-		float power_current{4500.0f};
-		float power_fast{1.0f};
-		int power_repeat{3};
-		float power_slow{60.0f};
-		bool power_recuperation{false};
-		bool power_section{false}; // a drop with nested cantilevers being dragged: the undo of both taken already
+		bool power_cabin{false};
+		int substation_moving{-1};
 		// group earthing (page 3): the first and the last pole clicked, the way along the chains between them cut into sections
 		bool earthing_building{false};
 		std::vector<std::string> earthing_poles; // the poles clicked (first, last)
@@ -152,7 +144,7 @@ struct catenary_editor
 		// chains: the poles placed one after another are joined by spans
 		bool stagger_own{false}; // the stagger slider moved since the group / family was chosen: it counts, not the stagger of the catalogue
 		bool checks{true}; // the remarks of Iet-107 and the spans over their limit in red (off: no checks, Jan 2026-10-30)
-		bool pole_insert{true}; // the Poles page: LMB by a track places a pole; off - the poles are only selected and changed
+		bool pole_insert{false}; // the Poles page: LMB by a track places a pole; off (default, the user 2026-11-30) - the poles are only selected and changed
 		bool chaining{true};
 		int continue_pending{-1}; // the chain goes on from this pole, from the next frame of the panel (the button is in the middle of it)
 		bool insert_spans{true}; // a pole placed in a span of a chain goes into the chain between the two poles of the span

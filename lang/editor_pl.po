@@ -17814,3 +17814,72 @@ msgstr "Wariant tekstury tablicy: 1 to nowa, kolejne starsze"
 
 msgid "Indicator facing the other way"
 msgstr "Wskaźnik licem w drugą stronę"
+
+msgid "%s (old power source)"
+msgstr "%s (stary zasilacz)"
+
+msgid "%s (section cabin)"
+msgstr "%s (kabina sekcyjna)"
+
+msgid "%s is %s now, with the chains which take it and the breakers working with it"
+msgstr "%s to teraz %s, razem z łańcuchami, które ją biorą, i współpracującymi wyłącznikami"
+
+msgid "%s moved"
+msgstr "%s przesunięta"
+
+msgid "A disconnector from the chain of this pole to the feeder cable down the pole, closed (cards 0655/0656); a feeder of a substation takes it on the Power page"
+msgstr "Odłącznik od łańcucha tego słupa do kabla zasilacza w dół słupa, zamknięty (karty 0655/0656); odpływ podstacji wybiera go na stronie Zasilanie"
+
+msgid "A disconnector with the feeder cable on the pole selected on the Poles page (from its chain to the cable), for this feeder"
+msgstr "Odłącznik z kablem zasilacza na słupie wybranym na stronie Słupy (od jego łańcucha do kabla), dla tego odpływu"
+
+msgid "Click: a new substation here (Esc cancels)"
+msgstr "Klik: nowa podstacja tutaj (Esc przerywa)"
+
+msgid "Click: the substation goes here"
+msgstr "Klik: podstacja idzie tutaj"
+
+msgid "Disconnector %s with the feeder cable on pole %s of chain %s, closed; its card and number are on the Power page"
+msgstr "Odłącznik %s z kablem zasilacza na słupie %s łańcucha %s, zamknięty; karta i numer na stronie Zasilanie"
+
+msgid "Disconnector %s with the feeder cable stands on this pole already"
+msgstr "Odłącznik %s z kablem zasilacza już stoi na tym słupie"
+
+msgid "Enter takes it: the chains with it as their power source and the \"partner\" breakers of other substations get the new name too"
+msgstr "Enter zatwierdza: łańcuchy z nią jako zasilaczem i wyłączniki „partner” innych podstacji też dostają nową nazwę"
+
+msgid "Feeder disconnector on this pole"
+msgstr "Odłącznik zasilający na tym słupie"
+
+msgid "LMB on the map: the substation goes there"
+msgstr "LPM na mapie: podstacja idzie tam"
+
+msgid "LMB where it stands: it goes there with feeders 10, 20, 30, 40"
+msgstr "LPM tam, gdzie stoi: stawiana z odpływami 10, 20, 30, 40"
+
+msgid "Name##station"
+msgstr "Nazwa##station"
+
+msgid "New section cabin: LMB on the map"
+msgstr "Nowa kabina sekcyjna: LPM na mapie"
+
+msgid "New substation: LMB on the map"
+msgstr "Nowa podstacja: LPM na mapie"
+
+msgid "No catenary file: the substation would have nowhere to be written"
+msgstr "Brak pliku sieci: podstacja nie miałaby gdzie być zapisana"
+
+msgid "No substations yet: they're made on the Power page"
+msgstr "Jeszcze nie ma podstacji: robi się je na stronie Zasilanie"
+
+msgid "On the selected pole"
+msgstr "Na wybranym słupie"
+
+msgid "The name is empty, has a space or another substation has it"
+msgstr "Nazwa pusta, ze spacją albo ma ją już inna podstacja"
+
+msgid "The pole has to be in a chain: the disconnector goes from its chain to the feeder cable"
+msgstr "Słup musi być w łańcuchu: odłącznik idzie od jego łańcucha do kabla zasilacza"
+
+msgid "The substations and section cabins of the catenary (the Power page), and the power sources of old sceneries"
+msgstr "Podstacje i kabiny sekcyjne sieci (strona Zasilanie) oraz zasilacze starych scenerii"
