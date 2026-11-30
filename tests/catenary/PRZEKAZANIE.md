@@ -21,6 +21,13 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - **Do zrobienia (Jan 2026-12-01 00:14):** sieć w budowie (rozbiórka 4, odciąg pomocniczy podwiązany - catenary_scene.cpp ~716-845,
   `kTiedCord`, podwiązanie linką od uchwytu 4210): gdy rura (wysięg pomocniczy) jest krótsza, niż wypada miejsce podwiązania, uchwyt
   wyjeżdża w powietrze za koniec rury - trzymać uchwyt na rurze (przyciąć położenie do jej długości z zapasem), linka od tego miejsca.
+- **Do zrobienia, PRIORYTET (Jan 2026-12-01 00:18: „bez tego nic nie mogę dalej sieciować”):** odciągi prętowe słupów kotwowych do ziemi.
+  Źródła i karty już zebrane w MODELE.md (sekcja ★ „Kotwienie słupów do ziemi”: 33-1550 35 kN, 23-1540, 33-1560 22 kN, z izolacją 13-1570 /
+  1580, górnicze 23-1590; głowice fundamentu 23-1321/1322/1331..., fundament 1411; góra 7,10 m nad fundamentem, w poziomie 8,10 m ±0,20).
+  Modeli brak (w components nie ma 15xx) - na start bryły z kodu (pręty, nakrętka rzymska, obejma wg szerokości słupa a, głowica),
+  podmiana na modele Jana później. Kod: odciąg przy słupie kotwowym w przedłużeniu linii kotwienia (od łańcucha), automatycznie przy
+  kotwieniu + ręcznie w edytorze (wł./wył., kąt w planie, odległość, nośność 22/35 kN, z izolacją); wpis opcjonalny, stare scenerie bez zmian.
+  Przed kodem dopytać Jana: automat przy każdym kotwieniu czy tylko ręcznie, i czy słupy pośrednie / bramki też.
 - Podstacja przy zjeździe pod prądem z izolowanego przęsła (wyjaśnione Janowi): zdrowe sekcje - nic nie wybija, łuk tylko na ślizgu;
   sekcja ze zwarciem / uszyniona - zwarcie przez pantograf, odpływ wybija, próba linii wykazuje zwarcie, dopóki lok stoi w przęśle.
 
