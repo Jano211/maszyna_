@@ -47,3 +47,13 @@ bool catenary_power_feeder_state( std::string const &Name, catenary_power_feeder
 // przęsło; przęsło z izolatorem sekcyjnym ma dwie). Ten sam numer - połączone ze sobą elektrycznie; -1 - bez zasilacza (odpięte,
 // za otwartym odłącznikiem, poza obwodem). Earthed: w tej części jest zwarcie z szynami (odłącznik uszyniony)
 int catenary_power_island_near( TTraction const &Span, glm::dvec3 const &Point, bool &Earthed );
+// stan odpływu podstacji / kabiny nowej sieci (wyłącznik "podstacja.odpływ"); false - nie ma go w obwodzie
+struct catenary_power_outlet {
+    double current { 0.0 };        // A, od szyny do sieci
+    bool tripped { false };
+    bool locked { false };         // blokada po wyczerpaniu ponownych załączeń
+    bool shorted { false };        // ostatnia próba linii: zwarcie
+    double timer { 0.0 };          // s, od wyłączenia
+    int trips { 0 };
+};
+bool catenary_power_outlet_state( std::string const &Name, catenary_power_outlet &Outlet );

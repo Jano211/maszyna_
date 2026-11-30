@@ -226,6 +226,15 @@ bool catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std
 std::size_t catenary_disconnector_generation();
 // przęsła i ich końce w punktach "from" i "to"; false, gdy punktu nie ma (łańcuch, podwieszenie spoza niego, brak przęsła)
 bool catenary_disconnector_ends( std::size_t Index, TTraction *&From, int &FromEnd, TTraction *&To, int &ToEnd );
+// ---- podstacje i kabiny sekcyjne nowej sieci (wpisy "substation" w pliku sieci, użytkownik 2026-11-30) -----------------------------
+std::size_t catenary_substation_size();
+catenary::substation const *catenary_substation_get( std::size_t Index );
+std::string catenary_substation_file( std::size_t Index );
+std::size_t catenary_substation_add( std::string const &File, catenary::substation const &Data );
+bool catenary_substation_update( std::size_t Index, catenary::substation const &Data );
+void catenary_substation_remove( std::size_t Index );
+// wolna nazwa nowej podstacji ("<plik>_pt<n>") albo kabiny ("<plik>_ks<n>")
+std::string catenary_scene_new_substation_name( std::string const &File, bool Cabin );
 // odłącznik z kablem zasilacza (strona "do" - "cable"): przęsło i koniec po stronie "od" (przyłącze zasilacza w obwodzie); false - inny
 bool catenary_disconnector_feed( std::size_t Index, TTraction *&From, int &FromEnd );
 // obwód prądu (catenary_power_scene, użytkownik 2026-11-30: izolator tylko izoluje, prąd idzie łącznikami i odłącznikami):

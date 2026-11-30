@@ -256,6 +256,56 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
             if( good ) { Output.disconnectors.push_back( line ); }
             continue;
         }
+        if( type == "substation" ) {
+            substation line;
+            line.name = ( entry.name == "none" ? std::string() : entry.name );
+            line.range_max = entry.range_max;
+            line.range_min = entry.range_min;
+            auto closed { false };
+            auto placed { false };
+            auto const real = [ & ]( double &Value ) {
+                if( index >= count ) { return false; }
+                std::istringstream stream { Tokens[ index++ ] };
+                stream.imbue( std::locale::classic() );
+                return static_cast<bool>( stream >> Value );
+            };
+            while( index < count ) {
+                auto const key { Tokens[ index++ ] };
+                if( key == "endsubstation" ) { closed = true; break; }
+                if( key == "node" ) { --index; break; }
+                if( key == "cabin" ) { line.cabin = true; }
+                else if( key == "recuperation" ) { line.recuperation = true; }
+                else if( key == "at" ) { placed = real( line.at[ 0 ] ) && real( line.at[ 1 ] ) && real( line.at[ 2 ] ); if( false == placed ) { report( line.name, "\"at\" needs three numbers" ); good = false; } }
+                else if( key == "voltage" ) { if( false == real( line.voltage ) ) { report( line.name, "bad \"voltage\"" ); good = false; } }
+                else if( key == "internal" ) { if( false == real( line.internal ) || line.internal <= 0.0 ) { report( line.name, "bad \"internal\"" ); good = false; } }
+                else if( key == "outlet" && index < count ) {
+                    substation_outlet outlet;
+                    outlet.name = Tokens[ index++ ];
+                    while( index < count ) {
+                        auto const &item { Tokens[ index ] };
+                        if( item == "disconnector" && index + 1 < count ) { outlet.disconnector = Tokens[ index + 1 ]; index += 2; }
+                        else if( item == "partner" && index + 1 < count ) { outlet.partner = Tokens[ index + 1 ]; index += 2; }
+                        else if( item == "trip" || item == "reclose" || item == "lockout" || item == "repeat" ) {
+                            ++index;
+                            double value { 0.0 };
+                            if( false == real( value ) ) { report( line.name, "bad \"" + item + "\" of outlet " + outlet.name ); good = false; break; }
+                            if( item == "trip" ) { outlet.trip = value; }
+                            else if( item == "reclose" ) { outlet.reclose = value; }
+                            else if( item == "lockout" ) { outlet.lockout = value; }
+                            else { outlet.repeat = static_cast<int>( value ); }
+                        }
+                        else { break; }
+                    }
+                    line.outlets.push_back( outlet );
+                }
+                else { report( line.name, "unexpected token \"" + key + "\" in a substation" ); good = false; }
+            }
+            if( false == closed ) { report( line.name, "missing \"endsubstation\"" ); good = false; }
+            if( line.name.empty() ) { report( line.name, "a substation needs a name (the chains name it as their power source)" ); good = false; }
+            if( false == placed ) { report( line.name, "a substation needs \"at <x> <y> <z>\"" ); good = false; }
+            if( good ) { Output.substations.push_back( line ); }
+            continue;
+        }
         if( type == "earthing" ) {
             earthing line;
             line.name = ( entry.name == "none" ? std::string() : entry.name );
@@ -741,6 +791,32 @@ std::string write_disconnector( disconnector const &Entry ) {
     return text + " enddisconnector";
 }
 
+std::string write_substation( substation const &Entry ) {
+    auto const number = []( double const Value ) {
+        std::ostringstream stream;
+        stream.imbue( std::locale::classic() );
+        stream << Value;
+        return stream.str();
+    };
+    std::string text { "node " + number( Entry.range_max ) + " " + number( Entry.range_min ) + " " + ( Entry.name.empty() ? std::string( "none" ) : Entry.name ) + " substation" };
+    if( Entry.cabin ) { text += " cabin"; }
+    text += " at " + number( Entry.at[ 0 ] ) + " " + number( Entry.at[ 1 ] ) + " " + number( Entry.at[ 2 ] );
+    if( false == Entry.cabin ) {
+        text += " voltage " + number( Entry.voltage ) + " internal " + number( Entry.internal );
+        if( Entry.recuperation ) { text += " recuperation"; }
+    }
+    for( auto const &outlet : Entry.outlets ) {
+        text += " outlet " + outlet.name;
+        if( false == outlet.disconnector.empty() ) { text += " disconnector " + outlet.disconnector; }
+        if( outlet.trip > 0.0 ) { text += " trip " + number( outlet.trip ); }
+        if( outlet.reclose != 1.0 ) { text += " reclose " + number( outlet.reclose ); }
+        if( outlet.repeat != 3 ) { text += " repeat " + std::to_string( outlet.repeat ); }
+        if( outlet.lockout != 60.0 ) { text += " lockout " + number( outlet.lockout ); }
+        if( false == outlet.partner.empty() ) { text += " partner " + outlet.partner; }
+    }
+    return text + " endsubstation";
+}
+
 std::string write_earthing( earthing const &Entry ) {
 
     auto const number = []( double const Value ) {
@@ -908,6 +984,7 @@ shift_suspensions( suspension_file &File, double const *Offset, double const Sig
     }
     for( auto &anchor : File.anchors ) { shift( anchor.pole ); shift( anchor.toward ); }
     for( auto &gantry : File.gantries ) { shift( gantry.points[ 0 ] ); shift( gantry.points[ 1 ] ); }
+    for( auto &station : File.substations ) { shift( station.at ); }
 }
 
 } // namespace catenary

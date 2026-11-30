@@ -87,9 +87,9 @@ A. **Solver** (`world/catenary_power.h/.cpp`): graf, wyspy, rozwiązanie, źród
    policzone ręcznie: jedna podstacja, dwie, kabina, rekuperacja bez odbioru).
 B. **Mapowanie nowej sieci na obwód**: łańcuchy, przęsła naprężenia zwarte/izolowane, izolatory sekcyjne, łączniki; podpięcie
    TTraction nowych przęseł do solvera (stara sieć bez zmian).
-C. **Podstacje i odpływy** w danych i w edytorze (rozbudowa strony „Zasilanie”: podstacja + jej odpływy przypisane do łańcuchów),
+C. **(2026-11-30: zrobione bez di/dt, wpis "substation", PRZEKAZANIE.md) Podstacje i odpływy** w danych i w edytorze (rozbudowa strony „Zasilanie”: podstacja + jej odpływy przypisane do łańcuchów),
    wyłączniki szybkie z próbą linii.
-D. **Kabiny sekcyjne** (szyna zbiorcza + odpływy z wyłącznikami), edytor.
+D. **(2026-11-30: zrobione, "substation cabin") Kabiny sekcyjne** (szyna zbiorcza + odpływy z wyłącznikami), edytor.
 E. **Odłączniki** (modele 0661–0677 + zamocowania 0541–0549, połączenia 0641/0643/0651), stan otwarty/zamknięty/uszyniony,
    edytor (stawianie na słupie, stan początkowy), przełączanie eventem.
 F. **Przewody wzmacniające / rozdzielcze / kable** jako gałęzie.

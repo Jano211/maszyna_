@@ -2,6 +2,29 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 01:40 – podstacje i kabiny z odpływami (etap C/D), w exe NIESPRAWDZONE
+
+Użytkownik 01:20: „stary wpis niech się czyta dla starych scenerii, rób nowe pod nowe”, nastawy z Głowackiego albo instrukcji PLK,
+wrzucać od razu na gita (był przy komputerze dopiero następnego wieczoru).
+- Nowy wpis w pliku sieci: `node -1 0 <nazwa> substation [cabin] at x y z [voltage V] [internal Ω] [recuperation]
+  [outlet <nr> [disconnector <odłącznik z kablem>] [trip A] [reclose s] [repeat n] [lockout s] [partner <podstacja>.<odpływ>]]...
+  endsubstation` (`catenary::substation`, parse/write, przesunięcie origin). Łańcuchy biorą nazwę podstacji jako `power`.
+  Stary `tractionpowersource` dalej działa (gdy nazwy nie ma wśród podstacji nowej sieci).
+- Obwód: `catenary_power::breaker` na gałęzi szyna → przyłącze; otwarty wyłącznik = gałęzi nie ma (wyspy bez niej). Wyzwolenie od
+  prądu, ponowne załączenie po próbie linii (wyspa za wyłącznikiem z odłącznikiem uszynionym = zwarcie, nie załącza, liczy próbę),
+  blokada, uzależnienie (`partner`, Głowacki s. 211). Prostownik podstacji bez własnego wyłącznika. Przyłącze bez odpływu – wprost
+  z szyny; odpływ bez przyłącza – kabel do najbliższego przęsła. Mapowanie przęseł liczone jak przy załączonych wyłącznikach (część za
+  wybitym odpływem zostaje w obwodzie, z 0 V). Stan wyłączników przenoszony przez przebudowę po nazwie.
+- Nastawy: Głowacki liczb nie podaje (tylko kabina o 20 % niżej, s. 211); instrukcji PLK z nastawami w sieci nie znalazłem.
+  Domyślnie odpływ podstacji 3000 A (Rojek, IK: symulacje IdPT = 3 kA, badania BWS 2500/3000 A), kabiny 2400 A; napięcie 3300 V,
+  opór 0,2 Ω, ponowne załączenie 1 s, 3 próby, blokada 60 s (jak stary kod). di/dt – nie zrobione (artykuły podają stromości zwarć,
+  nie nastawy).
+- Edytor: strona Zasilanie, „Podstacje i kabiny sekcyjne sieci”: nowa przy kamerze, napięcie / opór / rekuperacja, przeniesienie do
+  kamery, odpływy (numer, odłącznik z kablem z listy, nastawa, współpracujący, stan wyłącznika), usuwanie. Nazwy podstacji nie da
+  się zmienić w edytorze (łańcuchy trzymają ją jako power).
+- Testy: test_power 17 (dwa odpływy, zwarcie na torze 2, próba linii, blokada, załączenie po zdjęciu uszynienia), 18 (uzależnienie),
+  test_suspension (zapis/odczyt), test_editor (dodanie/zmiana/zapis/usunięcie). build.sh na C++20.
+
 ## START TUTAJ – 2026-11-29 23:10 – odłącznik: animacja przełączania, klik w wolnej kamerze, skrzynka z wajchą (w exe NIESPRAWDZONE)
 
 - Animacja: `scene_disconnector::shown` (−1 = stoi w stanie, inaczej pokazywany ułamek drogi 0..1), `catenary_disconnector_switch`

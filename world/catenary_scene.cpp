@@ -250,6 +250,13 @@ std::vector<scene_disconnector> Disconnectors;
 // modele odłączników z danych (kołyska, izolator, podstawa) -> numer odłącznika w Disconnectors: klik w wolnej kamerze
 std::map<TAnimModel const *, std::size_t> DisconnectorParts;
 std::size_t DisconnectorGeneration { 0 };
+// podstacje i kabiny sekcyjne nowej sieci (wpis "substation"); zmiana podbija DisconnectorGeneration - obwód prądu się przebudowuje
+struct scene_substation {
+    catenary::substation data;
+    std::string file;
+    bool removed { false };
+};
+std::vector<scene_substation> Substations;
 
 // pył shaderów (catenary_dust.h) leży według wysokości nad główką szyny słupa, na którym część siedzi (zero słupa; fundament
 // poniżej zera). Słup najbliższy w planie punktowi Position, w promieniu 3 m: podwieszenia ze słupem, samodzielne kotwienia,
@@ -6668,6 +6675,11 @@ add_content( catenary::suspension_file const &File, std::string const &Filename 
         assemble_anchor( Anchors.back() );
         follow_anchor( Anchors.back() );
     }
+    for( auto const &line : File.substations ) {
+        if( twice( "substation", line.name, std::any_of( Substations.begin(), Substations.end(), [ & ]( scene_substation const &S ) { return false == S.removed && S.file == Filename && S.data.name == line.name; } ) ) ) { continue; }
+        Substations.push_back( scene_substation { line, Filename, false } );
+        ++DisconnectorGeneration;
+    }
     for( auto const &line : File.disconnectors ) {
         if( twice( "disconnector", line.name, std::any_of( Disconnectors.begin(), Disconnectors.end(), [ & ]( scene_disconnector const &D ) { return false == D.removed && D.file == Filename && D.data.name == line.name; } ) ) ) { continue; }
         scene_disconnector item;
@@ -6767,6 +6779,7 @@ catenary_scene_node( cParser &Input, std::string const &Type, double const Range
     // uszynienia też (wpisy earthing z pliku scenerii ginęły przy wczytaniu przed FirstInit)
     target.earthings.insert( target.earthings.end(), file.earthings.begin(), file.earthings.end() );
     target.disconnectors.insert( target.disconnectors.end(), file.disconnectors.begin(), file.disconnectors.end() );
+    target.substations.insert( target.substations.end(), file.substations.begin(), file.substations.end() );
 }
 
 void
@@ -7074,6 +7087,7 @@ catenary_scene_clear() {
     for( auto &earthing : Earthings ) { for( auto *part : earthing.parts ) { catenary_part_delete( part ); } }
     Earthings.clear();
     Disconnectors.clear();
+    Substations.clear();
     ++DisconnectorGeneration;
     Files.clear();
     FileLayers.clear();
@@ -7406,6 +7420,9 @@ catenary_scene_entries( std::string const &File ) {
     }
     for( auto const &item : Disconnectors ) {
         if( false == item.removed && item.file == File ) { lines.emplace_back( catenary::write_disconnector( item.data ) ); }
+    }
+    for( auto const &item : Substations ) {
+        if( false == item.removed && item.file == File ) { lines.emplace_back( catenary::write_substation( item.data ) ); }
     }
     for( auto const &chain : Chains ) {
         if( false == chain.removed && chain.file == File ) { lines.emplace_back( catenary::write_chain( chain.data ) ); }
@@ -7756,6 +7773,10 @@ catenary_scene_save( std::string &Message ) {
         for( auto const &item : Disconnectors ) {
             if( item.removed || item.file != file.name ) { continue; }
             text += catenary::write_disconnector( item.data ) + "\r\n";
+        }
+        for( auto const &item : Substations ) {
+            if( item.removed || item.file != file.name ) { continue; }
+            text += catenary::write_substation( relative( item.data, &catenary::suspension_file::substations ) ) + "\r\n";
         }
         auto const path { Global.asCurrentSceneryPath + file.name };
         std::ofstream output { path, std::ios::binary | std::ios::trunc };
@@ -8323,6 +8344,52 @@ catenary_disconnector_remove( std::size_t const Index ) {
     refresh_disconnector( gone );
     Disconnectors[ Index ].data.card = card;
     Disconnectors[ Index ].removed = true;
+}
+
+// ---- podstacje i kabiny sekcyjne -----------------------------------------------------------------------------------------
+
+std::size_t catenary_substation_size() { return Substations.size(); }
+
+catenary::substation const *
+catenary_substation_get( std::size_t const Index ) {
+    return ( Index < Substations.size() && false == Substations[ Index ].removed ) ? &Substations[ Index ].data : nullptr;
+}
+
+std::string catenary_substation_file( std::size_t const Index ) { return ( Index < Substations.size() ? Substations[ Index ].file : std::string() ); }
+
+std::size_t
+catenary_substation_add( std::string const &File, catenary::substation const &Data ) {
+    Substations.push_back( scene_substation { Data, File, false } );
+    mark_changed( File );
+    ++DisconnectorGeneration;
+    return Substations.size() - 1;
+}
+
+bool
+catenary_substation_update( std::size_t const Index, catenary::substation const &Data ) {
+    if( Index >= Substations.size() ) { return false; }
+    Substations[ Index ].data = Data;
+    Substations[ Index ].removed = false;
+    mark_changed( Substations[ Index ].file );
+    ++DisconnectorGeneration;
+    return true;
+}
+
+void
+catenary_substation_remove( std::size_t const Index ) {
+    if( Index >= Substations.size() || Substations[ Index ].removed ) { return; }
+    Substations[ Index ].removed = true;
+    mark_changed( Substations[ Index ].file );
+    ++DisconnectorGeneration;
+}
+
+std::string
+catenary_scene_new_substation_name( std::string const &File, bool const Cabin ) {
+    auto stem { std::filesystem::path( File ).stem().string() };
+    for( int number = 1; ; ++number ) {
+        auto const name { stem + ( Cabin ? "_ks" : "_pt" ) + std::to_string( number ) };
+        if( std::none_of( Substations.begin(), Substations.end(), [ & ]( scene_substation const &S ) { return false == S.removed && S.file == File && S.data.name == name; } ) ) { return name; }
+    }
 }
 
 bool

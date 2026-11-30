@@ -71,11 +71,12 @@ int circuit::add_node() {
     return static_cast<int>( m_voltage.size() ) - 1;
 }
 
-int circuit::add_branch( int const A, int const B, double const Resistance ) {
+int circuit::add_branch( int const A, int const B, double const Resistance, int const Breaker ) {
     branch item;
     item.a = A;
     item.b = B;
     item.resistance = std::max( kMinResistance, Resistance );
+    item.breaker = Breaker;
     m_branches.push_back( item );
     m_islandsvalid = false;
     return static_cast<int>( m_branches.size() ) - 1;
@@ -88,9 +89,23 @@ int circuit::add_source( source const &Source ) {
     return static_cast<int>( m_sources.size() ) - 1;
 }
 
+int circuit::add_breaker( breaker const &Breaker ) {
+    m_breakers.push_back( Breaker );
+    m_islandsvalid = false;
+    return static_cast<int>( m_breakers.size() ) - 1;
+}
+
+void circuit::invalidate() { m_islandsvalid = false; }
+
+bool circuit::open( std::size_t const Branch ) const {
+    auto const which { m_branches[ Branch ].breaker };
+    return which >= 0 && which < static_cast<int>( m_breakers.size() ) && m_breakers[ which ].tripped;
+}
+
 void circuit::clear() {
     m_branches.clear();
     m_sources.clear();
+    m_breakers.clear();
     m_voltage.clear();
     m_islandsvalid = false;
 }
@@ -127,6 +142,7 @@ double circuit::branch_voltage_at( int const Branch, double Position, double con
 
 double circuit::branch_current( int const Branch ) const {
     if( Branch < 0 || Branch >= static_cast<int>( m_branches.size() ) ) { return 0.0; }
+    if( open( static_cast<std::size_t>( Branch ) ) ) { return 0.0; }
     auto const &item { m_branches[ Branch ] };
     return ( voltage( item.a ) - voltage( item.b ) ) / item.resistance;
 }
@@ -176,6 +192,8 @@ void circuit::build_islands() {
     for( std::size_t index = 0; index < m_branches.size(); ++index ) {
         auto const &item { m_branches[ index ] };
         if( item.a < 0 || item.b < 0 || item.a >= static_cast<int>( count ) || item.b >= static_cast<int>( count ) ) { continue; }
+        // otwarty wyłącznik odpływu: gałęzi nie ma (sieć za nim to osobna wyspa)
+        if( open( index ) ) { continue; }
         m_nodebranches[ item.a ].push_back( static_cast<int>( index ) );
         if( item.b != item.a ) { m_nodebranches[ item.b ].push_back( static_cast<int>( index ) ); }
         parent[ root( item.a ) ] = root( item.b );
@@ -456,6 +474,78 @@ void circuit::solve( double const Dt ) {
             item.locked = ( item.trips > item.repetition );
         }
     }
+    if( update_breakers( Dt ) ) { m_islandsvalid = false; }
+}
+
+namespace {
+
+// wyłącznik po wyzwoleniu (od prądu albo współpracującego): przerwa do ponownego załączenia
+void trip_breaker( breaker &Item, bool const Counted ) {
+    Item.tripped = true;
+    Item.timer = 0.0;
+    Item.current = 0.0;
+    if( Counted ) {
+        ++Item.trips;
+        Item.locked = ( Item.trips > Item.repetition );
+    }
+}
+
+} // namespace
+
+bool circuit::update_breakers( double const Dt ) {
+    if( m_breakers.empty() ) { return false; }
+    // prądy odpływów: suma gałęzi wyłącznika (od szyny do sieci)
+    for( auto &item : m_breakers ) { item.current = 0.0; }
+    for( std::size_t index = 0; index < m_branches.size(); ++index ) {
+        auto const which { m_branches[ index ].breaker };
+        if( which < 0 || which >= static_cast<int>( m_breakers.size() ) || m_breakers[ which ].tripped ) { continue; }
+        m_breakers[ which ].current += branch_current( static_cast<int>( index ) );
+    }
+    // próba linii: sieć za otwartym wyłącznikiem (wyspa końca gałęzi po stronie sieci) zwarta z szynami - odłącznik uszyniony
+    auto const shorted = [ this ]( std::size_t const Breaker ) {
+        for( auto const &item : m_branches ) {
+            if( item.breaker != static_cast<int>( Breaker ) ) { continue; }
+            auto const which { island( item.b ) };
+            if( which < 0 || which >= static_cast<int>( m_islandsources.size() ) ) { continue; }
+            if( std::ranges::any_of( m_islandsources[ which ], [ this ]( int const Source ) { return m_sources[ Source ].earth; } ) ) { return true; }
+        }
+        return false;
+    };
+    auto changed { false };
+    for( std::size_t index = 0; index < m_breakers.size(); ++index ) {
+        auto &item { m_breakers[ index ] };
+        item.timer += Dt;
+        if( false == item.tripped ) {
+            // spokój dłużej niż blokada: licznik ponownych załączeń od zera
+            if( item.trips > 0 && item.timer > item.slow_timeout ) { item.trips = 0; }
+            if( item.trip_current <= 0.0 || std::abs( item.current ) <= item.trip_current ) { continue; }
+            trip_breaker( item, true );
+            // uzależnienie: współpracujący wyłącza się razem (zwarcie daleko od niego - jego prąd nie przekroczył nastawy)
+            if( item.partner >= 0 && item.partner < static_cast<int>( m_breakers.size() ) && false == m_breakers[ item.partner ].tripped ) {
+                trip_breaker( m_breakers[ item.partner ], false );
+            }
+            changed = true;
+            continue;
+        }
+        if( item.timer < ( item.locked ? item.slow_timeout : item.fast_timeout ) ) { continue; }
+        // ponowne załączenie z próbą linii: zwarcie trwa - zostaje otwarty i to jest kolejna próba
+        item.shorted = shorted( index );
+        if( item.shorted ) {
+            item.timer = 0.0;
+            if( item.locked ) { continue; }
+            ++item.trips;
+            item.locked = ( item.trips > item.repetition );
+            continue;
+        }
+        item.tripped = false;
+        item.timer = 0.0;
+        if( item.locked ) {
+            item.locked = false;
+            item.trips = 0;
+        }
+        changed = true;
+    }
+    return changed;
 }
 
 namespace {
@@ -474,7 +564,7 @@ double distance( double const *A, double const *B ) {
 
 } // namespace
 
-void build( std::vector<span_input> const &Spans, std::vector<source_input> const &Sources, mapping &Result, std::vector<source> const &Previous, std::vector<link_input> const &Links ) {
+void build( std::vector<span_input> const &Spans, std::vector<source_input> const &Sources, mapping &Result, std::vector<source> const &Previous, std::vector<link_input> const &Links, std::vector<breaker> const &PreviousBreakers ) {
     auto const &config { current_settings() };
     auto &network { Result.network };
     network.clear();
@@ -591,15 +681,46 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
         }
         return bus->second;
     };
+    // wyłączniki odpływów: wszystkie odpływy zasilaczy, stan ze starego obwodu po nazwie
+    std::map<std::pair<std::size_t, std::size_t>, int> outlets;
+    for( std::size_t index = 0; index < Sources.size(); ++index ) {
+        for( std::size_t outlet = 0; outlet < Sources[ index ].outlets.size(); ++outlet ) {
+            auto item { Sources[ index ].outlets[ outlet ] };
+            for( auto const &kept : PreviousBreakers ) {
+                if( kept.name != item.name ) { continue; }
+                item.tripped = kept.tripped;
+                item.locked = kept.locked;
+                item.timer = kept.timer;
+                item.trips = kept.trips;
+                item.shorted = kept.shorted;
+            }
+            outlets[ { index, outlet } ] = network.add_breaker( item );
+        }
+    }
+    for( std::size_t index = 0; index < Sources.size(); ++index ) {
+        for( std::size_t outlet = 0; outlet < Sources[ index ].partners.size() && outlet < Sources[ index ].outlets.size(); ++outlet ) {
+            auto const &partner { Sources[ index ].partners[ outlet ] };
+            if( partner.empty() ) { continue; }
+            auto &breakers { network.breakers() };
+            for( std::size_t other = 0; other < breakers.size(); ++other ) {
+                if( breakers[ other ].name == partner ) { breakers[ outlets[ { index, outlet } ] ].partner = static_cast<int>( other ); }
+            }
+        }
+    }
+    auto const outlet_of = [ & ]( std::size_t const Source, int const Outlet ) {
+        auto const found { outlets.find( { Source, static_cast<std::size_t>( std::max( Outlet, 0 ) ) } ) };
+        return ( Outlet >= 0 && found != outlets.end() ) ? found->second : -1;
+    };
     for( auto const &[ key, place ] : nearest ) {
-        network.add_branch( bus_of( key.first ), node_of( place.second ), Sources[ key.first ].section ? config.cabin : config.feeder );
+        network.add_branch( bus_of( key.first ), node_of( place.second ), Sources[ key.first ].section ? config.cabin : config.feeder,
+            outlet_of( key.first, Sources[ key.first ].outlets.empty() ? -1 : 0 ) );
     }
     // przyłącza: zamknięte - kabel; uszynione - koniec przęsła zwarty z szynami; otwarte - nic
     for( std::size_t index = 0; index < Sources.size(); ++index ) {
         for( auto const &feed : Sources[ index ].feeds ) {
             if( feed.span < 0 || feed.span >= static_cast<int>( count ) ) { continue; }
             auto const node { node_of( static_cast<std::size_t>( feed.span ) * 2 + feed.end ) };
-            if( feed.state == 0 ) { network.add_branch( bus_of( index ), node, Sources[ index ].section ? config.cabin : config.feeder ); }
+            if( feed.state == 0 ) { network.add_branch( bus_of( index ), node, Sources[ index ].section ? config.cabin : config.feeder, outlet_of( index, feed.outlet ) ); }
             else if( feed.state == 2 ) {
                 source earth;
                 earth.name = "earth:" + Sources[ index ].parameters.name;
@@ -630,12 +751,19 @@ void build( std::vector<span_input> const &Spans, std::vector<source_input> cons
             Result.sources.push_back( earth.name );
         }
     }
-    // w obwodzie tylko przęsła części z zasilaczem; reszta (np. nazwa zasilacza bez wpisu w scenerii) po staremu
+    // w obwodzie tylko przęsła części z zasilaczem; reszta (np. nazwa zasilacza bez wpisu w scenerii) po staremu. Wyłączniki odpływów
+    // liczone jako załączone: część za wybitym odpływem jest w obwodzie (bez napięcia), nie po staremu
+    std::vector<char> tripped;
+    for( auto &item : network.breakers() ) { tripped.push_back( item.tripped ? 1 : 0 ); item.tripped = false; }
     network.prepare();
     for( std::size_t item = 0; item < count; ++item ) {
         auto const &first { network.branches()[ branches[ item ] ] };
         if( network.island_powered( first.a ) ) { Result.branch[ item ] = branches[ item ]; }
         if( after[ item ] >= 0 && network.island_powered( network.branches()[ after[ item ] ].b ) ) { Result.branch_after[ item ] = after[ item ]; }
+    }
+    if( std::ranges::any_of( tripped, []( char const Flag ) { return Flag != 0; } ) ) {
+        for( std::size_t item = 0; item < tripped.size(); ++item ) { network.breakers()[ item ].tripped = ( tripped[ item ] != 0 ); }
+        network.invalidate();
     }
 }
 
