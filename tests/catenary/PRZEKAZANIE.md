@@ -27,7 +27,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   Modeli brak (w components nie ma 15xx) - na start bryły z kodu (pręty, nakrętka rzymska, obejma wg szerokości słupa a, głowica),
   podmiana na modele Jana później. Kod: odciąg przy słupie kotwowym w przedłużeniu linii kotwienia (od łańcucha), automatycznie przy
   kotwieniu + ręcznie w edytorze (wł./wył., kąt w planie, odległość, nośność 22/35 kN, z izolacją); wpis opcjonalny, stare scenerie bez zmian.
-  Przed kodem dopytać Jana: automat przy każdym kotwieniu czy tylko ręcznie, i czy słupy pośrednie / bramki też.
+  Jan 00:19: odciągów na sieci jest pełno, połowa nie wiadomo po co - więc RĘCZNIE na dowolnym słupie (dodaj / usuń / ustaw), a przy
+  kotwieniu (do swojego słupa i do istniejącego) - Z AUTOMATU, wymuszony (słup kotwowy zawsze dostaje odciąg w przedłużeniu kotwienia).
 - Podstacja przy zjeździe pod prądem z izolowanego przęsła (wyjaśnione Janowi): zdrowe sekcje - nic nie wybija, łuk tylko na ślizgu;
   sekcja ze zwarciem / uszyniona - zwarcie przez pantograf, odpływ wybija, próba linii wykazuje zwarcie, dopóki lok stoi w przęśle.
 
