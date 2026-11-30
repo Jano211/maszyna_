@@ -17727,3 +17727,75 @@ msgstr "Bez uchwytu"
 
 msgid "No holder on this pole: the rope goes from the holder of the pole before to the next one, to this pole only the connection 13-0885. Not at the ends of the section"
 msgstr "Bez uchwytu na tym słupie: lina idzie od uchwytu poprzedniego słupu do następnego, do tego słupa tylko przyłącze 13-0885. Nie na końcach sekcji"
+
+msgid "The number of the feeder (Glowacki: 10/30 odd track, 20/40 even, 60-90 station groups); Enter takes it"
+msgstr "Numer zasilacza (Głowacki: 10/30 tor nieparzysty, 20/40 parzysty, 60–90 grupy stacyjne); Enter zatwierdza"
+
+msgid "(nearest span)"
+msgstr "(najbliższe przęsło)"
+
+msgid "The disconnector with the feeder cable through which this feeder goes into the catenary; none - one cable to the nearest span of the substation"
+msgstr "Odłącznik z kablem zasilacza, przez który ten odpływ wchodzi w sieć; brak – jeden kabel do najbliższego przęsła podstacji"
+
+msgid "The setting of the high-speed breaker: 3000 A in a substation, 20% less in a section cabin (Glowacki p. 211)"
+msgstr "Nastawa wyłącznika szybkiego: 3000 A w podstacji, w kabinie sekcyjnej o 20% mniej (Głowacki s. 211)"
+
+msgid "partner"
+msgstr "współpracujący"
+
+msgid "The breaker working together with this one, \"substation.feeder\": when one trips, so does the other (Glowacki p. 211); Enter takes it"
+msgstr "Wyłącznik współpracujący z tym, \"podstacja.odpływ\": gdy jeden wybije, drugi też (Głowacki s. 211); Enter zatwierdza"
+
+msgid "tripped"
+msgstr "wybity"
+
+msgid "locked"
+msgstr "blokada"
+
+msgid "short, retrying"
+msgstr "zwarcie, ponawia"
+
+msgid "Section cabin %s"
+msgstr "Kabina sekcyjna %s"
+
+msgid "Substation %s"
+msgstr "Podstacja %s"
+
+msgid "Voltage (V)##station"
+msgstr "Napięcie (V)##station"
+
+msgid "Internal resistance (ohm)##station"
+msgstr "Opór wewnętrzny (Ω)##station"
+
+msgid "Recuperation##station"
+msgstr "Rekuperacja##station"
+
+msgid "Move to the camera"
+msgstr "Przenieś do kamery"
+
+msgid "Where the substation stands: the cable of a feeder without a disconnector goes to the span nearest to it"
+msgstr "Miejsce podstacji: kabel odpływu bez odłącznika idzie do najbliższego jej przęsła"
+
+msgid "Remove##station"
+msgstr "Usuń##station"
+
+msgid "Add a feeder"
+msgstr "Dodaj odpływ"
+
+msgid "%s removed: the chains which take it keep its name"
+msgstr "%s usunięta: łańcuchy, które ją biorą, zostają z jej nazwą"
+
+msgid "Substations and section cabins of the catenary"
+msgstr "Podstacje i kabiny sekcyjne sieci"
+
+msgid "New sceneries: the chains take the name of a substation as their power source; each feeder goes into the catenary through a disconnector with the feeder cable and has its own high-speed breaker"
+msgstr "Nowe scenerie: łańcuchy biorą nazwę podstacji jako zasilacz; każdy odpływ wchodzi w sieć przez odłącznik z kablem zasilacza i ma własny wyłącznik szybki"
+
+msgid "New section cabin at the camera"
+msgstr "Nowa kabina sekcyjna przy kamerze"
+
+msgid "New substation at the camera"
+msgstr "Nowa podstacja przy kamerze"
+
+msgid "%s in %s: give its name to the chains as the power source, and its feeders a disconnector with the feeder cable"
+msgstr "%s w %s: daj jej nazwę łańcuchom jako zasilacz, a odpływom odłącznik z kablem zasilacza"

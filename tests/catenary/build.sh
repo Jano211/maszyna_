@@ -3,7 +3,7 @@
 # Uruchamiac z katalogu, w ktorym leza world/ i tests/catenary/ (czyli z C:\Maszyna albo jego kopii).
 # T = katalog testow, domyslnie tests/catenary
 T=${T:-tests/catenary}
-F="-std=c++17 -O1 -w"
+F="-std=c++20 -O1 -w"
 set -e
 # 1. katalog i geometria: 5059 dlugosci wieszakow z katalogu
 g++ $F -I. $T/test_network.cpp world/catenary_network.cpp world/catenary_solver.cpp -o $T/t

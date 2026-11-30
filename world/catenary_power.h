@@ -63,11 +63,31 @@ struct source {
     double output { 0.0 };              // V, napięcie na szynie zasilacza
 };
 
+// wyłącznik szybki odpływu (zasilacza) podstacji albo kabiny sekcyjnej (użytkownik 2026-11-30, etap C/D): na gałęzi od szyny
+// zbiorczej do przyłącza. Wyzwolenie od prądu (nastawa), ponowne załączenie po próbie linii (sieć za wyłącznikiem zwarta z szynami -
+// nie załącza, liczy próbę), blokada po wyczerpaniu prób; uzależnienie - wyłącznik współpracujący wyłącza się razem (Głowacki s. 211)
+struct breaker {
+    std::string name;                   // "podstacja.odpływ"
+    double trip_current { 0.0 };        // A; 0 - bez wyzwolenia od prądu
+    double fast_timeout { 1.0 };        // s, ponowne załączenie
+    int repetition { 3 };
+    double slow_timeout { 60.0 };       // s, blokada
+    int partner { -1 };                 // wyłącznik współpracujący
+    // stan
+    bool tripped { false };
+    bool locked { false };
+    double timer { 0.0 };
+    int trips { 0 };
+    bool shorted { false };             // ostatnia próba linii: zwarcie (nie załączył)
+    double current { 0.0 };             // A, od szyny do sieci
+};
+
 // gałąź: przęsło albo połączenie (łącznik, kabel), z oporem
 struct branch {
     int a { -1 };
     int b { -1 };
     double resistance { 0.0 };          // Ω
+    int breaker { -1 };                 // wyłącznik na gałęzi (odpływ); otwarty - gałęzi nie ma w obwodzie
     double load { 0.0 };                // A, pobór pojazdów w tym kroku; ujemny - rekuperacja
     double load_b { 0.0 };              // A, część poboru przypadająca na koniec b (pobór w miejscu f gałęzi: f do b, 1 - f do a)
 };
@@ -76,8 +96,13 @@ class circuit {
 public:
     // budowa: węzły numerowane od 0
     int add_node();
-    int add_branch( int A, int B, double Resistance );
+    int add_branch( int A, int B, double Resistance, int Breaker = -1 );
     int add_source( source const &Source );
+    int add_breaker( breaker const &Breaker );
+    std::vector<breaker> &breakers() { return m_breakers; }
+    std::vector<breaker> const &breakers() const { return m_breakers; }
+    // układ do przeliczenia (stan wyłączników zmieniony z zewnątrz)
+    void invalidate();
     void clear();
     std::size_t nodes() const { return m_voltage.size(); }
     std::vector<branch> &branches() { return m_branches; }
@@ -131,6 +156,11 @@ private:
 
     std::vector<branch> m_branches;
     std::vector<source> m_sources;
+    std::vector<breaker> m_breakers;
+    // gałąź poza obwodem: jej wyłącznik otwarty
+    bool open( std::size_t Branch ) const;
+    // wyłączniki odpływów po kroku: prądy, wyzwolenia, próby linii i ponowne załączenia; true - zmienił się układ
+    bool update_breakers( double Dt );
     std::vector<double> m_voltage;
     // wyspy: węzły i zasilacze każdej, gałęzie przyłączone do węzła
     bool m_islandsvalid { false };
@@ -168,6 +198,7 @@ struct feed_input {
     int span { -1 };
     int end { 0 };
     int state { 0 };
+    int outlet { -1 };                  // odpływ zasilacza (source_input::outlets), przez którego wyłącznik idzie kabel; -1 - wprost z szyny
 };
 struct source_input {
     source parameters;                  // nazwa, napięcie, opór, wyłącznik (node nieistotny)
@@ -176,6 +207,10 @@ struct source_input {
     // przyłącza (odłączniki z kablem): zasilacz wchodzi w sieć tylko tam. Bez przyłączy - kablem w jednym miejscu, do końca przęsła
     // z jego nazwą najbliższego zasilaczowi; kabina sekcyjna bez przyłączy - w każdej części sieci z jej nazwą (łączy sieci torów)
     std::vector<feed_input> feeds;
+    // odpływy z wyłącznikami szybkimi (podstacja / kabina nowej sieci); nazwa wyłącznika "zasilacz.odpływ", partner - nazwa
+    // wyłącznika współpracującego (breaker::partner po budowie). Kabel bez przyłączy idzie przez pierwszy odpływ
+    std::vector<breaker> outlets;
+    std::vector<std::string> partners;  // wg outlets; puste - bez uzależnienia
 };
 // odłącznik albo łącznik (0642 / 0648, z linią 3 kV 0650 / 0652 - zawsze stan 0): łączy koniec przęsła A z końcem przęsła B
 // (numery na liście przęseł). Stan: 0 zamknięty (gałąź prawie bez oporu), 1 otwarty (nic), 2 uszyniony (otwarty, a strona B
@@ -208,7 +243,8 @@ struct mapping {
 //   kabina sekcyjna tak samo, ale jej szyna nie ma źródła - łączy części (sieci obu torów);
 // - opór przęsła: przewody + tor (szyny) na długości przęsła.
 // Previous: stan wyłączników ze starego obwodu (po nazwie), żeby przebudowa w czasie jazdy go nie kasowała
+// PreviousBreakers: stan wyłączników odpływów ze starego obwodu (po nazwie)
 void build( std::vector<span_input> const &Spans, std::vector<source_input> const &Sources, mapping &Result,
-    std::vector<source> const &Previous = {}, std::vector<link_input> const &Links = {} );
+    std::vector<source> const &Previous = {}, std::vector<link_input> const &Links = {}, std::vector<breaker> const &PreviousBreakers = {} );
 
 } // namespace catenary_power

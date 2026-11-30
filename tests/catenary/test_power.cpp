@@ -432,6 +432,62 @@ int main() {
         build( spans, { feeder( "A", 0.0, 10.0 ) }, map, {}, links );
         check( map.branch[ 2 ] >= 0 && ( map.branch[ 17 ] >= 0 ) == joined, joined ? "lancuchy z lacznikiem: drugi tor zasilany" : "lancuchy bez lacznika: drugi tor bez pradu, choc styka sie koncem" );
     }
+    // 17. podstacja z dwoma odpływami (użytkownik 2026-11-30, etap C): tor 1 i tor 2 osobnymi łańcuchami, każdy przez swój odpływ;
+    // tor 2 uszyniony (przyłącze w stanie uszynionym) - zwarcie: wybija tylko odpływ toru 2, tor 1 dalej pod napięciem; ponowne
+    // załączenie z próbą linii nie załącza na zwarcie, po wyczerpaniu prób blokada; po zdjęciu uszynienia (przebudowa ze stanem
+    // wyłączników) załącza dopiero po blokadzie
+    {
+        auto const station = []( bool const Earthed, std::vector<breaker> const &Kept ) {
+            std::vector<span_input> spans;
+            track( spans, 10, 0.0, 0.0, []( int ) { return std::string( "PT" ); } );
+            track( spans, 10, 0.0, 4.5, []( int ) { return std::string( "PT" ); } );
+            for( std::size_t item = 0; item < spans.size(); ++item ) { spans[ item ].chain = item < 10 ? 0 : 1; }
+            auto supply { feeder( "PT", 0.0, 10.0 ) };
+            breaker first; first.name = "PT.10"; first.trip_current = 3000.0;
+            breaker second; second.name = "PT.20"; second.trip_current = 3000.0;
+            supply.outlets = { first, second };
+            supply.feeds = { feed_input { 0, 0, 0, 0 }, feed_input { 10, 0, 0, 1 } };
+            if( Earthed ) { supply.feeds.push_back( feed_input { 15, 0, 2, -1 } ); }
+            mapping map;
+            build( spans, { supply }, map, {}, {}, Kept );
+            return map;
+        };
+        auto map { station( true, {} ) };
+        map.network.solve( 0.02 );
+        map.network.solve( 0.02 );
+        auto const &breakers { map.network.breakers() };
+        auto const track1 { map.network.branch_voltage( map.branch[ 5 ] ) };
+        auto const track2 { map.network.branch_voltage( map.branch[ 15 ] ) };
+        check( false == breakers[ 0 ].tripped && breakers[ 1 ].tripped && track1 > 3000.0 && track2 < 1.0, "odplywy: zwarcie na torze 2 wybija tylko jego odplyw, tor 1 pod napieciem", track1, 3300.0 );
+        for( int step = 0; step < 250; ++step ) { map.network.solve( 0.02 ); }   // 5 s: trzy próby linii co 1 s
+        check( breakers[ 1 ].tripped && breakers[ 1 ].locked && breakers[ 1 ].shorted, "proba linii: nie zalacza na zwarcie, po probach blokada" );
+        auto again { station( false, map.network.breakers() ) };
+        for( int step = 0; step < 100; ++step ) { again.network.solve( 0.02 ); }
+        auto const still { again.network.breakers()[ 1 ].tripped };
+        for( int step = 0; step < 3000; ++step ) { again.network.solve( 0.02 ); }   // 60 s blokady
+        check( still && false == again.network.breakers()[ 1 ].tripped && again.network.branch_voltage( again.branch[ 15 ] ) > 3000.0,
+            "po zdjeciu uszynienia: zalacza dopiero po blokadzie" );
+    }
+    // 18. uzależnienie (Głowacki s. 211): tor 20 km zasilany z obu końców odpływami dwóch podstacji; zwarcie przy podstacji A - prąd z B
+    // poniżej nastawy, ale wyłącznik B współpracuje z A i wyłącza się razem
+    for( auto const paired : { false, true } ) {
+        std::vector<span_input> spans;
+        track( spans, 400, 0.0, 0.0, []( int ) { return std::string( "A" ); } );
+        for( auto &span : spans ) { span.chain = 0; }
+        auto a { feeder( "A", 0.0, 10.0 ) };
+        auto b { feeder( "B", 20000.0, 10.0 ) };
+        breaker outa; outa.name = "A.10"; outa.trip_current = 3000.0;
+        breaker outb; outb.name = "B.30"; outb.trip_current = 3000.0;
+        a.outlets = { outa }; b.outlets = { outb };
+        if( paired ) { a.partners = { "B.30" }; b.partners = { "A.10" }; }
+        a.feeds = { feed_input { 0, 0, 0, 0 }, feed_input { 2, 0, 2, -1 } };   // zwarcie 100 m od A
+        b.feeds = { feed_input { 399, 1, 0, 0 } };
+        mapping map;
+        build( spans, { a, b }, map );
+        map.network.solve( 0.02 );
+        auto const &breakers { map.network.breakers() };
+        check( breakers[ 0 ].tripped && breakers[ 1 ].tripped == paired, paired ? "uzaleznienie: zwarcie przy A wylacza tez B" : "bez uzaleznienia: B (daleko, prad ponizej nastawy) zostaje" );
+    }
     // wyspy do podglądu w edytorze: z zasilaczem, bez niego, ze zwarciem uszynionym
     {
         circuit c;

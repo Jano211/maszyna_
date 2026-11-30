@@ -870,6 +870,21 @@ int main( int, char *argv[] ) {
             bare.set_holder( middle ); bare.set_holder( end );
             good = good && catenary_earthing_update( 0, bare ) && catenary_earthing_parts( 0 ) == 3;
         }
+        // podstacja nowej sieci (2026-11-30): dodanie, zmiana, zapis do pliku sieci, usunięcie
+        {
+            catenary::substation station;
+            station.name = catenary_scene_new_substation_name( "td_uszynienie_test.scm", false );
+            station.at[ 0 ] = 1.0;
+            catenary::substation_outlet outlet; outlet.name = "10"; station.outlets.push_back( outlet );
+            auto const index { catenary_substation_add( "td_uszynienie_test.scm", station ) };
+            station.voltage = 3400.0;
+            auto const updated { catenary_substation_update( index, station ) && catenary_substation_get( index )->voltage == 3400.0 };
+            auto const lines { catenary_scene_entries( "td_uszynienie_test.scm" ) };
+            auto const saved { std::any_of( lines.begin(), lines.end(), [ & ]( std::string const &L ) { return L.find( station.name + " substation at 1 0 0 voltage 3400" ) != std::string::npos; } ) };
+            catenary_substation_remove( index );
+            std::printf( "  podstacja %s: zmiana %d, w pliku %d, po usunieciu %d\n", station.name.c_str(), updated ? 1 : 0, saved ? 1 : 0, catenary_substation_get( index ) == nullptr ? 1 : 0 );
+            good = good && updated && saved && catenary_substation_get( index ) == nullptr && station.name == "td_uszynienie_test_pt1";
+        }
         // edycja: uszynienie przez dwa słupy - uchwyty od nowa
         auto shorter { *catenary_earthing_get( 0 ) };
         shorter.poles = { "e1", "e2" };

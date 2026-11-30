@@ -151,5 +151,28 @@ int main() {
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } }
         failed = failed || !good;
     }
+    {
+        // podstacja i kabina nowej sieci (2026-11-30): odpływy z odłącznikiem, nastawą, współpracującym; zapis i odczyt
+        catenary::suspension_file file; std::vector<std::string> errors;
+        catenary::parse_suspensions( words(
+            "node -1 0 pt1 substation at 10 0 20 voltage 3350 internal 0.15 recuperation outlet 10 disconnector od1 partner ks1.10 outlet 20 trip 2800 reclose 2 repeat 2 lockout 30 endsubstation "
+            "node -1 0 ks1 substation cabin at 9000 0 20 outlet 10 endsubstation" ), "pt.scm", file, errors );
+        auto good { errors.empty() && file.substations.size() == 2 && file.substations[ 0 ].outlets.size() == 2 && file.substations[ 0 ].recuperation
+            && file.substations[ 0 ].outlets[ 0 ].disconnector == "od1" && file.substations[ 0 ].outlets[ 0 ].partner == "ks1.10"
+            && file.substations[ 0 ].outlets[ 1 ].trip == 2800.0 && file.substations[ 0 ].outlets[ 1 ].repeat == 2 && file.substations[ 1 ].cabin
+            && catenary::outlet_trip( file.substations[ 1 ], file.substations[ 1 ].outlets[ 0 ] ) == 2400.0
+            && catenary::outlet_trip( file.substations[ 0 ], file.substations[ 0 ].outlets[ 0 ] ) == 3000.0 };
+        std::string written;
+        for( auto const &station : file.substations ) { written += catenary::write_substation( station ) + " "; }
+        catenary::suspension_file again; std::vector<std::string> none;
+        catenary::parse_suspensions( words( written ), "pt2.scm", again, none );
+        good = good && none.empty() && again.substations.size() == 2 && catenary::write_substation( again.substations[ 0 ] ) == catenary::write_substation( file.substations[ 0 ] );
+        catenary::suspension_file bad; std::vector<std::string> badnews;
+        catenary::parse_suspensions( words( "node -1 0 pt9 substation outlet 10 endsubstation" ), "pt3.scm", bad, badnews );
+        good = good && false == badnews.empty() && bad.substations.empty();
+        std::printf( "podstacje i kabiny: zapis i odczyt, nastawy domyslne, brak miejsca  %s\n", good ? "OK" : "BLAD" );
+        if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }

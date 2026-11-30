@@ -25,6 +25,7 @@ http://mozilla.org/MPL/2.0/.
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <iterator>
 #include <unordered_map>
 
 namespace {
@@ -63,6 +64,41 @@ void copy_point( glm::dvec3 const &Point, double *Target ) {
     Target[ 0 ] = Point.x;
     Target[ 1 ] = Point.y;
     Target[ 2 ] = Point.z;
+}
+
+// podstacja albo kabina nowej sieci o tej nazwie (pierwsza z plików sieci)
+bool substation_named( std::string const &Name, catenary::substation const *&Station ) {
+    for( std::size_t index = 0; index < catenary_substation_size(); ++index ) {
+        if( auto const *item { catenary_substation_get( index ) }; item != nullptr && item->name == Name ) {
+            Station = item;
+            return true;
+        }
+    }
+    return false;
+}
+
+// zasilacz obwodu z podstacji nowej sieci: prostownik bez własnego wyłącznika (chronią odpływy), kabina - szyna bez źródła
+bool substation_input( std::string const &Name, catenary_power::source_input &Item ) {
+    catenary::substation const *station { nullptr };
+    if( false == substation_named( Name, station ) ) { return false; }
+    Item.parameters.name = Name;
+    Item.parameters.voltage = station->voltage;
+    Item.parameters.internal = station->internal;
+    Item.parameters.trip_current = 0.0;
+    Item.parameters.recuperation = station->recuperation;
+    Item.section = station->cabin;
+    std::copy( std::begin( station->at ), std::end( station->at ), std::begin( Item.location ) );
+    for( auto const &outlet : station->outlets ) {
+        catenary_power::breaker breaker;
+        breaker.name = Name + "." + outlet.name;
+        breaker.trip_current = catenary::outlet_trip( *station, outlet );
+        breaker.fast_timeout = outlet.reclose;
+        breaker.repetition = outlet.repeat;
+        breaker.slow_timeout = outlet.lockout;
+        Item.outlets.push_back( breaker );
+        Item.partners.push_back( outlet.partner );
+    }
+    return true;
 }
 
 void rebuild() {
@@ -115,12 +151,28 @@ void rebuild() {
             input.gap[ 1 ] = std::clamp( to / plan, 0.0, 1.0 );
         }
     }
-    // zasilacze, do których odwołują się przęsła nowej sieci
+    // zasilacze, do których odwołują się przęsła nowej sieci: podstacje i kabiny nowej sieci (wpis "substation"), a bez nich - stare
+    // wpisy "tractionpowersource" (stare scenerie). Odpływ podstacji wchodzi w sieć przez odłącznik z kablem zasilacza, który wskazuje
     std::vector<catenary_power::source_input> sources;
+    std::unordered_map<std::string, std::pair<std::string, int>> outletof;    // odłącznik -> (podstacja, odpływ)
     {
         std::unordered_map<std::string, bool> used;
         for( auto const &input : inputs ) { used.emplace( input.power, true ); }
+        for( std::size_t index = 0; index < catenary_substation_size(); ++index ) {
+            auto const *station { catenary_substation_get( index ) };
+            if( station == nullptr ) { continue; }
+            for( std::size_t outlet = 0; outlet < station->outlets.size(); ++outlet ) {
+                if( false == station->outlets[ outlet ].disconnector.empty() ) {
+                    outletof.emplace( station->outlets[ outlet ].disconnector, std::make_pair( station->name, static_cast<int>( outlet ) ) );
+                    used.emplace( station->name, true );
+                }
+            }
+        }
         for( auto const &[ name, flag ] : used ) {
+            if( catenary_power::source_input item; substation_input( name, item ) ) {
+                sources.push_back( item );
+                continue;
+            }
             auto const *source { simulation::Powergrid.find( name ) };
             if( source == nullptr ) { continue; }
             catenary_power::source_input item;
@@ -151,7 +203,10 @@ void rebuild() {
                 ErrorLog( "Bad catenary: disconnector \"" + data->name + "\" points at a chain or a suspension which isn't there" );
             }
             else if( auto const found { index.find( from ) }; found != index.end() ) {
-                feeds[ from->asPowerSupplyName ].push_back( catenary_power::feed_input { found->second, fromend, data->state } );
+                // odpływ podstacji, który go wskazuje; bez niego - zasilacz przęsła, wprost z szyny
+                auto const outlet { outletof.find( data->name ) };
+                auto const &owner { outlet != outletof.end() ? outlet->second.first : from->asPowerSupplyName };
+                feeds[ owner ].push_back( catenary_power::feed_input { found->second, fromend, data->state, outlet != outletof.end() ? outlet->second.second : -1 } );
             }
             continue;
         }
@@ -186,7 +241,8 @@ void rebuild() {
         if( auto const found { feeds.find( source.parameters.name ) }; found != feeds.end() ) { source.feeds = found->second; }
     }
     auto const previous { State.map.network.sources() };
-    catenary_power::build( inputs, sources, State.map, previous, links );
+    auto const breakers { State.map.network.breakers() };
+    catenary_power::build( inputs, sources, State.map, previous, links, breakers );
     std::size_t kept { 0 };
     for( std::size_t item = 0; item < spans.size(); ++item ) {
         if( State.map.branch[ item ] < 0 && State.map.branch_after[ item ] < 0 ) { continue; }
@@ -206,6 +262,8 @@ void rebuild() {
 bool sources_changed() {
     for( auto const &item : State.map.network.sources() ) {
         if( item.earth ) { continue; }
+        // podstacje nowej sieci: zmiana podbija licznik odłączników (przebudowa i tak)
+        if( catenary::substation const *station { nullptr }; substation_named( item.name, station ) ) { continue; }
         auto const *source { simulation::Powergrid.find( item.name ) };
         if( source == nullptr
          || source->nominal_voltage() != item.voltage
@@ -313,4 +371,18 @@ int catenary_power_island_near( TTraction const &Span, glm::dvec3 const &Point, 
     auto const node { circuit.branches()[ branch ].a };
     Earthed = circuit.island_earthed( node );
     return circuit.island_fed( node ) ? circuit.island( node ) : -1;
+}
+
+bool catenary_power_outlet_state( std::string const &Name, catenary_power_outlet &Outlet ) {
+    for( auto const &item : State.map.network.breakers() ) {
+        if( item.name != Name ) { continue; }
+        Outlet.current = item.current;
+        Outlet.tripped = item.tripped;
+        Outlet.locked = item.locked;
+        Outlet.shorted = item.shorted;
+        Outlet.timer = item.tripped ? item.timer : 0.0;
+        Outlet.trips = item.trips;
+        return true;
+    }
+    return false;
 }

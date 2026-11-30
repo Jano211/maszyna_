@@ -363,6 +363,41 @@ struct disconnector {
 };
 char const *disconnector_state_name( int State );
 
+// podstacja trakcyjna albo kabina sekcyjna nowej sieci (użytkownik 2026-11-30, etap C/D planu zasilania; stary wpis
+// "tractionpowersource" dalej dla starych scenerii): prostownik (źródło z oporem wewnętrznym i diodą; kabina - bez źródła, sama szyna
+// zbiorcza) i odpływy (zasilacze) z wyłącznikami szybkimi, każdy przyłączony do sieci odłącznikiem z kablem zasilacza. Przęsła
+// łańcuchów, których zasilacz ma nazwę podstacji, należą do niej (przyłącze bez odpływu i kabel bez przyłączy - jak dotąd). Wpis
+// "node <max> <min> <nazwa> substation [cabin] at <x> <y> <z> [voltage <V>] [internal <Ω>] [recuperation]
+//  [outlet <nazwa> [disconnector <odłącznik>] [trip <A>] [reclose <s>] [repeat <n>] [lockout <s>] [partner <podstacja>.<odpływ>]]...
+//  endsubstation"
+struct substation_outlet {
+    std::string name;
+    std::string disconnector;               // odłącznik z kablem zasilacza, przez który odpływ wchodzi w sieć; pusty - kabel jak bez przyłączy
+    double trip { 0.0 };                    // A, nastawa wyłącznika szybkiego; 0 - domyślna (podstacja / kabina)
+    double reclose { 1.0 };                 // s, ponowne załączenie (po próbie linii)
+    int repeat { 3 };                       // tyle ponownych załączeń, potem blokada
+    double lockout { 60.0 };                // s, blokada po wyczerpaniu ponownych załączeń
+    std::string partner;                    // uzależnienie (Głowacki s. 211): wyłącznik współpracujący "podstacja.odpływ" wyłącza się razem
+};
+struct substation {
+    std::string name;
+    double range_max { -1.0 };
+    double range_min { 0.0 };
+    bool cabin { false };                   // kabina sekcyjna: bez prostownika
+    double at[ 3 ] { 0.0, 0.0, 0.0 };       // miejsce (kabel bez przyłączy idzie do najbliższego przęsła)
+    double voltage { 3300.0 };              // V, na szynach podstacji (Szeląg, Maciołek 2013)
+    double internal { 0.2 };                // Ω, opór wewnętrzny (jak stary kod)
+    bool recuperation { false };            // falownik / odbiór rekuperacji
+    std::vector<substation_outlet> outlets;
+};
+// domyślna nastawa wyłącznika odpływu: podstacja 3000 A (Rojek, IK: symulacje IdPT = 3 kA, badania BWS 2500 i 3000 A), kabina o 20 %
+// niżej (Głowacki s. 211)
+double constexpr kSubstationTrip { 3000.0 };
+double constexpr kCabinTrip { 2400.0 };
+inline double outlet_trip( substation const &Station, substation_outlet const &Outlet ) {
+    return Outlet.trip > 0.0 ? Outlet.trip : ( Station.cabin ? kCabinTrip : kSubstationTrip );
+}
+
 struct suspension_file {
     std::string skin;                       // domyślna wymienna tekstura dla wpisów bez własnej
     std::vector<suspension> entries;
@@ -371,6 +406,7 @@ struct suspension_file {
     std::vector<anchor> anchors;
     std::vector<earthing> earthings;
     std::vector<disconnector> disconnectors;
+    std::vector<substation> substations;
 };
 
 // rozbiera plik podwieszeń podany jako kolejne słowa (już bez komentarzy). Source: nazwa pliku do komunikatów.
@@ -398,6 +434,7 @@ std::string write_anchor( anchor const &Entry );
 std::string write_earthing( earthing const &Entry );
 // wpis odłącznika w postaci tekstu do pliku (jedna linia)
 std::string write_disconnector( disconnector const &Entry );
+std::string write_substation( substation const &Entry );
 
 // dane konstrukcji wsporczej z rejestru
 struct support_data {

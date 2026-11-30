@@ -29,6 +29,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_scene.h"
 #include "world/catenary_power_scene.h"
 #include <map>
+#include <optional>
 #include "editor/editorSettings.hpp"
 #include "world/catenary_layout.h"
 #include "world/catenary_overlap.h"
@@ -6203,6 +6204,173 @@ void catenary_editor::catenary_power_place(glm::dvec3 const &Point)
 	tool.status = format(STR_C("Power source %s placed: chains and section insulators can take it now; it's written with the scenery"), name.c_str());
 }
 
+namespace
+{
+// podstacje i kabiny sekcyjne nowej sieci (użytkownik 2026-11-30, etap C/D): odpływ - nazwa, odłącznik z kablem zasilacza, przez który
+// wchodzi w sieć, nastawa wyłącznika, współpracujący; stan wyłącznika z obwodu
+bool substation_outlet_row(catenary::substation const &Station, std::string const &File, std::size_t const Outlet, catenary::substation &Changed, bool &Removed)
+{
+	auto const &outlet{Station.outlets[Outlet]};
+	auto changed{false};
+	ImGui::PushID(static_cast<int>(Outlet));
+	std::array<char, 32> name{};
+	std::snprintf(name.data(), name.size(), "%s", outlet.name.c_str());
+	ImGui::SetNextItemWidth(60.0f);
+	if (ImGui::InputText("##outlet", name.data(), name.size(), ImGuiInputTextFlags_EnterReturnsTrue) && name[0] != '\0')
+	{
+		Changed.outlets[Outlet].name = name.data();
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The number of the feeder (Glowacki: 10/30 odd track, 20/40 even, 60-90 station groups); Enter takes it"));
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(150.0f);
+	if (ImGui::BeginCombo("##feed", outlet.disconnector.empty() ? STR_C("(nearest span)") : outlet.disconnector.c_str()))
+	{
+		if (ImGui::Selectable(STR_C("(nearest span)"), outlet.disconnector.empty()))
+		{
+			Changed.outlets[Outlet].disconnector.clear();
+			changed = true;
+		}
+		for (std::size_t k = 0; k < catenary_disconnector_size(); ++k)
+		{
+			auto const *item{catenary_disconnector_get(k)};
+			if (item == nullptr || item->to_chain != "cable" || catenary_disconnector_file(k) != File)
+				continue;
+			if (ImGui::Selectable(item->name.c_str(), item->name == outlet.disconnector))
+			{
+				Changed.outlets[Outlet].disconnector = item->name;
+				changed = true;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The disconnector with the feeder cable through which this feeder goes into the catenary; none - one cable to the nearest span of the substation"));
+	ImGui::SameLine();
+	auto trip{static_cast<float>(catenary::outlet_trip(Station, outlet))};
+	ImGui::SetNextItemWidth(80.0f);
+	if (ImGui::DragFloat("A##trip", &trip, 10.0f, 300.0f, 6000.0f, "%.0f A"))
+	{
+		Changed.outlets[Outlet].trip = std::round(static_cast<double>(trip));
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The setting of the high-speed breaker: 3000 A in a substation, 20% less in a section cabin (Glowacki p. 211)"));
+	ImGui::SameLine();
+	std::array<char, 64> partner{};
+	std::snprintf(partner.data(), partner.size(), "%s", outlet.partner.c_str());
+	ImGui::SetNextItemWidth(110.0f);
+	if (ImGui::InputTextWithHint("##partner", STR_C("partner"), partner.data(), partner.size(), ImGuiInputTextFlags_EnterReturnsTrue))
+	{
+		Changed.outlets[Outlet].partner = partner.data();
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The breaker working together with this one, \"substation.feeder\": when one trips, so does the other (Glowacki p. 211); Enter takes it"));
+	ImGui::SameLine();
+	if (catenary_power_outlet state; catenary_power_outlet_state(Station.name + "." + outlet.name, state))
+	{
+		if (state.tripped)
+		{
+			auto text{STR("tripped")};
+			if (state.locked)
+				text = STR("locked");
+			else if (state.shorted)
+				text = STR("short, retrying");
+			ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.3f, 1.0f), "%s", text.c_str());
+		}
+		else
+			ImGui::TextDisabled("%s", format("%.0f A", state.current).c_str());
+		ImGui::SameLine();
+	}
+	if (ImGui::SmallButton(STR_C("Remove")))
+		Removed = true;
+	ImGui::PopID();
+	return changed;
+}
+
+// jedna podstacja / kabina: dane, odpływy, usunięcie
+void substation_fields(std::size_t const Index, std::string &Status)
+{
+	auto const *station{catenary_substation_get(Index)};
+	if (station == nullptr)
+		return;
+	auto const file{catenary_substation_file(Index)};
+	auto changed{*station};
+	auto dirty{false};
+	ImGui::PushID(static_cast<int>(Index));
+	if (false == ImGui::TreeNode("##station", "%s", format(station->cabin ? STR_C("Section cabin %s") : STR_C("Substation %s"), station->name.c_str()).c_str()))
+	{
+		ImGui::PopID();
+		return;
+	}
+	if (false == station->cabin)
+	{
+		auto voltage{static_cast<float>(station->voltage)};
+		ImGui::SetNextItemWidth(110.0f);
+		if (ImGui::DragFloat(STR_C("Voltage (V)##station"), &voltage, 5.0f, 2000.0f, 4000.0f, "%.0f"))
+		{
+			changed.voltage = std::round(static_cast<double>(voltage));
+			dirty = true;
+		}
+		ImGui::SameLine();
+		auto internal{static_cast<float>(station->internal)};
+		ImGui::SetNextItemWidth(110.0f);
+		if (ImGui::DragFloat(STR_C("Internal resistance (ohm)##station"), &internal, 0.005f, 0.01f, 2.0f, "%.3f"))
+		{
+			changed.internal = std::round(static_cast<double>(internal) * 1000.0) / 1000.0;
+			dirty = true;
+		}
+		ImGui::SameLine();
+		dirty |= ImGui::Checkbox(STR_C("Recuperation##station"), &changed.recuperation);
+	}
+	if (ImGui::SmallButton(STR_C("Move to the camera")))
+	{
+		changed.at[0] = Global.pCamera.Pos.x;
+		changed.at[1] = Global.pCamera.Pos.y;
+		changed.at[2] = Global.pCamera.Pos.z;
+		dirty = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Where the substation stands: the cable of a feeder without a disconnector goes to the span nearest to it"));
+	ImGui::SameLine();
+	auto remove{false};
+	if (ImGui::SmallButton(STR_C("Remove##station")))
+		remove = true;
+	std::optional<std::size_t> gone;
+	for (std::size_t outlet = 0; outlet < station->outlets.size(); ++outlet)
+	{
+		auto removed{false};
+		dirty |= substation_outlet_row(*station, file, outlet, changed, removed);
+		if (removed)
+			gone = outlet;
+	}
+	if (gone.has_value())
+	{
+		changed.outlets.erase(changed.outlets.begin() + static_cast<std::ptrdiff_t>(*gone));
+		dirty = true;
+	}
+	if (ImGui::SmallButton(STR_C("Add a feeder")))
+	{
+		catenary::substation_outlet outlet;
+		outlet.name = std::to_string(10 * (changed.outlets.size() + 1));
+		changed.outlets.push_back(outlet);
+		dirty = true;
+	}
+	ImGui::TreePop();
+	ImGui::PopID();
+	if (remove)
+	{
+		catenary_substation_remove(Index);
+		Status = format(STR_C("%s removed: the chains which take it keep its name"), station->name.c_str());
+		return;
+	}
+	if (dirty)
+		catenary_substation_update(Index, changed);
+}
+} // namespace
+
 void catenary_editor::render_catenary_power_ui()
 {
 	auto &tool{m_catenary};
@@ -6321,6 +6489,35 @@ void catenary_editor::render_catenary_power_ui()
 					tool.status = format(STR_C("Power source %s removed: the chains which take it keep its name until they get another one"), fields.name.c_str());
 					tool.power_selected.clear();
 				}
+			}
+		}
+	}
+	// podstacje i kabiny nowej sieci (wpisy "substation" w pliku sieci; stare "tractionpowersource" wyżej - dla starych scenerii)
+	if (ImGui::CollapsingHeader(STR_C("Substations and section cabins of the catenary"), ImGuiTreeNodeFlags_DefaultOpen))
+	{
+		ImGui::TextWrapped("%s", STR_C("New sceneries: the chains take the name of a substation as their power source; each feeder goes into the catenary through a disconnector with the feeder cable and has its own high-speed breaker"));
+		for (std::size_t index = 0; index < catenary_substation_size(); ++index)
+			substation_fields(index, tool.status);
+		for (auto const cabin : {false, true})
+		{
+			if (cabin)
+				ImGui::SameLine();
+			if (ImGui::Button(cabin ? STR_C("New section cabin at the camera") : STR_C("New substation at the camera")) && tool.file[0] != '\0')
+			{
+				catenary::substation station;
+				station.cabin = cabin;
+				station.name = catenary_scene_new_substation_name(tool.file, cabin);
+				station.at[0] = Global.pCamera.Pos.x;
+				station.at[1] = Global.pCamera.Pos.y;
+				station.at[2] = Global.pCamera.Pos.z;
+				for (auto const *number : {"10", "20"})
+				{
+					catenary::substation_outlet outlet;
+					outlet.name = number;
+					station.outlets.push_back(outlet);
+				}
+				catenary_substation_add(tool.file, station);
+				tool.status = format(STR_C("%s in %s: give its name to the chains as the power source, and its feeders a disconnector with the feeder cable"), station.name.c_str(), tool.file);
 			}
 		}
 	}
