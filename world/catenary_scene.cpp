@@ -165,6 +165,13 @@ struct scene_chain {
 std::vector<scene_chain> Chains;
 void add_tube( std::vector<catenary::solid_vertex> &Triangles, std::vector<glm::dvec3> const &Points, double Radius );
 std::string arrester_skin( std::string const &Fitting, std::string const &Skin, std::string const &Default );
+// tekstura wskaźnika We z wpisu podwieszenia (wariant zużycia od 1; spoza zakresu - pierwszy)
+std::string sign_skin( catenary::suspension const &Data ) {
+    auto const *kind { catenary::sign_named( Data.sign ) };
+    if( kind == nullptr ) { return "none"; }
+    auto const variant { std::clamp( Data.sign_skin, 1, catenary::sign_skins( *kind ) ) };
+    return kind->skins[ static_cast<std::size_t>( variant - 1 ) ];
+}
 // sztywna linka (Cu 9812-6): krzywa Béziera od A w kierunku TowardA do B, wchodząca w B w kierunku IntoB, z lekkim zwisem
 std::vector<glm::dvec3> stiff_cable( glm::dvec3 const &A, glm::dvec3 const &TowardA, glm::dvec3 const &B, glm::dvec3 const &IntoB );
 
@@ -960,6 +967,12 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     if( data.cord_shift != 0.0 ) { input.overrides[ "#cord_shift" ] = std::to_string( data.cord_shift ); }
     if( data.stay_hole > 0 ) { input.overrides[ "#stay_end_hole" ] = std::to_string( data.stay_hole ); }
     if( false == data.cord_band.empty() ) { input.overrides[ "#cord_band" ] = data.cord_band; input.overrides[ "#cord_band_at" ] = std::to_string( data.cord_band_at ); }
+    // wskaźnik We na wysięgniku (karta 13-2100): stronę lica, przekątną i model składa solver
+    if( auto const *sign { catenary::sign_named( data.sign ) }; sign != nullptr ) {
+        input.overrides[ "#sign" ] = data.sign_back ? "-1" : "1";
+        input.overrides[ "#sign_height" ] = std::to_string( catenary::kSignHeight );
+        input.overrides[ "#sign_model" ] = sign->model;
+    }
 
     catenary::cantilever_pole const *pole { nullptr };
     catenary::cantilever_pole onmast;
@@ -1448,6 +1461,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         if( placement.role == "pole" ) { skin = poleskin( placement.part ); }
         else if( placement.role == "foundation" ) { skin = "none"; }
         else if( placement.role == "arrester" ) { skin = arrester_skin( fittingskin, arresterskin, arresterskin_default ); }
+        else if( placement.role == "sign" ) { skin = sign_skin( data ); }
         else if( auto const *own { Catalog.part( placement.part ) }; own != nullptr && false == own->skin.empty() ) { skin = arrester_skin( fittingskin, own->skin, own->skin_default ); }
         auto entry {
             "node " + text_number( data.range_max, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "

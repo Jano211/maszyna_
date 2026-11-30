@@ -110,7 +110,43 @@ struct suspension {
     // wchodził w mocowanie); ±75, bez wpisu 30 od słupa ("dismantled_tilt <st>")
     bool   has_dismantled_tilt { false };
     double dismantled_tilt { 30.0 };
+    // wskaźnik sieci trakcyjnej We (Ie-1) na wysięgniku (użytkownik 2026-11-30, karta 13-2100 BPKiUI Łódź): tablica w płaszczyźnie
+    // wysięgnika, dolny róg w obejmie 4210-2 na wysięgu pomocniczym, górny w uchwycie 4760-1 na ukośniku, tam gdzie odstęp między nimi
+    // pasuje. Wpis "sign <wskaźnik> [<wariant tekstury od 1>] [back]": wskaźnik z kSigns, back - lico w drugą stronę (-X wysięgnika
+    // zamiast +X); bez wpisu - bez wskaźnika
+    std::string sign;
+    int    sign_skin { 1 };
+    bool   sign_back { false };
 };
+
+// wskaźniki We do zawieszenia na wysięgniku: nazwa we wpisie, model (względem katalogu modeli), warianty tekstury (zużycie)
+struct sign_kind {
+    char const *name;
+    char const *model;
+    std::array<char const *, 3> skins;
+};
+inline constexpr std::array<sign_kind, 11> kSigns { {
+    { "we1", "pkp/wskazniki/we1", { "pkp/wskazniki/we1", nullptr, nullptr } },
+    { "we2a", "pkp/wskazniki/we2a", { "pkp/wskazniki/we2", nullptr, nullptr } },
+    { "we3a", "pkp/wskazniki/we3a", { "pkp/wskazniki/we3", nullptr, nullptr } },
+    { "we4a", "pkp/wskazniki/we4a", { "pkp/wskazniki/we4", nullptr, nullptr } },
+    { "we4b", "pkp/wskazniki/we4b", { "pkp/wskazniki/we4", nullptr, nullptr } },
+    { "we4c", "pkp/wskazniki/we4c", { "pkp/wskazniki/we4", nullptr, nullptr } },
+    { "we8a", "pkp/wskazniki/we8a", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
+    { "we8b", "pkp/wskazniki/we8b", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
+    { "we8c", "pkp/wskazniki/we8c", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
+    { "we9a", "pkp/wskazniki/we9a", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3" } },
+    { "we9b", "pkp/wskazniki/we9b", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3" } },
+} };
+// odstęp otworów tablicy (przekątna rombu 762 mm, zero modelu w dolnym rogu)
+double constexpr kSignHeight { 0.762 };
+inline sign_kind const *sign_named( std::string_view const Name ) {
+    for( auto const &kind : kSigns ) { if( Name == kind.name ) { return &kind; } }
+    return nullptr;
+}
+inline int sign_skins( sign_kind const &Kind ) {
+    return static_cast<int>( std::ranges::count_if( Kind.skins, []( char const *Skin ) { return Skin != nullptr; } ) );
+}
 
 // rozbiórka: nazwy stanów w pliku (0..3) i odczyt; -1 - nie ma takiej nazwy
 char const *dismantled_name( int State );
