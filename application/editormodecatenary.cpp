@@ -175,6 +175,12 @@ float const kPolePick{12.0f};
 double const kInsertWidth{1.5}; // m in the plan from the line of a span: a pole placed there goes into the span
 double const kInsertEnds{2.0}; // m from the ends of the span where it doesn't
 double const kOverlapLift{0.30}; // m: the wire leaving a tension overlap to its anchor, over the working height at the last shared pole
+// a slider value snapped to the step it shows (the user 2026-11-30: the slider showed 0.30, the check found 0.31 - the dragged value
+// was 0.3048 and the measured one a millimetre more)
+float snapped(float const Value, float const Step)
+{
+	return std::round(Value / Step) * Step;
+}
 float const kSwitchFace{4.00f}; // m from the axis of the track to the face of a pole by a switch (2.50 on a line, 2.20 in a station)
 double const kSwitchRange{8.0}; // m from a pole to a switch path: the pole stands by the switch (also on the neighbouring track)
 // Iet-107 (PKP PLK, wytyczne projektowania sieci trakcyjnej): the largest stagger on a straight up to 160 km/h and above it
@@ -7167,7 +7173,7 @@ void catenary_editor::render_catenary_overlaps(std::size_t const Chain)
 					auto update{false};
 					if (moved)
 					{
-						changed.isolated_at[end] = at;
+						changed.isolated_at[end] = snapped(at, 0.01f);
 						update = true;
 					}
 					ImGui::SameLine();
@@ -7515,6 +7521,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 			auto const offset{glm::dot(pole - base, aside)};
 			if (ImGui::SliderFloat(STR_C("Anchor pole from the last pole (m)"), &distance, 10.0f, 40.0f, "%.1f"))
 			{
+				distance = snapped(distance, 0.1f);
 				auto const at{base + along * static_cast<double>(distance) + aside * offset};
 				data.pole[0] = at.x;
 				data.pole[2] = at.y;
@@ -7534,9 +7541,9 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 					side = -1.0;
 				auto const shown{axisoffset * side};
 				auto wanted{static_cast<float>(shown)};
-				if (ImGui::DragFloat(STR_C("Anchor pole from the track axis (m)"), &wanted, 0.01f, -30.0f, 30.0f, "%.2f") && std::abs(wanted - shown) > 1e-4)
+				if (ImGui::DragFloat(STR_C("Anchor pole from the track axis (m)"), &wanted, 0.01f, -30.0f, 30.0f, "%.2f") && std::abs(snapped(wanted, 0.01f) - shown) > 1e-4)
 				{
-					auto const move{(std::clamp(static_cast<double>(wanted), -30.0, 30.0) - shown) * side};
+					auto const move{(std::clamp(static_cast<double>(snapped(wanted, 0.01f)), -30.0, 30.0) - shown) * side};
 					data.pole[0] += right.x * move;
 					data.pole[2] += right.y * move;
 					edited = true;
@@ -7582,7 +7589,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 			auto distance{static_cast<float>(data.distance)};
 			if (ImGui::SliderFloat(STR_C("From the middle anchor (m)"), &distance, 50.0f, 900.0f, "%.0f"))
 			{
-				data.distance = distance;
+				data.distance = snapped(distance, 1.0f);
 				edited = true;
 			}
 			if (ImGui::IsItemHovered())
@@ -7648,7 +7655,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 				auto elongation{static_cast<float>(data.elongation * 100.0)};
 				if (ImGui::SliderFloat(STR_C("Wires stretched since regulated (cm)"), &elongation, 0.0f, 60.0f, "%.0f"))
 				{
-					data.elongation = elongation / 100.0;
+					data.elongation = snapped(elongation, 1.0f) / 100.0;
 					edited = true;
 				}
 				if (ImGui::IsItemHovered())
@@ -7658,7 +7665,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 			auto height{static_cast<float>(data.height > 0.0 ? data.height : (solved != nullptr && solved->height > 0.0 ? solved->height : 6.70))};
 			if (ImGui::SliderFloat(fixed ? STR_C("Contact wire anchor above the rail heads (m)") : STR_C("Pulleys above the rail heads (m)"), &height, 4.5f, 9.0f, "%.2f"))
 			{
-				data.height = height;
+				data.height = snapped(height, 0.01f);
 				edited = true;
 			}
 			if (ImGui::IsItemHovered())
@@ -7669,7 +7676,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 				auto rope{static_cast<float>(data.rope_height > 0.0 ? data.rope_height : (solved != nullptr && solved->rope_height > 0.0 ? solved->rope_height : 7.40))};
 				if (ImGui::SliderFloat(STR_C("Messenger anchor above the rail heads (m)"), &rope, 5.0f, 10.0f, "%.2f"))
 				{
-					data.rope_height = rope;
+					data.rope_height = snapped(rope, 0.01f);
 					edited = true;
 				}
 				if (ImGui::IsItemHovered())
@@ -7867,7 +7874,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 				ImGui::PushID(side);
 				if (ImGui::SliderFloat(side == 0 ? STR_C("Anchor rope on the pole before (m)") : STR_C("Anchor rope on the pole after (m)"), &height, 4.0f, 10.0f, "%.2f"))
 				{
-					changed.middle_heights[side] = height;
+					changed.middle_heights[side] = snapped(height, 0.01f);
 					edited = true;
 				}
 				if (ImGui::IsItemHovered())
@@ -8295,6 +8302,7 @@ static bool catenary_stagger_slider(Tool &tool)
 		auto signedstagger{tool.toward ? tool.stagger : -tool.stagger};
 		if (ImGui::SliderFloat(STR_C("Stagger of the wires (m)"), &signedstagger, -0.50f, 0.50f, "%+.2f"))
 		{
+			signedstagger = snapped(signedstagger, 0.01f);
 			tool.stagger = tool.toward ? signedstagger : -signedstagger;
 			changed = true;
 		}
@@ -8302,7 +8310,10 @@ static bool catenary_stagger_slider(Tool &tool)
 			ImGui::SetTooltip("%s", STR_C("From the track axis: + towards the pole, - away from it. The cantilever stays short or long as it is - swap it with \"Wires towards the pole\" or X. Ctrl+click types a value"));
 	}
 	else
+	{
 		changed = ImGui::SliderFloat(STR_C("Stagger of the wires (m)"), &tool.stagger, 0.0f, 0.45f, "%.2f");
+		tool.stagger = snapped(tool.stagger, 0.01f);
+	}
 	if (tool.expert || tool.wide_stagger)
 	{
 		ImGui::SameLine();
@@ -8349,11 +8360,17 @@ void catenary_editor::render_catenary_zigzag_ui()
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("Over 160 km/h: the stagger on a straight up to 0.20 m, the normal span 62 +-4 m, the tension section up to 1400 m (Iet-107 7.4)"));
 		if (ImGui::SliderFloat(STR_C("Stagger on a straight, either side (m)"), &tool.zigzag_straight, 0.0f, static_cast<float>(zigzag_limit(false)), "%.2f"))
+		{
+			tool.zigzag_straight = snapped(tool.zigzag_straight, 0.01f);
 			tool.stagger_own = true;
+		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("From the track axis, in turn to its two sides: up to 0.30 m, over 160 km/h up to 0.20 m (Iet-107 3.3.4.3, 7.4.2.1)"));
 		if (ImGui::SliderFloat(STR_C("Stagger on a curve, outwards (m)"), &tool.zigzag_curve, 0.0f, static_cast<float>(zigzag_limit(true)), "%.2f"))
+		{
+			tool.zigzag_curve = snapped(tool.zigzag_curve, 0.01f);
 			tool.stagger_own = true;
+		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("To the outside of the curve at every pole, up to 0.30 m (Iet-107 7.4.2.1); the span on the curve no longer than lets the wires be tangent to the track axis in its middle: 2 sqrt(2 R z)"));
 		// what the next pole gets
@@ -8415,6 +8432,7 @@ void catenary_editor::render_catenary_zigzag_ui()
 		ImGui::SameLine();
 		ImGui::PushItemWidth(100.0f);
 		ImGui::DragFloat(STR_C("m##span"), &tool.span_length, 0.1f, 10.0f, 90.0f, "%.1f");
+		tool.span_length = snapped(tool.span_length, 0.1f);
 		ImGui::PopItemWidth();
 	}
 	if (auto const *last{tool.last >= 0 ? catenary_scene_get(static_cast<std::size_t>(tool.last)) : nullptr}; last != nullptr && last->has_at)
@@ -8789,6 +8807,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 			auto const *catalogued{catenary_scene_structures().group(tool.catalog_group)};
 			auto const pulling{catalogued != nullptr && catalogued->category == "pulloff"};
 			changed |= ImGui::SliderFloat(STR_C("Face of the pole from the track axis (m)"), &tool.clearance, 1.60f, pulling ? 50.0f : 4.50f, "%.2f", pulling ? ImGuiSliderFlags_Logarithmic : ImGuiSliderFlags_None);
+			tool.clearance = snapped(tool.clearance, 0.01f);
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", STR_C("Structure gauge 2.20 or 2.50 m by the catalogue (card 0007); drag it and the cantilever follows, the card changes with band A. Ctrl+click types a value"));
 			// the usual faces: a line, a station, by a switch
@@ -8843,6 +8862,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 			}
 		}
 		changed |= ImGui::SliderFloat(STR_C("Contact wires over the rails (m)"), &tool.height, 4.90f, 6.50f, "%.2f");
+		tool.height = snapped(tool.height, 0.01f);
 		if (tool.expert || tool.system_height > 0.0f)
 		{
 			// the system height (hk): from the card, or set by hand
@@ -8859,6 +8879,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 				ImGui::SameLine();
 				ImGui::PushItemWidth(100.0f);
 				changed |= ImGui::SliderFloat(STR_C("hk (m)"), &tool.system_height, 0.25f, 2.50f, "%.2f");
+				tool.system_height = snapped(tool.system_height, 0.01f);
 				ImGui::PopItemWidth();
 			}
 		}
@@ -9972,7 +9993,7 @@ void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 					tool.undo.push_back({++tool.group, true, Chain, std::nullopt, *chain, false});
 				if (moved)
 				{
-					own.at = at;
+					own.at = snapped(at, 0.01f);
 					slid = true;
 				}
 				ImGui::PopItemWidth();
@@ -10084,6 +10105,7 @@ void catenary_editor::render_catenary_second_net(std::size_t const Chain)
 	{
 		ImGui::PushItemWidth(100.0f);
 		ImGui::SliderFloat("##ropelift_b", &tool.rope_lift, 0.20f, 2.50f, "%.2f m");
+		tool.rope_lift = snapped(tool.rope_lift, 0.01f);
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
 		if (ImGui::Button(STR_C("Messenger B through a messenger only cantilever")))
@@ -10152,6 +10174,7 @@ void catenary_editor::render_catenary_messenger_from(std::size_t const Chain)
 	{
 		ImGui::PushItemWidth(100.0f);
 		ImGui::SliderFloat("##ropelift", &tool.rope_lift, 0.20f, 2.50f, "%.2f m");
+		tool.rope_lift = snapped(tool.rope_lift, 0.01f);
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
 		if (ImGui::Button(STR_C("Messenger holder higher")))
@@ -10349,8 +10372,9 @@ void catenary_editor::render_catenary_gantry_placing()
 		auto const measured{selected != nullptr && catenary_mast_face(selected->masts[0], glm::dvec3{selected->points[0][0], selected->points[0][1], selected->points[0][2]}, face, away)};
 		if (measured)
 			tool.gantry_face = static_cast<float>(face);
-		if (ImGui::DragFloat(STR_C("Face from the track axis (m)##placing"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f") && measured && std::abs(tool.gantry_face - face) > 1e-4)
+		if (ImGui::DragFloat(STR_C("Face from the track axis (m)##placing"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f") && measured && std::abs(snapped(tool.gantry_face, 0.01f) - face) > 1e-4)
 		{
+			tool.gantry_face = snapped(tool.gantry_face, 0.01f);
 			catenary_gantry_shift(away * (static_cast<double>(tool.gantry_face) - face));
 			tool.status = format(STR_C("Gantry %s: mast %d %.2f m from the track axis"), selected->name.c_str(), 1, tool.gantry_face);
 		}
@@ -10645,7 +10669,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 		if (ImGui::DragFloat(STR_C("Gantry at the height (m)"), &both, 0.01f, -1000.0f, 5000.0f, "%.2f"))
 		{
 			auto changed{*gantry};
-			auto const shift{static_cast<double>(both) - gantry->points[0][1]};
+			auto const shift{static_cast<double>(snapped(both, 0.01f)) - gantry->points[0][1]};
 			changed.points[0][1] += shift;
 			changed.points[1][1] += shift;
 			heighten(changed);
@@ -10667,7 +10691,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 		{
 			auto changed{*gantry};
 			auto const other{gantry->points[1 - mast][1]};
-			changed.points[mast][1] = std::clamp(static_cast<double>(height), other - 0.20, other + 0.20);
+			changed.points[mast][1] = std::clamp(static_cast<double>(snapped(height, 0.01f)), other - 0.20, other + 0.20);
 			heighten(changed);
 		}
 		if (ImGui::IsItemHovered())
@@ -10826,6 +10850,7 @@ void catenary_editor::render_catenary_semi_placing()
 		ImGui::SameLine();
 		ImGui::PushItemWidth(120.0f);
 		ImGui::DragFloat(STR_C("Face from the track axis (m)##semi"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f");
+		tool.gantry_face = snapped(tool.gantry_face, 0.01f);
 		ImGui::PopItemWidth();
 	}
 	if (tool.gantry_skin[0] == '\0')

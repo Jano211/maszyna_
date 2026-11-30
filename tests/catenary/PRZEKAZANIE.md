@@ -2,6 +2,22 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 23:40 – suwaki zaokrąglane, wskaźnik 4 cm przed rurami; NASTĘPNE: łuki i upalenie pantografu
+
+- Suwaki edytora sieci (`snapped(wartość, krok)`): odsuwy (też ±0,5 i zygzak) do 1 cm - suwak pokazywał 0,30, kontrola liczyła 0,31
+  (przeciągnięte 0,3048 + mm z pomiaru od osi pochylonej). Też: lico słupa, wysokość przewodów, hk, kotwienia, izolatory w przęśle,
+  podniesienie liny, bramki - 1 cm; długość przęsła, słup kotwowy od ostatniego - 10 cm; od kotwienia środkowego - 1 m, wydłużenie - 1 cm.
+- Wskaźnik We: tablica 4 cm przed osią rur (było 1 cm; tabliczka nad rombem b/c wchodziła w ukośnik). Inne mocowania (nad ukośnikiem,
+  na słupie, na słupku w ziemi) - czekają na źródła (Kolprojekt tom 4 karty 2010+).
+- **Do zrobienia (Jan się zgodził 23:30-23:36):** (1) granica sekcji przy łuku z obwodu, nie z nazwy zasilacza (`catenary_arcing`
+  `power != state.power`); (2) mostek ślizgiem: drugi przewód innego łańcucha pod ślizgiem (scene.cpp update_traction) -> połączenie
+  w obwodzie w miejscu pantografu (prąd wyrównawczy, zasilanie wyłączonej sekcji, zwarcie z uszynioną i wybicie odpływu); (3) upalenie
+  pantografu stopniowe: łuki dokładają wg prądu i czasu (umowne, traction_arcing.txt; jeden zjazd pod 800 A kilkanaście %, zwarcie
+  dużo więcej, łuki od lodu osobny mały mnożnik), nadpalony - więcej iskrzenia i chwilowe zaniki, po limicie `dtrain_pantograph`;
+  wyłącznik w eu07.ini. Bez przypaleń sieci (Jan: i tak zerowane przy starcie).
+- Podstacja przy zjeździe pod prądem z izolowanego przęsła (wyjaśnione Janowi): zdrowe sekcje - nic nie wybija, łuk tylko na ślizgu;
+  sekcja ze zwarciem / uszyniona - zwarcie przez pantograf, odpływ wybija, próba linii wykazuje zwarcie, dopóki lok stoi w przęśle.
+
 ## START TUTAJ – 2026-11-30 23:20 – uchwyty odległościowe przewodów jezdnych (bryła z kodu), exe NIESPRAWDZONE
 
 - `build_geometry`: przy dwóch przewodach jezdnych i przęśle z wieszakami - `fitting_kind::spacer` (nowe pole `span_fitting::spread`):
