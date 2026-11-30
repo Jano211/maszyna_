@@ -249,7 +249,7 @@ cut_gaps( TTraction const &Traction, catenary::span_geometry &Geometry ) {
     Geometry.fittings.erase(
         std::remove_if( Geometry.fittings.begin(), Geometry.fittings.end(), [ & ]( catenary::span_fitting const &F ) {
             auto const d { plan_along( Traction, F.position ) };
-            return ( F.kind == catenary::fitting_kind::rope_clamp || F.kind == catenary::fitting_kind::wire_clamp ) && ( inside( 0, d ) || inside( 1, d ) ); } ),
+            return ( F.kind == catenary::fitting_kind::rope_clamp || F.kind == catenary::fitting_kind::wire_clamp || F.kind == catenary::fitting_kind::spacer ) && ( inside( 0, d ) || inside( 1, d ) ); } ),
         Geometry.fittings.end() );
 }
 

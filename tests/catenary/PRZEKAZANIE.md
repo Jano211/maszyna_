@@ -2,6 +2,13 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-11-30 23:20 – uchwyty odległościowe przewodów jezdnych (bryła z kodu), exe NIESPRAWDZONE
+
+- `build_geometry`: przy dwóch przewodach jezdnych i przęśle z wieszakami - `fitting_kind::spacer` (nowe pole `span_fitting::spread`):
+  do 24 m bez, do 50 m jeden w środku, dłuższe dwa w 1/3 i 2/3 (Iet-107 4.6.1.8 + Głowacki rys. 7.17; Jan: „się nie gryzą”). Odcinek do
+  kotwienia (bez wieszaków) bez uchwytów. `build_solid`: płaskownik w poprzek nad przewodami + dwa zaciski (bryły zastępcze, Jan zrobi
+  modele). Usuwane w przerwie izolatora sekcyjnego jak uchwyty wieszaków. Test t „uchwyty odleglosciowe” OK.
+
 ## START TUTAJ – 2026-11-30 23:15 – tryb uproszczony zasilania (bez podstacji: napięcie nominalne łańcucha), exe NIESPRAWDZONE
 
 Jan: „tryb basic low tier noob”: bez podstacji i kabiny druty mają 3 kV bez izolatorów i odłączników. Odłączniki w nim nic nie robią

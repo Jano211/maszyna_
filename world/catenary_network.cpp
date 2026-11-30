@@ -496,6 +496,16 @@ void build_geometry( network_definition const &Definition, span_solution const &
         if( false == start.empty() ) { Output.fittings.push_back( { start.back(), along, fitting_kind::y_clamp } ); }
         if( false == end.empty() ) { Output.fittings.push_back( { end.front(), along, fitting_kind::y_clamp } ); }
     }
+    // uchwyty odległościowe dwóch przewodów jezdnych (użytkownik 2026-11-30; Iet-107 4.6.1.8 i Głowacki rys. 7.17): przęsło do 24 m bez,
+    // do 50 m jeden w środku, dłuższe dwa w 1/3 i 2/3. Tylko przęsło z wieszakami (przewody na wysokości punktów; odcinek do kotwienia
+    // - przewody schodzą się do kotwy, bez uchwytów)
+    if( type.contact_count > 1 && length > 24.0 && false == result.hangers.empty() ) {
+        std::vector<double> const places { length <= 50.0 ? std::vector<double> { 0.5 } : std::vector<double> { 1.0 / 3.0, 2.0 / 3.0 } };
+        for( auto const place : places ) {
+            auto const x { place * length };
+            Output.fittings.push_back( { contact( x, 0.0 ), along, fitting_kind::spacer, 2.0 * spread( x ) } );
+        }
+    }
     // wieszaki, przy dwóch przewodach jezdnych na przemian
     for( std::size_t index = 0; index < result.hangers.size(); ++index ) {
         auto const &hanger { result.hangers[ index ] };
@@ -602,6 +612,15 @@ void build_solid( network_definition const &Definition, span_geometry const &Geo
             case fitting_kind::wire_clamp: { center.y += 0.015; add_box( Fittings, center, fitting.along, 0.04, 0.025, 0.05 ); break; } // uchwyt wieszaka na przewodzie (5420)
             case fitting_kind::y_clamp:    { add_box( Fittings, center, fitting.along, 0.08, 0.035, 0.05 ); break; }                    // zacisk linki Y na linie nośnej
             case fitting_kind::link_clamp: { add_box( Fittings, center, fitting.along, 0.05, 0.03, stack + 0.04 ); break; }             // zacisk łączący dwie liny (5430)
+            case fitting_kind::spacer: {
+                // uchwyt odległościowy: płaskownik w poprzek nad przewodami i zaciski na obu
+                vec3 const side { fitting.along.z, 0.0, -fitting.along.x };
+                auto const half { 0.5 * fitting.spread };
+                add_box( Fittings, center + vec3 { 0.0, 0.012, 0.0 }, fitting.along, 0.03, 2.0 * half + 0.03, 0.006 );
+                add_box( Fittings, center + side * half, fitting.along, 0.04, 0.022, 0.03 );
+                add_box( Fittings, center + side * -half, fitting.along, 0.04, 0.022, 0.03 );
+                break;
+            }
         }
     }
 }

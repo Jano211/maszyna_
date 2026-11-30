@@ -121,7 +121,7 @@ y_plan solve_y_plan( network_definition const &Definition, y_side const &Mine, y
 
 // elementy przęsła do narysowania
 enum class element_kind { contact, messenger, y_rope, hanger, link };
-enum class fitting_kind { rope_clamp, wire_clamp, y_clamp, link_clamp };
+enum class fitting_kind { rope_clamp, wire_clamp, y_clamp, link_clamp, spacer };
 
 // odcinek przewodu, liny albo linki
 struct span_element {
@@ -129,11 +129,13 @@ struct span_element {
     element_kind kind;
 };
 
-// miejsce połączenia: uchwyt wieszaka na linie i na przewodzie, zacisk linki Y na linie nośnej, zacisk łączący dwie liny
+// miejsce połączenia: uchwyt wieszaka na linie i na przewodzie, zacisk linki Y na linie nośnej, zacisk łączący dwie liny, uchwyt
+// odległościowy dwóch przewodów jezdnych (spacer: position w środku między przewodami)
 struct span_fitting {
     vec3 position;
     vec3 along;         // kierunek przewodu w tym miejscu, poziomy, jednostkowy
     fitting_kind kind;
+    double spread { 0.0 };  // uchwyt odległościowy: rozstaw przewodów jezdnych w tym miejscu
 };
 
 struct span_geometry {

@@ -197,6 +197,33 @@ int main( int argc, char *argv[] ) {
             failed = failed || !good;
         }
     }
+    // uchwyty odległościowe (2026-11-30, Iet-107 / Głowacki): 2C - 20 m bez, 40 m jeden w środku, 60 m dwa w 1/3 i 2/3; 1C - bez
+    {
+        auto good { true };
+        std::string text;
+        for( auto const *symbol : { "C120-2C", "C95-C" } ) {
+            auto const *definition { registry.find( symbol ) };
+            for( auto const length : { 20.0, 40.0, 60.0 } ) {
+                catenary::span_points points { { 0, 5, 0 }, { length, 5, 0 }, { 0, 6.7, 0 }, { length, 6.7, 0 } };
+                catenary::span_solution solution; std::string error;
+                catenary::span_geometry geometry;
+                if( definition == nullptr || false == catenary::solve_span_points( *definition, registry.hanger_gaps( definition->hanger_table, length ), points, false, false, solution, error ) ) { good = false; continue; }
+                catenary::build_geometry( *definition, solution, points, 0.04, geometry );
+                std::vector<double> at;
+                for( auto const &fitting : geometry.fittings ) {
+                    if( fitting.kind == catenary::fitting_kind::spacer ) { at.push_back( fitting.position.x ); good = good && std::abs( fitting.spread - 0.08 ) < 0.03; }
+                }
+                std::vector<double> expected;
+                if( definition->type.contact_count > 1 && length > 40.0 ) { expected = { length / 3.0, 2.0 * length / 3.0 }; }
+                else if( definition->type.contact_count > 1 && length > 24.0 ) { expected = { 0.5 * length }; }
+                good = good && at.size() == expected.size();
+                for( std::size_t k = 0; good && k < at.size(); ++k ) { good = std::abs( at[ k ] - expected[ k ] ) < 1e-6; }
+                text += " " + std::string( symbol ) + "/" + std::to_string( static_cast<int>( length ) ) + ":" + std::to_string( at.size() );
+            }
+        }
+        std::printf( "uchwyty odleglosciowe:%s  %s\n", text.c_str(), good ? "OK" : "BLAD" );
+        failed = failed || !good;
+    }
     // odcinek do kotwienia: bez wieszaków, liny i przewody jezdne wiszą pod własnym ciężarem
     {
         auto const *definition { registry.find( "2C120-2C-4" ) };
