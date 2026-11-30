@@ -15,6 +15,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   pantografu stopniowe: łuki dokładają wg prądu i czasu (umowne, traction_arcing.txt; jeden zjazd pod 800 A kilkanaście %, zwarcie
   dużo więcej, łuki od lodu osobny mały mnożnik), nadpalony - więcej iskrzenia i chwilowe zaniki, po limicie `dtrain_pantograph`;
   wyłącznik w eu07.ini. Bez przypaleń sieci (Jan: i tak zerowane przy starcie).
+- **Do zrobienia (Jan 2026-12-01 00:01):** opcja „W przęsła” (`tool.insert_spans`, checkbox „Into spans” obok „Chain: a span from
+  the last pole”, editormodecatenary.cpp ~8184) domyślnie wyłączona (`editormodecatenary.h`: `insert_spans{true}` -> false) i bardziej
+  widoczna - np. obok przycisków „Placing poles / Editing only” na stronie słupów albo z wyróżnieniem, gdy włączona.
 - Podstacja przy zjeździe pod prądem z izolowanego przęsła (wyjaśnione Janowi): zdrowe sekcje - nic nie wybija, łuk tylko na ślizgu;
   sekcja ze zwarciem / uszyniona - zwarcie przez pantograf, odpływ wybija, próba linii wykazuje zwarcie, dopóki lok stoi w przęśle.
 
