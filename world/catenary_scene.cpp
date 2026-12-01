@@ -38,6 +38,8 @@ http://mozilla.org/MPL/2.0/.
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <format>
+#include <functional>
 #include <iterator>
 #include <locale>
 #include <set>
@@ -80,6 +82,7 @@ struct scene_suspension {
     std::vector<catenary::solid_vertex> steel;   // linki stalowe (4490, 9832-2) w kolorze stali, z bliska
     std::vector<catenary::vec3> cord_lines;      // linki proceduralne jako odcinki (pary punktów) - z daleka w liniach przęsła
     std::vector<catenary::solid_vertex> copper;
+    std::vector<glm::dvec3> guy_ends;           // odciągi słupa (Jan 2026-12-01): pary zaczep na słupie - ucho na głowicy, współrzędne scenerii
     bool removed { false };             // usunięty w edytorze
     // siodło liny nośnej (4160) ostatniego złożenia: obejma liny kotwienia środkowego staje obok niego na teowniku
     // odgromnik: przyłącze do uszynienia (wire_1 i kierunek wire_1_end modelu, w scenerii) - linkę do liny uszynienia rysuje przęsło
@@ -164,6 +167,141 @@ struct scene_chain {
 };
 std::vector<scene_chain> Chains;
 void add_tube( std::vector<catenary::solid_vertex> &Triangles, std::vector<glm::dvec3> const &Points, double Radius );
+void add_box( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &Center, glm::dvec3 Along, double Length, double Size );
+
+// ---- odciągi prętowe słupów do ziemi (Jan 2026-12-01) --------------------------------------------------------------------------
+// słup w scenerii: zero modelu (oś słupa na wysokości główki szyny + pole_lift), osie X / Y / Z modelu w scenerii (X wzdłuż toru -
+// szerokość, Y od toru w głąb - głębokość, Z w górę), dane słupa podniesione jak wpis
+struct guy_pole {
+    glm::dvec3 base { 0.0 };
+    glm::dvec3 axes[ 3 ] { { 1.0, 0.0, 0.0 }, { 0.0, 0.0, 1.0 }, { 0.0, 1.0, 0.0 } };
+    catenary::cantilever_pole const *pole { nullptr };
+};
+
+// położenie jednego odciągu: zaczep na słupie (ucho na sworzniu w otworze słupa albo obejma 1550), ucho na głowicy fundamentu
+struct guy_layout {
+    glm::dvec3 top { 0.0 };
+    glm::dvec3 head { 0.0 };
+    glm::dvec3 way { 1.0, 0.0, 0.0 };   // w planie od osi słupa do głowicy
+    bool clamp { false };               // obejma 1550 (słup bez punktów "guy")
+    double face { 0.0 };                // obejma: odległość lica słupa od osi w kierunku odciągu
+    double nominal { 0.0 };             // długość odciągu z karty (między uchami)
+    double tolerance { 0.0 };           // ile może się różnić (nakrętka rzymska, ±0,20 m w poziomie)
+    std::string card;                   // 23-1540 / 33-1550 / 33-1560
+    std::vector<std::string> problems;
+};
+
+// karta odciągu z nośności i odległości: 35 kN - 33-1550 (8,10 m w poziomie) albo skrócony 23-1540 (4,40 m); 22 kN - 33-1560 (5,40 m)
+// (Katalog Konstrukcji Stalowych s. 44: wymiar A). Pion zawsze 7,10 m
+double
+guy_card_reach( catenary::pole_guy const &Guy, std::string &Card ) {
+    if( Guy.load == 22 ) { Card = "33-1560"; return 5.40; }
+    if( Guy.distance < 6.25 ) { Card = "23-1540"; return 4.40; }
+    Card = "33-1550";
+    return catenary::kGuyDistance;
+}
+
+// otwór w słupie pod odciąg: wybrany we wpisie albo ten, który najlepiej patrzy w stronę odciągu (przy równych - wyższy); w scenerii
+glm::dvec3
+guy_hole( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 const &Rail, glm::dvec3 const &Way, std::vector<std::string> &Problems ) {
+    auto const &pole { *Pole.pole };
+    auto const scene = [ &Pole ]( std::array<double, 3> const &Point ) {
+        return Pole.base + Pole.axes[ 0 ] * Point[ 0 ] + Pole.axes[ 1 ] * Point[ 1 ] + Pole.axes[ 2 ] * Point[ 2 ]; };
+    if( Guy.point > 0 && static_cast<std::size_t>( Guy.point ) <= pole.guys.size() ) { return scene( pole.guys[ static_cast<std::size_t>( Guy.point - 1 ) ] ); }
+    if( Guy.point > 0 ) { Problems.push_back( "pole " + pole.name + " has no guy point " + std::to_string( Guy.point ) + ", the best facing one is used" ); }
+    auto best { -2.0 };
+    glm::dvec3 chosen { scene( pole.guys.front() ) };
+    for( auto const &hole : pole.guys ) {
+        auto const point { scene( hole ) };
+        glm::dvec3 const flat { point.x - Rail.x, 0.0, point.z - Rail.z };
+        auto const facing { glm::length( flat ) > 1e-6 ? glm::dot( glm::normalize( flat ), Way ) : 0.0 };
+        if( facing > best + 1e-3 || ( std::abs( facing - best ) <= 1e-3 && point.y > chosen.y ) ) {
+            best = facing;
+            chosen = point;
+        }
+    }
+    return chosen;
+}
+
+// zaczep na słupie i głowica fundamentu. Odległość z wpisu liczy się w poziomie od ucha na słupie do ucha na głowicy (jak wymiar
+// 8100 / 4400 / 5400 na kartach), głowica na wysokości główki szyny + pole_lift + wysokość z wpisu
+guy_layout
+guy_place( guy_pole const &Pole, catenary::pole_guy const &Guy ) {
+    guy_layout layout;
+    auto const &pole { *Pole.pole };
+    auto const angle { Guy.heading * std::numbers::pi / 180.0 };
+    layout.way = glm::dvec3 { std::cos( angle ), 0.0, std::sin( angle ) };
+    auto const rail { Pole.base - Pole.axes[ 2 ] * pole.lift };     // oś słupa na wysokości główki szyny
+    auto const headheight { pole.lift + Guy.height };              // głowica nad główką szyny
+    auto const reach { guy_card_reach( Guy, layout.card ) };
+    layout.nominal = std::hypot( reach, catenary::kGuyRise );
+    layout.tolerance = 0.20 * reach / layout.nominal;
+    if( false == pole.guys.empty() ) {
+        layout.top = guy_hole( Pole, Guy, rail, layout.way, layout.problems );
+    }
+    else {
+        // obejma 1550 na opasce: 7,10 m nad głowicą, na licu słupa w stronę odciągu, najwyżej 0,15 m pod wierzchem słupa
+        layout.clamp = true;
+        auto height { headheight + catenary::kGuyRise };
+        if( pole.top > 0.0 && height > pole.top - 0.15 ) {
+            layout.problems.push_back( std::format( "the clamp would be {:.2f} m above the highest place on pole {}, it goes lower", height - pole.top + 0.15, pole.name ) );
+            height = pole.top - 0.15;
+        }
+        auto const width { pole.width > 0.0 ? pole.width : pole.depth( height ) };
+        layout.face = std::abs( glm::dot( layout.way, Pole.axes[ 0 ] ) ) * 0.5 * width + std::abs( glm::dot( layout.way, Pole.axes[ 1 ] ) ) * 0.5 * pole.depth( height );
+        layout.top = rail + layout.way * ( layout.face + 0.05 ) + glm::dvec3 { 0.0, height, 0.0 };
+    }
+    layout.head = glm::dvec3 { layout.top.x, rail.y + headheight, layout.top.z } + layout.way * Guy.distance;
+    auto const length { glm::length( layout.top - layout.head ) };
+    if( std::abs( length - layout.nominal ) > layout.tolerance + 1e-6 ) {
+        layout.problems.push_back( std::format( "guy {} is {:+.2f} m off its length, more than the turnbuckle takes", layout.card, length - layout.nominal ) );
+    }
+    return layout;
+}
+
+// bryły odciągu (ZASTĘPCZE do czasu modeli Jana): pręty z uchami, nakrętka rzymska pośrodku, obejma albo nic (ucho w otworze),
+// tuleje izolacyjne przy słupie, głowica fundamentu; do Steel, z daleka odcinek do Lines
+void
+guy_solid( guy_layout const &Layout, catenary::pole_guy const &Guy, std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines ) {
+    auto const along { Layout.head - Layout.top };
+    auto const length { glm::length( along ) };
+    if( length < 0.5 ) { return; }
+    auto const dir { along / length };
+    auto const radius { Guy.load == 22 ? 0.010 : 0.012 };
+    add_tube( Steel, { Layout.top + dir * 0.06, Layout.head - dir * 0.06 }, radius );
+    add_box( Steel, Layout.top + dir * 0.04, dir, 0.10, 0.05 );                         // ucho M24 przy słupie
+    add_box( Steel, Layout.head - dir * 0.04, dir, 0.10, 0.05 );                        // ucho M24 przy głowicy
+    add_box( Steel, Layout.top + along * 0.5, dir, 0.30, 0.07 );                        // nakrętka rzymska
+    if( Layout.clamp ) {
+        glm::dvec3 const side { -Layout.way.z, 0.0, Layout.way.x };
+        auto const back { Layout.top - Layout.way * ( 0.05 + Layout.face ) };
+        add_box( Steel, back + Layout.way * Layout.face, side, 2.0 * Layout.face + 0.10, 0.06 );     // opaska przy licu
+        add_box( Steel, Layout.top, Layout.way, 0.12, 0.08 );                                         // ucho obejmy
+    }
+    if( Guy.insulated ) {
+        add_box( Steel, Layout.top + dir * 0.18, dir, 0.12, 0.05 );                     // tuleje izolacyjne (13-1570 / 1580)
+    }
+    add_box( Steel, Layout.head - glm::dvec3 { 0.0, 0.30, 0.0 }, Layout.way, 0.50, 0.50 );   // głowica fundamentu (23-1321 / 1322)
+    Lines.push_back( { Layout.top.x, Layout.top.y, Layout.top.z } );
+    Lines.push_back( { Layout.head.x, Layout.head.y, Layout.head.z } );
+}
+
+// wszystkie odciągi słupa; uwagi do logu raz (Notes w wywołującym)
+void
+pole_guys( guy_pole const &Pole, std::vector<catenary::pole_guy> const &Guys, std::string const &Label, std::set<std::string> &Notes,
+           std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+    if( Pole.pole == nullptr ) { return; }
+    for( auto const &guy : Guys ) {
+        auto const layout { guy_place( Pole, guy ) };
+        Ends.push_back( layout.top );
+        Ends.push_back( layout.head );
+        for( auto const &problem : layout.problems ) {
+            if( Notes.insert( Label + problem ).second ) { WriteLog( ( "Catenary: " + Label + problem ).c_str() ); }
+        }
+        guy_solid( layout, guy, Steel, Lines );
+    }
+}
+
 std::string arrester_skin( std::string const &Fitting, std::string const &Skin, std::string const &Default );
 // tekstura wskaźnika We z wpisu podwieszenia (wariant zużycia od 1; spoza zakresu - pierwszy)
 std::string sign_skin( catenary::suspension const &Data ) {
@@ -216,6 +354,7 @@ struct scene_anchor {
     double temperature { 0.0 };                // temperatura, przy której złożono
     catenary::tensioner_result result;
     std::vector<catenary::solid_vertex> rope;  // lina jako bryła proceduralna (trójkąty, współrzędne scenerii); rysuje ją przęsło do kotwienia
+    std::vector<glm::dvec3> guy_ends;          // odciągi własnego słupa: pary zaczep na słupie - ucho na głowicy
     // obrys urządzenia dla edytora (współrzędne scenerii): czoło słupa i rolka ruchoma na wysokości rolek, góra i spód kolumny ciężarów
     double shape[ 4 ][ 3 ] { { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 } };
 };
@@ -363,6 +502,15 @@ bool Initialized { false };
 std::vector<std::pair<std::string, catenary::suspension_file>> Pending;
 // uwagi solvera już wypisane do logu; ta sama uwaga dla tej samej karty idzie tylko raz, żeby nie zalać logu
 std::set<std::string> Notes;
+
+// słup wpisu z katalogu, podniesiony o "pole_lift" wpisu (Jan 2026-12-01); kopia w Storage, gdy podniesiony. nullptr - brak typu
+catenary::cantilever_pole const *
+entry_pole( catenary::cantilever_catalog const &Catalog, std::string const &Type, double const Lift, catenary::cantilever_pole &Storage ) {
+    auto const *pole { Catalog.pole( Type ) };
+    if( pole == nullptr || Lift == 0.0 ) { return pole; }
+    Storage = catenary::lifted_pole( *pole, Lift );
+    return &Storage;
+}
 
 // katalog wysięgników: części, zestawy ramion i schematy kart (traction_cantilevers.txt) oraz słupy i mocowania
 // (traction_supports.txt); czytany przy pierwszym użyciu
@@ -898,6 +1046,18 @@ dismantle( catenary::cantilever_result &Result, catenary::suspension const &Data
     return Data.has_dismantled_turn ? Data.dismantled_turn : ( dismantle_random( Key, 3 ) * 2.0 - 1.0 ) * 75.0;
 }
 
+std::vector<std::size_t> pole_group( std::size_t Index );
+
+// wpis, który stawia słup tego podwieszenia (pierwszy z grupy słupa): jego "pole_lift" i odciągi liczą się dla całego słupa.
+// Podwieszenie spoza listy (próba w edytorze) - ono samo
+catenary::suspension const &
+pole_owner( scene_suspension const &Suspension ) {
+    auto const less { std::less<scene_suspension const *>() };
+    if( Suspensions.empty() || less( &Suspension, Suspensions.data() ) || false == less( &Suspension, Suspensions.data() + Suspensions.size() ) ) { return Suspension.data; }
+    auto const group { pole_group( static_cast<std::size_t>( &Suspension - Suspensions.data() ) ) };
+    return group.empty() ? Suspension.data : Suspensions[ group.front() ].data;
+}
+
 // Probe: tylko złożenie bez wstawiania części, wynik solvera trafia tam (zwraca 1, gdy się złożył)
 std::size_t
 assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Catalog, glm::dvec3 const &Wire, glm::dvec3 const *Rope, glm::dvec3 const &Attach,
@@ -997,6 +1157,11 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             // uchwyt liny wyżej (tymczasowo, słupy za niskie): mocowania bez górnej granicy
             if( pole != &onmast ) { onmast = *pole; }
             onmast.mount_max = 0.0;
+            pole = &onmast;
+        }
+        if( auto const lift { pole_owner( Suspension ).pole_lift }; lift != 0.0 ) {
+            // słup wyżej / niżej względem główki szyny (Jan 2026-12-01): model, wierzch i mocowania z nim
+            onmast = catenary::lifted_pole( *pole, lift );
             pole = &onmast;
         }
     }
@@ -1302,6 +1467,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     Suspension.has_saddle = false;
     Suspension.copper.clear();
     Suspension.steel.clear();
+    Suspension.guy_ends.clear();
     Suspension.cord_lines.clear();
     Suspension.has_arrester_earth = false;
     // linki z bryłą proceduralną (Cu 9811) rysuje przęsło łańcucha - tylko gdy podwieszenie jest w łańcuchu, inaczej model linki
@@ -1313,7 +1479,8 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     // płaszczyźnie przylegania, słup w +Y; słup przechylony - odgromnik z nim (obrót części słupa)
     std::string arresterskin, arresterskin_default;   // tekstura odgromnika z wpisu ("skin"), jak przy wysięgnikach 6130; pusta - tekstura osprzętu
     if( data.arrester && data.has_pole ) {
-        auto const *pole { Catalog.pole( data.pole_type ) };
+        catenary::cantilever_pole liftedpole;
+        auto const *pole { entry_pole( Catalog, data.pole_type, pole_owner( Suspension ).pole_lift, liftedpole ) };
         auto const *arm { pole != nullptr && false == pole->arrester.empty() ? Catalog.arrester( pole->arrester ) : nullptr };
         catenary::cantilever_placement const *standing { nullptr };
         for( auto const &placement : result.parts ) { if( placement.role == "pole" ) { standing = &placement; break; } }
@@ -1426,6 +1593,32 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
                     Suspension.has_arrester_earth = true;
                 }
             }
+        }
+    }
+    // odciągi słupa do ziemi (Jan 2026-12-01): przy wpisie, który stawia słup; bryły jak linki (rysuje je przęsło łańcucha)
+    if( false == data.guys.empty() && pole != nullptr && Probe == nullptr ) {
+        catenary::cantilever_placement const *standing { nullptr };
+        for( auto const &placement : result.parts ) { if( placement.role == "pole" ) { standing = &placement; break; } }
+        if( standing == nullptr ) {
+            if( auto const note { "the pole of suspension \"" + data.name + "\" is put by another entry - its guys go on that one" }; Notes.insert( note ).second ) { WriteLog( ( "Catenary: " + note ).c_str() ); }
+        }
+        else if( false == inchain ) {
+            if( auto const note { "suspension \"" + data.name + "\" isn't in a chain, its guys aren't drawn" }; Notes.insert( note ).second ) { WriteLog( ( "Catenary: " + note ).c_str() ); }
+        }
+        else {
+            auto const inscene = [ & ]( catenary::cantilever_placement const &At ) {
+                auto const scene { catenary::cantilever_to_scene( At, heading ) };
+                return glm::dvec3 { Wire.x + scene.offset[ 0 ], Wire.y + scene.offset[ 1 ], Wire.z + scene.offset[ 2 ] };
+            };
+            guy_pole frame;
+            frame.pole = pole;
+            frame.base = inscene( *standing );
+            for( int axis = 0; axis < 3; ++axis ) {
+                auto unit { *standing };
+                for( int row = 0; row < 3; ++row ) { unit.position[ row ] += standing->rotation[ row * 3 + axis ]; }
+                frame.axes[ axis ] = inscene( unit ) - frame.base;
+            }
+            pole_guys( frame, data.guys, "suspension \"" + data.name + "\": ", Notes, Suspension.steel, Suspension.cord_lines, Suspension.guy_ends );
         }
     }
     for( auto const &placement : result.parts ) {
@@ -1706,6 +1899,7 @@ drop_parts( scene_suspension &Suspension ) {
     Suspension.parts.clear();
     Suspension.copper.clear();
     Suspension.steel.clear();
+    Suspension.guy_ends.clear();
     Suspension.cord_lines.clear();
 }
 
@@ -2394,6 +2588,7 @@ assemble_anchor( scene_anchor &Anchor ) {
     for( auto *part : Anchor.parts ) { catenary_part_delete( part ); }
     Anchor.parts.clear();
     Anchor.solved = false;
+    Anchor.guy_ends.clear();
     if( Anchor.removed ) { return 0; }
     auto const &data { Anchor.data };
     // kotwienie łańcucha rozebranej sieci (Jan 2026-11-24): co z niego zostało; "nic" na słupach zabranych albo cudzych - bez niczego
@@ -2411,6 +2606,7 @@ assemble_anchor( scene_anchor &Anchor ) {
     double polepoint[ 3 ] { data.pole[ 0 ], data.pole[ 1 ], data.pole[ 2 ] };
     double cantilever[ 2 ] { 0.0, 0.0 };   // na istniejącym słupie: kierunek jego wysięgnika w planie
     double lean { 0.0 };                    // na istniejącym słupie: jego przechył w stronę toru [rad] (Jan 2026-10-31)
+    auto polelift { data.on.empty() && data.gantry.empty() ? data.pole_lift : 0.0 };   // słup wyżej / niżej (Jan 2026-12-01)
     if( false == data.on.empty() ) {
         auto const index { suspension_named( Anchor.file, data.on ) };
         if( index >= Suspensions.size() || false == Suspensions[ index ].data.has_pole ) {
@@ -2430,6 +2626,7 @@ assemble_anchor( scene_anchor &Anchor ) {
         if( owner.lean != 0.0 && pole_group( index ).size() <= 1 && ownerpole != nullptr && false == ownerpole->gantry ) {
             lean = owner.lean * 3.14159265358979323846 / 180.0;
         }
+        polelift = pole_owner( Suspensions[ index ] ).pole_lift;
     }
     // na nodze bramki: typ i punkt jej słupa, płaszczyzna jak wysięgnika na nim - wzdłuż dźwigara (Jan 2026-10-31; karta 0455 wyk. 4/5)
     if( data.on.empty() && false == data.gantry.empty() ) {
@@ -2445,7 +2642,8 @@ assemble_anchor( scene_anchor &Anchor ) {
         cantilever[ 0 ] = other[ 0 ] - polepoint[ 0 ];
         cantilever[ 1 ] = other[ 2 ] - polepoint[ 2 ];
     }
-    auto const *pole { catalog->pole( poletype ) };
+    catenary::cantilever_pole liftedpole;
+    auto const *pole { entry_pole( *catalog, poletype, polelift, liftedpole ) };
     if( pole == nullptr ) { ErrorLog( label + "uses pole \"" + poletype + "\" which isn't in the supports catalogue" ); return 0; }
     catenary::tensioner_input input;
     anchor_wire_sizes wiresizes;
@@ -2781,6 +2979,7 @@ assemble_anchor( scene_anchor &Anchor ) {
     };
     // słup: Y wysięgnika od toru do słupa (słup po tej stronie drutów, po której stoi względem punktu "toward");
     // istniejący słup stawia jego podwieszenie
+    std::optional<guy_pole> guyframe;     // własny słup: układ modelu dla odciągów (Jan 2026-12-01)
     if( data.on.empty() && data.gantry.empty() ) {
         double sidex { dz }, sidez { -dx };
         if( ( axis.x - data.toward[ 0 ] ) * sidex + ( axis.z - data.toward[ 2 ] ) * sidez < 0.0 ) { sidex = -sidex; sidez = -sidez; }
@@ -2792,8 +2991,24 @@ assemble_anchor( scene_anchor &Anchor ) {
             double const turned[ 9 ] { c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0 };
             std::copy( std::begin( turned ), std::end( turned ), placement.rotation );
         }
-        place( pole->model, placement, poleheading, axis, pole->skin.empty() ? std::string( "none" ) : pole->skin );
-        if( false == pole->foundation.empty() ) { place( pole->foundation, placement, poleheading, axis, "none" ); }
+        glm::dvec3 const base { axis.x, axis.y + pole->lift, axis.z };
+        place( pole->model, placement, poleheading, base, pole->skin.empty() ? std::string( "none" ) : pole->skin );
+        if( false == pole->foundation.empty() ) { place( pole->foundation, placement, poleheading, base, "none" ); }
+        guy_pole frame;
+        frame.pole = pole;
+        frame.base = base;
+        for( int a = 0; a < 3; ++a ) {
+            auto unit { placement };
+            for( int row = 0; row < 3; ++row ) { unit.position[ row ] = placement.rotation[ row * 3 + a ]; }
+            auto const offset { catenary::cantilever_to_scene( unit, poleheading ).offset };
+            frame.axes[ a ] = glm::dvec3 { offset[ 0 ], offset[ 1 ], offset[ 2 ] };
+        }
+        guyframe = frame;
+    }
+    // odciągi własnego słupa kotwowego (na cudzym słupie - wpis podwieszenia, które go stawia); rysuje je przęsło do kotwienia, jak linę
+    if( guyframe.has_value() && false == data.guys.empty() ) {
+        std::vector<catenary::vec3> lines;
+        pole_guys( *guyframe, data.guys, "anchor \"" + data.name + "\": ", Notes, Anchor.rope, lines, Anchor.guy_ends );
     }
     // przechył w układzie urządzenia (osie urządzenia w scenie bez przechyłu), punkt obrotu - podstawa słupa
     double tiltdevice[ 3 ][ 3 ] { { 1.0, 0.0, 0.0 }, { 0.0, 1.0, 0.0 }, { 0.0, 0.0, 1.0 } };
@@ -4225,7 +4440,8 @@ disconnector_frame_of( scene_disconnector const &Item, disconnector_frame &Frame
     glm::dvec3 const wire { suspension.at[ 0 ], suspension.at[ 1 ], suspension.at[ 2 ] };
     Frame.pole = { suspension.pole[ 0 ], suspension.pole[ 1 ], suspension.pole[ 2 ] };
     auto const *catalog { cantilevers() };
-    auto const *pole { catalog != nullptr ? catalog->pole( suspension.pole_type ) : nullptr };
+    catenary::cantilever_pole liftedpole;
+    auto const *pole { catalog != nullptr ? entry_pole( *catalog, suspension.pole_type, suspension.pole_lift, liftedpole ) : nullptr };
     auto height { pole != nullptr && pole->top > 0.0 ? pole->top : wire.y - Frame.pole.y + 2.5 };
     // zwis bramki: odłącznik na bliższej nodze, linka po dźwigarze
     if( pole != nullptr && false == pole->drop.empty() ) {
@@ -4637,7 +4853,8 @@ earthing_place_of( std::size_t const Suspension, catenary::earthing_holder const
     auto const standing { earthing_pole( Suspension ) };
     if( catalog == nullptr || standing >= Suspensions.size() ) { Place.problem = "no pole"; return false; }
     auto const &data { Suspensions[ standing ].data };
-    auto const *pole { data.has_pole && data.has_at ? catalog->pole( data.pole_type ) : nullptr };
+    catenary::cantilever_pole liftedpole;
+    auto const *pole { data.has_pole && data.has_at ? entry_pole( *catalog, data.pole_type, data.pole_lift, liftedpole ) : nullptr };
     if( pole == nullptr ) { Place.problem = "no pole"; return false; }
     // zwis bramki: uchwyt 13-0807 na górze dźwigara nad zwisem (przesuwany wzdłuż dźwigara)
     auto const *line { Line != nullptr ? Line : catalog->earthing_line() };
@@ -5417,7 +5634,8 @@ lpn_place_at( scene_earthing const &Earthing, std::size_t const Standing, earthi
     auto const *catalog { cantilevers() };
     if( catalog == nullptr || Standing >= Suspensions.size() ) { Place.problem = "no pole"; return false; }
     auto const &data { Suspensions[ Standing ].data };
-    auto const *pole { data.has_pole ? catalog->pole( data.pole_type ) : nullptr };
+    catenary::cantilever_pole liftedpole;
+    auto const *pole { data.has_pole ? entry_pole( *catalog, data.pole_type, data.pole_lift, liftedpole ) : nullptr };
     if( pole == nullptr ) { Place.problem = "no pole"; return false; }
     auto const ongantry { false == pole->drop.empty() || pole->gantry };
     if( false == ongantry && pole->top <= 0.0 ) { Place.problem = "pole " + data.pole_type + " has no top in the data"; return false; }
@@ -8264,7 +8482,8 @@ catenary_earthing_beam( std::size_t const Index, std::string const &Pole, double
     auto const *catalog { cantilevers() };
     if( standing >= Suspensions.size() || catalog == nullptr ) { return false; }
     auto const &data { Suspensions[ standing ].data };
-    auto const *pole { data.has_pole ? catalog->pole( data.pole_type ) : nullptr };
+    catenary::cantilever_pole liftedpole;
+    auto const *pole { data.has_pole ? entry_pole( *catalog, data.pole_type, data.pole_lift, liftedpole ) : nullptr };
     if( pole == nullptr ) { return false; }
     glm::dvec3 previous, spot;
     auto const before { earthing_previous( earthing, standing, previous ) };
@@ -9087,6 +9306,18 @@ catenary_scene_dismantled( std::size_t const Index ) {
 std::string
 catenary_scene_fitting_skin() {
     return fitting_default();
+}
+
+std::size_t
+catenary_scene_pole_owner( std::size_t const Index ) {
+    auto const group { pole_group( Index ) };
+    return group.empty() ? Index : group.front();
+}
+
+std::vector<glm::dvec3>
+catenary_guy_ends( bool const Anchor, std::size_t const Index ) {
+    if( Anchor ) { return Index < Anchors.size() ? Anchors[ Index ].guy_ends : std::vector<glm::dvec3>(); }
+    return Index < Suspensions.size() ? Suspensions[ Index ].guy_ends : std::vector<glm::dvec3>();
 }
 
 std::size_t

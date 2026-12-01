@@ -1,4 +1,5 @@
 // katalog konstrukcji dla edytora (data/traction_catalog.txt): składnia, pokrycie kart, dobór karty z grupy
+#include <algorithm>
 #include "world/catenary_catalog.h"
 #include "world/catenary_cantilever.h"
 #include <cstdio>
@@ -29,12 +30,17 @@ int main( int, char *argv[] ) {
     }
     check( missing == 0 && unknown == 0, "kazda karta w rodzinie, kazda rodzina ma karty" );
     // słupy w grupach
+    // stara nazwa (ten sam model co słup z grupy, np. polbramka_1901_* -> polbramka_1901-01_*, Jan 2026-12-01) zostaje dla starych scenerii
+    // i nie musi być w grupie
     std::size_t loose { 0 };
     for( auto const &pole : cantilevers.poles() ) {
         if( false == pole.second.drop.empty() ) { continue; }
-        if( catalog.polegroup_of( pole.first ) == nullptr ) { std::printf( "  slup %s bez grupy\n", pole.first.c_str() ); ++loose; }
+        if( catalog.polegroup_of( pole.first ) != nullptr ) { continue; }
+        auto const alias { std::any_of( cantilevers.poles().begin(), cantilevers.poles().end(), [ & ]( auto const &Other ) {
+            return Other.first != pole.first && Other.second.model == pole.second.model && catalog.polegroup_of( Other.first ) != nullptr; } ) };
+        if( false == alias ) { std::printf( "  slup %s bez grupy\n", pole.first.c_str() ); ++loose; }
     }
-    check( loose == 0, "kazdy slup (takze slupy bramek) w grupie" );
+    check( loose == 0, "kazdy slup (takze slupy bramek) w grupie, poza starymi nazwami tego samego modelu" );
     // dobór
     auto const p1 { pick_card( catalog, cantilevers, "t_tube_swing", "", 0, false, true, 3, 2.0 ) };
     check( p1.scheme != nullptr && p1.scheme->card == 1111 && p1.scheme->execution == 3, "rurowe przechylne, prosta, do slupa, A 2,00, wyk. 3 -> 1111-3" );

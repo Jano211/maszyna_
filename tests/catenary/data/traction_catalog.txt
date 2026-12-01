@@ -258,6 +258,8 @@ text Słupy betonowe: wysokość nie zależy od miejsca.
 polegroup p_ibeam_line foundation piles site line poles 1665 : Dwuteowe 200x200 na palach, 8,2 m (szlak?)
 polegroup p_ibeam_station foundation piles site station poles 1666 : Dwuteowe 200x200 na palach, 7,8 m (równia stacyjna?)
 polegroup p_ibeam_platform foundation piles site platform poles 1667 : Dwuteowe 200x200 na palach, 7,4 m (peron?)
+polegroup p_1901 poles 1901-01 1901-02 1901-03 1901-04 : Słup przestrzenny 1901 bez dźwigara (jak zwykły słup; mocowania wysięgników wyk. 04)
+text Dopisek -01...-04: głowica fundamentu, 01 najniższa, 04 najwyższa.
 polegroup p_lattice_line foundation piles site line poles 1611-11 1611-11-1 1611-12 1611-13 1611-14 1611-15 : Kratowe 1611 na palach, 8,2 m (szlak?)
 text Dopisek -11 ... -15 = nośność C120 ... C200E (większa = grubsza kratownica i większy pal).
 polegroup p_lattice_station foundation piles site station poles 1613-11 1613-11-1 1613-12 1613-13 1613-14 1613-15 : Kratowe 1613 na palach, 7,8 m (równia stacyjna?)
@@ -282,4 +284,12 @@ polegroup g_3036 poles 3036-1 3036-2 3036-3 3036-4 : 3036 końcowy, prześwit 5,
 polegroup g_3037 poles 3037-1 3037-2 3037-3 3037-4 : 3037 przelotowo-końcowy, prześwit 7,55/7,95 (-1 szlak?, -2 równia?, -3/-4 peron?)
 polegroup g_3038 poles 3038-1 3038-2 3038-3 3038-4 : 3038 końcowy, prześwit 7,55/7,95 (-1 szlak?, -2 równia?, -3/-4 peron?)
 text Dopisek -1...-4: wykonanie fundamentu, głowica 25 / 54 / 110 / 170 cm.
-polegroup g_1901 poles polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m : Półbramki 1901 (słup przestrzenny, gabaryt 600: mocowania wysięgników wyk. 04 - karta 0361)
+polegroup g_1901 poles polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m : Półbramki 1901 (słup przestrzenny, gabaryt 600: mocowania wysięgników wyk. 04 - karta 0361)
+text Dopisek -01...-04: głowica fundamentu, 01 najniższa, 04 najwyższa (stare wpisy polbramka_1901_* stawiają 01).
+polegroup g_new_1901 poles new_1901-01 new_1901-02 new_1901-03 new_1901-04 : Słup półbramki new 1901 (prześwit 7,75; dźwigary 1910-1 6,5 m / 1910-2 10,2 m, zwisy 4850)
+text Dopisek -01...-04: głowica fundamentu, 01 najniższa, 04 najwyższa. Dźwigar: pojedynczy element 1910 od słupa.
+polegroup g_1905 poles 1905-01 : Słup półbramki 1905 (prześwit 8,6; dźwigary 1910-1 / 1910-2, zwisy 4850)
+polegroup g_1906 poles 1906-01 : Słup półbramki 1906 (prześwit 8,1; dźwigary 1910-1 / 1910-2, zwisy 4850)
+polegroup g_1907 poles 1907-01 : Słup półbramki 1907 (prześwit 7,3; dźwigary 1910-1 / 1910-2, zwisy 4850)
+polegroup g_esn540 poles polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m : Półbramki ESN-540 (słup z dźwigarem, zwisy ESN-544)
+text Słup 10-6 / 11 / 11-4 (spód dźwigara 6,57 / 6,97 / 7,36 m), dźwigar 6,5 / 8 / 9,5 m.

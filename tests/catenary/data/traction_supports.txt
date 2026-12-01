@@ -16,6 +16,8 @@
 //   width       - wymiar slupa wzdluz toru (161x: wysokosc ceownika, karta 33-1611-E wymiar a); tu stoi kotwienie i jego uchwyty 5100
 //   mount_max   - najwyzej polozona os srub mocowania nad glowka szyny (zapas na gorze slupa); 0 albo brak = bez ograniczenia
 //   strut, stay, steady - mocowania (wpisy "mount" nizej): ukosnika, odciagu, wysiegu pomocniczego (wysiegniki z trzema zaczepami)
+//   guy x y z   - (opcjonalnie, do 4) otwor pod odciag pretowy do ziemi w slupie (161x, 166x; ucho odciagu na sworzniu), punkt w ukladzie
+//                 modelu slupa (zero w osi na wysokosci glowki szyny); bez nich odciag idzie na obejmie 1550 (betony)
 //
 // ---- mocowanie do slupa ----------------------------------------------------------------------------------------
 // mount <nazwa> axis|eye <Y> <Z> [hinge <czesc> <Y> <Z>] [rod <czesc>] [back <czesc>] [twin <czesc>] endmount
@@ -666,17 +668,70 @@ beam 3022 model siec_trakcyjna/dzwigary/3022 span 6.2 drop 4850 single endbeam  
 beam 3023 model siec_trakcyjna/dzwigary/3023 span 5.3 drop 4850 single endbeam   // dzwigar boczny 5.3 m
 beam 3024 model siec_trakcyjna/dzwigary/3024 span 4.8 drop 4850 single endbeam   // dzwigar boczny 4.8 m
 beam 3025 model siec_trakcyjna/dzwigary/3025 span 3.9 drop 4850 single endbeam   // dzwigar boczny 3.9 m
-// dzwigary zewnetrzne polbramek (do slupow 1901 - ich wpisu mast jeszcze nie ma, wymiary dopisze uzytkownik)
-beam 1910-1 model siec_trakcyjna/dzwigary/1910-1 span 6.5 drop 4850 single endbeam   // dzwigar polbramki 6,5 m
-beam 1910-2 model siec_trakcyjna/dzwigary/1910-2 span 10.2 drop 4850 single endbeam   // dzwigar polbramki 10,2 m
+// dzwigary polbramek new 1901 i 1905-1907 (Jan 2026-12-01: modele 1910-01 / 1910-02, zero w punkcie mocowania do slupa - mount_1 / mount_2
+// w modelu slupa, nie pasuja do slupow bramek 30xx). span = najwiekszy wysuw zwisu od mocowania (6,5 m -> 6,2; 10,2 m -> 9,9), dalej
+// zwis nie trafia na dzwigar. Stare modele 1910-1 / 1910-2 zostaja na dysku nieuzywane
+beam 1910-1 model siec_trakcyjna/dzwigary/1910-01 span 6.2 drop 4850 single endbeam   // dzwigar polbramki 6,5 m
+beam 1910-2 model siec_trakcyjna/dzwigary/1910-02 span 9.9 drop 4850 single endbeam   // dzwigar polbramki 10,2 m
+// slupy polbramek new 1901 (slupy/new_1901-0X, X - glowica fundamentu, 01 najnizsza; Jan 2026-12-01): 0,40 wzdluz dzwigara x 0,60 wzdluz
+// toru, wierzch 8,66. Dzwigar 1910 zerem w pivocie mount_1 modelu (0,160 od osi wzdluz dzwigara, 7,783 nad glowka szyny), mount_2 symetrycznie
+// (poprawione 22:12). ZALOZENIE: przelotowy, mocowania wysiegnikow wyk. 04. Polbramki 1905 / 1906 / 1907 (slupy/190X-01, fundament palowy
+// w modelu): pivoty 0,160 na 8,635 / 8,135 / 7,335 (przeswit 8,6 / 8,1 / 7,3), wierzch 9,5 / 9,0 / 8,2, te same dzwigary 1910
+mast new_1901-01 model siec_trakcyjna/slupy/new_1901-01 width 0.400 length 0.600 height 8.66 mount 7.783 7.783 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast new_1901-02 model siec_trakcyjna/slupy/new_1901-02 width 0.400 length 0.600 height 8.66 mount 7.783 7.783 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast new_1901-03 model siec_trakcyjna/slupy/new_1901-03 width 0.400 length 0.600 height 8.66 mount 7.783 7.783 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast new_1901-04 model siec_trakcyjna/slupy/new_1901-04 width 0.400 length 0.600 height 8.66 mount 7.783 7.783 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast 1905-01 model siec_trakcyjna/slupy/1905-01 width 0.400 length 0.600 height 9.50 mount 8.635 8.635 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast 1906-01 model siec_trakcyjna/slupy/1906-01 width 0.400 length 0.600 height 9.00 mount 8.135 8.135 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
+mast 1907-01 model siec_trakcyjna/slupy/1907-01 width 0.400 length 0.600 height 8.20 mount 7.335 7.335 offset 0.160 through strut 4610-04 stay 4620-04 steady 4630-04 steady_console 4690-04 endmast
 
 // polbramki 1901 (scenery/siec_trakcyjna/polbramki/polbramka_1901_*.inc, tagi Type/W/L/H/Hk/Beam_out/Drop_type): slup z dzwigarem
 // w jednym modelu. semi = Beam_out od sciany slupa (Jan 2026-10-30), offset = polowa W (sciana od osi), mount = Hk (zwisy na tej
 // wysokosci), sides 2 = bramka typu T. Zwisy 4840 i ESN-544 pasuja do 1901 i do ESN-540 (Jan 2026-10-30): drop z dwiema rodzinami. Dzwigar w modelu wzdluz -X (Jan 2026-10-30 22:54: na odwrot niz +X) - "turn 180"
-mast polbramka_1901_7-3m model siec_trakcyjna/polbramki/polbramka_1901_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
-mast polbramka_1901_10m model siec_trakcyjna/polbramki/polbramka_1901_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
-mast polbramka_1901_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
-mast polbramka_1901_2x10m model siec_trakcyjna/polbramki/polbramka_1901_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+// 2026-12-01 (Jan): modele przeeksportowane jako polbramka_1901-0X_* - X to glowica fundamentu, 01 najnizsza ... 04 najwyzsza (jak 3038-1..4);
+// stare nazwy polbramka_1901_* zostaja dla starych scenerii i stawiaja 01. Wierzch 9,80 (uchwyty odciagow dzwigara wystaja wyzej).
+// Do 1901 nie dopina sie dzwigarow z katalogu - maja swoje (jak ESN-540). Same slupy: slupy/1901-01..04 (jeszcze nieuzywane)
+mast polbramka_1901_7-3m model siec_trakcyjna/polbramki/polbramka_1901-01_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901_10m model siec_trakcyjna/polbramki/polbramka_1901-01_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901-01_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901_2x10m model siec_trakcyjna/polbramki/polbramka_1901-01_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-01_7-3m model siec_trakcyjna/polbramki/polbramka_1901-01_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-01_10m model siec_trakcyjna/polbramki/polbramka_1901-01_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-01_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901-01_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-01_2x10m model siec_trakcyjna/polbramki/polbramka_1901-01_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-02_7-3m model siec_trakcyjna/polbramki/polbramka_1901-02_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-02_10m model siec_trakcyjna/polbramki/polbramka_1901-02_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-02_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901-02_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-02_2x10m model siec_trakcyjna/polbramki/polbramka_1901-02_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-03_7-3m model siec_trakcyjna/polbramki/polbramka_1901-03_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-03_10m model siec_trakcyjna/polbramki/polbramka_1901-03_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-03_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901-03_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-03_2x10m model siec_trakcyjna/polbramki/polbramka_1901-03_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-04_7-3m model siec_trakcyjna/polbramki/polbramka_1901-04_7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-04_10m model siec_trakcyjna/polbramki/polbramka_1901-04_10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-04_2x7-3m model siec_trakcyjna/polbramki/polbramka_1901-04_2x7-3m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 7.30 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_1901-04_2x10m model siec_trakcyjna/polbramki/polbramka_1901-04_2x10m width 0.600 length 0.400 height 9.80 mount 7.835 7.835 offset 0.300 semi 10.00 sides 2 turn 180 drop 4840,ESN-544 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+
+// slupy 1901 bez dzwigara (Jan 2026-12-01: "jak klasyczne slupy"): -01..-04 glowica fundamentu (fundament w modelu). Przekroj z modelu:
+// 0,40 wzdluz toru x 0,60 w glab (u dolu 0,58). ZALOZENIA do sprawdzenia: mount_max 9,50 (uchwyty odciagow dzwigara na gorze), mocowania
+// wyk. 04 jak polbramki 1901, bez domyslnej tekstury (model ma Map -1 - na razie pole_skin we wpisie)
+pole 1901-01 model siec_trakcyjna/slupy/1901-01 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-02 model siec_trakcyjna/slupy/1901-02 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-03 model siec_trakcyjna/slupy/1901-03 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-04 model siec_trakcyjna/slupy/1901-04 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+
+// polbramki ESN-540 (Jan 2026-12-01 22:13; slup z dzwigarem w jednym modelu, jak stare 1901 - bez dzwigarow z katalogu): mount = spod
+// dzwigara z modelu (10-6: 6,567, 11: 6,967, 11-4: 7,364 - jak Hk 1901 = spod 7,830), wierzch z modelu, semi = koniec dzwigara od osi
+// (6,5 / 8 / 9,5), dzwigar wzdluz -X (turn 180), zwisy ESN-544 i 4840. ZALOZENIA jak 1901: offset 0,300, mocowania wysiegnikow wyk. 04
+mast polbramka_esn540_10-6_6-5m model siec_trakcyjna/polbramki/polbramka_esn540_10-6_6-5m width 0.600 length 0.400 height 8.29 mount 6.567 6.567 offset 0.300 semi 6.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_10-6_8m model siec_trakcyjna/polbramki/polbramka_esn540_10-6_8m width 0.600 length 0.400 height 8.29 mount 6.567 6.567 offset 0.300 semi 8.00 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_10-6_9-5m model siec_trakcyjna/polbramki/polbramka_esn540_10-6_9-5m width 0.600 length 0.400 height 8.29 mount 6.567 6.567 offset 0.300 semi 9.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11_6-5m model siec_trakcyjna/polbramki/polbramka_esn540_11_6-5m width 0.600 length 0.400 height 8.69 mount 6.967 6.967 offset 0.300 semi 6.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11_8m model siec_trakcyjna/polbramki/polbramka_esn540_11_8m width 0.600 length 0.400 height 8.69 mount 6.967 6.967 offset 0.300 semi 8.00 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11_9-5m model siec_trakcyjna/polbramki/polbramka_esn540_11_9-5m width 0.600 length 0.400 height 8.69 mount 6.967 6.967 offset 0.300 semi 9.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11-4_6-5m model siec_trakcyjna/polbramki/polbramka_esn540_11-4_6-5m width 0.600 length 0.400 height 9.09 mount 7.364 7.364 offset 0.300 semi 6.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11-4_8m model siec_trakcyjna/polbramki/polbramka_esn540_11-4_8m width 0.600 length 0.400 height 9.09 mount 7.364 7.364 offset 0.300 semi 8.00 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
+mast polbramka_esn540_11-4_9-5m model siec_trakcyjna/polbramki/polbramka_esn540_11-4_9-5m width 0.600 length 0.400 height 9.09 mount 7.364 7.364 offset 0.300 semi 9.50 turn 180 drop ESN-544,4840 strut 4610-04 stay 4620-04 steady 4630-04 endmast
 
 // zwisy 4840 (stare polbramki 1901): dlugosci z tagow e_H, stoja tak samo jak 4850 (Jan 2026-10-30): 0,12 m w strone toru;
 // mocowania wyk. 05 jak przy 4850
@@ -686,7 +741,7 @@ pole 4840-4 model siec_trakcyjna/zwisy/4840/4840-4 top 0.0000 length 2.9000 dept
 pole 4840-5 model siec_trakcyjna/zwisy/4840/4840-5 top 0.0000 length 3.2000 depth 0.1200 0.1200 mount_max -0.0010 mount_min -3.2000 turn 90 drop 4840 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 3.2 m
 
 // zwisy ESN-544 (polbramki ESN-540): profil 0,25 x 0,12, ustawiony odwrotnie niz 4850 (Jan 2026-10-30) - 0,25 m w strone toru, bez obrotu.
-// ZALOZENIE: mocowania wyk. 05 jak przy 4850 (polbramki ESN-540 nie maja jeszcze wpisow mast)
+// ZALOZENIE: mocowania wyk. 05 jak przy 4850
 pole ESN-544-1 model siec_trakcyjna/zwisy/ESN-544/ESN-544-1 top 0.0000 length 1.6500 depth 0.2500 0.2500 mount_max -0.0010 mount_min -1.6500 turn 90 drop ESN-544 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 1.65 m
 pole ESN-544-2 model siec_trakcyjna/zwisy/ESN-544/ESN-544-2 top 0.0000 length 2.0000 depth 0.2500 0.2500 mount_max -0.0010 mount_min -2.0000 turn 90 drop ESN-544 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 2.00 m
 pole ESN-544-3 model siec_trakcyjna/zwisy/ESN-544/ESN-544-3 top 0.0000 length 2.3500 depth 0.2500 0.2500 mount_max -0.0010 mount_min -2.3500 turn 90 drop ESN-544 strut 4610-05 stay 4620-05 steady 4630-05 steady_console 4690-05 endpole   // zwis 2.35 m

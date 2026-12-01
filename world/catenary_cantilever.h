@@ -158,9 +158,18 @@ struct cantilever_pole {
     double mast_low { 0.0 };
     double mast_high { 0.0 };
     double below_beam { 0.15 };
+    // otwory pod odciągi prętowe do ziemi w słupie (wpis "guy x y z", do 4; Jan 2026-12-01: 161x i 166x mają je w sobie, ucho odciągu
+    // na sworzniu): punkty w układzie modelu słupa (zero w osi na wysokości główki szyny). Bez nich odciąg idzie na obejmie 1550
+    std::vector<std::array<double, 3>> guys;
+    // słup przesunięty w pionie względem główki szyny (wpis "pole_lift" podwieszenia / kotwienia): model i fundament o tyle wyżej;
+    // top i mount_max kopii słupa dla wpisu są już o to przesunięte (lifted_pole)
+    double lift { 0.0 };
     // głębokość słupa na wysokości Height nad główką szyny
     double depth( double Height ) const;
 };
+
+// kopia słupa podniesionego o Lift (ujemne - opuszczonego) względem główki szyny: wierzch, najwyższe i najniższe mocowanie idą z nim
+cantilever_pole lifted_pole( cantilever_pole const &Pole, double Lift );
 
 // mocowanie do słupa: przód z punktem zaczepu, opcjonalnie tył po drugiej stronie słupa, zawias albo pręt z uchem.
 // układ jak w pozostałych częściach: zero na płaszczyźnie przylegania do słupa w połowie między śrubami, słup w +Y

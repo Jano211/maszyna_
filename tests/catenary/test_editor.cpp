@@ -557,7 +557,7 @@ int main( int, char *argv[] ) {
             auto const before { simulation::State.created.size() };
             auto const index { catenary_gantry_add( "td_bramka_test.scm", semi ) };
             auto good { catenary_gantry_parts( index ) == 1 && simulation::State.created.size() == before + 1 && errors.empty()
-                && simulation::State.created[ before ].entry.find( "polbramki/polbramka_1901_10m.t3d" ) != std::string::npos };
+                && simulation::State.created[ before ].entry.find( "polbramki/polbramka_1901-01_10m.t3d" ) != std::string::npos };   // stara nazwa - głowica 01 (Jan 2026-12-01)
             for( auto const &e : errors ) { std::printf( "  blad: %s\n", e.c_str() ); }
             catenary::suspension drop;
             drop.card = 1112; drop.execution = 1; drop.range_max = 1000;
@@ -2444,6 +2444,123 @@ int main( int, char *argv[] ) {
         check( before == 2 && after == before && catenary_chain_size() == 1, "wpisy sieci w pliku warstwy: po zapisie i wczytaniu te same przesla" );
     }
     for( auto const &line : errors ) { std::printf( "  %s\n", line.c_str() ); }
+    // odciągi słupów do ziemi i słup niżej (Jan 2026-12-01): obejma 1550 (słup bez punktów "guy") 7,10 m nad głowicą, głowica
+    // w odległości z wpisu na wysokości główki szyny + pole_lift; słup opuszczony o pole_lift; odciąg własnego słupa kotwowego
+    {
+        auto a { entry }, c { entry };
+        a.name = "s0001"; c.name = "s0002";
+        c.at[ 2 ] = c.rope[ 2 ] = c.pole[ 2 ] = 160.0;
+        a.pole_lift = -0.5;
+        catenary::pole_guy away;
+        away.heading = 180.0;   // od toru (tor w +X od słupa)
+        a.guys.push_back( away );
+        catenary::anchor anchor;
+        anchor.name = "k1"; anchor.network = "C120-2C"; anchor.pole_type = "1611-11";
+        anchor.pole[ 0 ] = -2.4; anchor.pole[ 1 ] = 0.2; anchor.pole[ 2 ] = 184.0;
+        anchor.toward[ 0 ] = c.at[ 0 ]; anchor.toward[ 1 ] = c.at[ 1 ]; anchor.toward[ 2 ] = c.at[ 2 ];
+        anchor.distance = 700.0;
+        // w przedłużeniu kotwienia: od punktu "toward" przez słup dalej
+        auto const outx { anchor.pole[ 0 ] - anchor.toward[ 0 ] }, outz { anchor.pole[ 2 ] - anchor.toward[ 2 ] };
+        catenary::pole_guy extension;
+        extension.heading = std::atan2( outz, outx ) * 180.0 / 3.14159265358979323846;
+        anchor.guys.push_back( extension );
+        catenary::chain line;
+        line.name = "l1"; line.power = "pwr01"; line.type = "C120-2C"; line.anchor_end = "k1";
+        line.suspensions = { "s0001", "s0002" };
+        std::string text { catenary::write_suspension( a ) + "\n" + catenary::write_suspension( c ) + "\n" + catenary::write_anchor( anchor ) + "\n" + catenary::write_chain( line ) + "\n" };
+        { std::ofstream out { "tests/catenary/td_odciag_test.scm", std::ios::binary }; out << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        Global.AirTemperature = 10.f;
+        auto const before { simulation::State.created.size() };
+        cParser directive( "td_odciag_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        std::size_t first { catenary_scene_size() };
+        for( std::size_t k = 0; k < catenary_scene_size(); ++k ) { if( auto const *s { catenary_scene_get( k ) }; s != nullptr && s->name == "s0001" ) { first = k; } }
+        auto const ends { catenary_guy_ends( false, first ) };
+        auto good { ends.size() == 2 };
+        if( good ) {
+            auto const &top { ends[ 0 ] }, &head { ends[ 1 ] };
+            auto const reach { std::hypot( head.x - top.x, head.z - top.z ) };
+            auto const face { std::hypot( top.x - a.pole[ 0 ], top.z - a.pole[ 2 ] ) };
+            std::printf( "  odciag: glowica %.3f m od ucha na slupie na %.3f (chce 8,100 na -0,300), zaczep %.3f nad glowica (chce 7,100), %.3f od osi, %s toru\n",
+                reach, head.y, top.y - head.y, face, head.x < a.pole[ 0 ] ? "od" : "do" );
+            good = std::abs( reach - 8.1 ) < 1e-6 && std::abs( head.y - ( 0.2 - 0.5 ) ) < 1e-6 && std::abs( top.y - head.y - 7.1 ) < 1e-6
+                && face > 0.05 && face < 0.5 && head.x < a.pole[ 0 ] && std::abs( head.z - a.pole[ 2 ] ) < 1e-6;
+        }
+        auto lowered { false };
+        for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+            auto const &made { simulation::State.created[ i ] };
+            if( made.entry.find( "slupy/1611-11.t3d" ) != std::string::npos && std::abs( made.position.z - a.pole[ 2 ] ) < 1e-3 ) {
+                lowered = std::abs( made.position.y - ( a.pole[ 1 ] - 0.5 ) ) < 1e-6;
+            }
+        }
+        auto const anchorends { catenary_guy_ends( true, 0 ) };
+        auto onanchor { anchorends.size() == 2 };
+        if( onanchor ) {
+            auto const &head { anchorends[ 1 ] };
+            auto const along { ( head.x - anchor.pole[ 0 ] ) * outx + ( head.z - anchor.pole[ 2 ] ) * outz };
+            auto const &top { anchorends[ 0 ] };
+            onanchor = std::abs( std::hypot( head.x - top.x, head.z - top.z ) - 8.1 ) < 1e-6 && along > 0.0;
+        }
+        for( auto const &l : logs ) { if( l.find( "guy" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
+        check( good && lowered && onanchor, "odciagi: obejma 7,10 m nad glowica, glowica w odleglosci z wpisu od ucha, slup opuszczony o pole_lift, odciag kotwienia w przedluzeniu" );
+        std::remove( "tests/catenary/td_odciag_test.scm" );
+    }
+
+    // słup przestrzenny 1901 bez dźwigara jak zwykły słup (Jan 2026-12-01): wysięgnik składa się na nim
+    {
+        catenary_scene_clear(); errors.clear();
+        auto probe { entry };
+        probe.pole_type = "1901-01";
+        probe.pole[ 0 ] = probe.at[ 0 ] - 3.2;
+        catenary::cantilever_result result;
+        auto const assembled { catenary_scene_probe( probe, result ) };
+        for( auto const &warning : result.warnings ) { std::printf( "  uwaga (1901-01): %s\n", warning.c_str() ); }
+        auto standing { false };
+        for( auto const &part : result.parts ) { if( part.role == "pole" && part.part == "1901-01" ) { standing = true; } }
+        check( assembled && standing, "slup 1901-01 (bez dzwigara) jak zwykly slup: wysiegnik sie sklada, slup stoi" );
+    }
+    // półbramka new 1901 (Jan 2026-12-01): słup new_1901-01 i dźwigar 1910-1 zerem w pivocie mount_1 (0,160 od osi, 7,783 nad główką szyny)
+    {
+        catenary_scene_clear(); errors.clear();
+        catenary::gantry semi;
+        semi.name = "pn1"; semi.beam = "1910-1"; semi.masts[ 0 ] = "new_1901-01";
+        semi.points[ 0 ][ 0 ] = 0.0; semi.points[ 0 ][ 1 ] = 0.2; semi.points[ 0 ][ 2 ] = 40.0;
+        semi.points[ 1 ][ 0 ] = 6.5; semi.points[ 1 ][ 1 ] = 0.2; semi.points[ 1 ][ 2 ] = 40.0;
+        auto const before { simulation::State.created.size() };
+        auto const index { catenary_gantry_add( "td_pn_test.scm", semi ) };
+        auto pole { false }, beam { false };
+        for( auto i { before }; i < simulation::State.created.size(); ++i ) {
+            auto const &made { simulation::State.created[ i ] };
+            if( made.entry.find( "slupy/new_1901-01.t3d" ) != std::string::npos ) { pole = std::abs( made.position.x ) < 1e-6 && std::abs( made.position.y - 0.2 ) < 1e-6; }
+            if( made.entry.find( "dzwigary/1910-01.t3d" ) != std::string::npos ) {
+                std::printf( "  dzwigar 1910-01 @ %.3f %.3f %.3f (chce 0,160 7,983 40)\n", made.position.x, made.position.y, made.position.z );
+                beam = std::abs( made.position.x - 0.160 ) < 1e-6 && std::abs( made.position.y - ( 0.2 + 7.783 ) ) < 1e-6 && std::abs( made.position.z - 40.0 ) < 1e-6;
+            }
+        }
+        for( auto const &e : errors ) { std::printf( "  blad: %s\n", e.c_str() ); }
+        check( catenary_gantry_parts( index ) == 2 && pole && beam && errors.empty(), "polbramka new 1901: slup i dzwigar 1910 zerem w pivocie mount_1 slupa" );
+        catenary_gantry_remove( index );
+        semi.name = "p1905"; semi.beam = "1910-2"; semi.masts[ 0 ] = "1905-01";
+        auto const second { simulation::State.created.size() };
+        auto const other { catenary_gantry_add( "td_pn_test.scm", semi ) };
+        auto high { false };
+        for( auto i { second }; i < simulation::State.created.size(); ++i ) {
+            auto const &made { simulation::State.created[ i ] };
+            if( made.entry.find( "dzwigary/1910-02.t3d" ) != std::string::npos ) { high = std::abs( made.position.y - ( 0.2 + 8.635 ) ) < 1e-6 && std::abs( made.position.x - 0.160 ) < 1e-6; }
+        }
+        check( catenary_gantry_parts( other ) == 2 && high && errors.empty(), "polbramka 1905: dzwigar 1910-2 w pivocie na 8,635" );
+        catenary_gantry_remove( other );
+        // ESN-540 (Jan 2026-12-01 22:13): słup z dźwigarem w jednym modelu, zwis ESN-544 na spodzie dźwigara
+        semi.name = "pe1"; semi.beam = "polbramka_esn540_11_8m"; semi.masts[ 0 ] = "polbramka_esn540_11_8m";
+        auto const esn { catenary_gantry_add( "td_pn_test.scm", semi ) };
+        auto const *beam540 { catenary_scene_catalog() != nullptr ? catenary_scene_catalog()->beam( "polbramka_esn540_11_8m" ) : nullptr };
+        check( catenary_gantry_parts( esn ) == 1 && errors.empty() && beam540 != nullptr && catenary::cantilever_catalog::drop_fits( *beam540, "ESN-544" ),
+            "polbramka ESN-540: jeden model, zwisy ESN-544 pasuja" );
+        catenary_gantry_remove( esn );
+    }
+
     std::printf( failures == 0 ? "wszystko OK\n" : "BLEDY: %d\n", failures );
     return failures;
 }
