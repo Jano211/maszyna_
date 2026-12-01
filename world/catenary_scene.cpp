@@ -2035,7 +2035,9 @@ assemble_gantry( scene_gantry &Gantry ) {
         placement.position[ 1 ] = Y;
         placement.position[ 2 ] = Z;
         // słup: X modelu (szerokość) wzdłuż dźwigara, jak dźwigar; półbramka obrócona dodatkowo o swój "turn"
-        auto const extra { ( Model == first->model && first->semi > 0.0 ? first->turn : 0.0 ) * 3.14159265358979323846 / 180.0 };
+        // (Jan 2026-12-01: także słup bez dźwigara w modelu, np. ESN-541 z mocowaniem dźwigara po -X)
+        auto const *own { Model == first->model ? first : ( second != nullptr && Model == second->model ? second : nullptr ) };
+        auto const extra { ( own != nullptr ? own->turn : 0.0 ) * 3.14159265358979323846 / 180.0 };
         auto const c { std::cos( extra ) }, s { std::sin( extra ) };
         // Rz(extra) * {0,-1,0; 1,0,0; 0,0,1}
         double const turned[ 9 ] { -s, -c, 0.0, c, -s, 0.0, 0.0, 0.0, 1.0 };
@@ -2067,7 +2069,15 @@ assemble_gantry( scene_gantry &Gantry ) {
     {
         auto const c { std::cos( pitch ) }, s { std::sin( pitch ) };
         double const turned[ 9 ] { 0.0, -1.0, 0.0, c, 0.0, -s, s, 0.0, c };
-        std::copy( std::begin( turned ), std::end( turned ), beamplacement.rotation );
+        // obrót modelu dźwigara wokół jego pionu (beam "turn"): turned * Rz(turn)
+        auto const angle { beam->turn * std::numbers::pi / 180.0 };
+        auto const tc { std::cos( angle ) }, ts { std::sin( angle ) };
+        double const spin[ 9 ] { tc, -ts, 0.0, ts, tc, 0.0, 0.0, 0.0, 1.0 };
+        for( int row = 0; row < 3; ++row ) {
+            for( int column = 0; column < 3; ++column ) {
+                beamplacement.rotation[ row * 3 + column ] = turned[ row * 3 ] * spin[ column ] + turned[ row * 3 + 1 ] * spin[ 3 + column ] + turned[ row * 3 + 2 ] * spin[ 6 + column ];
+            }
+        }
     }
     auto const skin { data.skin.empty() ? std::string( "none" ) : data.skin };
     std::size_t count { 0 };
