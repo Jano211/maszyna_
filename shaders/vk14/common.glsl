@@ -336,6 +336,10 @@ layout(std140, set = PASS_SET, binding = SCENE_UBO) uniform scene_ubo
 	vec4 dust_params;
 	vec4 dust_params2;
 	vec4 dust_profile[4];
+	// the snow on them in winter, see gl::scene_ubs and dust.glsl
+	vec4 snow_color;
+	vec4 snow_params;
+	vec4 snow_params2;
 };
 
 #ifndef LAYOUT_COMPUTE

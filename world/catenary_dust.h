@@ -48,8 +48,23 @@ struct settings {
     glm::vec2 profile[ kProfilePoints ] {
         { -3.f, 1.f }, { 0.f, 1.f }, { 0.6f, 0.75f }, { 2.f, 0.4f },
         { 4.f, 0.3f }, { 5.5f, 0.5f }, { 7.f, 0.55f }, { 10.f, 0.35f } };
+    // śnieg zimą (Jan 2026-12-01; pora roku "winter:" i "gfx.catenary.snow yes" w eu07.ini): plamy wg położenia w świecie, na
+    // wierzchach i od strony nawietrznej; strona zawiania z bardzo wolnego szumu (jedna na obszar snow_region), bez narastania
+    glm::vec3 snow_color { 0.84f, 0.87f, 0.92f }; // kolor śniegu, liniowy (w pliku sRGB; domyślny #EDF0F5)
+    float snow_strength { 1.f };                  // mnożnik całości (0 - bez śniegu)
+    float snow_top { 0.95f };                     // na wierzchach (powierzchnie poziome od góry)
+    float snow_side { 0.6f };                     // na ścianach nawietrznych (zawiane)
+    float snow_lee { 0.04f };                     // na ścianach zawietrznych i spodach
+    float snow_contrast { 0.85f };                // plamistość
+    float snow_gloss { 0.7f };                    // o tyle pełny śnieg zmniejsza połysk
+    float snow_metal { 1.f };                     // o tyle zmniejsza metaliczność
+    float snow_reflection { 0.9f };               // o tyle zmniejsza odbicie otoczenia
+    float snow_region { 1500.f };                 // wielkość obszaru jednego kierunku zawiania, m
 };
 settings const &parameters();
+
+// czy jest śnieg: zima i włączony w eu07.ini
+bool snowing();
 
 // ustawienia pyłu w bloku sceny przebiegu: kolor, liczby, profil i położenie kamery Camera (współrzędne scenerii) zawinięte
 // do okresu szumu

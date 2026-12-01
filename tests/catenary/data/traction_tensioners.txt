@@ -127,7 +127,7 @@ device 0461 table 0011-1 pulley 4460-01 lever 6406-01 rod 6402-01 rope 4490-01 r
   // modele Jana 2026-10-24: hole_1 jak 5100 (0,04 / 0,04), sruby 0,237
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
   // slup betonowy 1701: wyk. 3 - 4520-3 (Jan 2026-10-24), sruby 0,257; dol prowadnicy wg 0455 4530-3, tyl 4530-4 (Jan 2026-10-31)
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -182,7 +182,7 @@ device 0461-2x2 table 0011-1 pulley 4460-01 lever 6403-01 lever2 6403-01 rod 640
   // modele Jana 2026-10-24: hole_1 jak 5100 (0,04 / 0,04), sruby 0,237
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
   // slup betonowy 1701: wyk. 3 - 4520-3 (Jan 2026-10-24), sruby 0,257; dol prowadnicy wg 0455 4530-3, tyl 4530-4 (Jan 2026-10-31)
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -238,7 +238,7 @@ device 0403 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -264,7 +264,7 @@ device 0403-10 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -288,7 +288,7 @@ device 0403-20 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -315,7 +315,7 @@ device 0403-32 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -344,7 +344,7 @@ device 0404 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -368,7 +368,7 @@ device 0404-10 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -389,7 +389,7 @@ device 0404-20 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -413,7 +413,7 @@ device 0404-32 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -437,7 +437,7 @@ device 0405 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -463,7 +463,7 @@ device 0405-32 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -486,7 +486,7 @@ device 0413 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -515,7 +515,7 @@ device 0413-10 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -538,7 +538,7 @@ device 0413-32 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -565,7 +565,7 @@ device 0423 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -591,7 +591,7 @@ device 0423-10 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -614,7 +614,7 @@ device 0423-20 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -640,7 +640,7 @@ device 0423-32 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -674,7 +674,7 @@ device 0471 table 0011-5 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01 r
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -713,7 +713,7 @@ device 0480 table 0011-5 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01 r
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -777,7 +777,7 @@ device 0482-m table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490-01
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -809,7 +809,7 @@ device 0482-m-32 table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -840,7 +840,7 @@ device 0482-m-35 table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -871,7 +871,7 @@ device 0482-c table 0011-7 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -917,7 +917,7 @@ device 0486-m table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490-01
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -949,7 +949,7 @@ device 0486-m-32 table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -980,7 +980,7 @@ device 0486-m-35 table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1011,7 +1011,7 @@ device 0486-c table 0011-7 pulley 4460-03 lever 6406-01 rod 6401-03 rope 4490-01
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1051,7 +1051,7 @@ device 0406 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1079,7 +1079,7 @@ device 0406-2 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1107,7 +1107,7 @@ device 0408 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1135,7 +1135,7 @@ device 0408-2 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1166,7 +1166,7 @@ device 0418 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -
@@ -1194,7 +1194,7 @@ device 0418-2 kind fixed
   brackets 1611-11 1611-12 1611-13 1613-11 1613-12 1613-13 1614-11 1614-12 1614-13 hole 0.04 0.04 bolt 0.217 top 5100-01 5100-05 bottom 5100-03 5100-06
   brackets 1611-14 1611-15 1613-14 1613-15 1614-14 1614-15 hole 0.04 0.04 bolt 0.257 top 5100-02 5100-05 bottom 5100-04 5100-06
   brackets 1665 1666 1667 hole 0.04 0.04 bolt 0.237 top 4520-06 4520-08 bottom 4520-06 4520-08
-  brackets 1701 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
+  brackets 1701 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 hole 0.04 0.04 bolt 0.257 top 4520-03 4520-08 bottom 4530-03 4530-04
   // nogi bramek (karta 0455, Jan 2026-10-31): wyk. 4 - ceowniki 160-200, wyk. 5 - C240; uchwyt chwyta jeden ceownik. Dol 4560
   // (regulowany 10 cm; 01 C240 ... 05 C160, C140 - niekatalogowy - jak C160); dol bez tylu - sruby hakowe (Jan). 3111-3123 C200, 3032-3038 C140
   brackets 3111 3112 3113 3121 3122 3123 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-03 -

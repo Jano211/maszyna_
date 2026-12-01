@@ -69,6 +69,15 @@ void main()
 		metalic *= 1.0 - dust * dust_params2.y;
 		reflectivity *= 1.0 - dust * dust_params2.z;
 	}
+	// the snow on them in winter, over the dust
+	float snow = snow_amount(f_pos.xyz, fragnormal, f_dust_rail, param[2].x);
+	if (snow > 0.0)
+	{
+		tex_color.rgb = mix(tex_color.rgb, snow_color.rgb, snow);
+		glossiness *= 1.0 - snow * snow_params2.x;
+		metalic *= 1.0 - snow * snow_params2.y;
+		reflectivity *= 1.0 - snow * snow_params2.z;
+	}
 
 	fragcolor = apply_lights(fragcolor, fragnormal, tex_color.rgb, reflectivity, specularity, shadow_tone);
 

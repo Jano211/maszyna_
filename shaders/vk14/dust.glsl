@@ -110,4 +110,36 @@ float dust_amount(vec3 view, vec3 normal, vec2 rail, float scale)
 	return clamp(amount * (1.0 + dust_params.z * patches), 0.0, 1.0);
 }
 
+
+// the snow on the same parts in winter (snow_* in the scene block, data/traction_dust.txt, gfx.catenary.snow in eu07.ini): no
+// building up, patches by the place in the world like the dust. most on the tops, on the walls only from the side the wind blew
+// from; that side comes from a very slow noise of the world, one direction over a region of snow_params2.w metres, so the poles of
+// one station are blown from the same side and another stretch of the line from another. more near the ground (drifts)
+float snow_amount(vec3 view, vec3 normal, vec2 rail, float scale)
+{
+	if (scale == 0.0)
+		scale = (rail.y > 0.5 ? 1.0 : 0.0);
+	if ((snow_color.w <= 0.0) || (scale <= 0.0))
+		return 0.0;
+	vec3 world = mat3(inv_view) * view;
+	vec3 up = normalize(mat3(inv_view) * normal);
+	vec3 place = dust_origin.xyz + world;
+	// the direction the wind came from: the regions fit in the period of the noise whole
+	float cells = max(1.0, floor(DUST_PERIOD / snow_params2.w + 0.5));
+	float turn = dust_value_noise(vec3(place.x, 0.0, place.z) * (cells / DUST_PERIOD), cells) * 12.566371;
+	vec2 windfrom = vec2(cos(turn), sin(turn));
+	float level = length(up.xz);
+	float windward = (level > 1e-3 ? clamp(dot(up.xz / level, windfrom), 0.0, 1.0) : 0.0);
+	// tops hold it only when fairly flat; walls by the wind; underneath as little as the lee
+	float amount = snow_params.x * smoothstep(0.35, 0.9, up.y)
+		+ level * mix(snow_params.z, snow_params.y, windward)
+		+ max(-up.y, 0.0) * snow_params.z;
+	float height = (rail.y > 0.5 ? world.y - rail.x : dust_params.w);
+	amount *= 1.0 + 0.5 * (1.0 - smoothstep(0.0, 1.0, height));
+	// own patches, apart from the dust (shifted in the world), and crisp edges: snow lies or it doesn't
+	float patches = dust_patches(place + vec3(517.0, 0.0, 911.0), length(view));
+	amount = amount * (1.0 + snow_params.w * patches);
+	return clamp(smoothstep(0.2, 0.55, amount) * snow_color.w * scale, 0.0, 1.0);
+}
+
 #endif

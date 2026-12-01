@@ -10,6 +10,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_dust.h"
 #include "gl/ubo.h"
 #include "utilities/Logs.h"
+#include "utilities/Globals.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -50,7 +51,10 @@ settings load_settings() {
     if( false == file.is_open() ) { return result; }
     std::map<std::string, float *> numbers {
         { "strength", &result.strength }, { "side", &result.side }, { "bottom", &result.bottom }, { "contrast", &result.contrast },
-        { "gloss", &result.gloss }, { "metal", &result.metal }, { "reflection", &result.reflection }, { "no_rail", &result.no_rail } };
+        { "gloss", &result.gloss }, { "metal", &result.metal }, { "reflection", &result.reflection }, { "no_rail", &result.no_rail },
+        { "snow_strength", &result.snow_strength }, { "snow_top", &result.snow_top }, { "snow_side", &result.snow_side },
+        { "snow_lee", &result.snow_lee }, { "snow_contrast", &result.snow_contrast }, { "snow_gloss", &result.snow_gloss },
+        { "snow_metal", &result.snow_metal }, { "snow_reflection", &result.snow_reflection }, { "snow_region", &result.snow_region } };
     std::string text;
     int linenumber { 0 };
     while( std::getline( file, text ) ) {
@@ -68,6 +72,9 @@ settings load_settings() {
         }
         else if( key == "color" ) {
             good = read_color( line, result.color );
+        }
+        else if( key == "snow_color" ) {
+            good = read_color( line, result.snow_color );
         }
         else if( key == "profile" ) {
             // wysokość ilość, wysokość ilość ... - od 2 do kProfilePoints par, wysokości rosnąco
@@ -115,6 +122,16 @@ void setup_scene( gl::scene_ubs &Scene, glm::dvec3 const &Camera ) {
     for( int index = 0; index < kProfilePoints / 2; ++index ) {
         Scene.dust_profile[ index ] = glm::vec4 { set.profile[ 2 * index ], set.profile[ 2 * index + 1 ] };
     }
+    // śnieg: przy dust_origin.w = 0 (pył wyłączony) shader i tak nic nie nakłada - śnieg siedzi w tym samym przebiegu
+    Scene.snow_color = glm::vec4 { set.snow_color, snowing() ? set.snow_strength : 0.f };
+    Scene.snow_params = glm::vec4 { set.snow_top, set.snow_side, set.snow_lee, set.snow_contrast };
+    Scene.snow_params2 = glm::vec4 { set.snow_gloss, set.snow_metal, set.snow_reflection, std::max( set.snow_region, 50.f ) };
+    // pył wyłączony, a śnieg jest: shader ma liczyć (w dust_color.a = 0 pyłu nie będzie, śnieg tak)
+    if( Scene.snow_color.w > 0.f ) { Scene.dust_origin.w = 1.f; }
+}
+
+bool snowing() {
+    return Global.gfx_catenary_snow && Global.Season == "winter:" && parameters().snow_strength > 0.f;
 }
 
 } // namespace catenary_dust
