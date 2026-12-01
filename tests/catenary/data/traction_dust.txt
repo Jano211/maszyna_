@@ -25,3 +25,19 @@ reflection   0.8         // o tyle zmniejsza odbicie otoczenia
 // fundament - tam najwiecej
 profile     -3.0 1.0   0.0 1.0   0.6 0.75   2.0 0.4   4.0 0.3   5.5 0.5   7.0 0.55   10.0 0.35
 no_rail      2.0         // wysokosc przyjmowana dla modeli, ktore nie znaja swojej szyny (slupy spoza plikow sieci)
+
+// --- snieg zima (Jan 2026-12-01) ---
+// Tylko w porze roku "winter:" i z "gfx.catenary.snow yes" w eu07.ini (domyslnie wylaczony - stare scenerie bez zmian).
+// Bez narastania: plamy wedlug polozenia w swiecie, najwiecej na wierzchach, na scianach tylko od strony nawietrznej; strona
+// zawiania z bardzo wolnego szumu - jedna na obszar snow_region (slupy jednej stacji zawiane z tej samej strony). Te same
+// modele co pyl (param_dust: <mnoznik> w .mat wlacza pyl i snieg na innych modelach).
+snow_color       #EDF0F5     // kolor sniegu (sRGB)
+snow_strength    1.0         // mnoznik calosci (0 - bez sniegu)
+snow_top         0.95        // na wierzchach
+snow_side        0.6         // na scianach nawietrznych (zawiane)
+snow_lee         0.04        // na scianach zawietrznych i spodach
+snow_contrast    0.85        // plamistosc
+snow_gloss       0.7         // o tyle (czesc) pelny snieg zmniejsza polysk
+snow_metal       1.0         // o tyle zmniejsza metalicznosc
+snow_reflection  0.9         // o tyle zmniejsza odbicie otoczenia
+snow_region      1500        // wielkosc obszaru jednego kierunku zawiania, m

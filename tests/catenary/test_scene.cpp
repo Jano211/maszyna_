@@ -115,7 +115,7 @@ int main( int, char *argv[] ) {
     auto polegood { poleparts == 23 && errors.size() == 1 };
     for( auto index { before }; index < created.size(); ++index ) {
         auto const &item { created[ index ] };
-        if( item.entry.find( "siec_trakcyjna/slupy/1701.t3d" ) != std::string::npos ) {
+        if( item.entry.find( "siec_trakcyjna/slupy/1701-01.t3d" )   /* stara nazwa 1701 stawia 1701-01 (2026-12-01) */ != std::string::npos ) {
             polegood = polegood && std::abs( item.position.x + 2.4 ) < 1e-6 && std::abs( item.position.y - 0.2 ) < 1e-6 && std::abs( item.position.z - 50.0 ) < 1e-6;
         }
         if( item.entry.find( "4610-00.t3d" ) != std::string::npos ) {
@@ -143,7 +143,7 @@ int main( int, char *argv[] ) {
     std::size_t poles { 0 }, backs { 0 }, nuts { 0 };
     for( auto index { umbrellabefore }; index < created.size(); ++index ) {
         auto const &entry { created[ index ].entry };
-        if( entry.find( "1701.t3d" ) != std::string::npos ) { ++poles; }
+        if( entry.find( "1701-01.t3d" ) != std::string::npos ) { ++poles; }
         if( entry.find( "4610-20.t3d" ) != std::string::npos ) { ++backs; }
         if( entry.find( "4640-05.t3d" ) != std::string::npos || entry.find( "4650-05.t3d" ) != std::string::npos ) { ++nuts; }
     }

@@ -253,7 +253,8 @@ family 079x s_tube_vol2 cards 0790-0795 stagger 0 : 079x - poziome, hk 1,00 (?)
 // Wysokosc slupa 8,2 / 7,8 / 7,4 m = szlak / rownia stacyjna / peron (uzytkownik 2026-10-22: prawdopodobnie). Betonowe tej zaleznosci nie maja.
 // no_switch = slupy grupy nie stoja przy rozjazdach (1701/1711 - Jan 2026-10-23): edytor rysuje je na czerwono i zglasza blad.
 // Przy rozjezdzie = tor slupa jest rozjazdem albo sciezka rozjazdu biegnie blizej niz 8 m od stopy slupa.
-polegroup p_concrete no_switch poles 1701 1711 : Betonowe (1701, 1711)
+polegroup p_concrete no_switch poles 1701-01 1701-02 1701-03 1701-04 1711-01 1711-02 1711-03 1711-04 : Betonowe (1701, 1711)
+text Dopisek -01...-04: który słup ze wspólnej mapy STŻ / ŻK (tekstura stz_zk_1...4 w teksturze słupa).
 text Słupy betonowe: wysokość nie zależy od miejsca.
 polegroup p_ibeam_line foundation piles site line poles 1665 : Dwuteowe 200x200 na palach, 8,2 m (szlak?)
 polegroup p_ibeam_station foundation piles site station poles 1666 : Dwuteowe 200x200 na palach, 7,8 m (równia stacyjna?)

@@ -2,6 +2,30 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-01 23:55 – betony 1701 / 1711 z nowych modeli (exe NIESPRAWDZONE)
+
+- Jan 23:51–23:53: `slupy/1701-01..04` i `1711-01..04` - ta sama bryła, -0X to pozycja słupa na UV wspólnej mapy STŻ / ŻK (do wyboru),
+  tekstury `siec_trakcyjna/stz_zk_1..4`. Stary `1701.t3d` usunięty z dysku - `pole 1701` stawia teraz `1701-01` (testy tsc).
+- Dane: `pole 1701-0X` (jak dotychczasowy 1701), nowy `pole 1711-0X` (wierzch 8,21, głąb 0,21 / 0,45 na długości 9,50, wzdłuż toru
+  0,21; ZAŁOŻENIA: mount_max 8,05, mocowania 03, odgromnik 7310-03 i uchwyty kotwień jak 1701), domyślna tekstura stz_zk_1, grupa
+  p_concrete z nowymi nazwami. Jan: wymienne fundamenty betonowe na osobnej teksturze - później.
+
+## START TUTAJ – 2026-12-01 23:40 – śnieg na słupach (shader pyłu), exe NIESPRAWDZONE
+
+Jan 23:25: bez narastania (pogoda w MaSzynie przeskakuje porami roku), plamy śniegu na słupach, wiatr nie jest potrzebny, param_dust
+może otworzyć na inne modele. Zrobione:
+- `dust.glsl` (ogl46 = vk14) `snow_amount()`: wierzchy (dość płaskie, smoothstep 0,35–0,9 normalnej w górę), ściany od strony
+  nawietrznej, zawietrzne i spody prawie nic; strona zawiania z bardzo wolnego szumu (jeden kierunek na obszar `snow_region`, domyślnie
+  1500 m, okres szumu dzielony całkowicie); przy ziemi +50% (zaspy, wysokość nad szyną jak w pyle); własne plamy (szum pyłu
+  przesunięty), ostre krawędzie (smoothstep 0,2–0,55). `mat_normalmap_specgloss.frag` (oba) po pyle: kolor, mniej połysku/metalu/odbicia.
+- Te same modele co pył (części sieci same, inne z `param_dust` > 0 w .mat) - bez osobnego parametru.
+- Włączanie: `Global.Season == "winter:"` i `gfx.catenary.snow yes` w eu07.ini (domyślnie no - stare scenerie bez zmian, zasada
+  repo); `catenary_dust::snowing()`. Blok sceny: `snow_color`, `snow_params`, `snow_params2` (gl/ubo.h, rozmiar 1056 -> 1104, oba
+  common.glsl). Ustawienia w `data/traction_dust.txt` (`snow_*`, opis w pliku; wgrane na G:).
+- Sprawdzone: ci_shadervalidator (glslang z ref/glslang) - wszystkie shadery OK; GCC syntax-only catenary_dust, Globals,
+  opengl46renderer. vulkan14frame.cpp nieskompilowany (brak podmodułów Vulkana), tylko woła setup_scene jak dotąd.
+- Do sprawdzenia w exe: czy plamy nie za duże / za białe, czy strona zawiania się nie przełącza w złym miejscu stacji (granica obszarów).
+
 ## START TUTAJ – 2026-12-01 23:00 – półbramki ESN-540 z osobnych słupów i dźwigarów (exe NIESPRAWDZONE)
 
 - Modele Jana 22:47: słupy `slupy/ESN541-<wys 01..03>-<głowica 01..04>` (jeden pivot mount_1 po -X: 0,3156 od osi, 7,113 / 7,513 / 7,910;

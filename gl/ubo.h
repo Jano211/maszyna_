@@ -206,9 +206,15 @@ namespace gl
         glm::vec4 dust_params;
         glm::vec4 dust_params2;
         glm::vec4 dust_profile[4];
+        // the snow on the same parts in winter (dust.glsl): xyz colour (linear), w how much (0: none - not winter, switched off)
+        glm::vec4 snow_color;
+        // x on the tops, y on the windward sides, z on the lee sides and underneath, w patchiness
+        glm::vec4 snow_params;
+        // x, y, z: how much full snow takes of the gloss, the metal and the reflection; w: size of the regions of one wind, m
+        glm::vec4 snow_params2;
     };
 
-    static_assert(sizeof(scene_ubs) == 1056 + 80 * MAX_HEADLIGHT_SHADOWS + 96 * MAX_CAB_PROBE_LAMPS, "bad size of ubs");
+    static_assert(sizeof(scene_ubs) == 1104 + 80 * MAX_HEADLIGHT_SHADOWS + 96 * MAX_CAB_PROBE_LAMPS, "bad size of ubs");
 
     const size_t MAX_PARAMS = 3;
 
