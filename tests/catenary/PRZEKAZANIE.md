@@ -2,6 +2,16 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-01 23:00 – półbramki ESN-540 z osobnych słupów i dźwigarów (exe NIESPRAWDZONE)
+
+- Modele Jana 22:47: słupy `slupy/ESN541-<wys 01..03>-<głowica 01..04>` (jeden pivot mount_1 po -X: 0,3156 od osi, 7,113 / 7,513 / 7,910;
+  wierzch 8,76 / 9,16 / 9,56), dźwigary `dzwigary/ESN542-01..03` (zero w pivocie, w modelu wzdłuż -X, 6,2 / 7,7 / 9,2 m od mocowania).
+- Kod: `turn` masztu działa dla każdego słupa bramki (wcześniej tylko półbramki z dźwigarem w modelu; inne maszty turn nie mają, więc bez
+  zmian), nowy klucz `turn` dźwigara (obrót modelu wokół pionu przez zero). ESN-541 i ESN-542 - oba `turn 180`.
+- Dane: 12 mast ESN541-*, 3 beam ESN542-* (single, zwisy ESN-544,4840), grupa g_esn541, uchwyty kotwień 4570. ZAŁOŻENIA: span = cała
+  długość dźwigara (wysuwu zwisu Jan nie podał), mocowania wyk. 04, `through` tylko żeby pojedynczy dźwigar nie dawał błędu (pivot jeden).
+  Stare polbramka_esn540_* (jeden model) zostają, grupa g_esn540 opisana jako stare. Test te „polbramka ESN-541”.
+
 ## START TUTAJ – 2026-12-01 21:30 – odciągi prętowe słupów do ziemi i słup wyżej / niżej (exe NIESPRAWDZONE, NIE ZACOMMITOWANE)
 
 Jan 20:36–21:02: odciąg ręcznie na dowolnym słupie (do 4: najczęściej jeden, często po jednym z obu stron, bywa podwójny z jednej -

@@ -380,6 +380,7 @@ struct gantry_mast {
     // pomocniczych (karta 33-0519 wyk. 4 - słupy kratowe 600, czyli słupy bramek)
     std::string console, steady_console;
     double below_beam { 0.15 };
+    // "turn": obrót modelu słupa wokół pionu (stopnie) - półbramki z dźwigarem w modelu i słupy z mocowaniem dźwigara po -X (ESN-541)
     // półbramka (1901): słup z dźwigarem w jednym modelu ("semi <długość dźwigara od ściany słupa>", ściana = "offset" od osi); bramka typu T: dźwigary na dwie strony
     // ("sides 2"). Prześwit (mount) to wysokość konstrukcyjna Hk, na której wiszą zwisy rodziny "drop". Dźwigar w modelu wzdłuż +X
     // (jak dźwigary); "turn" obraca model wokół pionu, gdyby szedł inaczej. Dla półbramki katalog zakłada dźwigar o jej nazwie
@@ -398,6 +399,8 @@ struct gantry_beam {
     bool single { false };              // pojedynczy element na jednym słupie przelotowym (3017-3025, 1910): z jednej strony
                                         // mocowanie do słupa, z drugiej do konsoli
     bool semi { false };                // dźwigar półbramki: część modelu słupa (bez własnego modelu)
+    // obrót modelu wokół pionu przez jego zero, stopnie (Jan 2026-12-01: dźwigary ESN-542 idą w modelu wzdłuż -X, "turn 180")
+    double turn { 0.0 };
 };
 
 // rozstaw osi słupów bramki: między ścianami słupów o 0,20 m mniej niż numer dźwigara (E101: 9,9 m), do osi dochodzą offsety słupów

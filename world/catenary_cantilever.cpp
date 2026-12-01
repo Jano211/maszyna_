@@ -658,6 +658,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                 else if( false == ismast && key == "span" ) { number( beam.span, good ); }
                 else if( false == ismast && key == "drop" ) { text( beam.drop ); }
                 else if( false == ismast && key == "single" ) { beam.single = true; }
+                else if( false == ismast && key == "turn" ) { number( beam.turn, good ); }
                 else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
             }
             if( false == good || false == closed ) {

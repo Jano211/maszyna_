@@ -291,5 +291,7 @@ text Dopisek -01...-04: głowica fundamentu, 01 najniższa, 04 najwyższa. Dźwi
 polegroup g_1905 poles 1905-01 : Słup półbramki 1905 (prześwit 8,6; dźwigary 1910-1 / 1910-2, zwisy 4850)
 polegroup g_1906 poles 1906-01 : Słup półbramki 1906 (prześwit 8,1; dźwigary 1910-1 / 1910-2, zwisy 4850)
 polegroup g_1907 poles 1907-01 : Słup półbramki 1907 (prześwit 7,3; dźwigary 1910-1 / 1910-2, zwisy 4850)
-polegroup g_esn540 poles polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m : Półbramki ESN-540 (słup z dźwigarem, zwisy ESN-544)
+polegroup g_esn540 poles polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m : Półbramki ESN-540 - stare, słup z dźwigarem w jednym modelu (zwisy ESN-544)
 text Słup 10-6 / 11 / 11-4 (spód dźwigara 6,57 / 6,97 / 7,36 m), dźwigar 6,5 / 8 / 9,5 m.
+polegroup g_esn541 poles ESN541-01-01 ESN541-01-02 ESN541-01-03 ESN541-01-04 ESN541-02-01 ESN541-02-02 ESN541-02-03 ESN541-02-04 ESN541-03-01 ESN541-03-02 ESN541-03-03 ESN541-03-04 : Słup półbramki ESN-541 (dźwigary ESN-542 6,2 / 7,7 / 9,2 m, zwisy ESN-544)
+text Dopisek: wysokość 01 / 02 / 03 (dźwigar na 7,11 / 7,51 / 7,91 m), potem głowica fundamentu 01 najniższa ... 04 najwyższa.

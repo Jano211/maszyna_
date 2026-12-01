@@ -2559,6 +2559,38 @@ int main( int, char *argv[] ) {
         check( catenary_gantry_parts( esn ) == 1 && errors.empty() && beam540 != nullptr && catenary::cantilever_catalog::drop_fits( *beam540, "ESN-544" ),
             "polbramka ESN-540: jeden model, zwisy ESN-544 pasuja" );
         catenary_gantry_remove( esn );
+        // ESN-541 + ESN-542 (Jan 2026-12-01 22:47): pivot słupa po -X, dźwigar w modelu wzdłuż -X - oba obrócone o 180°, dźwigar zerem
+        // 0,316 od osi w stronę toru na 7,513, obrócony o 180° względem dźwigara 1910 tak samo skierowanej półbramki
+        auto const yaw = []( std::string const &Entry ) {
+            auto const at { Entry.find( " angles " ) };
+            double a { 0.0 }, b { 0.0 }, c { 0.0 };
+            if( at != std::string::npos ) { std::istringstream in { Entry.substr( at + 8 ) }; in >> a >> b >> c; }
+            return b;
+        };
+        double plainyaw { 0.0 };
+        {
+            semi.name = "pyaw"; semi.beam = "1910-1"; semi.masts[ 0 ] = "new_1901-01";
+            auto const first { simulation::State.created.size() };
+            auto const plain { catenary_gantry_add( "td_pn_test.scm", semi ) };
+            for( auto i { first }; i < simulation::State.created.size(); ++i ) {
+                if( simulation::State.created[ i ].entry.find( "dzwigary/1910-01.t3d" ) != std::string::npos ) { plainyaw = yaw( simulation::State.created[ i ].entry ); }
+            }
+            catenary_gantry_remove( plain );
+        }
+        semi.name = "p541"; semi.beam = "ESN542-02"; semi.masts[ 0 ] = "ESN541-02-01";
+        auto const third { simulation::State.created.size() };
+        auto const e541 { catenary_gantry_add( "td_pn_test.scm", semi ) };
+        auto placed541 { false };
+        for( auto i { third }; i < simulation::State.created.size(); ++i ) {
+            auto const &made { simulation::State.created[ i ] };
+            if( made.entry.find( "dzwigary/ESN542-02.t3d" ) != std::string::npos ) {
+                auto const turned { std::fmod( std::abs( yaw( made.entry ) - plainyaw ), 360.0 ) };
+                std::printf( "  ESN542-02 @ %.3f %.3f %.3f, obrot wzgledem 1910 %.1f (chce 0,316 7,713 40, 180)\n", made.position.x, made.position.y, made.position.z, turned );
+                placed541 = std::abs( made.position.x - 0.316 ) < 1e-6 && std::abs( made.position.y - ( 0.2 + 7.513 ) ) < 1e-6 && std::abs( turned - 180.0 ) < 0.01;
+            }
+        }
+        check( catenary_gantry_parts( e541 ) == 2 && placed541 && errors.empty(), "polbramka ESN-541: dzwigar ESN-542 zerem w pivocie slupa, oba obrocone o 180" );
+        catenary_gantry_remove( e541 );
     }
 
     std::printf( failures == 0 ? "wszystko OK\n" : "BLEDY: %d\n", failures );
