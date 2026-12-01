@@ -199,5 +199,37 @@ int main() {
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
         failed = failed || !good;
     }
+    {
+        // odciągi słupów do ziemi i wysokość słupa (2026-12-01): podwieszenie i kotwienie, zapis i odczyt, wpis bez nich bez zmian, błędne
+        catenary::suspension_file file; std::vector<std::string> errors;
+        catenary::parse_suspensions( words(
+            "node 1000 0 s1 suspension support slup_1 contact p1 pole_lift -0.75 guy 370 8.1 0.2 35 1 2 guy 190 5.4 0 22 0 0 endsuspension "
+            "node 1000 0 s2 suspension support slup_2 contact p1 endsuspension "
+            "node 1000 0 k1 anchor device 0461 pole 1611-12 1 2 3 toward 50 2 3 pole_lift 0.5 guy 180 8.1 0 35 0 0 endanchor" ), "guy.scm", file, errors );
+        auto const &s1 { file.entries.empty() ? catenary::suspension() : file.entries[ 0 ] };
+        auto good { errors.empty() && file.entries.size() == 2 && file.anchors.size() == 1 && s1.pole_lift == -0.75 && s1.guys.size() == 2
+            && std::abs( s1.guys[ 0 ].heading - 10.0 ) < 1e-9 && s1.guys[ 0 ].distance == 8.1 && s1.guys[ 0 ].height == 0.2 && s1.guys[ 0 ].load == 35
+            && s1.guys[ 0 ].insulated && s1.guys[ 0 ].point == 2 && s1.guys[ 1 ].load == 22 && false == s1.guys[ 1 ].insulated
+            && file.anchors[ 0 ].pole_lift == 0.5 && file.anchors[ 0 ].guys.size() == 1 && file.anchors[ 0 ].guys[ 0 ].heading == 180.0
+            && catenary::write_suspension( file.entries[ 1 ] ).find( "guy" ) == std::string::npos
+            && catenary::write_suspension( file.entries[ 1 ] ).find( "pole_lift" ) == std::string::npos };
+        std::string written;
+        for( auto const &entry : file.entries ) { written += catenary::write_suspension( entry ) + " "; }
+        written += catenary::write_anchor( file.anchors[ 0 ] );
+        catenary::suspension_file again; std::vector<std::string> none;
+        catenary::parse_suspensions( words( written ), "guy2.scm", again, none );
+        good = good && none.empty() && again.entries.size() == 2 && again.anchors.size() == 1
+            && catenary::write_suspension( again.entries[ 0 ] ) == catenary::write_suspension( file.entries[ 0 ] )
+            && catenary::write_anchor( again.anchors[ 0 ] ) == catenary::write_anchor( file.anchors[ 0 ] );
+        for( auto const *text : { "guy 10 8.1 0 30 0 0", "guy 10 8.1 0 35 2 0", "guy 10 1 0 35 0 0", "guy 10 8.1 0 35 0 5", "guy 10 8.1 0 35 0",
+                                  "pole_lift 4", "guy 1 8 0 35 0 0 guy 2 8 0 35 0 0 guy 3 8 0 35 0 0 guy 4 8 0 35 0 0 guy 5 8 0 35 0 0" } ) {
+            catenary::suspension_file bad; std::vector<std::string> badnews;
+            catenary::parse_suspensions( words( std::string( "node 1000 0 s9 suspension support slup_9 contact p1 " ) + text + " endsuspension" ), "guy3.scm", bad, badnews );
+            good = good && false == badnews.empty();
+        }
+        std::printf( "odciagi slupow i pole_lift: zapis i odczyt, bez wpisu bez zmian, bledne wpisy  %s\n", good ? "OK" : "BLAD" );
+        if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }

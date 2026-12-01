@@ -584,6 +584,12 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                     else if( key == "earthing_arm" ) { text( pole.earthing_arm ); }
                     else if( key == "arrester" ) { text( pole.arrester ); }
                     else if( key == "feeder" ) { pole.feeder = true; }
+                    else if( key == "guy" ) {
+                        std::array<double, 3> point { 0.0, 0.0, 0.0 };
+                        for( auto &value : point ) { number( value, good ); }
+                        if( pole.guys.size() < 4 ) { pole.guys.push_back( point ); }
+                        else { report( entry, "takes up to 4 \"guy\" points, the rest are skipped" ); }
+                    }
                     else { report( entry, "unknown keyword \"" + key + "\"" ); good = false; --index; }
                 }
                 else {
@@ -905,6 +911,16 @@ catenary::earthing_arm const *cantilever_catalog::earthing_arm( std::string cons
 cantilever_mount const *cantilever_catalog::mount( std::string const &Name ) const {
     auto const lookup { m_mounts.find( Name ) };
     return ( lookup != m_mounts.end() ? &lookup->second : nullptr );
+}
+
+cantilever_pole lifted_pole( cantilever_pole const &Pole, double const Lift ) {
+    auto lifted { Pole };
+    if( Lift == 0.0 || Pole.gantry || false == Pole.drop.empty() ) { return lifted; }
+    lifted.lift = Lift;
+    lifted.top += Lift;
+    if( lifted.mount_max != 0.0 ) { lifted.mount_max += Lift; }
+    if( lifted.has_mount_min ) { lifted.mount_min += Lift; }
+    return lifted;
 }
 
 double cantilever_pole::depth( double const Height ) const {
@@ -2839,7 +2855,7 @@ bool solve_on_pole_once( cantilever_catalog const &Catalog, cantilever_scheme co
 
     // słup bramki stawia bramka
     if( Umbrella.pole && false == Pole.gantry ) {
-        add( "pole", Pole.name, Pole.model, Distance, RailHead, polex );
+        add( "pole", Pole.name, Pole.model, Distance, RailHead + Pole.lift, polex );
         if( Pole.turn != 0.0 ) {
             // model obrócony wokół pionu (zwis na bramce: profil szerszym bokiem wzdłuż toru)
             auto const angle { Pole.turn * 3.14159265358979323846 / 180.0 };
@@ -2848,7 +2864,7 @@ bool solve_on_pole_once( cantilever_catalog const &Catalog, cantilever_scheme co
             std::copy( std::begin( turned ), std::end( turned ), poleparts.back().rotation );
         }
         // fundament ma to samo zero co słup (oś słupa na wysokości główki szyny)
-        if( false == Pole.foundation.empty() ) { add( "foundation", Pole.name + "_foundation", Pole.foundation, Distance, RailHead, polex ); }
+        if( false == Pole.foundation.empty() ) { add( "foundation", Pole.name + "_foundation", Pole.foundation, Distance, RailHead + Pole.lift, polex ); }
     }
     auto const raise { Messenger.z - Scheme.height };
     auto staybolts { Scheme.mount_stay + raise - stay->attach_z() };

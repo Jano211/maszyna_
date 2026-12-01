@@ -25,7 +25,8 @@ Są: 1491–1493 (pale), 161x (1611/1613/1614/1617), 1665–1667, 1701, maszty b
 - [ ] Fundamenty wylewane (3 stopnie brudu) do słupów nie-palowych.
 
 ## C. Bramki i półbramki
-- [ ] Nowe półbramki 190x (1905/1906/1907) i ESN-540 – czekają na opisy / wymiary.
+- [~] Nowe półbramki 190x (1905/1906/1907) – modele są; dane od Jana 2026-12-01: słup jak nowy 1901 (40×60, 1901 prześwit 7,75 m), prześwit 8,6 / 8,1 / 7,3 m,
+      dźwigar 6,5 m - wysuw zwisu do 6,2 m, 10,2 m - do 9,9 m, zwisy 4850 (do wpisania w dane). ESN-540 – czeka na opis.
 - [ ] Zwisy ESN-544; dźwigary środkowe 3011–3014 i konsole regulacyjne (bramki > 34,9 m).
 - [ ] Stare bramki (stary Kolprojekt / ESN) – brak rysunków; wtedy warianty bramkowe przewodu wzmacniającego.
 
@@ -61,6 +62,8 @@ Są: 1491–1493 (pale), 161x (1611/1613/1614/1617), 1665–1667, 1701, maszty b
       - Podział wykonań odciągów: 1 – słup stalowy indywidualny i bramkowy, 2 – żelbetowy, 3 – przestrzenny 400×600.
       Modele: pręt górny z uchem i obejmą (wg a), pręt dolny z uchem, nakrętka rzymska (albo całość + pręty skalowane), głowica
       i fundament odciągu. Kod: odciąg przy słupie kotwowym w przedłużeniu linii kotwienia (kierunek od łańcucha), długość z wysokości.
+      2026-12-01: kod jest (bryły zastępcze, PRZEKAZANIE 21:30). Na 161x / 166x ucho wprost w otworze słupa (punkty `guy_N` w modelach
+      słupów - Jan przy LOD-ach), obejma 1550 pod betony. Pełna lista modeli: arkusz „Sieć trakcyjna – modele do zrobienia”.
 ## F. Odciągi sieci (0311–0326)
 - [ ] 6303-7 końcówka liny odciągowej na linie nośnej; 5640-1 zacisk (odciągi pośrednie); 5270-3 zaciski (razem z kauszą, po 2–3,
       jak na gruncie); 6301-3 kausza; w 0326 dodatkowo 6301-1, 6303-1, 6311-1 ×2.

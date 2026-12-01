@@ -12,6 +12,30 @@
 
 namespace catenary {
 
+// odciąg prętowy słupa do ziemi (Jan 2026-12-01; tom 4 Katalogu ESN, karty 23-1540 / 33-1550 / 33-1560, z izolacją 13-1570 / 13-1580):
+// dwa pręty z uchami M24 i nakrętką rzymską pośrodku, od słupa do głowicy fundamentu w ziemi. Na słupie stalowym ucho idzie wprost
+// na sworzeń w otworze słupa (punkty "guy" słupa w traction_supports.txt), na pozostałych - obejma 1550 na opasce. Wpis (podwieszenie
+// ze słupem albo kotwienie z własnym słupem, do kGuysMax razy):
+// "guy <kierunek> <odległość> <wysokość> <nośność> <izolacja> <punkt>": kierunek w planie od osi słupa do głowicy, stopnie, 0 = +X
+// scenerii, 90 = +Z; odległość w poziomie od ucha na słupie do ucha na głowicy (jak wymiar 8100 na karcie), m; wysokość głowicy względem domyślnej (główka szyny + pole_lift), m;
+// nośność 22 albo 35 kN; izolacja 0/1 (tuleje izolacyjne); punkt na słupie 1..4 (punkty "guy" słupa), 0 = dobór
+struct pole_guy {
+    double heading { 0.0 };
+    double distance { 8.10 };
+    double height { 0.0 };
+    int    load { 35 };
+    bool   insulated { false };
+    int    point { 0 };
+};
+inline constexpr std::size_t kGuysMax { 4 };
+inline constexpr double kGuyDistance { 8.10 };          // 33-1550: w poziomie 8,10 m ±0,20
+inline constexpr double kGuyRise { 7.10 };              // 33-1550 / 1540 / 1560: góra 7,10 m nad fundamentem
+inline constexpr double kPoleLiftMax { 3.0 };           // pole_lift: najwyżej o tyle w górę albo w dół
+// rozbiera wartości wpisu "guy" (6 liczb); false - błędne (Guy bez zmian)
+bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy );
+// wpis " guy ..." dla każdego odciągu (ze spacją na początku); pusty, gdy odciągów nie ma
+std::string write_guys( std::vector<pole_guy> const &Guys );
+
 // jeden wpis "node <max> <min> <nazwa> suspension ... endsuspension"
 struct suspension {
     std::string name;                       // nazwa wpisu
@@ -117,6 +141,12 @@ struct suspension {
     std::string sign;
     int    sign_skin { 1 };
     bool   sign_back { false };
+    // słup wyżej (+) albo niżej (−) względem główki szyny, m (Jan 2026-12-01; słup na nasypie / w wykopie): model słupa i fundamentu,
+    // wierzch i najwyższe mocowanie idą o tyle, wysięgnik dalej na wysokości przewodów. Wpis "pole_lift <m>" (do ±kPoleLiftMax);
+    // tylko wpis, który stawia słup
+    double pole_lift { 0.0 };
+    // odciągi słupa do ziemi (pole_guy); tylko wpis, który stawia słup
+    std::vector<pole_guy> guys;
 };
 
 // wskaźniki We do zawieszenia na wysięgniku: nazwa we wpisie, model (względem katalogu modeli), warianty tekstury (zużycie)
@@ -286,6 +316,10 @@ struct anchor {
     // edytor nie bierze za grunt), "dismantled_lift <m>"
     double      dismantled_lift { 0.0 };
     std::string skin;
+    // własny słup kotwowy (bez "on" i "gantry"): wysokość względem główki szyny i odciągi do ziemi, jak w podwieszeniu ("pole_lift",
+    // "guy"). Edytor przy stawianiu kotwienia dodaje odciąg w przedłużeniu kotwienia (na istniejącym słupie - do jego podwieszenia)
+    double      pole_lift { 0.0 };
+    std::vector<pole_guy> guys;
 };
 
 // bramka: dwa słupy i dźwigar między nimi, wpis

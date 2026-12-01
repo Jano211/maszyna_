@@ -134,7 +134,7 @@ device 0461 table 0011-1 pulley 4460-01 lever 6406-01 rod 6402-01 rope 4490-01 r
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder ~4440-01 0.27
   hanger 4720-01 0.10
   messenger 4720-01 0.10 7150-01 0.8324 4720-01 0.10 4420-01 0.93
@@ -162,7 +162,7 @@ device 0461 table 0011-1 pulley 4460-01 lever 6406-01 rod 6402-01 rope 4490-01 r
   // gora 4510-1, 4510-2, 4520-3; pierscienie 4550-1 gora, 4550-2 dol) - po dodaniu slupow 150x / 160x. Otwory z modeli: 0,04 / 0,029
   ring_brackets 3111 3112 3113 3121 3122 3123 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.029 low 4550-05 - high 4550-05 -
   ring_brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.029 low 4550-06 - high 4550-06 -
-  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.029 low 4550-07 - high 4550-07 -
+  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.029 low 4550-07 - high 4550-07 -
   safety 4600-01 4600-02 1.00 0.06     // zabezpieczenie 4600 wyk. 1 (karta 23-4600): ramiona 1,00 m z modeli, para po obu stronach rolek (0,06 - ZALOZENIE)
   type 3 stack 6321-1 8 6323-1 18 lever IV I II
   type 4 stack 6321-1 4 6323-1 20 lever VI I III
@@ -189,7 +189,7 @@ device 0461-2x2 table 0011-1 pulley 4460-01 lever 6403-01 lever2 6403-01 rod 640
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder ~4440-01 0.27
   hanger 4720-01 0.10
   messenger 4720-01 0.10 7150-01 0.8324 4720-01 0.10 4420-01 0.93
@@ -210,7 +210,7 @@ device 0461-2x2 table 0011-1 pulley 4460-01 lever 6403-01 lever2 6403-01 rod 640
   // gora 4510-1, 4510-2, 4520-3; pierscienie 4550-1 gora, 4550-2 dol) - po dodaniu slupow 150x / 160x. Otwory z modeli: 0,04 / 0,029
   ring_brackets 3111 3112 3113 3121 3122 3123 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.029 low 4550-05 - high 4550-05 -
   ring_brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.029 low 4550-06 - high 4550-06 -
-  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.029 low 4550-07 - high 4550-07 -
+  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.029 low 4550-07 - high 4550-07 -
   safety 4600-01 4600-02 1.00 0.06     // zabezpieczenie 4600 wyk. 1 (karta 23-4600): ramiona 1,00 m z modeli, para po obu stronach rolek (0,06 - ZALOZENIE)
   // pierwsza od slupa rownoramienna 6403 (Jan 20:59): hole_1 lina nosna 1 (jak 0461, izolator 7150), hole_2 przez izolator zywiczny
   // 7150 do drugiej - 6406 na dolnym mocowaniu (II, zero modelu); z niej przez sruby rzymskie 4420 lina nosna 2 i wyrownywacz 4410
@@ -245,7 +245,7 @@ device 0403 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -271,7 +271,7 @@ device 0403-10 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -295,7 +295,7 @@ device 0403-20 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -322,7 +322,7 @@ device 0403-32 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -351,7 +351,7 @@ device 0404 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
   equalizer 4410-01 0.1541 spread 0.08
@@ -375,7 +375,7 @@ device 0404-10 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
   equalizer 4410-01 0.1541 spread 0.08
@@ -396,7 +396,7 @@ device 0404-20 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
   equalizer 4410-01 0.1541 spread 0.08
@@ -420,7 +420,7 @@ device 0404-32 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
   equalizer 4410-01 0.1541 spread 0.08
@@ -444,7 +444,7 @@ device 0405 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 7150-01 0.8324
   type 3
@@ -470,7 +470,7 @@ device 0405-32 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 4710-01 0.075
   messenger_equalizer 4410-01 0.1541
@@ -493,7 +493,7 @@ device 0413 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -522,7 +522,7 @@ device 0413-10 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -545,7 +545,7 @@ device 0413-32 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -572,7 +572,7 @@ device 0423 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -598,7 +598,7 @@ device 0423-10 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -621,7 +621,7 @@ device 0423-20 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -647,7 +647,7 @@ device 0423-32 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   contact_clamp 5120-01 0.058
   contact_clamp_old 5110-01 0.0632
@@ -681,7 +681,7 @@ device 0471 table 0011-5 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01 r
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703                       // od malej ruchomej: duza w hole_1 (0,336), dzwignia w hole_2 (0,703)
   hanger 4720-01 0.10
   messenger 4720-01 0.10 7150-01 0.8324 4720-01 0.10 4420-01 0.93
@@ -720,7 +720,7 @@ device 0480 table 0011-5 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01 r
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703                       // od malej ruchomej: duza w hole_1 (0,336), dzwignia w hole_2 (0,703)
   hanger 4720-01 0.10
   messenger 4720-01 0.10 7150-01 0.8324 4720-01 0.10 4420-01 0.93
@@ -743,7 +743,7 @@ device 0480 table 0011-5 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01 r
   // gora 4510-1, 4510-2, 4520-3; pierscienie 4550-1 gora, 4550-2 dol) - po dodaniu slupow 150x / 160x. Otwory z modeli: 0,04 / 0,029
   ring_brackets 3111 3112 3113 3121 3122 3123 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.029 low 4550-05 - high 4550-05 -
   ring_brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.029 low 4550-06 - high 4550-06 -
-  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.029 low 4550-07 - high 4550-07 -
+  ring_brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.029 low 4550-07 - high 4550-07 -
   type 3 stack 6321-1 8 6323-1 18 lever IV I II
   type 4 stack 6321-1 4 6323-1 20 lever VI I III
   type 10 stack 6323-1 20 lever V I III
@@ -784,7 +784,7 @@ device 0482-m table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490-01
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -816,7 +816,7 @@ device 0482-m-32 table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -847,7 +847,7 @@ device 0482-m-35 table 0011-6 pulley 4460-03 lever 6406-01 rod 6402-02 rope 4490
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -878,7 +878,7 @@ device 0482-c table 0011-7 pulley 4460-03 lever 6406-01 rod 6402-01 rope 4490-01
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only contact
@@ -924,7 +924,7 @@ device 0486-m table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490-01
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -956,7 +956,7 @@ device 0486-m-32 table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -987,7 +987,7 @@ device 0486-m-35 table 0011-6 pulley 4460-03 lever 6406-01 rod 6401-01 rope 4490
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only messenger
@@ -1018,7 +1018,7 @@ device 0486-c table 0011-7 pulley 4460-03 lever 6406-01 rod 6401-03 rope 4490-01
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   holder 4440-05 0.703
   hanger 4720-01 0.10
   only contact
@@ -1058,7 +1058,7 @@ device 0406 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 7150-01 0.8324
   type 3
@@ -1086,7 +1086,7 @@ device 0406-2 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 4420-01 0.93 4720-01 0.10 7150-01 0.8324
   type 3
@@ -1114,7 +1114,7 @@ device 0408 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 6511-01 0.075
   type 3
@@ -1142,7 +1142,7 @@ device 0408-2 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 4420-01 0.93 4720-01 0.10 6511-01 0.075
   type 3
@@ -1173,7 +1173,7 @@ device 0418 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 7150-01 0.8324
   type 3
@@ -1201,7 +1201,7 @@ device 0418-2 kind fixed
   brackets 3032-1 3032-2 3032-3 3032-4 3034-1 3034-2 3034-3 3034-4 3036-1 3036-2 3036-3 3036-4 3038-1 3038-2 3038-3 3038-4 hole 0.04 0.04 bolt 0.107 top 4520-04 4520-08 bottom 4560-05 -
   brackets 3031-1 3031-2 3031-3 3031-4 3033-1 3033-2 3033-3 3033-4 3035-1 3035-2 3035-3 3035-4 3037-1 3037-2 3037-3 3037-4 hole 0.04 0.04 bolt 0.127 top 4520-05 4520-08 bottom 4560-01 -
   // slupy przestrzenne (polbramki 1901; nowe 190x po opisaniu): 4570-1 jedno wykonanie, bez tylu
-  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
+  brackets polbramka_1901_7-3m polbramka_1901_10m polbramka_1901_2x7-3m polbramka_1901_2x10m polbramka_1901-01_7-3m polbramka_1901-01_10m polbramka_1901-01_2x7-3m polbramka_1901-01_2x10m polbramka_1901-02_7-3m polbramka_1901-02_10m polbramka_1901-02_2x7-3m polbramka_1901-02_2x10m polbramka_1901-03_7-3m polbramka_1901-03_10m polbramka_1901-03_2x7-3m polbramka_1901-03_2x10m polbramka_1901-04_7-3m polbramka_1901-04_10m polbramka_1901-04_2x7-3m polbramka_1901-04_2x10m 1901-01 1901-02 1901-03 1901-04 polbramka_esn540_10-6_6-5m polbramka_esn540_10-6_8m polbramka_esn540_10-6_9-5m polbramka_esn540_11_6-5m polbramka_esn540_11_8m polbramka_esn540_11_9-5m polbramka_esn540_11-4_6-5m polbramka_esn540_11-4_8m polbramka_esn540_11-4_9-5m new_1901-01 new_1901-02 new_1901-03 new_1901-04 1905-01 1906-01 1907-01 hole 0.04 0.04 bolt 0.095 top 4570-01 - bottom 4570-01 -
   messenger_clamp 5120-01 0.058
   messenger 4420-01 0.93
   type 3

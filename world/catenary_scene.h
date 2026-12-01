@@ -299,6 +299,12 @@ std::size_t catenary_chain_connectors( std::size_t Index );
 std::size_t catenary_chain_connections( std::size_t Index );
 // trójkąty brył dołączonych do przęseł łańcucha (liny kotwień, uszynienia, łączniki; testy)
 std::size_t catenary_chain_span_solids( std::size_t Index );
+// odciągi słupa (Jan 2026-12-01) po ostatnim złożeniu: pary punktów zaczep na słupie - ucho na głowicy fundamentu, współrzędne scenerii.
+// Anchor: kotwienie (własny słup), inaczej podwieszenie
+std::vector<glm::dvec3> catenary_guy_ends( bool Anchor, std::size_t Index );
+// podwieszenie, które stawia słup tego (pierwsze z wysięgników jednego słupa): jego "pole_lift" i odciągi liczą się dla słupa.
+// Bez słupa albo spoza listy - Index
+std::size_t catenary_scene_pole_owner( std::size_t Index );
 // tekstura osprzętu dla wpisów bez własnej: siec_new, gdy jest w danych gry, inaczej dawna siec
 std::string catenary_scene_fitting_skin();
 // rozbiórka na słupie wpisu Index, jaka wychodzi z jego wyjątku i łańcuchów (0 - sieć jest ... 3 - sam słup)

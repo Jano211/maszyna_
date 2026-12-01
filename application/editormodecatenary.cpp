@@ -39,6 +39,7 @@ http://mozilla.org/MPL/2.0/.
 #include "imgui/imgui.h"
 #include "utilities/translation.h"
 #include <algorithm>
+#include <numbers>
 #include <array>
 #include <string_view>
 #include <cmath>
@@ -49,6 +50,170 @@ http://mozilla.org/MPL/2.0/.
 #include <set>
 #include <sstream>
 #include <limits>
+
+namespace
+{
+
+// the direction in the plan from Pole straight away from Toward, in degrees as a guy takes it (0 = +X, 90 = +Z)
+double away_heading(glm::dvec2 const &Pole, glm::dvec2 const &Toward)
+{
+	auto const away{Pole - Toward};
+	if (glm::length(away) < 1e-6)
+		return 0.0;
+	auto const degrees{std::atan2(away.y, away.x) * 180.0 / std::numbers::pi};
+	return std::fmod(degrees + 360.0, 360.0);
+}
+
+// one guy of render_pole_guys_ui; true - something was changed
+bool render_pole_guy_ui(catenary::pole_guy &Guy, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
+{
+	auto changed{false};
+	auto heading{static_cast<float>(Guy.heading)};
+	if (ImGui::SliderFloat(STR_C("Direction (deg)"), &heading, 0.0f, 360.0f, "%.1f"))
+	{
+		Guy.heading = std::fmod(std::round(static_cast<double>(heading) * 2.0) / 2.0 + 360.0, 360.0);
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Where the guy goes in the plan from the pole: 0 along +X of the scenery, 90 along +Z. Drag or Ctrl+click to type"));
+	ImGui::SameLine();
+	if (ImGui::SmallButton(STR_C("Away")))
+	{
+		Guy.heading = away_heading(Pole, Toward);
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Straight away from the wires: by an anchor pole in line with the anchoring"));
+	auto distance{static_cast<float>(Guy.distance)};
+	if (ImGui::SliderFloat(STR_C("Foundation from the pole eye (m)"), &distance, Expert ? 2.0f : 4.0f, Expert ? 15.0f : 10.0f, "%.2f"))
+	{
+		Guy.distance = std::round(static_cast<double>(distance) * 20.0) / 20.0;
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Horizontal distance from the eye on the pole to the eye on the guy foundation. Cards: 8.10 m (1550, 35 kN), 4.40 m (1540, shortened), 5.40 m (1560, 22 kN), each +-0.20 on the turnbuckle; past that the log says so. Drag or Ctrl+click to type"));
+	auto height{static_cast<float>(Guy.height)};
+	if (ImGui::SliderFloat(STR_C("Foundation up / down (m)"), &height, -static_cast<float>(catenary::kPoleLiftMax), static_cast<float>(catenary::kPoleLiftMax), "%+.2f"))
+	{
+		Guy.height = std::round(static_cast<double>(height) * 100.0) / 100.0;
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The head of the foundation is at the rail heads plus the lift of the pole; this moves it apart from the pole (a slope, a ditch). The clamp on the pole goes 7.10 m above it. Drag or Ctrl+click to type"));
+	std::string const loads[] = {STR("22 kN (1560)"), STR("35 kN (1540 / 1550)")};
+	char const *const loaditems[] = {loads[0].c_str(), loads[1].c_str()};
+	int load{Guy.load == 22 ? 0 : 1};
+	if (ImGui::Combo(STR_C("Load of the guy"), &load, loaditems, 2))
+	{
+		Guy.load = load == 0 ? 22 : 35;
+		changed = true;
+	}
+	if (ImGui::Checkbox(STR_C("Insulated (1570 / 1580)"), &Guy.insulated))
+		changed = true;
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Insulating sleeves at the pole end of the guy"));
+	if (Points > 0)
+	{
+		auto point{std::clamp(Guy.point, 0, Points)};
+		if (ImGui::SliderInt(STR_C("Hole in the pole"), &point, 0, Points, point == 0 ? STR_C("best facing") : "%d"))
+		{
+			Guy.point = point;
+			changed = true;
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("Steel poles have holes for the guys: the eye goes on a pin in one of them. 0 picks the one facing the guy best"));
+	}
+	return changed;
+}
+
+// the pole higher / lower than the rail heads and its rod guys to the ground (Jan 2026-12-01; volume 4 of the ESN catalogue, cards 1540 /
+// 1550 / 1560, insulated 1570 / 1580). Toward: the wires (a suspension) or the last pole (an anchor) - "away" goes straight away from
+// them, in line with the anchoring. Points: the holes for guys in the pole (0 - the clamp 1550). true - something was changed
+bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
+{
+	auto changed{false};
+	ImGui::PushID("pole_guys");
+	ImGui::PushItemWidth(160.0f);
+	auto lift{static_cast<float>(Lift)};
+	if (ImGui::SliderFloat(STR_C("Pole up / down against the rail heads (m)"), &lift, -static_cast<float>(catenary::kPoleLiftMax), static_cast<float>(catenary::kPoleLiftMax), "%+.2f"))
+	{
+		Lift = std::round(static_cast<double>(lift) * 100.0) / 100.0;
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The pole stands higher (+) or lower (-) than the rail heads, e.g. on an embankment or in a cutting: the pole, its foundation, its top and the highest mount go with it, the cantilever stays at the height of the wires. The foundations of its guys follow it. Drag or Ctrl+click to type"));
+	for (std::size_t k = 0; k < Guys.size(); ++k)
+	{
+		ImGui::PushID(static_cast<int>(k));
+		ImGui::TextUnformatted(format(STR_C("Guy %d"), static_cast<int>(k + 1)).c_str());
+		changed = render_pole_guy_ui(Guys[k], Pole, Toward, Points, Expert) || changed;
+		auto const removed{ImGui::SmallButton(STR_C("Remove the guy"))};
+		ImGui::PopID();
+		if (removed)
+		{
+			Guys.erase(Guys.begin() + static_cast<std::ptrdiff_t>(k));
+			changed = true;
+			break;
+		}
+	}
+	if (Guys.size() < catenary::kGuysMax && ImGui::Button(STR_C("Add a guy to the ground")))
+	{
+		catenary::pole_guy guy;
+		guy.heading = away_heading(Pole, Toward);
+		Guys.push_back(guy);
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("A rod guy to the ground (up to 4 on a pole): two rods with a turnbuckle, on a steel pole the eye goes in a hole of the pole, otherwise on the clamp 1550. Stand-in solids until the models come"));
+	ImGui::PopItemWidth();
+	ImGui::PopID();
+	return changed;
+}
+
+// the guy of a new anchor (Jan 2026-12-01: always, in line with the anchoring - from the point "toward" through the pole on). On the pole of
+// a suspension it goes to the entry that puts the pole, unless that one already has a guy that way (+-20 deg); on a gantry mast none
+template <typename UndoList>
+void anchor_guy(catenary::anchor &Data, int const Group, UndoList &Undo)
+{
+	auto const heading{away_heading(glm::dvec2{Data.pole[0], Data.pole[2]}, glm::dvec2{Data.toward[0], Data.toward[2]})};
+	auto const facing = [heading](std::vector<catenary::pole_guy> const &Guys) {
+		return std::ranges::any_of(Guys, [heading](catenary::pole_guy const &Guy) {
+			auto const off{std::abs(std::fmod(Guy.heading - heading + 540.0, 360.0) - 180.0)};
+			return off < 20.0;
+		});
+	};
+	catenary::pole_guy guy;
+	guy.heading = heading;
+	if (false == Data.gantry.empty())
+		return;
+	if (Data.on.empty())
+	{
+		if (false == facing(Data.guys) && Data.guys.size() < catenary::kGuysMax)
+			Data.guys.push_back(guy);
+		return;
+	}
+	for (std::size_t index = 0; index < catenary_scene_size(); ++index)
+	{
+		auto const *carrier{catenary_scene_get(index)};
+		if (carrier == nullptr || carrier->name != Data.on || false == carrier->has_pole)
+			continue;
+		auto const owner{catenary_scene_pole_owner(index)};
+		auto const *standing{catenary_scene_get(owner)};
+		if (standing == nullptr || facing(standing->guys) || standing->guys.size() >= catenary::kGuysMax)
+			return;
+		auto changed{*standing};
+		changed.guys.push_back(guy);
+		typename UndoList::value_type change;
+		change.group = Group;
+		change.index = owner;
+		change.before = *standing;
+		Undo.push_back(change);
+		catenary_scene_update(owner, changed);
+		return;
+	}
+}
+
+} // namespace
 
 namespace
 {
@@ -410,6 +575,8 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.strut_shift = Current.strut_shift; // the bottom mount too
 	Data.turn_by_hand = Current.turn_by_hand; // and the cantilever turned by hand
 	Data.lean = Current.lean;             // and so does the lean of the pole
+	Data.pole_lift = Current.pole_lift;   // and the pole up / down and its guys to the ground
+	Data.guys = Current.guys;
 	Data.arrester = Current.arrester;     // and the lightning arrester on it
 	Data.arrester_drop = Current.arrester_drop;
 	Data.arrester_away = Current.arrester_away;
@@ -4332,6 +4499,7 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 		// the rollers at the height of the card (the wires; split anchors of the messenger above them - ASSUMPTION: one device)
 		if (std::abs(card.anchor_wire - 6.70) > 1e-3)
 			data.height = card.anchor_wire;
+		anchor_guy(data, group_id, tool.undo); // a guy in line with the anchoring (Jan 2026-12-01)
 		catenary_change added;
 		added.group = group_id;
 		added.anchor = true;
@@ -7345,6 +7513,7 @@ bool catenary_editor::catenary_anchor_create(std::size_t const Chain, bool const
 	}
 	else
 		(Start ? changed.anchor_start : changed.anchor_end) = data.name;
+	anchor_guy(data, tool.group, tool.undo); // a guy in line with the anchoring (Jan 2026-12-01)
 	catenary_change added;
 	added.group = tool.group;
 	added.anchor = true;
@@ -7752,6 +7921,15 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 						ImGui::SetTooltip("%s", STR_C("Moves the scattered weights up or down from the ground: down where on a slope of an embankment some of them stick out, up onto a platform or another model the editor doesn't take for the ground. Drag or Ctrl+click to type"));
 				}
 			}
+		}
+		// its own pole: higher / lower and the guys to the ground (Jan 2026-12-01; on another pole - with the suspension that puts it)
+		if (data.on.empty() && data.gantry.empty())
+		{
+			auto const *catalog{catenary_scene_catalog()};
+			auto const *pole{catalog != nullptr ? catalog->pole(data.pole_type) : nullptr};
+			auto const points{pole != nullptr ? static_cast<int>(pole->guys.size()) : 0};
+			if (render_pole_guys_ui(data.guys, data.pole_lift, glm::dvec2{data.pole[0], data.pole[2]}, glm::dvec2{data.toward[0], data.toward[2]}, points, tool.expert))
+				edited = true;
 		}
 		ImGui::PopItemWidth();
 		if (edited)
@@ -9713,6 +9891,29 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						if (ImGui::IsItemHovered())
 							ImGui::SetTooltip("%s", STR_C("The arrester with its lead turned round the axis of the pole: on the back wall, away from the track (or back to the track)"));
+					}
+				}
+			}
+			// the pole higher / lower than the rail heads and its guys to the ground (Jan 2026-12-01): kept by the entry that puts the pole
+			if (auto const *data{catenary_scene_get(static_cast<std::size_t>(tool.selected))}; data != nullptr && data->has_pole && data->has_at)
+			{
+				auto const owner{catenary_scene_pole_owner(static_cast<std::size_t>(tool.selected))};
+				auto const *standing{catenary_scene_get(owner)};
+				auto const *catalog{catenary_scene_catalog()};
+				auto const *pole{catalog != nullptr && standing != nullptr ? catalog->pole(standing->pole_type) : nullptr};
+				if (pole != nullptr && false == pole->gantry && pole->drop.empty())
+				{
+					auto changed{*standing};
+					auto const points{static_cast<int>(pole->guys.size())};
+					if (render_pole_guys_ui(changed.guys, changed.pole_lift, glm::dvec2{standing->pole[0], standing->pole[2]}, glm::dvec2{standing->at[0], standing->at[2]}, points, tool.expert))
+					{
+						if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != owner || tool.undo.back().chain || false == ImGui::IsMouseDragging(0))
+						{
+							tool.shift_group = ++tool.group;
+							tool.undo.push_back({tool.shift_group, false, owner, *standing, std::nullopt, false});
+						}
+						catenary_scene_update(owner, changed);
+						tool.probed = false;
 					}
 				}
 			}

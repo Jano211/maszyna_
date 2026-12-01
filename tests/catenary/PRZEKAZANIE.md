@@ -2,6 +2,58 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-01 21:30 – odciągi prętowe słupów do ziemi i słup wyżej / niżej (exe NIESPRAWDZONE, NIE ZACOMMITOWANE)
+
+Jan 20:36–21:02: odciąg ręcznie na dowolnym słupie (do 4: najczęściej jeden, często po jednym z obu stron, bywa podwójny z jednej -
+głowica dwuprętowa 1331), przy kotwieniu z automatu; środkowe i bramki tylko ręcznie (na bramkach jeszcze nie ma); starych kotwień
+nie ruszać. 161x i 166x mają w sobie otwory pod odciągi (166x: Ø25, ~1,0 / 1,27 m pod wierzchem, Katalog Konstrukcji Stalowych s. 7,
+wyk. 3, 4, 14; 161x - dwie wysokości), obejma 1550 raczej pod betony STŻ / ŻK, strunobetony nie wiadomo. Pivoty `guy_N` w modelach
+słupów Jan zrobi przy LOD-ach.
+- Wpis (podwieszenie, które stawia słup, i kotwienie z własnym słupem): `pole_lift <m>` (±3, słup z fundamentem, top, mount_max /
+  mount_min o tyle; wysięgnik na wysokości drutów) i do 4× `guy <kierunek°> <odległość> <wysokość> <22|35> <izolacja 0|1> <otwór 0-4>`.
+  Kierunek w planie: 0 = +X scenerii, 90 = +Z. Odległość w poziomie od ucha na słupie do ucha na głowicy (jak 8100 / 4400 / 5400 na
+  kartach). Głowica na główce szyny + pole_lift + wysokość. Karta z nośności i odległości: 22 kN - 1560 (5,40), 35 kN - 1550 (8,10),
+  poniżej 6,25 m - 1540 (4,40); pion 7,10; poza ±0,20 w poziomie (nakrętka rzymska) uwaga w logu.
+- `traction_supports.txt`, słup: `guy x y z` (do 4) - otwory w układzie modelu słupa; bez nich obejma 1550 na licu słupa 7,10 m nad
+  głowicą (najwyżej 0,15 m pod wierzchem, inaczej niżej i uwaga). Otwór 0 = najlepiej skierowany (przy równych wyższy).
+- Słup grupy (parasol, zagnieżdżone): liczy się `pole_lift` i odciągi wpisu, który stawia słup (`pole_owner`, edytor:
+  `catenary_scene_pole_owner`). `lifted_pole` (catenary_cantilever) + `entry_pole` w scenie: solver, odgromnik, odłącznik, uszynienie,
+  LPN, słup kotwowy.
+- Bryły ZASTĘPCZE (`guy_solid`): pręt, ucha, nakrętka rzymska, obejma (opaska + ucho), tuleje izolacyjne, głowica 0,5 m. Podwieszenie -
+  `Suspension.steel` + `cord_lines` (rysuje przęsło łańcucha; poza łańcuchem nie rysuje się - uwaga w logu), kotwienie - `Anchor.rope`.
+  Punkty końców: `guy_ends`, `catenary_guy_ends()`.
+- Edytor: przy wybranym podwieszeniu ze słupem i w kotwieniu z własnym słupem `render_pole_guys_ui` (słup wyżej / niżej, odciągi:
+  kierunek + „Od drutów”, odległość, wysokość głowicy, nośność, izolacja, otwór, usuń, dodaj). Nowe kotwienie (obie ścieżki:
+  przęsło naprężenia i „kotwienie na końcu łańcucha”) - `anchor_guy`: odciąg w przedłużeniu kotwienia; na istniejącym słupie dopisany
+  do wpisu, który go stawia (cofanie w tej samej grupie), chyba że ma już odciąg w tę stronę (±20°); na bramce nic. .po: 19 tekstów.
+- Testy: ts „odciagi slupow i pole_lift”, te „odciagi: obejma 7,10 m…”. Ścieżka otworów (`guy x y z`) bez testu - brak danych.
+- Do zrobienia: modele (lista Sheets), punkty `guy_N` w słupach, odciągi na nogach bramek, ew. 4 punkty 166x z karty do danych.
+- Jan 21:25 - półbramki 1905–1907 (do danych, jeszcze nie wpisane): słup jak nowy 1901 (21:26: też 40×60 cm, prześwit 7,75 m), 40×60 cm; prześwit 1905 - 8,6 m, 1906 - 8,1 m,
+  1907 - 7,3 m; dźwigar 6,5 m - największy wysuw zwisu 6,2 m, 10,2 m - 9,9 m; zwisy 4850.
+- Jan 21:46–21:49: stare półbramki 1901 przeeksportowane jako `polbramka_1901-0X_{7-3m,10m,2x7-3m,2x10m}` (X - głowica fundamentu, 01
+  najniższa, 04 najwyższa) + same słupy `slupy/1901-01..04` (jeszcze nieużywane); stare pliki `polbramka_1901_*` usunięte z dysku. Dane:
+  16 wpisów mast `polbramka_1901-0X_*`, stare nazwy zostają i stawiają 01 (test te), grupa g_1901 z nowymi nazwami, uchwyty kotwień
+  (traction_tensioners) dla nowych nazw. Wierzch zostaje 9,80 (uchwyty odciągów dźwigara wystają wyżej). Do starych 1901 (i ESN-540)
+  NIE dopinać dźwigarów z katalogu - mają swoje. test_catalog: stara nazwa tego samego modelu nie musi być w grupie.
+- Jan 21:56: same słupy `1901-01..04` jak zwykłe słupy - wpisy `pole 1901-0X` (0,40 wzdłuż toru × 0,60, wierzch 9,80, mocowania wyk. 04;
+  ZAŁOŻENIA: mount_max 9,50, bez domyślnej tekstury - model ma Map -1), grupa p_1901, uchwyty kotwień jak półbramki; test te. Pliki
+  traction_supports / catalog / tensioners wgrane na G:\Maszyna2510\data (CRLF, md5 zgodne; wcześniej = HEAD).
+- Jan 22:05: półbramka new 1901 = słup `slupy/new_1901-0X` (głowica jak wyżej; pivoty mount_1 (0,164; 7,783) i mount_2 (-0,157; 7,783)
+  wzdłuż dźwigara) + dźwigar `dzwigary/1910-01` (6,5) / `1910-02` (10,2) zerem w pivocie. Dane: mast new_1901-0X (width 0,40 wzdłuż
+  dźwigara, length 0,60, height 8,66, mount 7,783, offset 0,164, through, wyk. 04 - ZAŁOŻENIE), beam 1910-1 / 1910-2 na nowe modele,
+  span = największy wysuw zwisu 6,2 / 9,9; grupa g_new_1901; test te. Dźwigar na drugą stronę (T) dostaje offset 0,164 zamiast 0,157
+  (7 mm). 1905–1907 - jak Jan wyeksportuje słupy (te same dźwigary 1910). Uchwytów kotwień na new_1901 jeszcze nie ma.
+- Jan 22:12: new_1901 poprawione - pivoty symetryczne ±0,160; słupy 1905-01 / 1906-01 / 1907-01 (fundament palowy w modelu, pivoty 0,160
+  na 8,635 / 8,135 / 7,335, wierzch 9,5 / 9,0 / 8,2): wpisy mast + grupy g_1905..g_1907, test te (1905 z 1910-2).
+- Jan 22:13–22:15: ESN-540 - na razie wpisy dla obecnych modeli z dźwigarem (9 sztuk polbramka_esn540_<słup>_<dźwigar>, mount = spód
+  dźwigara z modelu 6,567 / 6,967 / 7,364, semi 6,5 / 8 / 9,5, turn 180, zwisy ESN-544,4840; ZAŁOŻENIA jak 1901), grupa g_esn540, test te.
+  Jan przeeksportuje: słupy w 3 wysokościach × 4 fundamenty + 3 dźwigary osobno - wtedy jak new 1901 (mast + dźwigar single z pivotu),
+  obecne nazwy zostawić dla starych scenerii (alias jak polbramka_1901_*).
+- Uchwyty kotwień (traction_tensioners, 4570 jak półbramki 1901) dopisane też dla new_1901, 1905–1907 i ESN-540 - Jan 22:17: 4570 jest pod słupy
+  przestrzenne, raczej pasuje („jak nie będzie pasować, będziemy myśleć”). 1905–1907 tylko -01 (fundamenty palowe, bez różnych głowic).
+- Jan 21:28: wyeksportuje same słupy 1901 new i 1905–1907 (bez dźwigarów); do zrobienia w kodzie - dopinanie do nich zwykłych
+  dźwigarów z katalogu (bramka / półbramka złożona z takiego słupa i dźwigara z `dzwigary/`), bo takie złożenia też były.
+
 ## START TUTAJ – 2026-11-30 23:40 – suwaki zaokrąglane, wskaźnik 4 cm przed rurami; NASTĘPNE: łuki i upalenie pantografu
 
 - Suwaki edytora sieci (`snapped(wartość, krok)`): odsuwy (też ±0,5 i zygzak) do 1 cm - suwak pokazywał 0,30, kontrola liczyła 0,31

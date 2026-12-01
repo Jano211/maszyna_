@@ -33,9 +33,11 @@ std::string normalize_path( std::string Path ) {
     return Path;
 }
 
+std::string_view constexpr guy_error { "\"guy\" needs six values: direction in degrees, distance in metres (2 to 15), foundation height in metres (-3 to 3), load 22 or 35, insulated 0 or 1, point on the pole 0 to 4; a pole takes up to 4 guys" };
+
 // słowa kluczowe wewnątrz wpisu podwieszenia
 bool is_keyword( std::string const &Token ) {
-    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "endsuspension" };
+    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "pole_lift", "guy", "endsuspension" };
     return keywords.find( Token ) != keywords.end();
 }
 
@@ -430,6 +432,16 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                     line.dismantled_lift = std::clamp( line.dismantled_lift, -1.0, 1.0 );
                 }
                 else if( key == "skin" ) { line.skin = one(); }
+                else if( key == "pole_lift" ) {
+                    number( line.pole_lift );
+                    if( std::abs( line.pole_lift ) > kPoleLiftMax ) { report( line.name, "\"pole_lift\" goes up to 3 m either way" ); line.pole_lift = 0.0; good = false; }
+                }
+                else if( key == "guy" ) {
+                    std::vector<std::string> list;
+                    while( index < count && list.size() < 6 && Tokens[ index ] != "endanchor" && Tokens[ index ] != "node" ) { list.push_back( Tokens[ index++ ] ); }
+                    if( pole_guy guy; line.guys.size() < kGuysMax && parse_guy( list, guy ) ) { line.guys.push_back( guy ); }
+                    else { report( line.name, std::string( guy_error ) ); good = false; }
+                }
                 else { report( line.name, "unexpected token \"" + key + "\" in an anchor" ); good = false; }
             }
             if( false == closed ) { report( line.name, "missing \"endanchor\"" ); good = false; }
@@ -553,6 +565,14 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
             else if( key == "lean" ) {
                 if( list.size() == 1 && to_number( list[ 0 ], entry.lean ) && std::abs( entry.lean ) <= 10.0 ) {}
                 else { report( entry.name, "\"lean\" needs one number of degrees, up to 10" ); entry.lean = 0.0; good = false; }
+            }
+            else if( key == "pole_lift" ) {
+                if( list.size() == 1 && to_number( list[ 0 ], entry.pole_lift ) && std::abs( entry.pole_lift ) <= kPoleLiftMax ) {}
+                else { report( entry.name, "\"pole_lift\" needs one number of metres, up to 3: the pole raised (+) or lowered (-) against the rail head" ); entry.pole_lift = 0.0; good = false; }
+            }
+            else if( key == "guy" ) {
+                if( pole_guy guy; entry.guys.size() < kGuysMax && parse_guy( list, guy ) ) { entry.guys.push_back( guy ); }
+                else { report( entry.name, std::string( guy_error ) ); good = false; }
             }
             else if( key == "pull_from" ) {
                 if( list.size() == 1 ) { entry.pull_from = list.front(); }
@@ -681,6 +701,8 @@ std::string write_suspension( suspension const &Entry ) {
     if( Entry.strut_shift != 0.0 ) { text += " strut_shift " + number( Entry.strut_shift, 3 ); }
     if( Entry.turn_by_hand != 0.0 ) { text += " turn_by_hand " + number( Entry.turn_by_hand, 2 ); }
     if( Entry.lean != 0.0 ) { text += " lean " + number( Entry.lean, 2 ); }
+    if( Entry.pole_lift != 0.0 ) { text += " pole_lift " + number( Entry.pole_lift, 3 ); }
+    text += write_guys( Entry.guys );
     if( Entry.arrester ) { text += " arrester " + number( Entry.arrester_drop, 2 ) + ( Entry.arrester_away ? " arrester_away" : "" ); }
     if( Entry.dismantled >= 0 ) { text += std::string( " dismantled " ) + dismantled_name( Entry.dismantled ); }
     if( Entry.dismantled_steady >= 0 ) { text += Entry.dismantled_steady == 1 ? " dismantled_steady off" : " dismantled_steady hang"; }
@@ -924,6 +946,8 @@ std::string write_anchor( anchor const &Entry ) {
     if( Entry.dismantled_weights == 2 ) { text += " dismantled_weights scrapped"; }
     if( Entry.dismantled_lift != 0.0 ) { text += " dismantled_lift " + number( Entry.dismantled_lift, 3 ); }
     if( false == Entry.skin.empty() ) { text += " skin " + Entry.skin; }
+    if( Entry.pole_lift != 0.0 ) { text += " pole_lift " + number( Entry.pole_lift, 3 ); }
+    text += write_guys( Entry.guys );
     return text + " endanchor";
 }
 
@@ -999,6 +1023,43 @@ shift_suspensions( suspension_file &File, double const *Offset, double const Sig
     for( auto &anchor : File.anchors ) { shift( anchor.pole ); shift( anchor.toward ); }
     for( auto &gantry : File.gantries ) { shift( gantry.points[ 0 ] ); shift( gantry.points[ 1 ] ); }
     for( auto &station : File.substations ) { shift( station.at ); }
+}
+
+bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy ) {
+    if( Values.size() != 6 ) { return false; }
+    pole_guy guy;
+    double load { 0.0 }, insulated { 0.0 }, point { 0.0 };
+    if( false == to_number( Values[ 0 ], guy.heading ) || false == to_number( Values[ 1 ], guy.distance ) || false == to_number( Values[ 2 ], guy.height )
+        || false == to_number( Values[ 3 ], load ) || false == to_number( Values[ 4 ], insulated ) || false == to_number( Values[ 5 ], point ) ) {
+        return false;
+    }
+    if( guy.distance < 2.0 || guy.distance > 15.0 || std::abs( guy.height ) > kPoleLiftMax ) { return false; }
+    if( load != 22.0 && load != 35.0 ) { return false; }
+    if( insulated != 0.0 && insulated != 1.0 ) { return false; }
+    if( point < 0.0 || point > 4.0 || point != std::floor( point ) ) { return false; }
+    guy.heading = std::fmod( std::fmod( guy.heading, 360.0 ) + 360.0, 360.0 );
+    guy.load = static_cast<int>( load );
+    guy.insulated = ( insulated == 1.0 );
+    guy.point = static_cast<int>( point );
+    Guy = guy;
+    return true;
+}
+
+std::string write_guys( std::vector<pole_guy> const &Guys ) {
+    auto const number = []( double const Value, int const Precision ) {
+        std::ostringstream stream;
+        stream.imbue( std::locale::classic() );
+        stream.setf( std::ios::fixed );
+        stream.precision( Precision );
+        stream << Value;
+        return stream.str();
+    };
+    std::string text;
+    for( auto const &guy : Guys ) {
+        text += " guy " + number( guy.heading, 2 ) + " " + number( guy.distance, 3 ) + " " + number( guy.height, 3 ) + " " + std::to_string( guy.load )
+            + ( guy.insulated ? " 1 " : " 0 " ) + std::to_string( guy.point );
+    }
+    return text;
 }
 
 } // namespace catenary

@@ -17886,3 +17886,63 @@ msgstr "Podstacje i kabiny sekcyjne sieci (strona Zasilanie) oraz zasilacze star
 
 msgid "The spans connected with each other in the circuit (connections, disconnectors closed) with power in one colour; without power grey, earthed dark red. Chains without a substation: amber, the nominal voltage of the chain with no circuit (0 V - grey)"
 msgstr "Przęsła połączone ze sobą w obwodzie (łączniki, zamknięte odłączniki) pod napięciem w jednym kolorze; bez zasilania szare, uszynione ciemnoczerwone. Łańcuchy bez podstacji: bursztynowe, napięcie nominalne łańcucha bez obwodu (0 V - szare)"
+
+msgid "Pole up / down against the rail heads (m)"
+msgstr "Słup wyżej / niżej względem główki szyny (m)"
+
+msgid "The pole stands higher (+) or lower (-) than the rail heads, e.g. on an embankment or in a cutting: the pole, its foundation, its top and the highest mount go with it, the cantilever stays at the height of the wires. The foundations of its guys follow it. Drag or Ctrl+click to type"
+msgstr "Słup stoi wyżej (+) albo niżej (-) niż główka szyny, np. na nasypie albo w wykopie: słup, jego fundament, wierzch i najwyższe mocowanie idą z nim, wysięgnik zostaje na wysokości drutów. Fundamenty jego odciągów idą za nim. Przeciągnij albo Ctrl+klik, żeby wpisać"
+
+msgid "Guy %d"
+msgstr "Odciąg %d"
+
+msgid "Direction (deg)"
+msgstr "Kierunek (°)"
+
+msgid "Where the guy goes in the plan from the pole: 0 along +X of the scenery, 90 along +Z. Drag or Ctrl+click to type"
+msgstr "Dokąd idzie odciąg w planie od słupa: 0 wzdłuż +X scenerii, 90 wzdłuż +Z. Przeciągnij albo Ctrl+klik, żeby wpisać"
+
+msgid "Away"
+msgstr "Od drutów"
+
+msgid "Straight away from the wires: by an anchor pole in line with the anchoring"
+msgstr "Prosto od drutów: przy słupie kotwowym w przedłużeniu kotwienia"
+
+msgid "Foundation from the pole eye (m)"
+msgstr "Fundament od ucha na słupie (m)"
+
+msgid "Horizontal distance from the eye on the pole to the eye on the guy foundation. Cards: 8.10 m (1550, 35 kN), 4.40 m (1540, shortened), 5.40 m (1560, 22 kN), each +-0.20 on the turnbuckle; past that the log says so. Drag or Ctrl+click to type"
+msgstr "Odległość w poziomie od ucha na słupie do ucha na głowicy fundamentu. Karty: 8,10 m (1550, 35 kN), 4,40 m (1540, skrócony), 5,40 m (1560, 22 kN), każda ±0,20 na nakrętce rzymskiej; poza tym uwaga w logu. Przeciągnij albo Ctrl+klik, żeby wpisać"
+
+msgid "Foundation up / down (m)"
+msgstr "Fundament wyżej / niżej (m)"
+
+msgid "The head of the foundation is at the rail heads plus the lift of the pole; this moves it apart from the pole (a slope, a ditch). The clamp on the pole goes 7.10 m above it. Drag or Ctrl+click to type"
+msgstr "Głowica fundamentu jest na wysokości główki szyny plus podniesienie słupa; to przesuwa ją niezależnie od słupa (skarpa, rów). Obejma na słupie idzie 7,10 m nad nią. Przeciągnij albo Ctrl+klik, żeby wpisać"
+
+msgid "Load of the guy"
+msgstr "Nośność odciągu"
+
+msgid "Insulated (1570 / 1580)"
+msgstr "Z izolacją (1570 / 1580)"
+
+msgid "Insulating sleeves at the pole end of the guy"
+msgstr "Tuleje izolacyjne przy słupie"
+
+msgid "Hole in the pole"
+msgstr "Otwór w słupie"
+
+msgid "best facing"
+msgstr "najlepiej skierowany"
+
+msgid "Steel poles have holes for the guys: the eye goes on a pin in one of them. 0 picks the one facing the guy best"
+msgstr "Słupy stalowe mają otwory pod odciągi: ucho idzie na sworzeń w jednym z nich. 0 wybiera ten najlepiej skierowany w stronę odciągu"
+
+msgid "Remove the guy"
+msgstr "Usuń odciąg"
+
+msgid "Add a guy to the ground"
+msgstr "Dodaj odciąg do ziemi"
+
+msgid "A rod guy to the ground (up to 4 on a pole): two rods with a turnbuckle, on a steel pole the eye goes in a hole of the pole, otherwise on the clamp 1550. Stand-in solids until the models come"
+msgstr "Odciąg prętowy do ziemi (do 4 na słupie): dwa pręty z nakrętką rzymską, na słupie stalowym ucho w otworze słupa, na innych na obejmie 1550. Bryły zastępcze do czasu modeli"
