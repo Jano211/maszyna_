@@ -9,6 +9,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Dane: `pole 1701-0X` (jak dotychczasowy 1701), nowy `pole 1711-0X` (wierzch 8,21, głąb 0,21 / 0,45 na długości 9,50, wzdłuż toru
   0,21; ZAŁOŻENIA: mount_max 8,05, mocowania 03, odgromnik 7310-03 i uchwyty kotwień jak 1701), domyślna tekstura stz_zk_1, grupa
   p_concrete z nowymi nazwami. Jan: wymienne fundamenty betonowe na osobnej teksturze - później.
+- 2026-12-02 00:22: tekstury fundamentów wylewanych są na G: - `siec_trakcyjna/fundamenty_lane_1..4` (.mat / .tga, bez .dds). Modele
+- 2026-12-02 01:10: fundamenty wylewane podpięte (Jan 00:50: 1311 słupy pojedyncze, 1314 nogi bramek, 1315 słupy przestrzenne kratowe typu 1901; na razie tylko 1311 w wykonaniu 01 pod 1701/1711, 1617 i 1665-1667). Nowy klucz słupa `foundation_skin <tekstura>` (cantilever_pole; scena bierze go dla fundamentu podwieszenia i słupa kotwienia, bez niego "none" jak dotąd). 1701/1711 po korekcie Jana (00:41): wierzch 8,00 / 8,75, spód -0,75 (1,20 m w gnieździe 1311-01, którego głowica jest 0,45 nad główką), mount_max 7,84 / 8,59. Nowe 1665-01/1666-01/1667-01 i 1617-15 na 1311-01 (grupy p_ibeam_cast, p_lattice_cast); stare nazwy 1665-1667 stawiają model -01 na palach 1492-01 jak dotąd. 1617-15: mocowania jak 1611-15 (ZAŁOŻENIE). Testy: +1 część (fundament) w test_scene, wierzch 8,00 w test_editor. Dalej: 1314 pod bramki, 1315 pod 1901/1905-07/ESN, wykonania 02-04, wybór tekstury fundamentu.
+  fundamentów Jan wyeksportuje później (skleja kilka wykonań) - wtedy: wymienny fundament przy 1701 / 1711 (i innych nie-palowych),
+  tekstura fundamenty_lane_N osobno od słupa. Założenia z 23:00 (ESN-541/542) Jan potwierdził 22:56.
 
 ## START TUTAJ – 2026-12-01 23:40 – śnieg na słupach (shader pyłu), exe NIESPRAWDZONE
 
