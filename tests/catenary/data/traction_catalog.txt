@@ -259,6 +259,7 @@ text Słupy betonowe: wysokość nie zależy od miejsca.
 polegroup p_ibeam_line foundation piles site line poles 1665 : Dwuteowe 200x200 na palach, 8,2 m (szlak?)
 polegroup p_ibeam_station foundation piles site station poles 1666 : Dwuteowe 200x200 na palach, 7,8 m (równia stacyjna?)
 polegroup p_ibeam_platform foundation piles site platform poles 1667 : Dwuteowe 200x200 na palach, 7,4 m (peron?)
+polegroup p_ibeam_cast foundation cast poles 1665-01 1666-01 1667-01 : Dwuteowe 200x200 na fundamencie wylewanym 1311 (8,2 / 7,8 / 7,4 m)
 polegroup p_1901 poles 1901-01 1901-02 1901-03 1901-04 : Słup przestrzenny 1901 bez dźwigara (jak zwykły słup; mocowania wysięgników wyk. 04)
 text Dopisek -01...-04: głowica fundamentu, 01 najniższa, 04 najwyższa.
 polegroup p_lattice_line foundation piles site line poles 1611-11 1611-11-1 1611-12 1611-13 1611-14 1611-15 : Kratowe 1611 na palach, 8,2 m (szlak?)
@@ -266,6 +267,7 @@ text Dopisek -11 ... -15 = nośność C120 ... C200E (większa = grubsza kratown
 polegroup p_lattice_station foundation piles site station poles 1613-11 1613-11-1 1613-12 1613-13 1613-14 1613-15 : Kratowe 1613 na palach, 7,8 m (równia stacyjna?)
 text Dopisek -11 ... -15 = nośność C120 ... C200E (większa = grubsza kratownica i większy pal).
 polegroup p_lattice_platform foundation piles site platform poles 1614-11 1614-11-1 1614-12 1614-13 : Kratowe 1614 na palach, 7,4 m (peron?)
+polegroup p_lattice_cast foundation cast poles 1617-15 : Kratowy 1617 (C200) na fundamencie wylewanym 1311, 8,2 m
 text Dopisek -11 ... -13 = nośność C120 ... C160E (większa = grubsza kratownica i większy pal).
 
 // Slupy bramek. 31xx - miejsce z komentarzy w .inc. 303x - dopisek -1...-4 = wykonanie fundamentu (glowica 25 / 54 / 110 / 170 cm);

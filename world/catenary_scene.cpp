@@ -1652,7 +1652,11 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         // w katalogu) - nazwa z wpisu z dopiskiem zużycia wysięgnika, reszta - tekstura wysięgnika
         auto skin { fittingskin };
         if( placement.role == "pole" ) { skin = poleskin( placement.part ); }
-        else if( placement.role == "foundation" ) { skin = "none"; }
+        else if( placement.role == "foundation" ) {
+            // fundament wylewany z teksturą z danych słupa (Jan 2026-12-02, fundamenty_lane_N); inne - z modelu
+            auto const *standing { Catalog.pole( data.pole_type ) };
+            skin = ( standing != nullptr && false == standing->foundation_skin.empty() ? standing->foundation_skin : std::string( "none" ) );
+        }
         else if( placement.role == "arrester" ) { skin = arrester_skin( fittingskin, arresterskin, arresterskin_default ); }
         else if( placement.role == "sign" ) { skin = sign_skin( data ); }
         else if( auto const *own { Catalog.part( placement.part ) }; own != nullptr && false == own->skin.empty() ) { skin = arrester_skin( fittingskin, own->skin, own->skin_default ); }
@@ -3003,7 +3007,7 @@ assemble_anchor( scene_anchor &Anchor ) {
         }
         glm::dvec3 const base { axis.x, axis.y + pole->lift, axis.z };
         place( pole->model, placement, poleheading, base, pole->skin.empty() ? std::string( "none" ) : pole->skin );
-        if( false == pole->foundation.empty() ) { place( pole->foundation, placement, poleheading, base, "none" ); }
+        if( false == pole->foundation.empty() ) { place( pole->foundation, placement, poleheading, base, pole->foundation_skin.empty() ? std::string( "none" ) : pole->foundation_skin ); }
         guy_pole frame;
         frame.pole = pole;
         frame.base = base;

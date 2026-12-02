@@ -130,7 +130,7 @@ int main( int, char *argv[] ) {
             else if( name.find( "7310-" ) != std::string::npos ) { other = true; }
         }
         check( ceownik && false == other, "odgromnik: na 1611-11 (C120) wykonanie 7310-01, bez tylu" );
-        // beton 1701: 7310-03 z tyłem 7310-00, przy szczycie (wierzch 7,46, płyta 0,10, niżej o 0,25), od strony toru
+        // beton 1701: 7310-03 z tyłem 7310-00, przy szczycie (wierzch 8,00 od 2026-12-02, płyta 0,10, niżej o 0,25), od strony toru
         auto concrete { with };
         concrete.pole_type = "1701";
         auto const from2 { simulation::State.created.size() };
@@ -142,7 +142,7 @@ int main( int, char *argv[] ) {
             if( simulation::State.created[ item ].entry.find( "7310-00.t3d" ) != std::string::npos ) { back = true; }
         }
         std::printf( "  odgromnik 7310-03 na 1701: x %.3f y %.3f z %.3f, tyl %d\n", spot.x, spot.y, spot.z, back ? 1 : 0 );
-        check( placed && found && back && std::abs( spot.y - ( 0.2 + 7.46 - 0.10 - 0.25 ) ) < 0.01 && spot.x > -2.313 && std::abs( spot.z - 100.247 ) < 0.01,
+        check( placed && found && back && std::abs( spot.y - ( 0.2 + 8.00 - 0.10 - 0.25 ) ) < 0.01 && spot.x > -2.313 && std::abs( spot.z - 100.247 ) < 0.01,
             "odgromnik: na betonie przy szczycie slupa, od strony toru, z tylem" );
         // na drugiej stronie słupa (2026-11-22): odgromnik za osią słupa, od toru; zapis i odczyt
         {

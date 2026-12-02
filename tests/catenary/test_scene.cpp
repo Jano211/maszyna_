@@ -112,7 +112,7 @@ int main( int, char *argv[] ) {
     catenary_scene_load( onpole );
     catenary_scene_resolve();
     auto const poleparts { created.size() - before };
-    auto polegood { poleparts == 23 && errors.size() == 1 };
+    auto polegood { poleparts == 24 &&   /* z fundamentem wylewanym 1311-01 (2026-12-02) */ errors.size() == 1 };
     for( auto index { before }; index < created.size(); ++index ) {
         auto const &item { created[ index ] };
         if( item.entry.find( "siec_trakcyjna/slupy/1701-01.t3d" )   /* stara nazwa 1701 stawia 1701-01 (2026-12-01) */ != std::string::npos ) {
@@ -120,12 +120,12 @@ int main( int, char *argv[] ) {
         }
         if( item.entry.find( "4610-00.t3d" ) != std::string::npos ) {
             // oś obrotu zawiasu: czoło słupa na wysokości śrub (5,4413 m nad główką) plus 148,7 mm
-            auto const depth { 0.175 + 0.21 * ( 7.46 - 5.4413 ) / 8.75 };
+            auto const depth { 0.175 + 0.21 * ( 8.00 - 5.4413 ) / 8.75 };
             polegood = polegood && std::abs( item.position.x - ( -2.4 + 0.5 * depth + 0.1487 ) ) < 1e-3;
         }
     }
     for( auto const &line : errors ) { std::printf( "  %s\n", line.c_str() ); }
-    std::printf( "wysiegnik na slupie: czesci %zu (ma byc 23), bledow %zu (1)  %s\n", poleparts, errors.size(), polegood ? "OK" : "BLAD" );
+    std::printf( "wysiegnik na slupie: czesci %zu (ma byc 24), bledow %zu (1)  %s\n", poleparts, errors.size(), polegood ? "OK" : "BLAD" );
     catenary_scene_clear();
 
     // parasol na słupie 1701: dwa wysięgniki 1112-1 po obu stronach słupa (oś słupa x = -2,4, przewody w x = 0 i x = -4,8).
@@ -148,10 +148,10 @@ int main( int, char *argv[] ) {
         if( entry.find( "4640-05.t3d" ) != std::string::npos || entry.find( "4650-05.t3d" ) != std::string::npos ) { ++nuts; }
     }
     auto const umbrellaparts { created.size() - umbrellabefore };
-    // p3 bez pary składa się sam: 23 części, w tym słup i 2 tyły
-    auto const umbrellagood { umbrellaparts == 21 + 20 + 23 && poles == 2 && backs == 2 && nuts == 2 && errors.empty() };
+    // p3 bez pary składa się sam: 24 części, w tym słup, fundament i 2 tyły; para p1+p2 ma jeden fundament
+    auto const umbrellagood { umbrellaparts == 22 + 20 + 24 && poles == 2 && backs == 2 && nuts == 2 && errors.empty() };
     for( auto const &line : errors ) { std::printf( "  %s\n", line.c_str() ); }
-    std::printf( "parasol: czesci %zu (ma byc 64), slupow %zu (2), tylow %zu (2), polowek z nakretkami %zu (2), bledow %zu (0 - wysiegniki laczy wspolny slup, nazwa parasola niepotrzebna)  %s\n", umbrellaparts, poles, backs, nuts, errors.size(), umbrellagood ? "OK" : "BLAD" );
+    std::printf( "parasol: czesci %zu (ma byc 66), slupow %zu (2), tylow %zu (2), polowek z nakretkami %zu (2), bledow %zu (0 - wysiegniki laczy wspolny slup, nazwa parasola niepotrzebna)  %s\n", umbrellaparts, poles, backs, nuts, errors.size(), umbrellagood ? "OK" : "BLAD" );
     catenary_scene_clear();
 
     // zestaw izolatorów 25 kV: 1116-1 z krótszymi rurami (jak w td_katalog); izolatory 7020-25 i 7100-25, zestaw "99" nie istnieje
