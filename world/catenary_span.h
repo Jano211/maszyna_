@@ -71,6 +71,10 @@ struct catenary_solid {
     // bryły dołączone z zewnątrz, aluminium (liny AFL uszynienia, przewodów wzmacniających, kable LPN), wg stanu lin sekcji:
     // [0] bez stanu (dotychczasowy kolor), [1..4] nowe, przejściowe, czarne, zaśniedziałe
     std::array<gfx::geometry_handle, kAluStates> alu;
+    // osprzęt z modeli z teksturą (Jan 2026-12-04: uchwyty wieszaków 5420), zlepiony w jedną bryłę przęsła; materiał (material_handle)
+    // z tekstury druty_osprzet_* wg stanu przęsła, 0 - brak
+    gfx::geometry_handle textured;
+    int textured_material { 0 };
 };
 // bryły tworzone są, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
 catenary_solid catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera );
@@ -90,6 +94,24 @@ bool catenary_span_attach( TTraction &Traction, std::vector<catenary::solid_vert
 // (łańcuchy sieci), bo przęsło nie zna innych przęseł; nullptr = bez ogranicznika. Ogranicznik rysuje przęsło dolne, w bryłach
 using catenary_crossing_candidates = std::vector<TTraction *> ( * )( TTraction const &Span );
 extern catenary_crossing_candidates CatenaryCrossingCandidates;
+
+// osprzęt przęseł z modeli (Jan 2026-12-04): części wczytuje i zlepia world/catenary_fittings.cpp (menedżer modeli, renderer),
+// rejestrując się przez catenary_fittings_register(); bez niej (testy) - bryły zastępcze jak dotąd. Układ części: oś przewodu wzdłuż Y
+// modelu w Blenderze, zero w osi przewodu
+struct catenary_fitting_place {
+    glm::dvec3 position;    // oś przewodu w miejscu części, sceneria
+    glm::dvec3 along;       // kierunek przewodu (poziomy)
+};
+struct catenary_fitting_hooks {
+    // ucho części (pusty obiekt "eye") w układzie modelu silnika: x w poprzek, y w górę, z wzdłuż; false - modelu nie ma
+    bool ( *eye )( std::string const &Model, glm::dvec3 &Eye ) { nullptr };
+    // trójkąty części (LOD 0-3) w miejscach Places, względem Origin, dopisane do Out; false - modelu nie ma
+    bool ( *build )( std::string const &Model, int Lod, std::vector<catenary_fitting_place> const &Places, glm::dvec3 const &Origin, gfx::vertex_array &Out ) { nullptr };
+    // materiał tekstury osprzętu wg stanu przęsła (TTraction::DamageFlag); 0 - brak
+    int ( *material )( unsigned int Damage ) { nullptr };
+};
+extern catenary_fitting_hooks CatenaryFittings;
+void catenary_fittings_register();
 
 // wygląd metalu brył: kolor własny (sRGB), metaliczność, połysk i siła odbicia otoczenia, każde w zakresie 0–1
 struct catenary_metal {

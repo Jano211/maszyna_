@@ -136,6 +136,7 @@ struct span_fitting {
     vec3 along;         // kierunek przewodu w tym miejscu, poziomy, jednostkowy
     fitting_kind kind;
     double spread { 0.0 };  // uchwyt odległościowy: rozstaw przewodów jezdnych w tym miejscu
+    bool on_y { false };    // uchwyt wieszaka na linie: na lince Y, nie na linie nośnej
 };
 
 struct span_geometry {
