@@ -2548,11 +2548,38 @@ anchor_hinge_end( catenary::tensioner_result const &Result, std::string const &G
     return true;
 }
 
+// obrót o Angle (radiany) wokół osi Axis (jednostkowej), macierz wierszami
+std::array<double, 9>
+anchor_axis_turn( glm::dvec3 const &Axis, double const Angle ) {
+    auto const c { std::cos( Angle ) }, s { std::sin( Angle ) };
+    std::array<double, 3> const n { Axis.x, Axis.y, Axis.z };
+    std::array<double, 9> const cross { 0.0, -Axis.z, Axis.y, Axis.z, 0.0, -Axis.x, -Axis.y, Axis.x, 0.0 };
+    std::array<double, 9> turn {};
+    for( int i = 0; i < 3; ++i ) {
+        for( int j = 0; j < 3; ++j ) { turn[ i * 3 + j ] = ( i == j ? c : 0.0 ) + s * cross[ i * 3 + j ] + ( 1.0 - c ) * n[ i ] * n[ j ]; }
+    }
+    return turn;
+}
+
+// złożenie obrotów: najpierw Second, potem First
+std::array<double, 9>
+anchor_turn_after( std::array<double, 9> const &First, std::array<double, 9> const &Second ) {
+    std::array<double, 9> turn {};
+    for( int i = 0; i < 3; ++i ) {
+        for( int j = 0; j < 3; ++j ) {
+            for( int k = 0; k < 3; ++k ) { turn[ i * 3 + j ] += First[ i * 3 + k ] * Second[ k * 3 + j ]; }
+        }
+    }
+    return turn;
+}
+
 // druty ucięte (Jan 2026-11-25): urządzenie bez naciągu zwisa z przegubu przy słupie w dół - części grupy, końce drutów i lina
 // urządzenia (bez ostatniego punktu - ten zostaje przy stosie). Angle - kąt od poziomu w stronę, w którą szły druty (90 - pionowo;
 // kotwienie środkowe 75-80, Jan: lina jeszcze trochę ciągnie)
+// Skew (Jan 2026-12-03, kotwienia łańcuchów rozebranych): dźwignia nie wisi idealnie równo - dodatkowy obrót całości wokół pionu
+// [0] i wokół kierunku drutów [1], stopnie
 void
-anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0 ) {
+anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0, std::array<double, 2> const &Skew = { 0.0, 0.0 } ) {
     for( auto const &hinge : Result.hinges ) {
         glm::dvec3 end;
         if( false == anchor_hinge_end( Result, hinge.group, end ) ) { continue; }
@@ -2561,7 +2588,13 @@ anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0 ) {
         glm::dvec3 flat { from.x, from.y, 0.0 };
         flat = glm::length( flat ) > 1e-6 ? glm::normalize( flat ) : glm::dvec3 { 1.0, 0.0, 0.0 };
         auto const angle { Angle * std::numbers::pi / 180.0 };
-        anchor_hinge_turn const hang { pivot, anchor_turn_down( from, flat * std::cos( angle ) + glm::dvec3 { 0.0, 0.0, -std::sin( angle ) } ) };
+        auto turn { anchor_turn_down( from, flat * std::cos( angle ) + glm::dvec3 { 0.0, 0.0, -std::sin( angle ) } ) };
+        if( Skew[ 0 ] != 0.0 || Skew[ 1 ] != 0.0 ) {
+            auto const degrees { std::numbers::pi / 180.0 };
+            turn = anchor_turn_after( anchor_axis_turn( flat, Skew[ 1 ] * degrees ), turn );
+            turn = anchor_turn_after( anchor_axis_turn( glm::dvec3 { 0.0, 0.0, 1.0 }, Skew[ 0 ] * degrees ), turn );
+        }
+        anchor_hinge_turn const hang { pivot, turn };
         for( auto &part : Result.parts ) {
             if( anchor_hinge_member( hinge.group, part.role ) ) { hang.part( part ); }
         }
@@ -2586,6 +2619,56 @@ anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0 ) {
     }
 }
 
+// łańcuchy od dźwigni (albo od przegubu kotwienia stałego) do drutów w zwisającym urządzeniu (Jan 2026-12-03): każdy wisi pionowo
+// ze swojego zaczepu, jak wahadło - izolatory nie trzymają się kierunku dźwigni. Łańcuch: człony Wire.N, wyrównywacz, gałęzie i
+// uchwyty krańcowe (role Wire_*), końce drutów; obrót wokół początku pierwszego członu tak, że kierunek do końców drutów idzie w dół
+struct anchor_plumb_chain {
+    catenary::tensioner_result &result;
+    std::string prefix;     // "" albo "contact_device."
+    std::string wire;       // messenger / messenger2 / contact
+
+    bool member( std::string const &Role ) const {
+        if( false == role_starts( Role, prefix ) ) { return false; }
+        auto const base { Role.substr( prefix.size() ) };
+        if( role_starts( base, wire + "." ) || role_starts( base, wire + "_" ) ) { return true; }
+        // wyrównywacz i uchwyty przewodów urządzenia ciężarowego
+        return wire == "contact" && ( base == "equalizer" || role_starts( base, "equalizer." ) );
+    }
+    std::vector<double *> ends() const {
+        auto const set = []( double const *P ) { return std::abs( P[ 0 ] ) + std::abs( P[ 1 ] ) + std::abs( P[ 2 ] ) > 1e-9; };
+        std::vector<double *> list;
+        if( wire == "contact" ) {
+            for( auto &item : result.contact_ends ) { if( item.size() >= 3 ) { list.push_back( item.data() ); } }
+            return list;
+        }
+        if( wire == "messenger2" ) {
+            if( set( result.messenger2_end ) ) { list.push_back( result.messenger2_end ); }
+            return list;
+        }
+        if( set( result.messenger_end ) ) { list.push_back( result.messenger_end ); }
+        // dwie liny z jednego urządzenia (wyrównywacz liny): druga też na tym łańcuchu
+        auto const pair { std::ranges::any_of( result.parts, [ this ]( catenary::tensioner_placement const &Part ) {
+            return role_starts( Part.role, prefix + wire + "_equalizer" ) || role_starts( Part.role, prefix + wire + "_each." ); } ) };
+        if( pair && set( result.messenger2_end ) ) { list.push_back( result.messenger2_end ); }
+        return list;
+    }
+    void apply() {
+        auto const first { std::ranges::find_if( result.parts, [ this ]( catenary::tensioner_placement const &Part ) { return Part.role == prefix + wire + ".1"; } ) };
+        auto const points { ends() };
+        if( first == result.parts.end() || points.empty() ) { return; }
+        glm::dvec3 const start { first->position[ 0 ], first->position[ 1 ], first->position[ 2 ] };
+        glm::dvec3 end { 0.0 };
+        for( auto const *point : points ) { end = end + glm::dvec3 { point[ 0 ], point[ 1 ], point[ 2 ] }; }
+        end = end * ( 1.0 / static_cast<double>( points.size() ) );
+        if( glm::length( end - start ) < 1e-3 ) { return; }
+        anchor_hinge_turn const plumb { start, anchor_turn_down( end - start, glm::dvec3 { 0.0, 0.0, -1.0 } ) };
+        for( auto &part : result.parts ) {
+            if( member( part.role ) ) { plumb.part( part ); }
+        }
+        for( auto *point : points ) { plumb.point( point ); }
+    }
+};
+
 // lina kotwienia środkowego łańcucha rozebranego (Jan 2026-11-24), współrzędne scenerii (Y w górę). Została: lina przypięta tylko
 // na sąsiednim słupie zwisa z urządzenia pionowo i reszta długości leży na ziemi w stronę słupa środkowego; ucięta: krótka
 // końcówka zwisa z urządzenia; rozkradzione i w budowie - bez liny
@@ -2595,8 +2678,20 @@ struct middle_wreck_input {
     glm::dvec3 clamp;       // gdzie była zaciśnięta na linie nośnej
     double ground { 0.0 };  // grunt pod urządzeniem
     std::string key;
-    double ground_far { std::numeric_limits<double>::quiet_NaN() };  // grunt na końcu leżącej liny; NaN - jak pod urządzeniem
+    // grunt co kMiddleGroundStep od słupa sąsiada (wpis middle_ground, już w scenerii); pusty - wszędzie jak pod urządzeniem
+    std::vector<double> profile;
 };
+
+// grunt pod liną w odległości Along (w poziomie od urządzenia): liniowo między próbkami, za ostatnią jak ostatnia
+double
+middle_ground_at( middle_wreck_input const &Input, double const Along ) {
+    auto const &profile { Input.profile };
+    if( profile.empty() ) { return Input.ground; }
+    auto const at { std::max( 0.0, Along ) / catenary::kMiddleGroundStep };
+    auto const k { static_cast<std::size_t>( at ) };
+    if( k + 1 >= profile.size() ) { return profile.back(); }
+    return std::lerp( profile[ k ], profile[ k + 1 ], at - static_cast<double>( k ) );
+}
 
 void
 middle_wreck_rope( middle_wreck_input const &Input, std::vector<catenary::solid_vertex> &Solid ) {
@@ -2628,11 +2723,11 @@ middle_wreck_rope( middle_wreck_input const &Input, std::vector<catenary::solid_
     glm::dvec3 const across { -way.z, 0.0, way.x };
     int const steps { std::max( 2, static_cast<int>( lying / 2.0 ) ) };
     auto const phase { dismantle_random( Input.key, 10 ) * 2.0 * std::numbers::pi };
-    // po ziemi: wysokość od gruntu pod urządzeniem do gruntu na końcu (wpis middle_ground), prosto
-    auto const rise { std::isnan( Input.ground_far ) ? 0.0 : Input.ground_far - Input.ground };
+    // po ziemi: wysokość gruntu z próbek wpisu middle_ground (bez nich jak pod urządzeniem)
     for( int k = 1; k <= steps; ++k ) {
         auto const t { lying * k / steps };
-        points.push_back( start + way * t + across * ( 0.3 * std::sin( phase + t / 3.0 ) * std::min( 1.0, t / 3.0 ) ) + glm::dvec3 { 0.0, rise * k / steps, 0.0 } );
+        auto const rise { middle_ground_at( Input, bend + t ) - Input.ground };
+        points.push_back( start + way * t + across * ( 0.3 * std::sin( phase + t / 3.0 ) * std::min( 1.0, t / 3.0 ) ) + glm::dvec3 { 0.0, rise, 0.0 } );
     }
     add_tube( Solid, points, radius );
 }
@@ -2675,7 +2770,14 @@ void
 anchor_apply_wreck( anchor_wreck_input const &Wreck, catenary::tensioner_input const &Input, catenary::tensioner_result &Result, std::vector<catenary::tensioner_vertex> &Stubs ) {
     // druty ucięte: bez naciągu urządzenie zwisa z przegubu przy słupie (Jan 2026-11-25); użytkownik 2026-11-28: nie pionowo, 80-85
     // stopni od poziomu w stronę przęsła (losowo na kotwieniu), urządzenie wyprostowane (tensioner_input::slack)
-    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || Wreck.wreck == wreck_construction ) { anchor_hang( Result, 80.0 + 5.0 * dismantle_random( Wreck.key, 12 ) ); }
+    // Jan 2026-12-03: dźwignia lekko skręcona i przekrzywiona (losowo), łańcuchy z izolatorami pionowo ze swoich zaczepów
+    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || Wreck.wreck == wreck_construction ) {
+        std::array<double, 2> const skew { 24.0 * ( dismantle_random( Wreck.key, 13 ) - 0.5 ), 12.0 * ( dismantle_random( Wreck.key, 14 ) - 0.5 ) };
+        anchor_hang( Result, 80.0 + 5.0 * dismantle_random( Wreck.key, 12 ), skew );
+        for( auto const *prefix : { "", "contact_device." } ) {
+            for( auto const *wire : { "messenger", "messenger2", "contact" } ) { anchor_plumb_chain { Result, prefix, wire }.apply(); }
+        }
+    }
     switch( Wreck.wreck ) {
     case wreck_intact:
         anchor_wire_stubs( wire_stubs_input { Result, Input, Wreck.sizes, Wreck.key, true }, Stubs );
@@ -4114,8 +4216,9 @@ assemble_middle( scene_chain &Chain ) {
             // grunt przy sąsiednim słupie: z wpisu middle_ground (edytor bierze go z gruntu scenerii), bez niego 0,50 pod główką szyny jak
             // w kotwieniu (ZAŁOŻENIE); główka szyny: zero słupa sąsiada, bez słupa - przewód 5,60 nad nią
             auto const rails { index < Suspensions.size() && Suspensions[ index ].data.has_pole ? Suspensions[ index ].data.pole[ 1 ] : wires[ neighbour ][ 1 ] - 5.60 };
-            middle_wreck_input input { wreck, ropeend, clamp, rails + data.middle_ground[ side ][ 0 ], data.name + "/" + data.middle + "/" + std::to_string( side ) };
-            if( data.has_middle_ground ) { input.ground_far = rails + data.middle_ground[ side ][ 1 ]; }
+            auto const &samples { data.middle_ground[ static_cast<std::size_t>( side ) ] };
+            middle_wreck_input input { wreck, ropeend, clamp, rails + ( samples.empty() ? -0.50 : samples.front() ), data.name + "/" + data.middle + "/" + std::to_string( side ) };
+            for( auto const height : samples ) { input.profile.push_back( rails + height ); }
             middle_wreck_rope( input, solid );
             continue;
         }

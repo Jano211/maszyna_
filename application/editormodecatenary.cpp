@@ -7630,8 +7630,8 @@ bool catenary_editor::catenary_anchor_create(std::size_t const Chain, bool const
 	return true;
 }
 
-// the ground under the middle anchor rope left lying (the entry middle_ground): on each side under the device on the pole next to
-// the middle one and at the end of the rope lying towards the middle pole (as world/catenary_scene.cpp lays it: down from the device,
+// the ground under the middle anchor rope left lying (the entry middle_ground, Jan 2026-12-03): on each side every 4 m from the pole
+// next to the middle one towards the middle pole, as far as the rope lies (as world/catenary_scene.cpp lays it: down from the device,
 // then as long as it was to the clamp 1.00 m by the middle pole); heights over the rail heads by that pole. false - nothing found
 bool catenary_editor::middle_rope_ground(std::size_t const Chain, catenary::chain &Data)
 {
@@ -7653,19 +7653,25 @@ bool catenary_editor::middle_rope_ground(std::size_t const Chain, catenary::chai
 		auto const length{glm::length(target - foot)};
 		if (length < 1.0)
 			continue;
+		auto const way{(target - foot) / length};
 		auto const rope{Data.middle_heights[side] > 0.0 ? Data.middle_heights[side] : (neighbour->has_rope ? neighbour->rope[1] : neighbour->at[1] + 1.70) - rails};
-		auto const lying{std::max(0.5, length - 1.0 - (rope + 0.5) - 0.4)};
-		auto const tail{foot + (target - foot) * (std::min(lying + 0.4, length) / length)};
-		auto const groundnear{e.ground_at({foot.x, rails, foot.y}).y};
-		auto const groundfar{e.ground_at({tail.x, rails, tail.y}).y};
-		if (false == std::isfinite(groundnear) || false == std::isfinite(groundfar) || std::abs(groundnear - rails) > 10.0 || std::abs(groundfar - rails) > 10.0)
+		// as far as the rope lies: what it had to the clamp less the drop from the device, within the span
+		auto const reach{std::min(std::max(0.5, length - 1.0 - (rope + 0.5)), length)};
+		auto const count{std::min(static_cast<std::size_t>(std::ceil(reach / catenary::kMiddleGroundStep)) + 1, catenary::kMiddleGroundMax)};
+		std::vector<double> samples;
+		for (std::size_t n = 0; n < count; ++n)
+		{
+			auto const at{foot + way * std::min(static_cast<double>(n) * catenary::kMiddleGroundStep, length)};
+			auto const ground{e.ground_at({at.x, rails, at.y}).y};
+			if (false == std::isfinite(ground) || std::abs(ground - rails) > 10.0)
+				break;
+			samples.push_back(std::round((ground - rails) * 100.0) / 100.0);
+		}
+		if (samples.empty())
 			continue;
-		Data.middle_ground[side][0] = std::round((groundnear - rails) * 100.0) / 100.0;
-		Data.middle_ground[side][1] = std::round((groundfar - rails) * 100.0) / 100.0;
+		Data.middle_ground[side] = samples;
 		found = true;
 	}
-	if (found)
-		Data.has_middle_ground = true;
 	return found;
 }
 
@@ -8181,7 +8187,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 				if (changed.middle_dismantled <= 0 && ImGui::Button(STR_C("Middle anchor rope on the ground")) && middle_rope_ground(Chain, changed))
 					edited = true;
 				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", STR_C("The rope left lying takes the ground of the scenery: under the device on the pole next to the middle one and where its end lies; without it 0.50 m under the rail heads"));
+					ImGui::SetTooltip("%s", STR_C("The rope left lying takes the ground of the scenery every 4 m from the pole next to the middle one to where its end lies; without it 0.50 m under the rail heads"));
 			}
 			// heights of the anchor rope on the poles before and after (when the cantilever is in the way)
 			auto const where{std::find(chain->suspensions.begin(), chain->suspensions.end(), chain->middle) - chain->suspensions.begin()};

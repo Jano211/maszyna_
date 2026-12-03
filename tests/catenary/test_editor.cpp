@@ -2172,6 +2172,17 @@ int main( int, char *argv[] ) {
                 auto const intactrope { catenary_anchor_result( 0 )->rope.size() };
                 auto const cut { count( 1, 0 ) };
                 auto const *fallen { catenary_anchor_result( 0 ) };
+                // 2026-12-03: łańcuchy od dźwigni do drutów (izolatory) wiszą pionowo, niezależnie od dźwigni
+                std::size_t links { 0 }, plumb { 0 };
+                if( fallen != nullptr ) {
+                    for( auto const &part : fallen->parts ) {
+                        if( part.role.rfind( "messenger.", 0 ) != 0 && part.role.rfind( "contact.", 0 ) != 0 ) { continue; }
+                        ++links;
+                        if( std::abs( part.rotation[ 6 ] ) > 0.999 ) { ++plumb; }
+                    }
+                }
+                std::printf( "  uciete: czlonow lancuchow do drutow %zu, pionowo %zu\n", links, plumb );
+                check( links > 0 && plumb == links, "rozbiorka: lancuchy z izolatorami zwisaja pionowo ze swoich zaczepow na dzwigni" );
                 // stos zsunięty: najniższy ciężar na dole prowadnicy (pierścień na jej końcu), nie niżej niż grunt; urządzenie zwisa
                 // z przegubu - dźwignia pod rolkami, lina i przewody kończą się nisko
                 auto const low { fallen != nullptr && fallen->lowest >= data.ground && std::any_of( fallen->parts.begin(), fallen->parts.end(), [ fallen ]( catenary::tensioner_placement const &P ) {
