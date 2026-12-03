@@ -35,6 +35,11 @@ inline constexpr double kPoleLiftMax { 3.0 };           // pole_lift: najwyżej 
 bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy );
 // wpis " guy ..." dla każdego odciągu (ze spacją na początku); pusty, gdy odciągów nie ma
 std::string write_guys( std::vector<pole_guy> const &Guys );
+// fundament wylewany słupa (Jan 2026-12-02): wykonanie 1-4 (model fundamentu z końcówką -0N: 01 szlak, 02 międzytorze, 03 peron
+// niski, 04 peron wysoki) i tekstura 1-4 (_N), 0 - jak w danych słupa; wpis "foundation <wykonanie> <tekstura>"
+inline constexpr int kFoundationVariants { 4 };
+bool parse_foundation( std::vector<std::string> const &Values, int &Variant, int &Skin );
+std::string write_foundation( int Variant, int Skin );
 
 // jeden wpis "node <max> <min> <nazwa> suspension ... endsuspension"
 struct suspension {
@@ -147,6 +152,9 @@ struct suspension {
     double pole_lift { 0.0 };
     // odciągi słupa do ziemi (pole_guy); tylko wpis, który stawia słup
     std::vector<pole_guy> guys;
+    // wykonanie i tekstura fundamentu wylewanego (parse_foundation); tylko wpis, który stawia słup
+    int foundation_variant { 0 };
+    int foundation_skin { 0 };
 };
 
 // wskaźniki We do zawieszenia na wysięgniku: nazwa we wpisie, model (względem katalogu modeli), warianty tekstury (zużycie)
@@ -230,6 +238,9 @@ struct chain {
         std::string kind { "resin" };
         std::string power;
         double at { -1.0 };     // m od podwieszenia "after"; ujemne - w połowie przęsła
+        // tekstura (Jan 2026-12-02, "skin <tekstura>" po "at", siec_trakcyjna/siec_*): pusta - wg stanu drutów łańcucha ("state":
+        // nowe - siec_new, przejściowe - siec_used, zaśniedziałe - siec_old); z wpisem - np. izolator wymieniony na nowy
+        std::string skin;
     };
     std::vector<section_insulator> insulators;
     // druga sieć wysięgnika (Jan 2026-10-30, przęsła naprężenia: 102x - druga lina i drugi przewód, 117x/118x, 0115/0116, 0135/0136,
@@ -320,6 +331,8 @@ struct anchor {
     // "guy"). Edytor przy stawianiu kotwienia dodaje odciąg w przedłużeniu kotwienia (na istniejącym słupie - do jego podwieszenia)
     double      pole_lift { 0.0 };
     std::vector<pole_guy> guys;
+    int         foundation_variant { 0 };   // fundament wylewany własnego słupa, jak w podwieszeniu ("foundation")
+    int         foundation_skin { 0 };
 };
 
 // bramka: dwa słupy i dźwigar między nimi, wpis

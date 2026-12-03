@@ -129,6 +129,44 @@ bool render_pole_guy_ui(catenary::pole_guy &Guy, glm::dvec2 const &Pole, glm::dv
 // the pole higher / lower than the rail heads and its rod guys to the ground (Jan 2026-12-01; volume 4 of the ESN catalogue, cards 1540 /
 // 1550 / 1560, insulated 1570 / 1580). Toward: the wires (a suspension) or the last pole (an anchor) - "away" goes straight away from
 // them, in line with the anchoring. Points: the holes for guys in the pole (0 - the clamp 1550). true - something was changed
+// the execution and the texture of the cast foundation of a pole (Jan 2026-12-02), each "as the pole has it" or 1-4; true - changed
+bool render_foundation_ui(int &Variant, int &Skin)
+{
+	auto changed{false};
+	ImGui::PushID("foundation");
+	std::array<std::string, catenary::kFoundationVariants + 1> const executions{STR("As the pole has it"), STR("01 line"), STR("02 between tracks"), STR("03 low platform"), STR("04 high platform")};
+	if (ImGui::BeginCombo(STR_C("Foundation execution"), executions[static_cast<std::size_t>(std::clamp(Variant, 0, catenary::kFoundationVariants))].c_str()))
+	{
+		for (int k = 0; k <= catenary::kFoundationVariants; ++k)
+			if (ImGui::Selectable(executions[static_cast<std::size_t>(k)].c_str(), k == Variant) && k != Variant)
+			{
+				Variant = k;
+				changed = true;
+			}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The model of the cast foundation: its head differs by where the pole stands"));
+	auto const skinlabel{Skin == 0 ? STR("As the pole has it") : format(STR_C("Texture %d"), Skin)};
+	if (ImGui::BeginCombo(STR_C("Foundation texture"), skinlabel.c_str()))
+	{
+		for (int k = 0; k <= catenary::kFoundationVariants; ++k)
+		{
+			auto const label{k == 0 ? STR("As the pole has it") : format(STR_C("Texture %d"), k)};
+			if (ImGui::Selectable(label.c_str(), k == Skin) && k != Skin)
+			{
+				Skin = k;
+				changed = true;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Which of the foundation textures (wear, colour) this pole gets, apart from its execution"));
+	ImGui::PopID();
+	return changed;
+}
+
 bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
 {
 	auto changed{false};
@@ -172,10 +210,14 @@ bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, gl
 
 // the guy of a new anchor (Jan 2026-12-01: always, in line with the anchoring - from the point "toward" through the pole on). On the pole of
 // a suspension it goes to the entry that puts the pole, unless that one already has a guy that way (+-20 deg); on a gantry mast none
+// Along - the direction of the end of the chain towards the anchor (from the last but one suspension to the last one, in the plan):
+// the guy goes on that way, along the track (Jan 2026-12-02: from the point "toward" alone it went across the track where the anchor
+// pole stands abreast of the last suspension); without it - away from "toward"
 template <typename UndoList>
-void anchor_guy(catenary::anchor &Data, int const Group, UndoList &Undo)
+void anchor_guy(catenary::anchor &Data, int const Group, UndoList &Undo, glm::dvec2 const &Along = glm::dvec2{0.0})
 {
-	auto const heading{away_heading(glm::dvec2{Data.pole[0], Data.pole[2]}, glm::dvec2{Data.toward[0], Data.toward[2]})};
+	auto const heading{glm::length(Along) > 1e-6 ? std::fmod(std::atan2(Along.y, Along.x) * 180.0 / std::numbers::pi + 360.0, 360.0)
+	                                              : away_heading(glm::dvec2{Data.pole[0], Data.pole[2]}, glm::dvec2{Data.toward[0], Data.toward[2]})};
 	auto const facing = [heading](std::vector<catenary::pole_guy> const &Guys) {
 		return std::ranges::any_of(Guys, [heading](catenary::pole_guy const &Guy) {
 			auto const off{std::abs(std::fmod(Guy.heading - heading + 540.0, 360.0) - 180.0)};
@@ -577,6 +619,8 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.lean = Current.lean;             // and so does the lean of the pole
 	Data.pole_lift = Current.pole_lift;   // and the pole up / down and its guys to the ground
 	Data.guys = Current.guys;
+	Data.foundation_variant = Current.foundation_variant; // and the execution and texture of its cast foundation
+	Data.foundation_skin = Current.foundation_skin;
 	Data.arrester = Current.arrester;     // and the lightning arrester on it
 	Data.arrester_drop = Current.arrester_drop;
 	Data.arrester_away = Current.arrester_away;
@@ -4499,7 +4543,16 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 		// the rollers at the height of the card (the wires; split anchors of the messenger above them - ASSUMPTION: one device)
 		if (std::abs(card.anchor_wire - 6.70) > 1e-3)
 			data.height = card.anchor_wire;
-		anchor_guy(data, group_id, tool.undo); // a guy in line with the anchoring (Jan 2026-12-01)
+		// the end of the chain: from the last but one suspension to the last one (towards the anchor)
+		glm::dvec2 along{0.0};
+		if (list.size() >= 2)
+		{
+			auto const &prior{start ? list[1] : list[list.size() - 2]};
+			for (std::size_t index = 0; index < catenary_scene_size(); ++index)
+				if (auto const *other{catenary_scene_get(index)}; other != nullptr && other->name == prior && catenary_scene_file_of(index) == file)
+					along = glm::dvec2{toward->at[0] - other->at[0], toward->at[2] - other->at[2]};
+		}
+		anchor_guy(data, group_id, tool.undo, along); // a guy in line with the anchoring (Jan 2026-12-01), along the track
 		catenary_change added;
 		added.group = group_id;
 		added.anchor = true;
@@ -7513,7 +7566,8 @@ bool catenary_editor::catenary_anchor_create(std::size_t const Chain, bool const
 	}
 	else
 		(Start ? changed.anchor_start : changed.anchor_end) = data.name;
-	anchor_guy(data, tool.group, tool.undo); // a guy in line with the anchoring (Jan 2026-12-01)
+	glm::dvec2 const along{last->at[0] - previous->at[0], last->at[2] - previous->at[2]};
+	anchor_guy(data, tool.group, tool.undo, along); // a guy in line with the anchoring (Jan 2026-12-01), along the track
 	catenary_change added;
 	added.group = tool.group;
 	added.anchor = true;
@@ -7929,6 +7983,8 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 			auto const *pole{catalog != nullptr ? catalog->pole(data.pole_type) : nullptr};
 			auto const points{pole != nullptr ? static_cast<int>(pole->guys.size()) : 0};
 			if (render_pole_guys_ui(data.guys, data.pole_lift, glm::dvec2{data.pole[0], data.pole[2]}, glm::dvec2{data.toward[0], data.toward[2]}, points, tool.expert))
+				edited = true;
+			if (pole != nullptr && false == pole->foundation_skin.empty() && render_foundation_ui(data.foundation_variant, data.foundation_skin))
 				edited = true;
 		}
 		ImGui::PopItemWidth();
@@ -9905,7 +9961,10 @@ void catenary_editor::render_catenary_cantilever_ui()
 				{
 					auto changed{*standing};
 					auto const points{static_cast<int>(pole->guys.size())};
-					if (render_pole_guys_ui(changed.guys, changed.pole_lift, glm::dvec2{standing->pole[0], standing->pole[2]}, glm::dvec2{standing->at[0], standing->at[2]}, points, tool.expert))
+					auto touched{render_pole_guys_ui(changed.guys, changed.pole_lift, glm::dvec2{standing->pole[0], standing->pole[2]}, glm::dvec2{standing->at[0], standing->at[2]}, points, tool.expert)};
+					if (false == pole->foundation_skin.empty())
+						touched = render_foundation_ui(changed.foundation_variant, changed.foundation_skin) || touched;
+					if (touched)
 					{
 						if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != owner || tool.undo.back().chain || false == ImGui::IsMouseDragging(0))
 						{
@@ -10176,6 +10235,25 @@ void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 		{
 			own.power = power;
 			update = true;
+		}
+		// its texture: by the state of the wires of the chain, or by hand - e.g. replaced with a new one (Jan 2026-12-02)
+		{
+			std::array<std::string, 5> const skins{"", "siec_trakcyjna/siec_new", "siec_trakcyjna/siec_used", "siec_trakcyjna/siec_old", "siec_trakcyjna/siec_extreme"};
+			std::array<std::string, 5> const labels{STR("By the state of the wires"), STR("New"), STR("Used"), STR("Old"), STR("Extreme")};
+			auto const current{std::ranges::find(skins, own.skin)};
+			auto const shown{current != skins.end() ? static_cast<std::size_t>(current - skins.begin()) : 0};
+			if (ImGui::BeginCombo(STR_C("Insulator texture"), labels[shown].c_str()))
+			{
+				for (std::size_t k = 0; k < skins.size(); ++k)
+					if (ImGui::Selectable(labels[k].c_str(), k == shown) && k != shown)
+					{
+						own.skin = skins[k];
+						update = true;
+					}
+				ImGui::EndCombo();
+			}
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", STR_C("By default the section insulator wears like the wires of its chain (new, used, tarnished); set it by hand where it was replaced or differs"));
 		}
 		ImGui::PopItemWidth();
 		// where in the span: from this pole, by default in the middle

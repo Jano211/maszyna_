@@ -37,7 +37,7 @@ std::string_view constexpr guy_error { "\"guy\" needs six values: direction in d
 
 // słowa kluczowe wewnątrz wpisu podwieszenia
 bool is_keyword( std::string const &Token ) {
-    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "pole_lift", "guy", "endsuspension" };
+    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "pole_lift", "guy", "foundation", "endsuspension" };
     return keywords.find( Token ) != keywords.end();
 }
 
@@ -164,6 +164,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                         if( insulator.kind != "resin" && insulator.kind != "ceramic" ) { report( line.name, "insulator kind \"" + insulator.kind + "\" isn't \"resin\" or \"ceramic\"" ); good = false; }
                         insulator.power = ( power == "-" ? std::string() : power );
                         if( index < count && Tokens[ index ] == "at" ) { ++index; number( insulator.at ); }
+                        if( index < count && Tokens[ index ] == "skin" ) { ++index; one( insulator.skin ); }
                         line.insulators.push_back( insulator );
                     }
                 }
@@ -436,6 +437,13 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                     number( line.pole_lift );
                     if( std::abs( line.pole_lift ) > kPoleLiftMax ) { report( line.name, "\"pole_lift\" goes up to 3 m either way" ); line.pole_lift = 0.0; good = false; }
                 }
+                else if( key == "foundation" ) {
+                    std::vector<std::string> list;
+                    while( index < count && list.size() < 2 && Tokens[ index ] != "endanchor" && Tokens[ index ] != "node" ) { list.push_back( Tokens[ index++ ] ); }
+                    if( false == parse_foundation( list, line.foundation_variant, line.foundation_skin ) ) {
+                        report( line.name, "\"foundation\" needs two whole numbers 0-4: the execution and the texture of the cast foundation (0 - as the pole has it)" ); good = false;
+                    }
+                }
                 else if( key == "guy" ) {
                     std::vector<std::string> list;
                     while( index < count && list.size() < 6 && Tokens[ index ] != "endanchor" && Tokens[ index ] != "node" ) { list.push_back( Tokens[ index++ ] ); }
@@ -570,6 +578,11 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 if( list.size() == 1 && to_number( list[ 0 ], entry.pole_lift ) && std::abs( entry.pole_lift ) <= kPoleLiftMax ) {}
                 else { report( entry.name, "\"pole_lift\" needs one number of metres, up to 3: the pole raised (+) or lowered (-) against the rail head" ); entry.pole_lift = 0.0; good = false; }
             }
+            else if( key == "foundation" ) {
+                if( false == parse_foundation( list, entry.foundation_variant, entry.foundation_skin ) ) {
+                    report( entry.name, "\"foundation\" needs two whole numbers 0-4: the execution and the texture of the cast foundation (0 - as the pole has it)" ); good = false;
+                }
+            }
             else if( key == "guy" ) {
                 if( pole_guy guy; entry.guys.size() < kGuysMax && parse_guy( list, guy ) ) { entry.guys.push_back( guy ); }
                 else { report( entry.name, std::string( guy_error ) ); good = false; }
@@ -703,6 +716,7 @@ std::string write_suspension( suspension const &Entry ) {
     if( Entry.lean != 0.0 ) { text += " lean " + number( Entry.lean, 2 ); }
     if( Entry.pole_lift != 0.0 ) { text += " pole_lift " + number( Entry.pole_lift, 3 ); }
     text += write_guys( Entry.guys );
+    text += write_foundation( Entry.foundation_variant, Entry.foundation_skin );
     if( Entry.arrester ) { text += " arrester " + number( Entry.arrester_drop, 2 ) + ( Entry.arrester_away ? " arrester_away" : "" ); }
     if( Entry.dismantled >= 0 ) { text += std::string( " dismantled " ) + dismantled_name( Entry.dismantled ); }
     if( Entry.dismantled_steady >= 0 ) { text += Entry.dismantled_steady == 1 ? " dismantled_steady off" : " dismantled_steady hang"; }
@@ -765,6 +779,7 @@ std::string write_chain( chain const &Entry ) {
     for( auto const &insulator : Entry.insulators ) {
         text += " insulator " + insulator.after + " " + insulator.kind + " " + ( insulator.power.empty() ? std::string( "-" ) : insulator.power );
         if( insulator.at >= 0.0 ) { text += " at " + number( std::round( insulator.at * 100.0 ) / 100.0 ); }
+        if( false == insulator.skin.empty() ) { text += " skin " + insulator.skin; }
     }
     for( auto const &connection : Entry.connections ) {
         text += " connection " + connection.after + " " + connection.card + " " + connection.other;
@@ -948,6 +963,7 @@ std::string write_anchor( anchor const &Entry ) {
     if( false == Entry.skin.empty() ) { text += " skin " + Entry.skin; }
     if( Entry.pole_lift != 0.0 ) { text += " pole_lift " + number( Entry.pole_lift, 3 ); }
     text += write_guys( Entry.guys );
+    text += write_foundation( Entry.foundation_variant, Entry.foundation_skin );
     return text + " endanchor";
 }
 
@@ -1043,6 +1059,25 @@ bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy ) {
     guy.point = static_cast<int>( point );
     Guy = guy;
     return true;
+}
+
+bool parse_foundation( std::vector<std::string> const &Values, int &Variant, int &Skin ) {
+    double variant { 0.0 };
+    double skin { 0.0 };
+    auto const whole = []( double const Value ) { return Value >= 0.0 && Value <= kFoundationVariants && std::abs( Value - std::round( Value ) ) < 1e-9; };
+    if( Values.size() != 2 || false == to_number( Values[ 0 ], variant ) || false == to_number( Values[ 1 ], skin ) || false == whole( variant ) || false == whole( skin ) ) {
+        Variant = 0;
+        Skin = 0;
+        return false;
+    }
+    Variant = static_cast<int>( std::lround( variant ) );
+    Skin = static_cast<int>( std::lround( skin ) );
+    return true;
+}
+
+std::string write_foundation( int const Variant, int const Skin ) {
+    if( Variant == 0 && Skin == 0 ) { return {}; }
+    return " foundation " + std::to_string( Variant ) + " " + std::to_string( Skin );
 }
 
 std::string write_guys( std::vector<pole_guy> const &Guys ) {

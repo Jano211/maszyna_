@@ -18004,3 +18004,51 @@ msgstr "Dodaj odciąg do ziemi"
 
 msgid "A rod guy to the ground (up to 4 on a pole): two rods with a turnbuckle, on a steel pole the eye goes in a hole of the pole, otherwise on the clamp 1550. Stand-in solids until the models come"
 msgstr "Odciąg prętowy do ziemi (do 4 na słupie): dwa pręty z nakrętką rzymską, na słupie stalowym ucho w otworze słupa, na innych na obejmie 1550. Bryły zastępcze do czasu modeli"
+
+msgid "As the pole has it"
+msgstr "Jak w danych słupa"
+
+msgid "01 line"
+msgstr "01 szlak"
+
+msgid "02 between tracks"
+msgstr "02 międzytorze"
+
+msgid "03 low platform"
+msgstr "03 peron niski"
+
+msgid "04 high platform"
+msgstr "04 peron wysoki"
+
+msgid "Foundation execution"
+msgstr "Wykonanie fundamentu"
+
+msgid "The model of the cast foundation: its head differs by where the pole stands"
+msgstr "Model fundamentu wylewanego: głowica różni się zależnie od tego, gdzie stoi słup"
+
+msgid "Texture %d"
+msgstr "Tekstura %d"
+
+msgid "Foundation texture"
+msgstr "Tekstura fundamentu"
+
+msgid "Which of the foundation textures (wear, colour) this pole gets, apart from its execution"
+msgstr "Którą z tekstur fundamentu (zużycie, kolor) dostaje ten słup, niezależnie od wykonania"
+
+msgid "By the state of the wires"
+msgstr "Wg stanu drutów"
+
+msgid "Used"
+msgstr "Używany"
+
+msgid "Old"
+msgstr "Stary"
+
+msgid "Extreme"
+msgstr "Skrajnie zużyty"
+
+msgid "Insulator texture"
+msgstr "Tekstura izolatora"
+
+msgid "By default the section insulator wears like the wires of its chain (new, used, tarnished); set it by hand where it was replaced or differs"
+msgstr "Domyślnie izolator sekcyjny zużywa się jak druty jego łańcucha (nowe, przejściowe, zaśniedziałe); ustaw ręcznie, gdzie go wymieniono albo jest inny"
