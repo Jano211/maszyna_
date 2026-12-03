@@ -2,6 +2,10 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – NA POCZĄTKU PRZYPOMNIEĆ (Jan 2026-12-04 00:35)
+
+- Przy najbliższej okazji przypomnieć: do 0568 (uchwyty odległościowe) trzeba zrobić 6421.
+
 ## START TUTAJ – 2026-12-04 00:45 – drobnica z modeli w bryłach przęseł: uchwyty wieszaków 5420 / 5440 (exe NIESPRAWDZONE)
 
 - Jan 00:13: droga „trudniejsza” - osprzęt przęsła z modeli zlepiony w JEDNĄ bryłę przęsła z teksturą (nie tysiące modeli).
