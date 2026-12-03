@@ -549,6 +549,16 @@ rope_clamp_model( catenary::wire_data const &Rope ) {
     return "siec_trakcyjna/components/5440-0" + std::to_string( best.second ) + ".t3d";
 }
 
+// zacisk linki Y na linie nośnej (KUCA 5520-16/17/18, CuNi2Si; Jan 2026-12-04): wykonanie wg liny nośnej - L25-95, L25-120, L25-150.
+// Model: lina nośna wzdłuż X modelu od zera do "wire_1", linka Y pod nią od "y_start" do "y_end" (+X - w stronę podwieszenia)
+std::string
+y_clamp_model( catenary::wire_data const &Rope ) {
+    auto const area { Rope.area > 0.0 ? Rope.area * 1e6 : 120.0 };
+    if( area <= 95.0 + 1e-6 ) { return "siec_trakcyjna/components/5520-16.t3d"; }
+    if( area <= 120.0 + 1e-6 ) { return "siec_trakcyjna/components/5520-17.t3d"; }
+    return "siec_trakcyjna/components/5520-18.t3d";
+}
+
 // części jednego modelu w przęśle
 struct fitting_batch {
     std::string model;
@@ -570,50 +580,89 @@ same_point( catenary::vec3 const &A, glm::dvec3 const &B ) {
     return std::abs( A.x - B.x ) < 1e-6 && std::abs( A.y - B.y ) < 1e-6 && std::abs( A.z - B.z ) < 1e-6;
 }
 
-// uchwyty wieszaków, które rysują modele (Jan 2026-12-04): na przewodzie 5420, na linie nośnej i lince Y 5440 wg przekroju. Zdjęte z
-// brył zastępczych przęsła; koniec wieszaka przeniesiony z osi przewodu / liny do ucha uchwytu. Uchwyt, którego modelu nie ma, zostaje
-// bryłą zastępczą
+// stan zbierania części z modeli w jednym przęśle
+struct clamp_taking {
+    catenary::span_geometry &geometry;
+    catenary::network_definition const &definition;
+    std::vector<fitting_batch> batches;
+    std::map<std::string, glm::dvec3, std::less<>> points;
+
+    bool point( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+        auto const key { Model + "|" + Name };
+        if( auto const found { points.find( key ) }; found != points.end() ) { Point = found->second; return true; }
+        if( false == CatenaryFittings.point( Model, Name, Point ) ) { return false; }
+        points.emplace( key, Point );
+        return true;
+    }
+    void add( std::string const &Model, catenary_fitting_place const &Place ) {
+        auto batch { std::ranges::find_if( batches, [ &Model ]( fitting_batch const &Batch ) { return Batch.model == Model; } ) };
+        if( batch == batches.end() ) { batch = batches.insert( batches.end(), fitting_batch { Model, {} } ); }
+        batch->places.push_back( Place );
+    }
+    // koniec elementu Kind w punkcie Position (To - koniec "to", inaczej "from") przeniesiony do At
+    void move_end( catenary::element_kind const Kind, glm::dvec3 const &Position, bool const To, glm::dvec3 const &At ) {
+        for( auto &element : geometry.elements ) {
+            if( element.kind != Kind ) { continue; }
+            auto &end { To ? element.to : element.from };
+            if( false == same_point( end, Position ) ) { continue; }
+            end = catenary::vec3 { At.x, At.y, At.z };
+            return;
+        }
+    }
+    // uchwyt wieszaka (5420 na przewodzie, 5440 na linie): wieszak kończy się w uchu
+    bool hanger_clamp( catenary::span_fitting const &Fitting ) {
+        auto const wire { Fitting.kind == catenary::fitting_kind::wire_clamp };
+        auto const model { wire ? kWireClampModel : rope_clamp_model( Fitting.on_y ? definition.y_wire : definition.messenger_wire ) };
+        glm::dvec3 eye;
+        if( false == point( model, "eye", eye ) ) { return false; }
+        catenary_fitting_place const place { glm::dvec3 { Fitting.position.x, Fitting.position.y, Fitting.position.z }, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } };
+        add( model, place );
+        move_end( catenary::element_kind::hanger, place.position, wire, fitting_point( place, eye ) );
+        return true;
+    }
+    // zacisk linki Y (5520): +X modelu w stronę podwieszenia (przy początku przęsła -along, przy końcu +along); linka Y od podwieszenia
+    // kończy się w "y_end". Tylko przy jednej linie nośnej (przy dwóch linka Y przechodzi w dolną linę)
+    bool y_clamp( catenary::span_fitting const &Fitting ) {
+        if( definition.type.messenger_count > 1 ) { return false; }
+        auto const model { y_clamp_model( definition.messenger_wire ) };
+        glm::dvec3 yend;
+        if( false == point( model, "y_end", yend ) ) { return false; }
+        glm::dvec3 const position { Fitting.position.x, Fitting.position.y, Fitting.position.z };
+        glm::dvec3 const along { Fitting.along.x, 0.0, Fitting.along.z };
+        // przy którym końcu przęsła: linka Y kończy się tu ("to") - przy początku, zaczyna ("from") - przy końcu
+        auto atstart { false };
+        for( auto const &element : geometry.elements ) {
+            if( element.kind == catenary::element_kind::y_rope && same_point( element.to, position ) ) { atstart = true; break; }
+        }
+        auto const toward { atstart ? along * -1.0 : along };
+        // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
+        catenary_fitting_place const place { position, glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, toward ) };
+        add( model, place );
+        move_end( catenary::element_kind::y_rope, position, atstart, fitting_point( place, yend ) );
+        return true;
+    }
+};
+
+// części, które rysują modele (Jan 2026-12-04): uchwyty wieszaków na przewodzie 5420, na linie nośnej i lince Y 5440 wg przekroju,
+// zaciski linki Y 5520 wg liny nośnej. Zdjęte z brył zastępczych przęsła; końce wieszaków i linek Y przeniesione do punktów części.
+// Część, której modelu nie ma, zostaje bryłą zastępczą
 std::vector<fitting_batch>
 take_clamps( catenary::span_geometry &Geometry, catenary::network_definition const &Definition ) {
-    std::vector<fitting_batch> batches;
-    if( CatenaryFittings.eye == nullptr ) { return batches; }
-    auto const model_of = [ &Definition ]( catenary::span_fitting const &Fitting ) -> std::string {
-        if( Fitting.kind == catenary::fitting_kind::wire_clamp ) { return kWireClampModel; }
-        if( Fitting.kind == catenary::fitting_kind::rope_clamp ) { return rope_clamp_model( Fitting.on_y ? Definition.y_wire : Definition.messenger_wire ); }
-        return {};
-    };
-    std::map<std::string, glm::dvec3> eyes;
-    auto const eye_of = [ &eyes ]( std::string const &Model, glm::dvec3 &Eye ) {
-        if( auto const found { eyes.find( Model ) }; found != eyes.end() ) { Eye = found->second; return true; }
-        if( false == CatenaryFittings.eye( Model, Eye ) ) { return false; }
-        eyes.emplace( Model, Eye );
-        return true;
-    };
+    clamp_taking taking { Geometry, Definition, {}, {} };
+    if( CatenaryFittings.point == nullptr ) { return {}; }
     std::vector<bool> taken( Geometry.fittings.size(), false );
     for( std::size_t k = 0; k < Geometry.fittings.size(); ++k ) {
         auto const &fitting { Geometry.fittings[ k ] };
-        auto const model { model_of( fitting ) };
-        glm::dvec3 eye;
-        if( model.empty() || false == eye_of( model, eye ) ) { continue; }
-        catenary_fitting_place const place { glm::dvec3 { fitting.position.x, fitting.position.y, fitting.position.z }, glm::dvec3 { fitting.along.x, fitting.along.y, fitting.along.z } };
-        auto batch { std::ranges::find_if( batches, [ &model ]( fitting_batch const &Batch ) { return Batch.model == model; } ) };
-        if( batch == batches.end() ) { batch = batches.insert( batches.end(), fitting_batch { model, {} } ); }
-        batch->places.push_back( place );
-        taken[ k ] = true;
-        // wieszak: na przewodzie kończy się (to), na linie zaczyna (from) w osi - przeniesiony do ucha
-        auto const at { fitting_point( place, eye ) };
-        auto const wire { fitting.kind == catenary::fitting_kind::wire_clamp };
-        for( auto &element : Geometry.elements ) {
-            if( element.kind != catenary::element_kind::hanger ) { continue; }
-            auto &end { wire ? element.to : element.from };
-            if( false == same_point( end, place.position ) ) { continue; }
-            end = catenary::vec3 { at.x, at.y, at.z };
-            break;
+        switch( fitting.kind ) {
+            case catenary::fitting_kind::wire_clamp:
+            case catenary::fitting_kind::rope_clamp: { taken[ k ] = taking.hanger_clamp( fitting ); break; }
+            case catenary::fitting_kind::y_clamp: { taken[ k ] = taking.y_clamp( fitting ); break; }
+            default: { break; }
         }
     }
     std::size_t index { 0 };
     std::erase_if( Geometry.fittings, [ &taken, &index ]( catenary::span_fitting const & ) { return taken[ index++ ]; } );
-    return batches;
+    return taking.batches;
 }
 
 // LOD osprzętu z modeli przy tej odległości kamery od przęsła (Jan 2026-12-04; drobnica: LOD0-3), z zapasem 2 m przy zmianie, żeby

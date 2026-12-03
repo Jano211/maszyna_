@@ -103,8 +103,9 @@ struct catenary_fitting_place {
     glm::dvec3 along;       // kierunek przewodu (poziomy)
 };
 struct catenary_fitting_hooks {
-    // ucho części (pusty obiekt "eye") w układzie modelu silnika: x w poprzek, y w górę, z wzdłuż; false - modelu nie ma
-    bool ( *eye )( std::string const &Model, glm::dvec3 &Eye ) { nullptr };
+    // punkt części (pusty obiekt, np. "eye", "y_end") w układzie modelu silnika: x w poprzek, y w górę, z wzdłuż; false - modelu nie ma;
+    // punktu w modelu nie ma - zero
+    bool ( *point )( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) { nullptr };
     // trójkąty części (LOD 0-3) w miejscach Places, względem Origin, dopisane do Out; false - modelu nie ma
     bool ( *build )( std::string const &Model, int Lod, std::vector<catenary_fitting_place> const &Places, glm::dvec3 const &Origin, gfx::vertex_array &Out ) { nullptr };
     // materiał tekstury osprzętu wg stanu przęsła (TTraction::DamageFlag); 0 - brak
