@@ -340,6 +340,14 @@ fitting_skin( std::string const &Skin ) {
     return Skin;
 }
 
+// tekstura osprzętu wg stanu drutów łańcucha ("state": 0 nowe, 2 przejściowe, 1 zaśniedziałe) - dla izolatora sekcyjnego bez własnej
+std::string
+wire_state_skin( int const State ) {
+    if( State == 1 ) { return "siec_trakcyjna/siec_old"; }
+    if( State == 2 ) { return "siec_trakcyjna/siec_used"; }
+    return fitting_default();
+}
+
 // kotwienie ciężarowe z pliku: słup kotwowy i urządzenie naprężające; końce drutów dla łańcuchów
 struct scene_anchor {
     catenary::anchor data;
@@ -502,6 +510,20 @@ bool Initialized { false };
 std::vector<std::pair<std::string, catenary::suspension_file>> Pending;
 // uwagi solvera już wypisane do logu; ta sama uwaga dla tej samej karty idzie tylko raz, żeby nie zalać logu
 std::set<std::string> Notes;
+
+// fundament wylewany w wybranym wykonaniu / z wybraną teksturą (Jan 2026-12-02): końcówka "-0K" modelu albo "_K" tekstury z danych
+// słupa podmieniona na Variant (1-4); 0, nazwa bez takiej końcówki albo fundament bez tekstury (palowy) - bez zmian
+std::string foundation_variant( std::string const &Name, int const Variant, bool const Model ) {
+    if( Variant < 1 || Variant > catenary::kFoundationVariants || Name.size() < 3 ) { return Name; }
+    auto const last { Name.back() };
+    if( last < '0' || last > '9' ) { return Name; }
+    auto const before { Name[ Name.size() - 2 ] };
+    auto const fits { Model ? ( before == '0' && Name[ Name.size() - 3 ] == '-' ) : before == '_' };
+    if( false == fits ) { return Name; }
+    auto out { Name };
+    out.back() = static_cast<char>( '0' + Variant );
+    return out;
+}
 
 // słup wpisu z katalogu, podniesiony o "pole_lift" wpisu (Jan 2026-12-01); kopia w Storage, gdy podniesiony. nullptr - brak typu
 catenary::cantilever_pole const *
@@ -1653,16 +1675,19 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto skin { fittingskin };
         if( placement.role == "pole" ) { skin = poleskin( placement.part ); }
         else if( placement.role == "foundation" ) {
-            // fundament wylewany z teksturą z danych słupa (Jan 2026-12-02, fundamenty_lane_N); inne - z modelu
+            // fundament wylewany z teksturą z danych słupa (Jan 2026-12-02, fundamenty_lane_N), w wykonaniu i z teksturą wybranymi
+            // w podwieszeniu; inne - z modelu
             auto const *standing { Catalog.pole( data.pole_type ) };
-            skin = ( standing != nullptr && false == standing->foundation_skin.empty() ? standing->foundation_skin : std::string( "none" ) );
+            skin = ( standing != nullptr && false == standing->foundation_skin.empty() ? foundation_variant( standing->foundation_skin, data.foundation_skin, false ) : std::string( "none" ) );
         }
         else if( placement.role == "arrester" ) { skin = arrester_skin( fittingskin, arresterskin, arresterskin_default ); }
         else if( placement.role == "sign" ) { skin = sign_skin( data ); }
         else if( auto const *own { Catalog.part( placement.part ) }; own != nullptr && false == own->skin.empty() ) { skin = arrester_skin( fittingskin, own->skin, own->skin_default ); }
+        auto modelfile { placement.model.empty() ? Catalog.models() + placement.part : placement.model };
+        if( placement.role == "foundation" && skin != "none" ) { modelfile = foundation_variant( modelfile, data.foundation_variant, true ); }
         auto entry {
             "node " + text_number( data.range_max, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
-            + ( placement.model.empty() ? Catalog.models() + placement.part : placement.model ) + ".t3d "
+            + modelfile + ".t3d "
             + skin
             + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) };
         if( part.scale[ 0 ] != 1.0 || part.scale[ 1 ] != 1.0 || part.scale[ 2 ] != 1.0 ) {
@@ -3007,7 +3032,13 @@ assemble_anchor( scene_anchor &Anchor ) {
         }
         glm::dvec3 const base { axis.x, axis.y + pole->lift, axis.z };
         place( pole->model, placement, poleheading, base, pole->skin.empty() ? std::string( "none" ) : pole->skin );
-        if( false == pole->foundation.empty() ) { place( pole->foundation, placement, poleheading, base, pole->foundation_skin.empty() ? std::string( "none" ) : pole->foundation_skin ); }
+        if( false == pole->foundation.empty() ) {
+            if( pole->foundation_skin.empty() ) { place( pole->foundation, placement, poleheading, base, std::string( "none" ) ); }
+            else {
+                place( foundation_variant( pole->foundation, data.foundation_variant, true ), placement, poleheading, base,
+                       foundation_variant( pole->foundation_skin, data.foundation_skin, false ) );
+            }
+        }
         guy_pole frame;
         frame.pole = pole;
         frame.base = base;
@@ -4486,7 +4517,7 @@ disconnector_frame_of( scene_disconnector const &Item, disconnector_frame &Frame
     return true;
 }
 
-void span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, double const ( *Points )[ 3 ], int Count, glm::dvec3 *Out );
+void span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, double const ( *Points )[ 3 ], int Count, glm::dvec3 *Out, std::string const &Skin = fitting_default() );
 
 // gdzie stawiać modele odłącznika: łańcuch i przęsło, przy którym odłącznik się rysuje (części stawiane razem z przęsłem)
 struct disconnector_host {
@@ -6379,7 +6410,7 @@ section_gap_text( scene_chain const &Chain, std::size_t const Span, double const
 // 2026-11-16: izolator w linie nośnej ma iść w kącie opadu liny, nie poziomo); Y modelu zostaje poziomo, prostopadle; w Out położenia
 // punktów Points modelu w scenerii. Stawiana razem z przęsłem (span_parts)
 void
-span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, double const ( *Points )[ 3 ], int const Count, glm::dvec3 *Out ) {
+span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, double const ( *Points )[ 3 ], int const Count, glm::dvec3 *Out, std::string const &Skin ) {
     auto const &data { Chain.data };
     auto const *catalog { cantilevers() };
     if( glm::length( Direction ) < 1e-6 ) { return; }
@@ -6415,7 +6446,7 @@ span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, 
     auto const scened { catenary::cantilever_to_scene( placement, heading ) };
     auto const entry {
         "node " + text_number( data.range_max > 0.0 ? data.range_max : 1000.0, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
-        + catalog->models() + Part + ".t3d " + fitting_default()
+        + catalog->models() + Part + ".t3d " + Skin
         + " angles " + text_number( scened.angles[ 0 ] ) + " " + text_number( scened.angles[ 1 ] ) + " " + text_number( scened.angles[ 2 ] ) + " endmodel" };
     glm::dvec3 const at { From.x + scened.offset[ 0 ], From.y + scened.offset[ 1 ], From.z + scened.offset[ 2 ] };
     if( auto *model { simulation::State.create_model( entry, "none", at ) }; model != nullptr ) {
@@ -6460,8 +6491,10 @@ section_insulator( scene_chain &Chain, std::size_t const Span, std::vector<caten
         ropealong = glm::length( ropealong ) > 1e-6 ? glm::normalize( ropealong ) : along;
         // część z zerem w From, osią -X wzdłuż Direction - także ze spadkiem (użytkownik 2026-11-16: izolator w linie nośnej ma iść
         // w kącie opadu liny, nie poziomo); Y modelu zostaje poziomo, prostopadle; zwraca położenie punktu Point modelu w scenerii
+        // tekstura: z wpisu izolatora (wymieniony), bez niej - wg stanu drutów łańcucha (Jan 2026-12-02)
+        auto const skin { insulator.skin.empty() ? wire_state_skin( data.state ) : fitting_skin( insulator.skin ) };
         auto const spawn = [ & ]( std::string const &Part, glm::dvec3 const &From, glm::dvec3 const &Direction, double const ( *Points )[ 3 ], int const Count, glm::dvec3 *Out ) {
-            span_part( Chain, Span, Part, From, Direction, Points, Count, Out );
+            span_part( Chain, Span, Part, From, Direction, Points, Count, Out, skin );
         };
         // element na przewodzie: zero na końcu od strony "a", drugi koniec w stronę "b" (7230: +X modelu w stronę "b", więc -X w stronę "a")
         glm::dvec3 eyes[ 4 ];

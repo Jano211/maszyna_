@@ -9,8 +9,41 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Dane: `pole 1701-0X` (jak dotychczasowy 1701), nowy `pole 1711-0X` (wierzch 8,21, głąb 0,21 / 0,45 na długości 9,50, wzdłuż toru
   0,21; ZAŁOŻENIA: mount_max 8,05, mocowania 03, odgromnik 7310-03 i uchwyty kotwień jak 1701), domyślna tekstura stz_zk_1, grupa
   p_concrete z nowymi nazwami. Jan: wymienne fundamenty betonowe na osobnej teksturze - później.
+- 2026-12-03 01:30 ZROBIONE (1-3 z listy na jutro):
+  1. fundament wylewany - wpis "foundation <wykonanie 0-4> <tekstura 0-4>" w podwieszeniu (wpis, który stawia słup) i kotwieniu z własnym
+     słupem (parse_foundation / write_foundation); scena podmienia końcówkę "-0K" modelu i "_K" tekstury z danych słupa
+     (foundation_variant w catenary_scene.cpp), tylko gdy słup ma foundation_skin (fundamenty palowe bez zmian); 0 = jak w danych.
+     Edytor: dwa combo pod odciągami (render_foundation_ui), keep_lifted je przenosi. Bramki/półbramki (1314/1315) - gdy Jan
+     usunie fundamenty z modeli.
+  2. odciąg nowego kotwienia: anchor_guy dostaje kierunek końca łańcucha (przedostatnie -> ostatnie podwieszenie), więc idzie wzdłuż
+     toru; bez niego jak dawniej (od "toward").
+  3. izolator sekcyjny: "skin <tekstura>" po "at" we wpisie "insulator"; bez niego tekstura wg "state" łańcucha (0 siec_new,
+     2 siec_used, 1 siec_old - wire_state_skin); edytor: combo „Tekstura izolatora”. span_part ma parametr Skin (domyślnie siec_new).
+  Test: test_suspension „fundament wylewany ... i tekstura izolatora sekcyjnego”. 16 napisów w editor_pl.po (G: zgrany, md5 ok).
+- 2026-12-03 DALEJ (kolejność do ustalenia z Janem):
+  - presety regulacji (górne/dolne mocowanie, odsuw, pochylenie, pole_lift) - zapis presetu z panelu, aktywny preset dla nowych
+    słupów, ręczny przycisk „zastosuj” na zaznaczonych / łańcuchu, kopiowane (nie linkowane). Pytania do Jana: co znaczy „odsuw”
+    (oś słupa od toru czy przesunięcie wysięgnika/liny), gdzie trzymać (profil użytkownika czy plik scenerii), filtr typu słupa/karty.
+  - liny przez wkładki chomątkowe proceduralnie: ścieżka wkładki (łuk r + r1, styczne nogi do szczeliny), lina wraca wzdłuż siebie,
+    zaciski 5270 (9317-09) / 5640 (9317-39) co kilka cm, kutasik za ostatnim; pętle wieszaków (6309, 5440), linek ramion, końcówki
+    6306. Z bliska, dalej prosta lina. Pytania: geometria z wymiarów karty czy punkty w modelu, wygląd kutasika, start od odciągów
+    sieci (0311-0326, 0331).
+  - przewód profilowany Djp zamiast sześciokąta (add_prism w catenary_network.cpp): przekrój ~12-14 pkt (Kolprojekt t. 6 26-9871:
+    D 12 / 14,5, a 8,7, (a-b)/2 >= 1,25; rowek ok. 1,38 nad osią, dolna ścianka 27°), stały pion, wytarcie od pantografów wg stanu,
+    LOD (dalej sześciokąt); przełącznik gfx.catenary.profiled_wire w eu07.ini, domyślnie wyłączony.
+  - 5340 (BN-69/9317-74) drugie wykonanie wg innej normy - Kolprojekt cz. 5 s. 87 (z- KATALOG 5 -z.pdf w E:\SYF\INNE\PDF\Katalog ESN).
+  - osprzęt z kart (skrypty Blendera w czacie: osprzet_bn.py, osprzet_bn_2.py - poprawione 43/50/74, kuca_osprzet.py, kuca_6309.py):
+    Jan robi UV i maluje; potem wpisy do danych (zera: oś przewodu / liny). Numery katalogowe: 5270=9317-09, 5310=9317-21,
+    5320=9317-50, 5340=9317-74, 5350=9317-113, 5360=9317-40 (5350/5360 Jan wydziela z modelu izolatora sekcyjnego), 5380=9317-43,
+    5400=9317-08, 5420=9317-11, 5500/5560/5570=9317-12, 5590=9317-38, 5630=0325-24, 5640=9317-39, 6301=9317-07, 6302=9317-73.
+    Materiały: brąz BA1032/BK331 - szczęki 08/09/12/38/39/43/50/74, KUCA 5210/5520-6..8/5550/6410; miedź - 9317-11, -73, kabłąk
+    9317-09, KUCA 5430/5440/5450/6306/6309/6311; CuNi2Si - 5520-16..18; stal ocynk. - 5630, 6305, śruby; A2 - śruby KUCA.
+  - zaległe: łuki i opalanie pantografu (zad. 1-3), „W przęsła” domyślnie wyłączone, punkty guy_N w modelach słupów, odciągi na
+    nogach bramek, 4750 pod odłącznik, lina kotwienia środkowego 0,50 pod główką bez gruntu, sprawdzenie w exe ostatnich zmian.
 - 2026-12-02 00:22: tekstury fundamentów wylewanych są na G: - `siec_trakcyjna/fundamenty_lane_1..4` (.mat / .tga, bez .dds). Modele
 - 2026-12-02 01:10: fundamenty wylewane podpięte (Jan 00:50: 1311 słupy pojedyncze, 1314 nogi bramek, 1315 słupy przestrzenne kratowe typu 1901; na razie tylko 1311 w wykonaniu 01 pod 1701/1711, 1617 i 1665-1667). Nowy klucz słupa `foundation_skin <tekstura>` (cantilever_pole; scena bierze go dla fundamentu podwieszenia i słupa kotwienia, bez niego "none" jak dotąd). 1701/1711 po korekcie Jana (00:41): wierzch 8,00 / 8,75, spód -0,75 (1,20 m w gnieździe 1311-01, którego głowica jest 0,45 nad główką), mount_max 7,84 / 8,59. Nowe 1665-01/1666-01/1667-01 i 1617-15 na 1311-01 (grupy p_ibeam_cast, p_lattice_cast); stare nazwy 1665-1667 stawiają model -01 na palach 1492-01 jak dotąd. 1617-15: mocowania jak 1611-15 (ZAŁOŻENIE). Testy: +1 część (fundament) w test_scene, wierzch 8,00 w test_editor. Dalej: 1314 pod bramki, 1315 pod 1901/1905-07/ESN, wykonania 02-04, wybór tekstury fundamentu.
+- 2026-12-02 01:09 NA JUTRO (Jan): dwa OSOBNE wybory przy słupie - (1) wykonanie fundamentu 1311-01..04 (model: 01 szlak, 02 międzytorze, 03 peron niski, 04 wysoki) i (2) tekstura fundamentu fundamenty_lane_1..4; bez wpisu jak teraz (01 + lane_1). Na razie TYLKO słupy indywidualne (1311). Bramki i półbramki mają fundamenty wklejone w modele - Jan je z nich usunie, wtedy podpinamy 1314 (nogi bramek) i 1315 (przestrzenne kratowe 1901/1905-07/ESN) tak samo. Można wzorem wyboru wariantu słupa (1701-01..04).
+- 2026-12-02 01:25 BŁĄD (Jan): automatyczny odciąg przy tworzeniu kotwienia staje prostopadle do toru, ma równolegle. Przyczyna: anchor_guy (editormodecatenary.cpp) liczy kierunek od słupa od punktu `toward` = przewód na najbliższym podwieszeniu łańcucha; gdy słup kotwowy stoi na wysokości tego podwieszenia, ten punkt leży w poprzek toru. Propozycja: kierunek wzdłuż końca łańcucha (przewód przedostatniego -> ostatniego podwieszenia, od łańcucha na zewnątrz), dotychczasowy tylko gdy łańcuch ma jedno podwieszenie. Już postawione odciągi zostają - obrót suwakiem w panelu. Izolator sekcyjny: tekstura zawsze fitting_default() (siec_new), bez wyboru i niezależnie od stanu drutów. NA JUTRO (Jan 01:23): tekstura izolatora sekcyjnego automatycznie wg stanu drutów łańcucha (jak reszta osprzętu przęsła: siec_new / _used / _old / _extreme), plus ręczna zmiana per izolator (np. gdy ktoś go wymienił na nowy) - opcjonalny dopisek wpisu "insulator", bez niego automat.
   fundamentów Jan wyeksportuje później (skleja kilka wykonań) - wtedy: wymienny fundament przy 1701 / 1711 (i innych nie-palowych),
   tekstura fundamenty_lane_N osobno od słupa. Założenia z 23:00 (ESN-541/542) Jan potwierdził 22:56.
 

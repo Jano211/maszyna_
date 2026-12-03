@@ -231,5 +231,38 @@ int main() {
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
         failed = failed || !good;
     }
+    {
+        // fundament wylewany: wykonanie i tekstura (2026-12-02) w podwieszeniu i kotwieniu; tekstura izolatora sekcyjnego w łańcuchu
+        catenary::suspension_file file; std::vector<std::string> errors;
+        catenary::parse_suspensions( words(
+            "node 1000 0 s1 suspension support slup_1 contact p1 foundation 2 3 endsuspension "
+            "node 1000 0 s2 suspension support slup_2 contact p1 endsuspension "
+            "node 1000 0 k1 anchor device 0461 pole 1701-01 1 2 3 toward 50 2 3 foundation 4 0 endanchor "
+            "node 1000 0 c1 chain power z1 insulator s1 resin - at 12.5 skin siec_trakcyjna/siec_new insulator s2 ceramic - "
+            "suspensions s1 s2 endchain" ), "fund.scm", file, errors );
+        auto good { errors.empty() && file.entries.size() == 2 && file.anchors.size() == 1 && file.chains.size() == 1
+            && file.entries[ 0 ].foundation_variant == 2 && file.entries[ 0 ].foundation_skin == 3 && file.entries[ 1 ].foundation_variant == 0
+            && file.anchors[ 0 ].foundation_variant == 4 && file.anchors[ 0 ].foundation_skin == 0
+            && catenary::write_suspension( file.entries[ 1 ] ).find( "foundation" ) == std::string::npos
+            && file.chains[ 0 ].insulators.size() == 2 && file.chains[ 0 ].insulators[ 0 ].skin == "siec_trakcyjna/siec_new"
+            && file.chains[ 0 ].insulators[ 0 ].at == 12.5 && file.chains[ 0 ].insulators[ 1 ].skin.empty() };
+        std::string written;
+        for( auto const &entry : file.entries ) { written += catenary::write_suspension( entry ) + " "; }
+        if( file.anchors.size() == 1 && file.chains.size() == 1 ) { written += catenary::write_anchor( file.anchors[ 0 ] ) + " " + catenary::write_chain( file.chains[ 0 ] ); }
+        catenary::suspension_file again; std::vector<std::string> none;
+        catenary::parse_suspensions( words( written ), "fund2.scm", again, none );
+        good = good && none.empty() && again.entries.size() == 2 && again.anchors.size() == 1 && again.chains.size() == 1 && file.entries.size() == 2
+            && catenary::write_suspension( again.entries[ 0 ] ) == catenary::write_suspension( file.entries[ 0 ] )
+            && catenary::write_anchor( again.anchors[ 0 ] ) == catenary::write_anchor( file.anchors[ 0 ] )
+            && catenary::write_chain( again.chains[ 0 ] ) == catenary::write_chain( file.chains[ 0 ] );
+        for( auto const *text : { "foundation 5 0", "foundation 1", "foundation 1.5 2", "foundation -1 0" } ) {
+            catenary::suspension_file bad; std::vector<std::string> badnews;
+            catenary::parse_suspensions( words( std::string( "node 1000 0 s9 suspension support slup_9 contact p1 " ) + text + " endsuspension" ), "fund3.scm", bad, badnews );
+            good = good && false == badnews.empty();
+        }
+        std::printf( "fundament wylewany (wykonanie, tekstura) i tekstura izolatora sekcyjnego: zapis i odczyt, bledne wpisy  %s\n", good ? "OK" : "BLAD" );
+        if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }
