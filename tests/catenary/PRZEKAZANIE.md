@@ -17,6 +17,9 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   koniec wieszaka przenosi do ucha; `fitting_build` składa części w układzie (x = góra × wzdłuż, y góra, z wzdłuż; model silnika
   = Blender (-x, z, y)) względem `m_origin`; `catenary_solid::textured` + `textured_material`; LOD osprzętu na całe przęsło
   `fitting_lod` (12 / 30 / 70 m, zapas 2 m), zmiana LOD = bryły przęsła od nowa. scenewalk: rysuje `textured` materiałem tekstury.
+- 01:00 zaciski linki Y 5520-16/17/18 (KUCA CuNi2Si, L25-95 / -120 / -150 wg liny nośnej, `y_clamp_model`): w modelu lina nośna wzdłuż
+  X od zera do `wire_1`, linka Y od `y_start` do `y_end` (Jan 00:24); +X w stronę podwieszenia, linka Y od podwieszenia kończy się
+  w `y_end`. Tylko przy jednej linie nośnej. Hook `eye` zamieniony na `point( model, nazwa )` (dowolny pusty obiekt).
 - Bez modeli albo bez .mat - prostopadłościany jak dotąd. Sprawdzone tylko jednorazowym testem (atrapa oka: 16 + 12 + 4 uchwyty,
   wieszak kończy się 47,5 mm nad przewodem); obrót / tekstury / UV - do sprawdzenia w exe.
 

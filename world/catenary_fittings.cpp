@@ -37,8 +37,8 @@ int constexpr kFittingLods { 4 };
 struct loaded_fitting {
     bool good { false };
     std::array<gfx::vertex_array, kFittingLods> lods;
-    glm::dvec3 eye { 0.0 };
-    bool has_eye { false };
+    TModel3d *model { nullptr };
+    std::map<std::string, glm::dvec3, std::less<>> points;  // puste obiekty już odczytane
 };
 
 std::map<std::string, loaded_fitting, std::less<>> Fittings;
@@ -75,7 +75,7 @@ submodel_triangles( TSubModel const &Submodel ) {
 }
 
 // wczytuje część raz (dalej z pamięci); good = false, gdy modelu nie ma albo nie ma w nim LOD0
-loaded_fitting const &
+loaded_fitting &
 fitting( std::string const &Model ) {
     if( auto const found { Fittings.find( Model ) }; found != Fittings.end() ) { return found->second; }
     auto &entry { Fittings[ Model ] };
@@ -91,20 +91,20 @@ fitting( std::string const &Model ) {
         // brakujący LOD - poprzedni
         if( entry.lods[ static_cast<std::size_t>( lod ) ].empty() && lod > 0 ) { entry.lods[ static_cast<std::size_t>( lod ) ] = entry.lods[ static_cast<std::size_t>( lod - 1 ) ]; }
     }
-    if( auto const *eye { model->GetFromName( "eye" ) }; eye != nullptr ) {
-        entry.eye = glm::dvec3( eye->offset() );
-        entry.has_eye = true;
-    }
+    entry.model = model;
     entry.good = false == entry.lods[ 0 ].empty();
     if( false == entry.good ) { WriteLog( std::format( "Catenary: fitting model \"{}\" has no submodel {}_LOD0, the stand-in solids stay", Model, stem ) ); }
     return entry;
 }
 
 bool
-fitting_eye( std::string const &Model, glm::dvec3 &Eye ) {
-    auto const &entry { fitting( Model ) };
+fitting_point( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+    auto &entry { fitting( Model ) };
     if( false == entry.good ) { return false; }
-    Eye = entry.has_eye ? entry.eye : glm::dvec3 { 0.0 };
+    if( auto const found { entry.points.find( Name ) }; found != entry.points.end() ) { Point = found->second; return true; }
+    auto const *submodel { entry.model->GetFromName( Name ) };
+    Point = submodel != nullptr ? glm::dvec3( submodel->offset() ) : glm::dvec3 { 0.0 };
+    entry.points.emplace( Name, Point );
     return true;
 }
 
@@ -158,7 +158,7 @@ fitting_material( unsigned int const Damage ) {
 
 void
 catenary_fittings_register() {
-    CatenaryFittings.eye = &fitting_eye;
+    CatenaryFittings.point = &fitting_point;
     CatenaryFittings.build = &fitting_build;
     CatenaryFittings.material = &fitting_material;
 }
