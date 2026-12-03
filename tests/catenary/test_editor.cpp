@@ -2359,6 +2359,57 @@ int main( int, char *argv[] ) {
         }
         std::remove( "tests/catenary/td_odciag_test.scm" );
     }
+    // odciągi nóg bramki (Jan 2026-12-03): obejma 1550 na nodze, niesie je pierwsze podwieszenie łańcucha na tej bramce; bez wpisu nic
+    {
+        catenary::gantry gate;
+        gate.name = "b1"; gate.beam = "E100"; gate.side = -1; gate.high = true;
+        gate.masts[ 0 ] = "3031-1"; gate.masts[ 1 ] = "3032-1";
+        gate.points[ 0 ][ 0 ] = 0.0; gate.points[ 0 ][ 1 ] = 0.2; gate.points[ 0 ][ 2 ] = 50.0;
+        gate.points[ 1 ][ 0 ] = 9.992; gate.points[ 1 ][ 1 ] = 0.2; gate.points[ 1 ][ 2 ] = 50.0;
+        catenary::pole_guy out;
+        out.heading = 180.0;    // od bramki w -X
+        gate.guys[ 0 ].push_back( out );
+        catenary::suspension drop;
+        drop.name = "d1"; drop.card = 1112; drop.execution = 1; drop.range_max = 1000;
+        drop.has_at = true; drop.at[ 0 ] = 4.0; drop.at[ 1 ] = 5.8; drop.at[ 2 ] = 50.1;
+        drop.has_rope = true; drop.rope[ 0 ] = 4.0; drop.rope[ 1 ] = 7.5; drop.rope[ 2 ] = 50.1;
+        drop.has_pole = true; drop.pole_type = "4850-3"; drop.pole[ 0 ] = 2.0; drop.pole[ 1 ] = 0.2 + 7.75; drop.pole[ 2 ] = 50.1;
+        auto next { entry };
+        next.name = "d2";
+        next.at[ 2 ] = next.rope[ 2 ] = next.pole[ 2 ] = 110.0;
+        catenary::chain line;
+        line.name = "lb"; line.power = "pwr01"; line.type = "C120-2C";
+        line.suspensions = { "d1", "d2" };
+        std::string text { catenary::write_gantry( gate ) + "\n" + catenary::write_suspension( drop ) + "\n" + catenary::write_suspension( next ) + "\n" + catenary::write_chain( line ) + "\n" };
+        { std::ofstream file { "tests/catenary/td_odciag_bramki_test.scm", std::ios::binary }; file << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        cParser directive( "td_odciag_bramki_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        std::size_t carrier { catenary_scene_size() };
+        for( std::size_t k = 0; k < catenary_scene_size(); ++k ) { if( auto const *s { catenary_scene_get( k ) }; s != nullptr && s->name == "d1" ) { carrier = k; } }
+        auto const ends { catenary_guy_ends( false, carrier ) };
+        auto good { ends.size() == 2 };
+        if( good ) {
+            auto const &top { ends[ 0 ] }, &head { ends[ 1 ] };
+            auto const reach { std::hypot( head.x - top.x, head.z - top.z ) };
+            std::printf( "  odciag nogi bramki: glowica %.3f m od ucha (chce 8,100), na %.3f (chce 0,200), zaczep %.3f nad glowica (chce 7,100), ucho x %.3f (lico nogi po -X)\n",
+                reach, head.y, top.y - head.y, top.x );
+            good = std::abs( reach - 8.1 ) < 1e-6 && std::abs( head.y - 0.2 ) < 1e-6 && std::abs( top.y - head.y - 7.1 ) < 1e-6 && top.x < -0.05 && top.x > -0.6
+                && std::abs( head.z - 50.0 ) < 1e-6;
+        }
+        // bez odciągów: podwieszenie nic nie niesie; zapis bramki bez "guy"
+        auto bare { *catenary_gantry_get( 0 ) };
+        bare.guys[ 0 ].clear();
+        catenary_gantry_update( 0, bare );
+        auto const cleared { catenary_guy_ends( false, carrier ).empty() && catenary::write_gantry( bare ).find( " guy" ) == std::string::npos };
+        // i z powrotem na drugiej nodze
+        bare.guys[ 1 ].push_back( out );
+        catenary_gantry_update( 0, bare );
+        auto const again { catenary_guy_ends( false, carrier ).size() == 2 && catenary_guy_ends( false, carrier )[ 0 ].x > 9.992 - 0.6 };
+        check( good && cleared && again, "odciagi nog bramki: obejma 7,10 m nad glowica, rysuje je podwieszenie na bramce, zmiana bramki je przestawia" );
+        std::remove( "tests/catenary/td_odciag_bramki_test.scm" );
+    }
     // szablony przęseł naprężenia (traction_overlaps.txt) i znacznik izolowanego końca łańcucha
     {
         auto const &cards { catenary_scene_overlaps() };

@@ -567,6 +567,35 @@ void add_prism( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const 
     }
 }
 
+// przewód profilowany wzdłuż odcinka: przekrój z contact_profile_edges w stałym pionie (v = pion rzutowany prostopadle do osi), jak
+// add_prism - przód na zewnątrz; prawie pionowy odcinek (nie zdarza się) - sześciokąt
+void add_profile( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const &To, std::vector<profile_edge> const &Edges, double const Radius ) {
+    auto axis { To - From };
+    auto const length { norm( axis ) };
+    if( length < 1e-6 ) { return; }
+    axis = axis * ( 1.0 / length );
+    vec3 v { vec3 { 0.0, 1.0, 0.0 } - axis * axis.y };
+    if( norm( v ) < 0.2 ) { add_prism( Output, From, To, Radius, 6 ); return; }
+    v = v * ( 1.0 / norm( v ) );
+    auto const u { cross( v, axis ) };  // cross( axis, u ) == v, jak w add_prism
+    auto const unit = []( vec3 const &Vector ) { auto const n { norm( Vector ) }; return n > 1e-12 ? Vector * ( 1.0 / n ) : Vector; };
+    for( auto const &edge : Edges ) {
+        auto const p0 { u * edge.u0 + v * edge.v0 }, p1 { u * edge.u1 + v * edge.v1 };
+        vec3 n0, n1;
+        if( edge.round ) {
+            n0 = unit( p0 );
+            n1 = unit( p1 );
+        }
+        else {
+            // ściana płaska: normalna na zewnątrz krawędzi obchodzonej przeciwnie do ruchu wskazówek zegara
+            n0 = unit( u * ( edge.v1 - edge.v0 ) - v * ( edge.u1 - edge.u0 ) );
+            n1 = n0;
+        }
+        solid_vertex const f0 { From + p0, n0 }, f1 { From + p1, n1 }, t0 { To + p0, n0 }, t1 { To + p1, n1 };
+        Output.insert( Output.end(), { f0, f1, t0,  f1, t1, t0 } );
+    }
+}
+
 // prostopadłościan o środku Center; Length wzdłuż Along, Width w bok, Height w pionie
 void add_box( std::vector<solid_vertex> &Output, vec3 const &Center, vec3 const &Along, double const Length, double const Width, double const Height ) {
     vec3 const side { Along.z, 0.0, -Along.x }, up { 0.0, 1.0, 0.0 };
@@ -588,15 +617,72 @@ void add_box( std::vector<solid_vertex> &Output, vec3 const &Center, vec3 const 
 
 } // namespace
 
-void build_solid( network_definition const &Definition, span_geometry const &Geometry, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings ) {
+// przekrój Djp (Kolprojekt t. 6, karta 26-9871): Djp 100 - D 12 mm, szerokość główki nad rowkami a 8,7, szyjka b <= a - 2,5
+// (ścianki rowka co najmniej 1,25), dno rowka ok. 1,38 nad osią, dolna ścianka rowka 27° od poziomu. Djp 150 (D 14,5) - te same
+// proporcje (ZAŁOŻENIE: wymiary przeskalowane z Djp 100). Na stronę: łuk spodu w 3 odcinkach, dolna i górna ścianka rowka, łuk
+// główki w 2; spód starty płasko o Wear
+std::vector<profile_edge> contact_profile_edges( double const Diameter, double const Wear ) {
+    constexpr double pi { 3.14159265358979323846 };
+    auto const radius { 0.5 * Diameter };
+    auto const scale { Diameter / 0.012 };
+    auto const neckx { 0.5 * ( 0.0087 - 0.0025 ) * scale }, necky { 0.00138 * scale };
+    auto const headx { 0.5 * 0.0087 * scale };
+    auto const heady { std::sqrt( std::max( 0.0, radius * radius - headx * headx ) ) };
+    // dolna ścianka rowka od szyjki na zewnątrz i w dół pod 27°, do koła
+    auto const dx { std::cos( 27.0 * pi / 180.0 ) }, dy { -std::sin( 27.0 * pi / 180.0 ) };
+    auto const b { neckx * dx + necky * dy };
+    auto const t { -b + std::sqrt( std::max( 0.0, b * b - ( neckx * neckx + necky * necky - radius * radius ) ) ) };
+    auto const meetx { neckx + t * dx }, meety { necky + t * dy };
+    // spód starty: cięciwa na wysokości -R + Wear (najwyżej do 40% średnicy)
+    auto const bottom { -radius + std::clamp( Wear, 0.0, 0.4 * Diameter ) };
+    auto const wearx { std::sqrt( std::max( 0.0, radius * radius - bottom * bottom ) ) };
+    auto const start { std::atan2( bottom, wearx ) }, meet { std::atan2( meety, meetx ) }, head { std::atan2( heady, headx ) };
+    // prawa połowa od spodu do wierzchu: punkty i czy odcinek do następnego jest łukiem
+    std::vector<std::pair<double, double>> points;
+    std::vector<bool> round;
+    auto arc = [ &points, &round, radius ]( double const From, double const To, int const Steps ) {
+        for( int k = 0; k < Steps; ++k ) {
+            auto const angle { From + ( To - From ) * k / Steps };
+            points.emplace_back( radius * std::cos( angle ), radius * std::sin( angle ) );
+            round.push_back( true );
+        }
+    };
+    arc( start, meet, 3 );
+    points.emplace_back( meetx, meety ); round.push_back( false );      // dolna ścianka rowka
+    points.emplace_back( neckx, necky ); round.push_back( false );      // górna ścianka rowka
+    arc( head, 0.5 * pi, 2 );                                            // od główki do wierzchu
+    points.emplace_back( 0.0, radius ); round.push_back( true );
+    std::vector<profile_edge> edges;
+    // spód (płaski, gdy starty) - od lewej do prawej
+    if( wearx > 1e-6 && bottom > -radius + 1e-6 ) { edges.push_back( { -wearx, bottom, wearx, bottom, false } ); }
+    for( std::size_t k = 0; k + 1 < points.size(); ++k ) {
+        edges.push_back( { points[ k ].first, points[ k ].second, points[ k + 1 ].first, points[ k + 1 ].second, round[ k ] } );
+    }
+    // lewa połowa: lustro prawej, od wierzchu do spodu
+    auto const right { edges.size() };
+    for( std::size_t k = right; k-- > 0; ) {
+        auto const &edge { edges[ k ] };
+        if( edge.v0 == edge.v1 && edge.u0 == -edge.u1 ) { continue; }  // spód już jest
+        edges.push_back( { -edge.u1, edge.v1, -edge.u0, edge.v0, edge.round } );
+    }
+    return edges;
+}
+
+void build_solid( network_definition const &Definition, span_geometry const &Geometry, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
+    contact_profile const &Profile ) {
 
     auto const contactradius { 0.5 * wire_diameter( Definition.contact_wire ) };
+    auto const profile { Profile.profiled ? contact_profile_edges( 2.0 * contactradius, Profile.wear ) : std::vector<profile_edge> {} };
     auto const messengerradius { 0.5 * wire_diameter( Definition.messenger_wire ) };
     auto const yradius { 0.5 * wire_diameter( Definition.y_wire ) };
     auto const hangerradius { 0.5 * wire_diameter( Definition.hanger_wire ) };
     for( auto const &element : Geometry.elements ) {
         switch( element.kind ) {
-            case element_kind::contact:   { add_prism( Wires, element.from, element.to, contactradius, 6 ); break; }
+            case element_kind::contact: {
+                if( profile.empty() ) { add_prism( Wires, element.from, element.to, contactradius, 6 ); }
+                else { add_profile( Wires, element.from, element.to, profile, contactradius ); }
+                break;
+            }
             case element_kind::messenger: { add_prism( Wires, element.from, element.to, messengerradius, 6 ); break; }
             case element_kind::y_rope:    { add_prism( Wires, element.from, element.to, yradius, 5 ); break; }
             case element_kind::hanger:    { add_prism( Wires, element.from, element.to, hangerradius, 4 ); break; }

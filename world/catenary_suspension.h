@@ -223,6 +223,11 @@ struct chain {
     // w kotwieniu): 0 lina została - zwisa z urządzenia na sąsiednim słupie i leży na ziemi, 1 ucięta przy urządzeniu (krótka
     // końcówka), 2 same uchwyty do słupa, 3 nic, 4 w budowie (urządzenia bez łańcuchów do liny i bez liny); -1 wg łańcucha
     int         middle_dismantled { -1 };
+    // grunt pod liną kotwienia środkowego, która została i leży (Jan 2026-12-03, "middle_ground <przed: pod urządzeniem> <przed: koniec>
+    // <za: pod urządzeniem> <za: koniec>"): wysokości nad główką szyny przy słupie sąsiada, wpisywane w edytorze z gruntu scenerii; lina
+    // po ziemi idzie między nimi prosto w pionie. Bez wpisu 0,50 m pod główką
+    bool        has_middle_ground { false };
+    double      middle_ground[ 2 ][ 2 ] { { -0.50, -0.50 }, { -0.50, -0.50 } };
     // tekstura urządzeń kotwienia środkowego (Jan 2026-11-25, "middle_skin <tekstura>", siec_trakcyjna/siec*); pusta - domyślna osprzętu
     std::string middle_skin;
     // lina nośna z innego podwieszenia niż przewody jezdne (wysięgniki rozstawione na konsoli 4890, wysięgnik samej liny przy
@@ -352,6 +357,9 @@ struct gantry {
     std::string masts[ 2 ];
     double      points[ 2 ][ 3 ] { { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 } };
     std::string skin;
+    // odciągi prętowe nóg bramki do ziemi (Jan 2026-12-03; "guy <słup 1|2> <sześć liczb jak w podwieszeniu>", do kGuysMax na słup):
+    // tylko ręcznie, na obejmie 1550 (słupy bramek nie mają w danych otworów); bez wpisu bramka jak dotąd
+    std::array<std::vector<pole_guy>, 2> guys;
 };
 
 // uszynienie grupowe (karta 0805, Jan 2026-10-25): lina uszynienia po konstrukcjach wsporczych, niezależna od sieci. Wpis

@@ -2,6 +2,33 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-03 23:30 – zaległe (W przęsła, odciągi nóg bramek, lina kotwienia środkowego na gruncie), przewód Djp; 5340-2 czeka na skrypt (exe NIESPRAWDZONE)
+
+- „W przęsła” (`tool.insert_spans`) domyślnie wyłączone; checkbox przeniesiony pod przyciski „Placing poles / Editing only” (widoczny przy
+  stawianiu), napis pomarańczowy, gdy włączone (`render_insert_spans_toggle`).
+- Odciągi nóg bramek (tylko ręcznie, Jan 01.12): wpis bramki `guy <słup 1|2> <6 liczb jak w podwieszeniu>` (`gantry::guys[2]`, do 4 na
+  nogę), zapis w `write_gantry` po słupach. Noga jako słup dla `guy_place` (szerokość = width masztu wzdłuż toru, głębokość = length
+  wzdłuż dźwigara, bez otworów - obejma 1550). Rysuje je pierwsze podwieszenie w łańcuchu, które stoi na tej bramce (zwis albo wprost
+  noga): `gantry_guy_carrier` / `gantries_carried`, bryły w `Suspension.steel` + `guy_ends`. Zmiana/usunięcie bramki składa nosiciela
+  od nowa (`reassemble_guy_carriers`). Edytor: wybrana bramka - „Odciągi nóg do ziemi” (`render_gantry_guys_ui`, „Od drutów” = od
+  drugiego końca dźwigara). `render_pole_guys_ui` rozdzielone: suwak słupa + `render_guy_list_ui`. Bez łańcucha na bramce - nie rysuje się.
+- Lina kotwienia środkowego rozebranego łańcucha na gruncie: wpis łańcucha `middle_ground <przed: pod urządzeniem> <przed: koniec>
+  <za: pod urządzeniem> <za: koniec>` (nad główką przy słupie sąsiada, |h| <= 10); bez wpisu -0,50 jak dotąd. Leżąca lina idzie
+  prosto od wysokości pod urządzeniem do wysokości końca. Edytor: „Lina kotwienia środkowego na grunt” (przy „Middle anchor left”,
+  gdy lina może zostać) - `middle_rope_ground` bierze `ground_at` pod słupem sąsiada i w miejscu końca liny (liczonym jak w scenie).
+- Przewód Djp (zad. 3): `contact_profile_edges` (D 12 / 14,5 skalowane z Djp 100: a 8,7, szyjka a-2,5, rowek 1,38 nad osią, 27°;
+  14 krawędzi, pole 97 mm2), starty spód płaski: zaśniedziały 0,6 mm, czarny 2,5, przejściowy 1,2, nowy 0,3 (ZAŁOŻENIA na oko,
+  `contact_wear` w catenary_span.cpp). `build_solid(..., contact_profile)`, `add_profile` w stałym pionie. Z bliska do
+  `CatenarySettings.profile_range` (30 m, powrót do sześciokąta z zapasem x1,25+2 m), przełącznik `gfx.catenary.profiled_wire yes`
+  w eu07.ini (Globals.cpp; domyślnie no). Zmiana nagłówków: catenary_network.h, catenary_span.h (+ suspension.h, editormodecatenary.h).
+- 5340 wyk. 2 (Kolprojekt cz. 5 s. 87, karta 40-5340, nr E-5340-2, 0,90 kg): wyk. 1 = BN-69/9317-74 (szczęka środkowa z dołem w V,
+  przewody 5 mm różnicy wysokości, z boku schodek u dołu); wyk. 2 - szczęka środkowa z płaskim dołem (trapez), obie szczęki zewnętrzne
+  i noski na jednej wysokości (jak niższy przewód wyk. 1), z boku pełny prostokąt bez schodka; 90 x 38, ucho Ø12, M10x55, 19 między
+  przewodami bez zmian. Skryptu osprzet_bn_2.py nie ma w repo ani w tym czacie - czeka na plik od Jana.
+- Testy: ts „odciagi nog bramki i grunt pod lina kotwienia srodkowego”, te „odciagi nog bramki ...”, t „przewod Djp 100 ...” - OK;
+  lina na gruncie sprawdzona jednorazowo (najniższy punkt -0,30 -> -1,80 przy -2,0 na końcu). GCC -fsyntax-only: catenary_span,
+  Globals, catenary_scene, editormodecatenary OK. lang/editor_pl.po: 5 haseł - wgrać na G:.
+
 ## START TUTAJ – 2026-12-01 23:55 – betony 1701 / 1711 z nowych modeli (exe NIESPRAWDZONE)
 
 - Jan 23:51–23:53: `slupy/1701-01..04` i `1711-01..04` - ta sama bryła, -0X to pozycja słupa na UV wspólnej mapy STŻ / ŻK (do wyboru),

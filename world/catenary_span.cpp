@@ -36,6 +36,7 @@ struct catenary_span {
     gfx::geometrybank_handle solidbank;                         // osobny bank na bryły tego przęsła
     catenary_solid solid;                                       // bryły do oglądania z bliska
     bool solidloaded { false };
+    bool solidprofiled { false };                               // przewód jezdny brył profilowany (Djp), nie sześciokąt
     std::vector<catenary::solid_vertex> attached;               // bryła dołączona (lina kotwienia), układ scenerii
     std::vector<catenary::solid_vertex> attached_copper;        // bryła dołączona w kolorze przewodów (linki wysięgników), układ scenerii
     std::array<std::vector<catenary::solid_vertex>, kAluStates> attached_alu;   // bryły dołączone aluminiowe (liny AFL, kable LPN) wg stanu
@@ -520,6 +521,27 @@ catenary_span_lines( TTraction &Traction, gfx::vertex_array &Vertices ) {
     return true;
 }
 
+namespace {
+// przewód jezdny profilowany przy tej odległości kamery; Now - czy jest taki teraz (wraca do sześciokąta dopiero z zapasem)
+bool
+profile_wanted( bool const Now, double const Distance ) {
+    if( false == CatenarySettings.profiled_wire ) { return false; }
+    auto const range { static_cast<double>( CatenarySettings.profile_range ) };
+    return Now ? Distance <= range * 1.25 + 2.0 : Distance < range;
+}
+
+// wytarcie przewodu jezdnego od pantografów wg stanu przęsła (ZAŁOŻENIE, na oko): czarne (dużo jeżdżone) 2,5 mm, przejściowe 1,2 mm,
+// zaśniedziałe (mało jeżdżone) 0,6 mm, nowe 0,3 mm (świeży pasek po pierwszych przejazdach)
+double
+contact_wear( TTraction const &Traction ) {
+    // zaśniedziała ma pierwszeństwo jak w catenary_span_metal (patyna - tam pantografy nie jeżdżą)
+    if( ( Traction.DamageFlag & 1 ) != 0 ) { return 0.0006; }
+    if( ( Traction.DamageFlag & 4 ) != 0 ) { return 0.0025; }
+    if( ( Traction.DamageFlag & 2 ) != 0 ) { return 0.0012; }
+    return 0.0003;
+}
+} // namespace
+
 // bryły przęsła do oglądania z bliska; tworzone, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
 catenary_solid
 catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
@@ -538,26 +560,32 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     auto const loaddistance { static_cast<double>( CatenarySettings.solid_range ) };
     auto const releasedistance { loaddistance * 1.25 + 10.0 };
 
+    // przewód profilowany (Jan 2026-12-03, "gfx.catenary.profiled_wire" w eu07.ini): z bliska, dalej sześciokąt; z zapasem przy zmianie
+    auto const profiled { profile_wanted( span.solidprofiled, distance ) };
+
     if( span.solidloaded ) {
-        if( distance > releasedistance || loaddistance <= 0.0 ) {
-            // kamera daleko: zwolnienie pamięci, linie wystarczą
-            release( span.solid.wires );
-            release( span.solid.fittings );
-            release( span.solid.rope );
-            release( span.solid.copper );
-            for( auto &alu : span.solid.alu ) { release( alu ); }
-            span.solid = {};
-            span.solidloaded = false;
-            return {};
-        }
-        return span.solid;
+        auto const away { distance > releasedistance || loaddistance <= 0.0 };
+        if( false == away && profiled == span.solidprofiled ) { return span.solid; }
+        // kamera daleko: zwolnienie pamięci, linie wystarczą; inny przewód jezdny: bryły od nowa
+        release( span.solid.wires );
+        release( span.solid.fittings );
+        release( span.solid.rope );
+        release( span.solid.copper );
+        for( auto &alu : span.solid.alu ) { release( alu ); }
+        span.solid = {};
+        span.solidloaded = false;
+        if( away ) { return {}; }
     }
     if( loaddistance <= 0.0 || distance > loaddistance ) { return {}; }
 
     catenary::span_geometry geometry;
     if( false == build( Traction, geometry ) ) { return {}; }
     std::vector<catenary::solid_vertex> wires, fittings;
-    catenary::build_solid( *definition( Traction ), geometry, wires, fittings );
+    catenary::contact_profile profile;
+    profile.profiled = profiled;
+    profile.wear = contact_wear( Traction );
+    catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
+    span.solidprofiled = profiled;
     if( wires.empty() ) { return {}; }
     // ogranicznik na skrzyżowaniu nad rozjazdem (33-0561): przewody dwóch łańcuchów krzyżują się w planie bliżej niż 3 cm w pionie.
     // Które przęsło jest dolne (szlakowe - ogranicznik na nim), decyduje raz cały odcinek obu łańcuchów wokół skrzyżowania (to przęsło

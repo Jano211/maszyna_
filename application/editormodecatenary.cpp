@@ -54,6 +54,20 @@ http://mozilla.org/MPL/2.0/.
 namespace
 {
 
+// "Into spans" under the placing buttons: off by default, the label lit while it is on, because a pole then
+// goes into a chain without any other sign of it
+void render_insert_spans_toggle(bool &Insert)
+{
+	auto const lit{Insert};
+	if (lit)
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.75f, 0.3f, 1.0f));
+	ImGui::Checkbox(STR_C("Into spans"), &Insert);
+	if (lit)
+		ImGui::PopStyleColor();
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("A pole placed under the span of a chain (its wire point within 1.5 m of the span, not at its ends) goes into that chain between the two poles; not while a chain is being built (the pole goes on with it)"));
+}
+
 // the direction in the plan from Pole straight away from Toward, in degrees as a guy takes it (0 = +X, 90 = +Z)
 double away_heading(glm::dvec2 const &Pole, glm::dvec2 const &Toward)
 {
@@ -167,19 +181,10 @@ bool render_foundation_ui(int &Variant, int &Skin)
 	return changed;
 }
 
-bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
+// the guys of one pole or gantry mast: each one, remove, add (up to 4); true - something was changed
+bool render_guy_list_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
 {
 	auto changed{false};
-	ImGui::PushID("pole_guys");
-	ImGui::PushItemWidth(160.0f);
-	auto lift{static_cast<float>(Lift)};
-	if (ImGui::SliderFloat(STR_C("Pole up / down against the rail heads (m)"), &lift, -static_cast<float>(catenary::kPoleLiftMax), static_cast<float>(catenary::kPoleLiftMax), "%+.2f"))
-	{
-		Lift = std::round(static_cast<double>(lift) * 100.0) / 100.0;
-		changed = true;
-	}
-	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("The pole stands higher (+) or lower (-) than the rail heads, e.g. on an embankment or in a cutting: the pole, its foundation, its top and the highest mount go with it, the cantilever stays at the height of the wires. The foundations of its guys follow it. Drag or Ctrl+click to type"));
 	for (std::size_t k = 0; k < Guys.size(); ++k)
 	{
 		ImGui::PushID(static_cast<int>(k));
@@ -203,6 +208,46 @@ bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, gl
 	}
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("A rod guy to the ground (up to 4 on a pole): two rods with a turnbuckle, on a steel pole the eye goes in a hole of the pole, otherwise on the clamp 1550. Stand-in solids until the models come"));
+	return changed;
+}
+
+bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Pole, glm::dvec2 const &Toward, int const Points, bool const Expert)
+{
+	auto changed{false};
+	ImGui::PushID("pole_guys");
+	ImGui::PushItemWidth(160.0f);
+	auto lift{static_cast<float>(Lift)};
+	if (ImGui::SliderFloat(STR_C("Pole up / down against the rail heads (m)"), &lift, -static_cast<float>(catenary::kPoleLiftMax), static_cast<float>(catenary::kPoleLiftMax), "%+.2f"))
+	{
+		Lift = std::round(static_cast<double>(lift) * 100.0) / 100.0;
+		changed = true;
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The pole stands higher (+) or lower (-) than the rail heads, e.g. on an embankment or in a cutting: the pole, its foundation, its top and the highest mount go with it, the cantilever stays at the height of the wires. The foundations of its guys follow it. Drag or Ctrl+click to type"));
+	changed = render_guy_list_ui(Guys, Pole, Toward, Points, Expert) || changed;
+	ImGui::PopItemWidth();
+	ImGui::PopID();
+	return changed;
+}
+
+// the guys of the masts of a gantry (Jan 2026-12-03): by hand only; "away" goes away from the other end of the beam. The masts
+// have no guy holes in the data, so the clamp 1550; drawn with a span of a chain going by a cantilever on this gantry
+bool render_gantry_guys_ui(catenary::gantry &Gantry, bool const Expert)
+{
+	auto changed{false};
+	ImGui::PushID("gantry_guys");
+	ImGui::PushItemWidth(160.0f);
+	for (std::size_t k = 0; k < 2; ++k)
+	{
+		if (Gantry.masts[k].empty())
+			continue; // a single beam element: the tip, no mast
+		ImGui::PushID(static_cast<int>(k));
+		ImGui::TextUnformatted(format(STR_C("Mast %d"), static_cast<int>(k + 1)).c_str());
+		glm::dvec2 const pole{Gantry.points[k][0], Gantry.points[k][2]};
+		glm::dvec2 const other{Gantry.points[1 - k][0], Gantry.points[1 - k][2]};
+		changed = render_guy_list_ui(Gantry.guys[k], pole, other, 0, Expert) || changed;
+		ImGui::PopID();
+	}
 	ImGui::PopItemWidth();
 	ImGui::PopID();
 	return changed;
@@ -7585,6 +7630,45 @@ bool catenary_editor::catenary_anchor_create(std::size_t const Chain, bool const
 	return true;
 }
 
+// the ground under the middle anchor rope left lying (the entry middle_ground): on each side under the device on the pole next to
+// the middle one and at the end of the rope lying towards the middle pole (as world/catenary_scene.cpp lays it: down from the device,
+// then as long as it was to the clamp 1.00 m by the middle pole); heights over the rail heads by that pole. false - nothing found
+bool catenary_editor::middle_rope_ground(std::size_t const Chain, catenary::chain &Data)
+{
+	auto const members{catenary_chain_members(Chain)};
+	auto const where{static_cast<std::size_t>(std::ranges::find(Data.suspensions, Data.middle) - Data.suspensions.begin())};
+	auto const *middle{where < members.size() ? catenary_scene_get(members[where]) : nullptr};
+	if (middle == nullptr)
+		return false;
+	auto found{false};
+	for (std::size_t side = 0; side < 2; ++side)
+	{
+		auto const k{side == 0 ? where - 1 : where + 1};
+		auto const *neighbour{k < members.size() ? catenary_scene_get(members[k]) : nullptr};
+		if (neighbour == nullptr)
+			continue;
+		auto const rails{neighbour->has_pole ? neighbour->pole[1] : neighbour->at[1] - 5.60};
+		glm::dvec2 const foot{neighbour->has_pole ? glm::dvec2{neighbour->pole[0], neighbour->pole[2]} : glm::dvec2{neighbour->at[0], neighbour->at[2]}};
+		glm::dvec2 const target{middle->has_pole ? glm::dvec2{middle->pole[0], middle->pole[2]} : glm::dvec2{middle->at[0], middle->at[2]}};
+		auto const length{glm::length(target - foot)};
+		if (length < 1.0)
+			continue;
+		auto const rope{Data.middle_heights[side] > 0.0 ? Data.middle_heights[side] : (neighbour->has_rope ? neighbour->rope[1] : neighbour->at[1] + 1.70) - rails};
+		auto const lying{std::max(0.5, length - 1.0 - (rope + 0.5) - 0.4)};
+		auto const tail{foot + (target - foot) * (std::min(lying + 0.4, length) / length)};
+		auto const groundnear{e.ground_at({foot.x, rails, foot.y}).y};
+		auto const groundfar{e.ground_at({tail.x, rails, tail.y}).y};
+		if (false == std::isfinite(groundnear) || false == std::isfinite(groundfar) || std::abs(groundnear - rails) > 10.0 || std::abs(groundfar - rails) > 10.0)
+			continue;
+		Data.middle_ground[side][0] = std::round((groundnear - rails) * 100.0) / 100.0;
+		Data.middle_ground[side][1] = std::round((groundfar - rails) * 100.0) / 100.0;
+		found = true;
+	}
+	if (found)
+		Data.has_middle_ground = true;
+	return found;
+}
+
 void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 {
 	auto &tool{m_catenary};
@@ -8093,6 +8177,11 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 				}
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", STR_C("As the chain: wires taken - the rope left or cut at random, looted - the brackets bolted to the poles only, poles taken - nothing, being built - the devices without the rope"));
+				// the rope left lies on the ground of the scenery (Jan 2026-12-03): under the device and at the end of the lying rope
+				if (changed.middle_dismantled <= 0 && ImGui::Button(STR_C("Middle anchor rope on the ground")) && middle_rope_ground(Chain, changed))
+					edited = true;
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", STR_C("The rope left lying takes the ground of the scenery: under the device on the pole next to the middle one and where its end lies; without it 0.50 m under the rail heads"));
 			}
 			// heights of the anchor rope on the poles before and after (when the cantilever is in the way)
 			auto const where{std::find(chain->suspensions.begin(), chain->suspensions.end(), chain->middle) - chain->suspensions.begin()};
@@ -8414,10 +8503,6 @@ void catenary_editor::render_catenary_chain_state()
 	ImGui::Checkbox(STR_C("Chain: a span from the last pole"), &tool.chaining);
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("Each pole placed is joined with a span to the one placed before it, one chain from anchor to anchor"));
-	ImGui::SameLine();
-	ImGui::Checkbox(STR_C("Into spans"), &tool.insert_spans);
-	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("A pole placed under the span of a chain (its wire point within 1.5 m of the span, not at its ends) goes into that chain between the two poles; not while a chain is being built (the pole goes on with it)"));
 	if (false == tool.chaining)
 		return;
 	auto const *last{tool.last >= 0 ? catenary_scene_get(static_cast<std::size_t>(tool.last)) : nullptr};
@@ -10983,6 +11068,17 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	gantry = catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected));
 	if (gantry == nullptr)
 		return;
+	if (ImGui::CollapsingHeader(STR_C("Guys of the masts to the ground")))
+	{
+		auto changed{*gantry};
+		if (render_gantry_guys_ui(changed, tool.expert))
+			heighten(changed);
+		gantry = catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected));
+		if (gantry == nullptr)
+			return;
+		if (std::ranges::any_of(gantry->guys, [](std::vector<catenary::pole_guy> const &Guys) { return false == Guys.empty(); }))
+			ImGui::TextDisabled("%s", STR_C("Drawn once a cantilever on this gantry is in a chain"));
+	}
 	if (ImGui::Button(STR_C("Give it the texture")))
 	{
 		// the gantry and the drops hanging from its beam
@@ -11208,6 +11304,8 @@ void catenary_editor::render_catenary_ui()
 			tool.pole_insert = false;
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("LMB only selects the poles standing, a drag moves them; no new pole by a track (Ins switches)"));
+		if (tool.pole_insert)
+			render_insert_spans_toggle(tool.insert_spans);
 	}
 	// the page chosen in the toolbar: poles, gantries, wires
 	if (tool.page == 1 || tool.page == 4)

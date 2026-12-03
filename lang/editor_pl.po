@@ -17994,3 +17994,18 @@ msgstr "Tekstura izolatora"
 
 msgid "By default the section insulator wears like the wires of its chain (new, used, tarnished); set it by hand where it was replaced or differs"
 msgstr "Domyślnie izolator sekcyjny zużywa się jak druty jego łańcucha (nowe, przejściowe, zaśniedziałe); ustaw ręcznie, gdzie go wymieniono albo jest inny"
+
+msgid "Guys of the masts to the ground"
+msgstr "Odciągi nóg do ziemi"
+
+msgid "Drawn once a cantilever on this gantry is in a chain"
+msgstr "Rysują się, gdy wysięgnik na tej bramce jest w łańcuchu"
+
+msgid "Middle anchor rope on the ground"
+msgstr "Lina kotwienia środkowego na grunt"
+
+msgid "The rope left lying takes the ground of the scenery: under the device on the pole next to the middle one and where its end lies; without it 0.50 m under the rail heads"
+msgstr "Leżąca lina bierze grunt scenerii: pod urządzeniem na słupie obok środkowego i tam, gdzie leży jej koniec; bez tego 0,50 m pod główką szyny"
+
+msgid "Mast %d"
+msgstr "Słup %d"
