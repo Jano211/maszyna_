@@ -20,6 +20,11 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - 01:00 zaciski linki Y 5520-16/17/18 (KUCA CuNi2Si, L25-95 / -120 / -150 wg liny nośnej, `y_clamp_model`): w modelu lina nośna wzdłuż
   X od zera do `wire_1`, linka Y od `y_start` do `y_end` (Jan 00:24); +X w stronę podwieszenia, linka Y od podwieszenia kończy się
   w `y_end`. Tylko przy jednej linie nośnej. Hook `eye` zamieniony na `point( model, nazwa )` (dowolny pusty obiekt).
+- 01:20 też 5310-01 (uchwyt odległościowy: przewody wzdłuż X, wire_1/wire_2 ±4 cm, zero w połowie), 5430-07 (zacisk dwóch lin: zero
+  w osi górnej liny, `wire` 5 cm niżej, lina wzdłuż Y; łącznik `link` w tym miejscu usuwany), 5380-01 (ogranicznik 0561: zero w osi
+  dolnego przewodu, `wire` 38 mm wyżej - odcinek przewodu nad nim wg tego punktu; `build_crossing_limiter(..., Clamps, Lift)`, nowy
+  `fitting_kind::limiter_clamp`). Części z przewodem wzdłuż X modelu: `place_along_x`. 6309: Jan 00:31 „chuj jeden wie”, kiedy
+  6309 a kiedy 5440 - zostaje 5440 wszędzie, 6309 nieużyty.
 - Bez modeli albo bez .mat - prostopadłościany jak dotąd. Sprawdzone tylko jednorazowym testem (atrapa oka: 16 + 12 + 4 uchwyty,
   wieszak kończy się 47,5 mm nad przewodem); obrót / tekstury / UV - do sprawdzenia w exe.
 

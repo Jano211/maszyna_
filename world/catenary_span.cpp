@@ -559,6 +559,22 @@ y_clamp_model( catenary::wire_data const &Rope ) {
     return "siec_trakcyjna/components/5520-18.t3d";
 }
 
+// uchwyt odległościowy przewodów jezdnych (5310 = BN-79/9317-21): przewody wzdłuż X modelu, "wire_1" / "wire_2" po bokach (rozstaw 8 cm
+// z modelu), zero w połowie między nimi w osi przewodów
+std::string const kSpacerModel { "siec_trakcyjna/components/5310-01.t3d" };
+// zacisk łączący dwie liny nośne (5430, wykonanie 07 - L120): zero w osi górnej liny, "wire" - oś dolnej (5 cm niżej); lina wzdłuż Y
+std::string const kLinkClampModel { "siec_trakcyjna/components/5430-07.t3d" };
+// zacisk ogranicznika na skrzyżowaniu (5380 = BN-68/9317-43, karta 0561): zero w osi dolnego przewodu, "wire" - oś odcinka
+// przewodu nad nim; przewód wzdłuż X modelu
+std::string const kLimiterClampModel { "siec_trakcyjna/components/5380-01.t3d" };
+
+// miejsce części, której przewód biegnie wzdłuż X modelu (5520, 5310, 5380): "wzdłuż" części = góra × kierunek przewodu Toward, wtedy
+// X modelu wypada w Toward
+catenary_fitting_place
+place_along_x( glm::dvec3 const &Position, glm::dvec3 const &Toward ) {
+    return { Position, glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, glm::dvec3 { Toward.x, 0.0, Toward.z } ) };
+}
+
 // części jednego modelu w przęśle
 struct fitting_batch {
     std::string model;
@@ -636,9 +652,28 @@ struct clamp_taking {
         }
         auto const toward { atstart ? along * -1.0 : along };
         // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
-        catenary_fitting_place const place { position, glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, toward ) };
+        auto const place { place_along_x( position, toward ) };
         add( model, place );
         move_end( catenary::element_kind::y_rope, position, atstart, fitting_point( place, yend ) );
+        return true;
+    }
+    // uchwyt odległościowy (5310): w miejscu bryły zastępczej (w połowie między przewodami)
+    bool spacer( catenary::span_fitting const &Fitting ) {
+        glm::dvec3 side;
+        if( false == point( kSpacerModel, "wire_1", side ) ) { return false; }
+        add( kSpacerModel, place_along_x( glm::dvec3 { Fitting.position.x, Fitting.position.y, Fitting.position.z }, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } ) );
+        return true;
+    }
+    // zacisk łączący dwie liny (5430): zero w osi górnej liny (bryła zastępcza była w połowie między linami); łącznik między linami
+    // w tym miejscu znika - zacisk go zastępuje
+    bool link_clamp( catenary::span_fitting const &Fitting ) {
+        glm::dvec3 lower;
+        if( false == point( kLinkClampModel, "wire", lower ) ) { return false; }
+        auto const stack { definition.type.messenger_stack };
+        glm::dvec3 const top { Fitting.position.x, Fitting.position.y + 0.5 * stack, Fitting.position.z };
+        add( kLinkClampModel, catenary_fitting_place { top, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } } );
+        std::erase_if( geometry.elements, [ &top, stack ]( catenary::span_element const &Element ) {
+            return Element.kind == catenary::element_kind::link && same_point( Element.to, top ) && std::abs( Element.to.y - Element.from.y - stack ) < 1e-6; } );
         return true;
     }
 };
@@ -657,6 +692,8 @@ take_clamps( catenary::span_geometry &Geometry, catenary::network_definition con
             case catenary::fitting_kind::wire_clamp:
             case catenary::fitting_kind::rope_clamp: { taken[ k ] = taking.hanger_clamp( fitting ); break; }
             case catenary::fitting_kind::y_clamp: { taken[ k ] = taking.y_clamp( fitting ); break; }
+            case catenary::fitting_kind::spacer: { taken[ k ] = taking.spacer( fitting ); break; }
+            case catenary::fitting_kind::link_clamp: { taken[ k ] = taking.link_clamp( fitting ); break; }
             default: { break; }
         }
     }
@@ -825,7 +862,20 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
                     if( distance < best ) { best = distance; nearest = k; }
                 }
                 if( owners[ nearest ] != &Traction ) { continue; }
-                catenary::build_crossing_limiter( crossing, radius, wires, fittings );
+                // zaciski 5380 z modelu (Jan 2026-12-04): miejsca do bryły z teksturą, odcinek nad dolnym przewodem wg punktu "wire" zacisku
+                glm::dvec3 limiterwire;
+                if( lod >= 0 && CatenaryFittings.point != nullptr && CatenaryFittings.point( kLimiterClampModel, "wire", limiterwire ) && limiterwire.y > 0.0 ) {
+                    std::vector<catenary::span_fitting> limiters;
+                    catenary::build_crossing_limiter( crossing, radius, wires, fittings, &limiters, limiterwire.y );
+                    fitting_batch batch { kLimiterClampModel, {} };
+                    for( auto const &limiter : limiters ) {
+                        batch.places.push_back( place_along_x( glm::dvec3 { limiter.position.x, limiter.position.y, limiter.position.z }, glm::dvec3 { limiter.along.x, limiter.along.y, limiter.along.z } ) );
+                    }
+                    clamps.push_back( batch );
+                }
+                else {
+                    catenary::build_crossing_limiter( crossing, radius, wires, fittings );
+                }
             }
         }
     }

@@ -698,6 +698,7 @@ void build_solid( network_definition const &Definition, span_geometry const &Geo
             case fitting_kind::wire_clamp: { center.y += 0.015; add_box( Fittings, center, fitting.along, 0.04, 0.025, 0.05 ); break; } // uchwyt wieszaka na przewodzie (5420)
             case fitting_kind::y_clamp:    { add_box( Fittings, center, fitting.along, 0.08, 0.035, 0.05 ); break; }                    // zacisk linki Y na linie nośnej
             case fitting_kind::link_clamp: { add_box( Fittings, center, fitting.along, 0.05, 0.03, stack + 0.04 ); break; }             // zacisk łączący dwie liny (5430)
+            case fitting_kind::limiter_clamp: { center.y += 0.02; add_box( Fittings, center, fitting.along, 0.08, 0.04, 0.05 ); break; }  // zacisk ogranicznika 5380
             case fitting_kind::spacer: {
                 // uchwyt odległościowy: płaskownik w poprzek nad przewodami i zaciski na obu
                 vec3 const side { fitting.along.z, 0.0, -fitting.along.x };
@@ -843,22 +844,30 @@ void group_crossings( std::vector<crossing_raw> const &Points, std::vector<cross
     }
 }
 
-void build_crossing_limiter( crossing_point const &Crossing, double const Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings ) {
+void build_crossing_limiter( crossing_point const &Crossing, double const Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
+    std::vector<span_fitting> *Clamps, double const Lift ) {
 
     // ZAŁOŻENIE do czasu modelu 5380-1: oś odcinka nad osią dolnego przewodu o kCrossingLimiterGap + 2 promienie, tak że spód odcinka
-    // jest nad wierzchem górnego przewodu przy największej dopuszczalnej różnicy wysokości
-    auto const lift { kCrossingLimiterGap + 2.0 * Radius };
+    // jest nad wierzchem górnego przewodu przy największej dopuszczalnej różnicy wysokości; z modelem - wg niego (Lift)
+    auto const lift { Lift > 0.0 ? Lift : kCrossingLimiterGap + 2.0 * Radius };
     auto const &along { Crossing.along };
+    // zacisk: model (miejsce w osi dolnego przewodu) albo prostopadłościan od dolnego przewodu do odcinka
+    auto const clamp = [ Clamps, &Fittings, &along, lift, Radius ]( vec3 const &At ) {
+        if( Clamps != nullptr ) {
+            Clamps->push_back( { At, along, fitting_kind::limiter_clamp } );
+            return;
+        }
+        auto center { At };
+        center.y += 0.5 * lift;
+        add_box( Fittings, center, along, 0.08, 0.04, lift + 2.0 * Radius );
+    };
     if( Crossing.spread ) {
         // od przed pierwszym do za ostatnim przejściem: odcinek przewodu 1,0 m poza skrajne przejścia, zaciski 0,9 m poza nie
         auto first { Crossing.position - along * 1.0 }, second { Crossing.last + along * 1.0 };
         first.y += lift; second.y += lift;
         add_prism( Wires, first, second, Radius, 6 );
-        for( auto const &clamp : { Crossing.position - along * 0.9, Crossing.last + along * 0.9 } ) {
-            auto center { clamp };
-            center.y += 0.5 * lift;
-            add_box( Fittings, center, along, 0.08, 0.04, lift + 2.0 * Radius );
-        }
+        clamp( Crossing.position - along * 0.9 );
+        clamp( Crossing.last + along * 0.9 );
         return;
     }
     auto top { Crossing.position };
@@ -866,10 +875,6 @@ void build_crossing_limiter( crossing_point const &Crossing, double const Radius
     // odcinek 2,0 m przewodu jezdnego (poz. 2/3 karty), wzdłuż dolnego przewodu
     add_prism( Wires, top - along * 1.0, top + along * 1.0, Radius, 6 );
     // zaciski 5380-1 (poz. 1) w odstępie ~1,80 m: od dolnego przewodu do odcinka
-    for( double const side : { -0.9, 0.9 } ) {
-        auto center { Crossing.position + along * side };
-        center.y += 0.5 * lift;
-        add_box( Fittings, center, along, 0.08, 0.04, lift + 2.0 * Radius );
-    }
+    for( double const side : { -0.9, 0.9 } ) { clamp( Crossing.position + along * side ); }
 }
 } // namespace catenary

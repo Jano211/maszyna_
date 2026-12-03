@@ -121,7 +121,7 @@ y_plan solve_y_plan( network_definition const &Definition, y_side const &Mine, y
 
 // elementy przęsła do narysowania
 enum class element_kind { contact, messenger, y_rope, hanger, link };
-enum class fitting_kind { rope_clamp, wire_clamp, y_clamp, link_clamp, spacer };
+enum class fitting_kind { rope_clamp, wire_clamp, y_clamp, link_clamp, spacer, limiter_clamp };
 
 // odcinek przewodu, liny albo linki
 struct span_element {
@@ -211,7 +211,10 @@ void group_crossings( std::vector<crossing_raw> const &Points, std::vector<cross
 void find_crossings( span_geometry const &Mine, span_geometry const &Other, std::vector<crossing_point> &Output );
 // bryły ogranicznika na skrzyżowaniu: odcinek przewodu (Wires) o promieniu przewodu jezdnego Radius i zaciski (Fittings).
 // ZASTĘPCZE: zaciski 5380-1 jako prostopadłościany do czasu modeli, odcinek nad dolnym przewodem tak, żeby przeszedł nad górnym
-void build_crossing_limiter( crossing_point const &Crossing, double Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings );
+// Clamps (Jan 2026-12-04): zamiast prostopadłościanów zacisków 5380 - ich miejsca (oś dolnego przewodu, limiter_clamp) do modelu;
+// Lift > 0 - oś odcinka nad osią dolnego przewodu wg modelu zacisku (punkt "wire"), inaczej jak dotąd
+void build_crossing_limiter( crossing_point const &Crossing, double Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
+    std::vector<span_fitting> *Clamps = nullptr, double Lift = 0.0 );
 
 // średnica przewodu: z tabeli, a gdy jej tam nie ma, oszacowana z masy jak dla linki miedzianej
 double wire_diameter( wire_data const &Wire );
