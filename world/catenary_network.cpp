@@ -845,12 +845,24 @@ void group_crossings( std::vector<crossing_raw> const &Points, std::vector<cross
 }
 
 void build_crossing_limiter( crossing_point const &Crossing, double const Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
-    std::vector<span_fitting> *Clamps, double const Lift ) {
+    std::vector<span_fitting> *Clamps, double const Lift, contact_profile const *Profile ) {
 
     // ZAŁOŻENIE do czasu modelu 5380-1: oś odcinka nad osią dolnego przewodu o kCrossingLimiterGap + 2 promienie, tak że spód odcinka
     // jest nad wierzchem górnego przewodu przy największej dopuszczalnej różnicy wysokości; z modelem - wg niego (Lift)
     auto const lift { Lift > 0.0 ? Lift : kCrossingLimiterGap + 2.0 * Radius };
     auto const &along { Crossing.along };
+    // odcinek przewodu nad dolnym: przy przewodzie profilowanym ten sam profil odwrócony do góry nogami (rowki w dół, bez wytarcia)
+    std::vector<profile_edge> flipped;
+    if( Profile != nullptr && Profile->profiled ) {
+        for( auto const &edge : contact_profile_edges( 2.0 * Radius, 0.0 ) ) {
+            // lustro w poziomie odwraca obieg - końce zamienione, żeby został przeciwny do ruchu wskazówek zegara
+            flipped.push_back( { edge.u1, -edge.v1, edge.u0, -edge.v0, edge.round } );
+        }
+    }
+    auto const segment = [ &Wires, &flipped, Radius ]( vec3 const &From, vec3 const &To ) {
+        if( flipped.empty() ) { add_prism( Wires, From, To, Radius, 6 ); }
+        else { add_profile( Wires, From, To, flipped, Radius ); }
+    };
     // zacisk: model (miejsce w osi dolnego przewodu) albo prostopadłościan od dolnego przewodu do odcinka
     auto const clamp = [ Clamps, &Fittings, &along, lift, Radius ]( vec3 const &At ) {
         if( Clamps != nullptr ) {
@@ -865,7 +877,7 @@ void build_crossing_limiter( crossing_point const &Crossing, double const Radius
         // od przed pierwszym do za ostatnim przejściem: odcinek przewodu 1,0 m poza skrajne przejścia, zaciski 0,9 m poza nie
         auto first { Crossing.position - along * 1.0 }, second { Crossing.last + along * 1.0 };
         first.y += lift; second.y += lift;
-        add_prism( Wires, first, second, Radius, 6 );
+        segment( first, second );
         clamp( Crossing.position - along * 0.9 );
         clamp( Crossing.last + along * 0.9 );
         return;
@@ -873,7 +885,7 @@ void build_crossing_limiter( crossing_point const &Crossing, double const Radius
     auto top { Crossing.position };
     top.y += lift;
     // odcinek 2,0 m przewodu jezdnego (poz. 2/3 karty), wzdłuż dolnego przewodu
-    add_prism( Wires, top - along * 1.0, top + along * 1.0, Radius, 6 );
+    segment( top - along * 1.0, top + along * 1.0 );
     // zaciski 5380-1 (poz. 1) w odstępie ~1,80 m: od dolnego przewodu do odcinka
     for( double const side : { -0.9, 0.9 } ) { clamp( Crossing.position + along * side ); }
 }
