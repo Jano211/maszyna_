@@ -864,9 +864,13 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
                 if( owners[ nearest ] != &Traction ) { continue; }
                 // zaciski 5380 z modelu (Jan 2026-12-04): miejsca do bryły z teksturą, odcinek nad dolnym przewodem wg punktu "wire" zacisku
                 glm::dvec3 limiterwire;
-                if( lod >= 0 && CatenaryFittings.point != nullptr && CatenaryFittings.point( kLimiterClampModel, "wire", limiterwire ) && limiterwire.y > 0.0 ) {
+                // punkt górnego przewodu w modelu: "wire" albo "wire_1" (Jan 2026-12-04)
+                auto const limiterpoint = [ &limiterwire ]() {
+                    return CatenaryFittings.point( kLimiterClampModel, "wire", limiterwire ) && ( limiterwire.y > 0.0 || ( CatenaryFittings.point( kLimiterClampModel, "wire_1", limiterwire ) && limiterwire.y > 0.0 ) );
+                };
+                if( lod >= 0 && CatenaryFittings.point != nullptr && limiterpoint() ) {
                     std::vector<catenary::span_fitting> limiters;
-                    catenary::build_crossing_limiter( crossing, radius, wires, fittings, &limiters, limiterwire.y );
+                    catenary::build_crossing_limiter( crossing, radius, wires, fittings, &limiters, limiterwire.y, &profile );
                     fitting_batch batch { kLimiterClampModel, {} };
                     for( auto const &limiter : limiters ) {
                         batch.places.push_back( place_along_x( glm::dvec3 { limiter.position.x, limiter.position.y, limiter.position.z }, glm::dvec3 { limiter.along.x, limiter.along.y, limiter.along.z } ) );
@@ -874,7 +878,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
                     clamps.push_back( batch );
                 }
                 else {
-                    catenary::build_crossing_limiter( crossing, radius, wires, fittings );
+                    catenary::build_crossing_limiter( crossing, radius, wires, fittings, nullptr, 0.0, &profile );
                 }
             }
         }

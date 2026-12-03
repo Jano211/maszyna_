@@ -213,8 +213,9 @@ void find_crossings( span_geometry const &Mine, span_geometry const &Other, std:
 // ZASTĘPCZE: zaciski 5380-1 jako prostopadłościany do czasu modeli, odcinek nad dolnym przewodem tak, żeby przeszedł nad górnym
 // Clamps (Jan 2026-12-04): zamiast prostopadłościanów zacisków 5380 - ich miejsca (oś dolnego przewodu, limiter_clamp) do modelu;
 // Lift > 0 - oś odcinka nad osią dolnego przewodu wg modelu zacisku (punkt "wire"), inaczej jak dotąd
+// Profile - przewód profilowany: odcinek ogranicznika z tego samego przewodu, zamontowany do góry nogami (Jan 2026-12-04)
 void build_crossing_limiter( crossing_point const &Crossing, double Radius, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
-    std::vector<span_fitting> *Clamps = nullptr, double Lift = 0.0 );
+    std::vector<span_fitting> *Clamps = nullptr, double Lift = 0.0, contact_profile const *Profile = nullptr );
 
 // średnica przewodu: z tabeli, a gdy jej tam nie ma, oszacowana z masy jak dla linki miedzianej
 double wire_diameter( wire_data const &Wire );
