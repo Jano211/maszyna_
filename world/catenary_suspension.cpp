@@ -135,12 +135,24 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 else if( key == "middle_height" ) { number( line.middle_heights[ 0 ] ); number( line.middle_heights[ 1 ] ); }
                 else if( key == "middle_skin" ) { one( line.middle_skin ); }
                 else if( key == "middle_ground" ) {
-                    for( auto &side : line.middle_ground ) { number( side[ 0 ] ); number( side[ 1 ] ); }
-                    line.has_middle_ground = true;
+                    // dla każdej strony: liczba próbek i wysokości (nad główką szyny, do 10 m)
+                    auto ok { true };
                     for( auto &side : line.middle_ground ) {
-                        for( auto &height : side ) {
-                            if( std::abs( height ) > 10.0 ) { report( line.name, "\"middle_ground\" takes four heights over the rail heads, up to 10 m" ); good = false; height = -0.50; }
+                        side.clear();
+                        double count { 0.0 };
+                        number( count );
+                        if( count < 0.0 || count > static_cast<double>( kMiddleGroundMax ) || count != std::floor( count ) ) { ok = false; break; }
+                        for( int k = 0; k < static_cast<int>( count ); ++k ) {
+                            double height { 0.0 };
+                            number( height );
+                            if( std::abs( height ) > 10.0 ) { ok = false; }
+                            side.push_back( height );
                         }
+                    }
+                    if( false == ok ) {
+                        report( line.name, "\"middle_ground\" takes for each side (before and after the middle) a count of samples (0 to 60) and as many heights over the rail heads, up to 10 m" );
+                        good = false;
+                        for( auto &side : line.middle_ground ) { side.clear(); }
                     }
                 }
                 else if( key == "middle_dismantled" ) {
@@ -786,9 +798,12 @@ std::string write_chain( chain const &Entry ) {
         if( Entry.middle_heights[ 0 ] > 0.0 || Entry.middle_heights[ 1 ] > 0.0 ) { text += " middle_height " + number( Entry.middle_heights[ 0 ] ) + " " + number( Entry.middle_heights[ 1 ] ); }
         if( Entry.middle_dismantled >= 0 ) { text += " middle_dismantled " + anchor_wreck_name( Entry.middle_dismantled ); }
         if( false == Entry.middle_skin.empty() ) { text += " middle_skin " + Entry.middle_skin; }
-        if( Entry.has_middle_ground ) {
+        if( false == Entry.middle_ground[ 0 ].empty() || false == Entry.middle_ground[ 1 ].empty() ) {
             text += " middle_ground";
-            for( auto const &side : Entry.middle_ground ) { text += " " + number( side[ 0 ] ) + " " + number( side[ 1 ] ); }
+            for( auto const &side : Entry.middle_ground ) {
+                text += " " + std::to_string( side.size() );
+                for( auto const height : side ) { text += " " + number( height ); }
+            }
         }
     }
     for( auto const &pair : Entry.messenger_from ) { text += " messenger_from " + pair.first + " " + pair.second; }

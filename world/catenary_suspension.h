@@ -31,6 +31,8 @@ inline constexpr std::size_t kGuysMax { 4 };
 inline constexpr double kGuyDistance { 8.10 };          // 33-1550: w poziomie 8,10 m ±0,20
 inline constexpr double kGuyRise { 7.10 };              // 33-1550 / 1540 / 1560: góra 7,10 m nad fundamentem
 inline constexpr double kPoleLiftMax { 3.0 };           // pole_lift: najwyżej o tyle w górę albo w dół
+inline constexpr double kMiddleGroundStep { 4.0 };      // middle_ground: próbki gruntu co tyle metrów (Jan 2026-12-03)
+inline constexpr std::size_t kMiddleGroundMax { 60 };   // i najwyżej tyle na stronę (240 m)
 // rozbiera wartości wpisu "guy" (6 liczb); false - błędne (Guy bez zmian)
 bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy );
 // wpis " guy ..." dla każdego odciągu (ze spacją na początku); pusty, gdy odciągów nie ma
@@ -223,11 +225,11 @@ struct chain {
     // w kotwieniu): 0 lina została - zwisa z urządzenia na sąsiednim słupie i leży na ziemi, 1 ucięta przy urządzeniu (krótka
     // końcówka), 2 same uchwyty do słupa, 3 nic, 4 w budowie (urządzenia bez łańcuchów do liny i bez liny); -1 wg łańcucha
     int         middle_dismantled { -1 };
-    // grunt pod liną kotwienia środkowego, która została i leży (Jan 2026-12-03, "middle_ground <przed: pod urządzeniem> <przed: koniec>
-    // <za: pod urządzeniem> <za: koniec>"): wysokości nad główką szyny przy słupie sąsiada, wpisywane w edytorze z gruntu scenerii; lina
-    // po ziemi idzie między nimi prosto w pionie. Bez wpisu 0,50 m pod główką
-    bool        has_middle_ground { false };
-    double      middle_ground[ 2 ][ 2 ] { { -0.50, -0.50 }, { -0.50, -0.50 } };
+    // grunt pod liną kotwienia środkowego, która została i leży (Jan 2026-12-03, "middle_ground <n> <h1> ... <hn> <m> <h1> ... <hm>":
+    // przed i za środkowym): wysokości nad główką szyny przy słupie sąsiada co kMiddleGroundStep w poziomie od słupa sąsiada w stronę
+    // środkowego (pierwsza pod urządzeniem), wpisywane w edytorze z gruntu scenerii; między próbkami liniowo, za ostatnią jak ostatnia.
+    // Pusta strona - 0,50 m pod główką jak dotąd
+    std::array<std::vector<double>, 2> middle_ground;
     // tekstura urządzeń kotwienia środkowego (Jan 2026-11-25, "middle_skin <tekstura>", siec_trakcyjna/siec*); pusta - domyślna osprzętu
     std::string middle_skin;
     // lina nośna z innego podwieszenia niż przewody jezdne (wysięgniki rozstawione na konsoli 4890, wysięgnik samej liny przy

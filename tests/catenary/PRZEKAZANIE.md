@@ -2,6 +2,18 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-04 00:10 – grunt pod liną kotwienia środkowego co 4 m, zwisające kotwienia rozebranej sieci (exe NIESPRAWDZONE)
+
+- `middle_ground` zmienione (Jan 22:58: co 4 m): `middle_ground <n> <h1..hn> <m> <h1..hm>` - przed i za środkowym, próbki
+  `kMiddleGroundStep` (4 m) od słupa sąsiada w stronę środkowego, pierwsza pod urządzeniem, najwyżej `kMiddleGroundMax` (60); między
+  próbkami liniowo (`middle_ground_at`), za ostatnią jak ostatnia. `chain::middle_ground` to `std::array<std::vector<double>, 2>`
+  (bez `has_middle_ground`). Format z 4 liczbami z 23:30 wycofany (nigdzie niezapisany). Edytor próbkuje do końca leżącej liny.
+- Kotwienie rozebranej sieci, które zwisa (całe / ucięte / w budowie; Jan 22:59: izolatory „snapują się” do dźwigni, dźwignia wisi
+  idealnie równo): `anchor_hang` dostaje losowy skos dźwigni (±12° wokół pionu, ±6° wokół kierunku drutów, sole 13/14), a potem
+  `anchor_plumb_chain` obraca każdy łańcuch do drutów (Wire.N, wyrównywacz, gałęzie, uchwyty krańcowe, końce drutów) wokół jego
+  pierwszego zaczepu, tak że wisi pionowo - jak wahadło. Kotwienie stałe (łańcuch od przegubu) wisi więc teraz pionowo. Kotwienie
+  środkowe bez zmian (lina jeszcze ciągnie, 75-80°). Test te „lancuchy z izolatorami zwisaja pionowo”.
+
 ## START TUTAJ – 2026-12-03 23:30 – zaległe (W przęsła, odciągi nóg bramek, lina kotwienia środkowego na gruncie), przewód Djp; 5340-2 czeka na skrypt (exe NIESPRAWDZONE)
 
 - „W przęsła” (`tool.insert_spans`) domyślnie wyłączone; checkbox przeniesiony pod przyciski „Placing poles / Editing only” (widoczny przy

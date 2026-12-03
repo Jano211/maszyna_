@@ -18062,8 +18062,8 @@ msgstr "Rysują się, gdy wysięgnik na tej bramce jest w łańcuchu"
 msgid "Middle anchor rope on the ground"
 msgstr "Lina kotwienia środkowego na grunt"
 
-msgid "The rope left lying takes the ground of the scenery: under the device on the pole next to the middle one and where its end lies; without it 0.50 m under the rail heads"
-msgstr "Leżąca lina bierze grunt scenerii: pod urządzeniem na słupie obok środkowego i tam, gdzie leży jej koniec; bez tego 0,50 m pod główką szyny"
+msgid "The rope left lying takes the ground of the scenery every 4 m from the pole next to the middle one to where its end lies; without it 0.50 m under the rail heads"
+msgstr "Leżąca lina bierze grunt scenerii co 4 m od słupa obok środkowego aż do miejsca, gdzie leży jej koniec; bez tego 0,50 m pod główką szyny"
 
 msgid "Mast %d"
 msgstr "Słup %d"
