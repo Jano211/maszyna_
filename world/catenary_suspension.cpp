@@ -134,6 +134,15 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 else if( key == "middle_device" ) { one( line.middle_device ); }
                 else if( key == "middle_height" ) { number( line.middle_heights[ 0 ] ); number( line.middle_heights[ 1 ] ); }
                 else if( key == "middle_skin" ) { one( line.middle_skin ); }
+                else if( key == "middle_ground" ) {
+                    for( auto &side : line.middle_ground ) { number( side[ 0 ] ); number( side[ 1 ] ); }
+                    line.has_middle_ground = true;
+                    for( auto &side : line.middle_ground ) {
+                        for( auto &height : side ) {
+                            if( std::abs( height ) > 10.0 ) { report( line.name, "\"middle_ground\" takes four heights over the rail heads, up to 10 m" ); good = false; height = -0.50; }
+                        }
+                    }
+                }
                 else if( key == "middle_dismantled" ) {
                     std::string value;
                     if( one( value ) ) {
@@ -214,6 +223,16 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                         if( false == to_number( one(), coordinate ) ) { report( line.name, "\"tip\" needs three numbers" ); good = false; break; }
                     }
                     ++masts;
+                }
+                else if( key == "guy" ) {
+                    // odciąg nogi: numer słupa i sześć liczb jak w podwieszeniu
+                    auto const which { one() };
+                    std::vector<std::string> list;
+                    while( index < count && list.size() < 6 && Tokens[ index ] != "endgantry" && Tokens[ index ] != "node" ) { list.push_back( Tokens[ index++ ] ); }
+                    auto const mast { which == "1" ? 0 : ( which == "2" ? 1 : -1 ) };
+                    auto &guys { line.guys[ mast == 1 ? 1 : 0 ] };
+                    if( pole_guy guy; mast >= 0 && guys.size() < kGuysMax && parse_guy( list, guy ) ) { guys.push_back( guy ); }
+                    else { report( line.name, "\"guy\" of a gantry needs the mast (1 or 2) and then six values: direction in degrees, distance in metres (2 to 15), foundation height in metres (-3 to 3), load 22 or 35, insulated 0 or 1, point on the pole 0 to 4; a mast takes up to 4 guys" ); good = false; }
                 }
                 else { report( line.name, "unexpected token \"" + key + "\" in a gantry" ); good = false; }
             }
@@ -767,6 +786,10 @@ std::string write_chain( chain const &Entry ) {
         if( Entry.middle_heights[ 0 ] > 0.0 || Entry.middle_heights[ 1 ] > 0.0 ) { text += " middle_height " + number( Entry.middle_heights[ 0 ] ) + " " + number( Entry.middle_heights[ 1 ] ); }
         if( Entry.middle_dismantled >= 0 ) { text += " middle_dismantled " + anchor_wreck_name( Entry.middle_dismantled ); }
         if( false == Entry.middle_skin.empty() ) { text += " middle_skin " + Entry.middle_skin; }
+        if( Entry.has_middle_ground ) {
+            text += " middle_ground";
+            for( auto const &side : Entry.middle_ground ) { text += " " + number( side[ 0 ] ) + " " + number( side[ 1 ] ); }
+        }
     }
     for( auto const &pair : Entry.messenger_from ) { text += " messenger_from " + pair.first + " " + pair.second; }
     for( auto const &listed : Entry.second_net ) { text += " second_net " + listed; }
@@ -923,6 +946,13 @@ std::string write_gantry( gantry const &Entry ) {
     for( int mast = 0; mast < 2; ++mast ) {
         // pojedynczy element dźwigara: zamiast drugiego słupa koniec wspornika
         text += ( Entry.masts[ mast ].empty() ? std::string( " tip" ) : " mast " + Entry.masts[ mast ] ) + " " + number( Entry.points[ mast ][ 0 ], 3 ) + " " + number( Entry.points[ mast ][ 1 ], 3 ) + " " + number( Entry.points[ mast ][ 2 ], 3 );
+    }
+    // odciągi nóg: " guy <h> ..." z write_guys z numerem słupa wstawionym za słowem
+    for( int mast = 0; mast < 2; ++mast ) {
+        if( Entry.masts[ mast ].empty() ) { continue; }
+        for( auto const &guy : Entry.guys[ static_cast<std::size_t>( mast ) ] ) {
+            text += " guy " + std::to_string( mast + 1 ) + write_guys( { guy } ).substr( 4 );
+        }
     }
     return text + " endgantry";
 }

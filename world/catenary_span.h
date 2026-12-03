@@ -25,6 +25,10 @@ namespace catenary { struct solid_vertex; struct vec3; }
 // ustawienia rysowania sieci, zmieniane z eu07.ini i z panelu ustawień
 struct catenary_settings {
     float solid_range { 150.f }; // zasięg rysowania przewodów, lin i uchwytów jako brył [m]; 0 wyłącza bryły
+    // przewód jezdny z bliska jako profil Djp z rowkami i startym spodem (Jan 2026-12-03, "gfx.catenary.profiled_wire yes" w eu07.ini;
+    // domyślnie wyłączony - sześciokąt jak dotąd), do profile_range [m], dalej sześciokąt
+    bool profiled_wire { false };
+    float profile_range { 30.f };
 };
 extern catenary_settings CatenarySettings;
 

@@ -162,7 +162,21 @@ struct solid_vertex {
 // bryły do oglądania z bliska: przewody i liny jako graniastosłupy o średnicach z tabeli przewodów (Wires), w miejscach
 // połączeń prostopadłościany zastępcze, do zastąpienia modelami uchwytów (Fittings). Kolejne trójki wierzchołków to trójkąty.
 // Przewody i osprzęt są osobno, bo rysowane są z różnych materiałów
-void build_solid( network_definition const &Definition, span_geometry const &Geometry, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings );
+// przewód jezdny z bliska (Jan 2026-12-03): profilowany Djp (Kolprojekt t. 6, 26-9871: koło D z dwoma rowkami na uchwyty) zamiast
+// sześciokąta, w stałym pionie; Wear - wytarcie od pantografów [m], spłaszczony spód. Bez profilu jak dotąd
+struct contact_profile {
+    bool   profiled { false };
+    double wear { 0.0 };
+};
+void build_solid( network_definition const &Definition, span_geometry const &Geometry, std::vector<solid_vertex> &Wires, std::vector<solid_vertex> &Fittings,
+    contact_profile const &Profile = contact_profile {} );
+// przekrój przewodu Djp o średnicy Diameter, starty o Wear od spodu: krawędzie w płaszczyźnie (u w bok, v w górę) obchodzone przeciwnie
+// do ruchu wskazówek zegara; round - część koła (normalne promieniowe), inaczej płaska ściana
+struct profile_edge {
+    double u0, v0, u1, v1;
+    bool round;
+};
+std::vector<profile_edge> contact_profile_edges( double Diameter, double Wear );
 
 // skrzyżowanie przewodów jezdnych dwóch przęseł nad rozjazdem (karta 33-0561 „połączenia mechaniczne rozjazdu”): przewód
 // drugiego przęsła przechodzi nad przewodem tego wyżej o więcej niż 0, ale mniej niż kCrossingLimiterGap (np. 5,40 i 5,41 m).

@@ -264,5 +264,49 @@ int main() {
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
         failed = failed || !good;
     }
+    {
+        // odciągi nóg bramki (2026-12-03) i grunt pod liną kotwienia środkowego (middle_ground)
+        catenary::suspension_file file; std::vector<std::string> errors;
+        catenary::parse_suspensions( words(
+            "node 1000 0 b1 gantry beam E101 level low side 1 mast M1 0 0 0 mast M1 10 0 0 guy 1 180 8.1 0 35 0 0 guy 2 0 5.4 -0.5 22 1 0 guy 2 90 8.1 0 35 0 0 endgantry "
+            "node 1000 0 b2 gantry beam E101 level low side 1 mast M1 0 0 20 mast M1 10 0 20 endgantry "
+            "node 1000 0 s1 suspension support slup_1 contact p1 endsuspension node 1000 0 s2 suspension support slup_2 contact p1 endsuspension "
+            "node 1000 0 s3 suspension support slup_3 contact p1 endsuspension "
+            "node 1000 0 c1 chain power z1 middle s2 middle_ground -0.4 -1.25 0.3 0.1 suspensions s1 s2 s3 endchain" ), "guys.scm", file, errors );
+        auto good { errors.empty() && file.gantries.size() == 2 && file.chains.size() == 1
+            && file.gantries[ 0 ].guys[ 0 ].size() == 1 && file.gantries[ 0 ].guys[ 1 ].size() == 2 && file.gantries[ 0 ].guys[ 1 ][ 0 ].load == 22
+            && file.gantries[ 0 ].guys[ 1 ][ 0 ].insulated && file.gantries[ 1 ].guys[ 0 ].empty() && file.gantries[ 1 ].guys[ 1 ].empty()
+            && catenary::write_gantry( file.gantries[ 1 ] ).find( "guy" ) == std::string::npos
+            && file.chains[ 0 ].has_middle_ground && file.chains[ 0 ].middle_ground[ 0 ][ 1 ] == -1.25 && file.chains[ 0 ].middle_ground[ 1 ][ 0 ] == 0.3 };
+        std::string written;
+        for( auto const &gantry : file.gantries ) { written += catenary::write_gantry( gantry ) + " "; }
+        for( auto const &entry : file.entries ) { written += catenary::write_suspension( entry ) + " "; }
+        if( file.chains.size() == 1 ) { written += catenary::write_chain( file.chains[ 0 ] ); }
+        catenary::suspension_file again; std::vector<std::string> none;
+        catenary::parse_suspensions( words( written ), "guys2.scm", again, none );
+        good = good && none.empty() && again.gantries.size() == 2 && again.chains.size() == 1 && file.chains.size() == 1
+            && catenary::write_gantry( again.gantries[ 0 ] ) == catenary::write_gantry( file.gantries[ 0 ] )
+            && catenary::write_chain( again.chains[ 0 ] ) == catenary::write_chain( file.chains[ 0 ] );
+        // łańcuch bez wpisu: bez middle_ground w zapisie
+        catenary::suspension_file plain; std::vector<std::string> quiet;
+        catenary::parse_suspensions( words( "node 1000 0 s1 suspension support slup_1 contact p1 endsuspension node 1000 0 s2 suspension support slup_2 contact p1 endsuspension "
+            "node 1000 0 s3 suspension support slup_3 contact p1 endsuspension node 1000 0 c2 chain power z1 middle s2 suspensions s1 s2 s3 endchain" ), "guys3.scm", plain, quiet );
+        good = good && quiet.empty() && plain.chains.size() == 1 && false == plain.chains[ 0 ].has_middle_ground
+            && catenary::write_chain( plain.chains[ 0 ] ).find( "middle_ground" ) == std::string::npos;
+        for( auto const *text : { "guy 3 0 8.1 0 35 0 0", "guy 1 0 8.1 0 30 0 0", "guy 1 0 8.1", "guy 1 0 8.1 0 35 0 0 guy 1 0 8.1 0 35 0 0 guy 1 0 8.1 0 35 0 0 guy 1 0 8.1 0 35 0 0 guy 1 0 8.1 0 35 0 0" } ) {
+            catenary::suspension_file bad; std::vector<std::string> badnews;
+            catenary::parse_suspensions( words( std::string( "node 1000 0 b9 gantry beam E101 mast M1 0 0 0 mast M1 10 0 0 " ) + text + " endgantry" ), "guys4.scm", bad, badnews );
+            good = good && false == badnews.empty();
+        }
+        {
+            catenary::suspension_file bad; std::vector<std::string> badnews;
+            catenary::parse_suspensions( words( "node 1000 0 s1 suspension support slup_1 contact p1 endsuspension node 1000 0 s2 suspension support slup_2 contact p1 endsuspension "
+                "node 1000 0 s3 suspension support slup_3 contact p1 endsuspension node 1000 0 c9 chain power z1 middle s2 middle_ground 0 0 12 0 suspensions s1 s2 s3 endchain" ), "guys5.scm", bad, badnews );
+            good = good && false == badnews.empty();
+        }
+        std::printf( "odciagi nog bramki i grunt pod lina kotwienia srodkowego: zapis i odczyt, bez wpisu bez zmian, bledne wpisy  %s\n", good ? "OK" : "BLAD" );
+        if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }

@@ -604,6 +604,10 @@ double drop_turn( catenary::suspension const &Data, catenary::cantilever_pole co
 double drop_beam_turn( catenary::suspension const &Data, catenary::cantilever_pole const &Pole, double Heading );
 // bramka, na której dźwigarze wisi zwis wpisu (nullptr, gdy żadna)
 scene_gantry const *drop_gantry( catenary::suspension const &Data, catenary::cantilever_pole const &Pole );
+// odciągi nóg bramek (Jan 2026-12-03): bryły rysuje przęsło łańcucha jak przy słupach, więc niesie je jedno podwieszenie na tej bramce
+// (najniższy numer w łańcuchu); bramki z odciągami, które niesie podwieszenie Index
+std::vector<std::size_t> gantries_carried( std::size_t Index );
+void gantry_guys( scene_gantry const &Gantry, std::set<std::string> &Notes, std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends );
 std::size_t suspension_named( std::string const &File, std::string const &Name );
 bool second_net( scene_chain const &Chain, std::size_t Point );
 
@@ -1643,6 +1647,13 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             pole_guys( frame, data.guys, "suspension \"" + data.name + "\": ", Notes, Suspension.steel, Suspension.cord_lines, Suspension.guy_ends );
         }
     }
+    // odciągi nóg bramki, na której stoi ten wysięgnik, gdy to on je niesie (Jan 2026-12-03)
+    if( inchain && Probe == nullptr ) {
+        auto const own { static_cast<std::size_t>( &Suspension - Suspensions.data() ) };
+        if( own < Suspensions.size() ) {
+            for( auto const g : gantries_carried( own ) ) { gantry_guys( Gantries[ g ], Notes, Suspension.steel, Suspension.cord_lines, Suspension.guy_ends ); }
+        }
+    }
     for( auto const &placement : result.parts ) {
         auto const index { static_cast<std::size_t>( &placement - result.parts.data() ) };
         auto const *catalogued { inchain ? Catalog.part( placement.part ) : nullptr };
@@ -2014,6 +2025,86 @@ drop_beam_turn( catenary::suspension const &Data, catenary::cantilever_pole cons
     auto alongy { bx * std::sin( Heading ) + bz * std::cos( Heading ) };
     if( alongy < 0.0 ) { alongx = -alongx; alongy = -alongy; }
     return std::atan2( -alongx, alongy ) * 180.0 / 3.14159265358979323846;
+}
+
+// bramka, na której stoi wysięgnik wpisu: zwis na jej dźwigarze albo wprost jej słup; nullptr - żadna
+scene_gantry const *
+suspension_gantry( catenary::suspension const &Data ) {
+    auto const *catalog { cantilevers() };
+    auto const *pole { ( catalog != nullptr && Data.has_pole ) ? catalog->pole( Data.pole_type ) : nullptr };
+    if( pole == nullptr ) { return nullptr; }
+    if( false == pole->drop.empty() ) { return drop_gantry( Data, *pole ); }
+    if( false == pole->gantry ) { return nullptr; }
+    auto const *data { gantry_at_mast( Data.pole_type, Data.pole ) };
+    auto const found { std::ranges::find_if( Gantries, [ data ]( scene_gantry const &Gantry ) { return &Gantry.data == data; } ) };
+    return found != Gantries.end() ? &*found : nullptr;
+}
+
+bool
+suspension_in_chain( scene_suspension const &Suspension ) {
+    auto const &name { Suspension.data.name };
+    return false == name.empty() && std::ranges::any_of( Chains, [ &Suspension, &name ]( scene_chain const &Chain ) {
+        return false == Chain.removed && Chain.file == Suspension.file && std::ranges::find( Chain.data.suspensions, name ) != Chain.data.suspensions.end(); } );
+}
+
+bool
+gantry_has_guys( scene_gantry const &Gantry ) {
+    return std::ranges::any_of( Gantry.data.guys, []( std::vector<catenary::pole_guy> const &Guys ) { return false == Guys.empty(); } );
+}
+
+// podwieszenie, które niesie odciągi bramki (pierwsze w łańcuchu, które na niej stoi); rozmiar Suspensions - żadne
+std::size_t
+gantry_guy_carrier( scene_gantry const &Gantry ) {
+    for( std::size_t index = 0; index < Suspensions.size(); ++index ) {
+        auto const &suspension { Suspensions[ index ] };
+        if( suspension.removed || suspension.file != Gantry.file ) { continue; }
+        if( suspension_gantry( suspension.data ) == &Gantry && suspension_in_chain( suspension ) ) { return index; }
+    }
+    return Suspensions.size();
+}
+
+std::vector<std::size_t>
+gantries_carried( std::size_t const Index ) {
+    std::vector<std::size_t> result;
+    for( std::size_t g = 0; g < Gantries.size(); ++g ) {
+        if( Gantries[ g ].removed || false == gantry_has_guys( Gantries[ g ] ) ) { continue; }
+        if( gantry_guy_carrier( Gantries[ g ] ) == Index ) { result.push_back( g ); }
+    }
+    return result;
+}
+
+// słup bramki jako słup dla odciągów: oś na wysokości główki szyny, X modelu wzdłuż toru (szerokość), Y wzdłuż dźwigara (długość);
+// bez otworów w danych - obejma 1550 na licu
+void
+gantry_guys( scene_gantry const &Gantry, std::set<std::string> &Notes, std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr ) { return; }
+    auto const &data { Gantry.data };
+    glm::dvec3 const a { data.points[ 0 ][ 0 ], data.points[ 0 ][ 1 ], data.points[ 0 ][ 2 ] };
+    glm::dvec3 const b { data.points[ 1 ][ 0 ], data.points[ 1 ][ 1 ], data.points[ 1 ][ 2 ] };
+    auto plan { glm::dvec3 { b.x - a.x, 0.0, b.z - a.z } };
+    if( glm::length( plan ) < 1e-6 ) { return; }
+    plan = glm::normalize( plan );
+    for( std::size_t k = 0; k < 2; ++k ) {
+        auto const &guys { data.guys[ k ] };
+        auto const *mast { data.masts[ k ].empty() ? nullptr : catalog->mast( data.masts[ k ] ) };
+        if( guys.empty() || mast == nullptr ) { continue; }
+        catenary::cantilever_pole stand;
+        stand.name = mast->name;
+        stand.top = mast->height;
+        stand.length = 1.0;
+        stand.width = mast->width;
+        stand.depth_top = mast->length;
+        stand.depth_base = mast->length;
+        guy_pole frame;
+        frame.pole = &stand;
+        frame.base = k == 0 ? a : b;
+        auto const inward { k == 0 ? plan : -plan };
+        frame.axes[ 0 ] = glm::dvec3 { -inward.z, 0.0, inward.x };
+        frame.axes[ 1 ] = inward;
+        frame.axes[ 2 ] = glm::dvec3 { 0.0, 1.0, 0.0 };
+        pole_guys( frame, guys, std::format( "gantry \"{}\" mast {}: ", data.name, k + 1 ), Notes, Steel, Lines, Ends );
+    }
 }
 } // namespace
 
@@ -2502,8 +2593,9 @@ struct middle_wreck_input {
     int wreck { wreck_none };
     glm::dvec3 end;         // koniec liny na urządzeniu (sąsiedni słup)
     glm::dvec3 clamp;       // gdzie była zaciśnięta na linie nośnej
-    double ground { 0.0 };
+    double ground { 0.0 };  // grunt pod urządzeniem
     std::string key;
+    double ground_far { std::numeric_limits<double>::quiet_NaN() };  // grunt na końcu leżącej liny; NaN - jak pod urządzeniem
 };
 
 void
@@ -2536,9 +2628,11 @@ middle_wreck_rope( middle_wreck_input const &Input, std::vector<catenary::solid_
     glm::dvec3 const across { -way.z, 0.0, way.x };
     int const steps { std::max( 2, static_cast<int>( lying / 2.0 ) ) };
     auto const phase { dismantle_random( Input.key, 10 ) * 2.0 * std::numbers::pi };
+    // po ziemi: wysokość od gruntu pod urządzeniem do gruntu na końcu (wpis middle_ground), prosto
+    auto const rise { std::isnan( Input.ground_far ) ? 0.0 : Input.ground_far - Input.ground };
     for( int k = 1; k <= steps; ++k ) {
         auto const t { lying * k / steps };
-        points.push_back( start + way * t + across * ( 0.3 * std::sin( phase + t / 3.0 ) * std::min( 1.0, t / 3.0 ) ) );
+        points.push_back( start + way * t + across * ( 0.3 * std::sin( phase + t / 3.0 ) * std::min( 1.0, t / 3.0 ) ) + glm::dvec3 { 0.0, rise * k / steps, 0.0 } );
     }
     add_tube( Solid, points, radius );
 }
@@ -4017,11 +4111,12 @@ assemble_middle( scene_chain &Chain ) {
         };
         auto const flat = []( glm::dvec3 const &A, glm::dvec3 const &B ) { return glm::length( glm::dvec2 { A.x - B.x, A.z - B.z } ); };
         if( wreck != wreck_none ) {
-            // grunt przy sąsiednim słupie: 0,50 pod główką szyny jak w kotwieniu (ZAŁOŻENIE); bez słupa - przewód 5,60 nad główką
-            auto const middle_ground = []( std::size_t const Index, double const Wire ) {
-                return ( Index < Suspensions.size() && Suspensions[ Index ].data.has_pole ? Suspensions[ Index ].data.pole[ 1 ] : Wire - 5.60 ) - 0.50;
-            };
-            middle_wreck_rope( middle_wreck_input { wreck, ropeend, clamp, middle_ground( index, wires[ neighbour ][ 1 ] ), data.name + "/" + data.middle + "/" + std::to_string( side ) }, solid );
+            // grunt przy sąsiednim słupie: z wpisu middle_ground (edytor bierze go z gruntu scenerii), bez niego 0,50 pod główką szyny jak
+            // w kotwieniu (ZAŁOŻENIE); główka szyny: zero słupa sąsiada, bez słupa - przewód 5,60 nad nią
+            auto const rails { index < Suspensions.size() && Suspensions[ index ].data.has_pole ? Suspensions[ index ].data.pole[ 1 ] : wires[ neighbour ][ 1 ] - 5.60 };
+            middle_wreck_input input { wreck, ropeend, clamp, rails + data.middle_ground[ side ][ 0 ], data.name + "/" + data.middle + "/" + std::to_string( side ) };
+            if( data.has_middle_ground ) { input.ground_far = rails + data.middle_ground[ side ][ 1 ]; }
+            middle_wreck_rope( input, solid );
             continue;
         }
         auto rope { hanging( ropeend, clamp, 0.5 * flat( ropeend, clamp ) / 60.0, 24 ) };
@@ -8957,6 +9052,14 @@ catenary_gantry_parts( std::size_t const Index ) {
 }
 
 namespace {
+// podwieszenia, które niosły i niosą odciągi nóg bramki, składane od nowa (bryły odciągów idą z nimi do przęsła)
+void
+reassemble_guy_carriers( scene_gantry const &Gantry, std::size_t const Before ) {
+    auto const now { ( false == Gantry.removed && gantry_has_guys( Gantry ) ) ? gantry_guy_carrier( Gantry ) : Suspensions.size() };
+    if( Before < Suspensions.size() ) { reassemble( Before ); follow_chains( Before ); }
+    if( now < Suspensions.size() && now != Before ) { reassemble( now ); follow_chains( now ); }
+}
+
 // przęsła bramki wieloprzęsłowej stykające się z przęsłem Index w jego starych (Before) albo obecnych słupach - składane od
 // nowa, bo wspólny słup stawia przęsło o najniższym numerze
 void
@@ -8995,9 +9098,12 @@ catenary_gantry_update( std::size_t const Index, catenary::gantry const &Data ) 
     if( Index >= Gantries.size() ) { return false; }
     auto &gantry { Gantries[ Index ] };
     auto const before { gantry.data };
+    // odciągi nóg rysuje podwieszenie, które je niesie (przed zmianą i po niej może być inne)
+    auto const carrierbefore { gantry_has_guys( gantry ) ? gantry_guy_carrier( gantry ) : Suspensions.size() };
     gantry.data = Data;
     gantry.removed = false;
     assemble_gantry( gantry );
+    reassemble_guy_carriers( gantry, carrierbefore );
     mark_changed( gantry.file );
     reassemble_gantry_neighbours( Index, before );
     // kotwienia na jej nogach idą za nimi
@@ -9021,8 +9127,10 @@ catenary_gantry_update( std::size_t const Index, catenary::gantry const &Data ) 
 void
 catenary_gantry_remove( std::size_t const Index ) {
     if( Index >= Gantries.size() || Gantries[ Index ].removed ) { return; }
+    auto const carrierbefore { gantry_has_guys( Gantries[ Index ] ) ? gantry_guy_carrier( Gantries[ Index ] ) : Suspensions.size() };
     Gantries[ Index ].removed = true;
     assemble_gantry( Gantries[ Index ] );
+    reassemble_guy_carriers( Gantries[ Index ], carrierbefore );
     mark_changed( Gantries[ Index ].file );
     // wspólny słup, który stawiało to przęsło, stawia teraz sąsiednie
     reassemble_gantry_neighbours( Index, Gantries[ Index ].data );

@@ -147,7 +147,7 @@ struct catenary_editor
 		bool pole_insert{false}; // the Poles page: LMB by a track places a pole; off (default, the user 2026-11-30) - the poles are only selected and changed
 		bool chaining{true};
 		int continue_pending{-1}; // the chain goes on from this pole, from the next frame of the panel (the button is in the middle of it)
-		bool insert_spans{true}; // a pole placed in a span of a chain goes into the chain between the two poles of the span
+		bool insert_spans{false}; // off by default (shown under the placing buttons, lit when on); a pole placed in a span of a chain goes into the chain between the two poles of the span
 		int chain{-1}; // the chain the next pole is added to
 		int last{-1}; // the pole the next span starts at
 		bool append{true}; // the next pole goes after the last one of the chain, otherwise before the first
@@ -513,6 +513,8 @@ struct catenary_editor
 	void render_catenary_gantry_selected(bool Semi);
 	void render_catenary_semi_placing();
 	void render_catenary_anchors_page();
+	// the ground under the middle anchor rope left lying, from the ground of the scenery (entry middle_ground); false - none found
+	bool middle_rope_ground(std::size_t Chain, catenary::chain &Data);
 	void render_catenary_second_net(std::size_t Chain);
 	void catenary_choose_page(int const Page);
 	void draw_catenary_overlay() const;

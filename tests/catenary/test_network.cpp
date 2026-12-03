@@ -493,5 +493,49 @@ int main( int argc, char *argv[] ) {
         std::printf( "przewod rozjazdowy w V: dwa przejscia (%.2f m od siebie), jeden ogranicznik od pierwszego do ostatniego: %s\n", reach, good ? "OK" : "BLAD" );
         failed = failed || !good;
     }
+    // przewód profilowany Djp (2026-12-03): przekrój zamknięty, przeciwnie do ruchu wskazówek, pole bliskie 100 mm2 (Djp 100), starty spód
+    // płaski o zadanej głębokości; bryła z przekroju - ściany na zewnątrz, w stałym pionie
+    {
+        auto good { true };
+        double areas[ 2 ] { 0.0, 0.0 };
+        double lowest[ 2 ] { 0.0, 0.0 };
+        std::size_t counts[ 2 ] { 0, 0 };
+        double const wears[ 2 ] { 0.0, 0.002 };
+        for( int k = 0; k < 2; ++k ) {
+            auto const edges { catenary::contact_profile_edges( 0.012, wears[ k ] ) };
+            counts[ k ] = edges.size();
+            lowest[ k ] = 1.0;
+            for( std::size_t e = 0; e < edges.size(); ++e ) {
+                auto const &edge { edges[ e ] };
+                auto const &next { edges[ ( e + 1 ) % edges.size() ] };
+                good = good && std::abs( edge.u1 - next.u0 ) < 1e-12 && std::abs( edge.v1 - next.v0 ) < 1e-12;
+                areas[ k ] += 0.5 * ( edge.u0 * edge.v1 - edge.u1 * edge.v0 );
+                lowest[ k ] = std::min( lowest[ k ], std::min( edge.v0, edge.v1 ) );
+            }
+        }
+        good = good && areas[ 0 ] > 95e-6 && areas[ 0 ] < 110e-6 && areas[ 1 ] < areas[ 0 ] && std::abs( lowest[ 0 ] + 0.006 ) < 1e-9 && std::abs( lowest[ 1 ] + 0.004 ) < 1e-9
+            && counts[ 0 ] >= 12 && counts[ 0 ] <= 16;
+        auto const *definition { registry.find( "YwsC120-2C" ) };
+        catenary::span_geometry geometry;
+        geometry.elements.push_back( { { 1, 2, 3 }, { 41, 2.1, 3 }, catenary::element_kind::contact } );
+        std::vector<catenary::solid_vertex> solid, none;
+        catenary::contact_profile profile;
+        profile.profiled = true;
+        profile.wear = 0.001;
+        catenary::build_solid( *definition, geometry, solid, none, profile );
+        auto outward { true };
+        for( std::size_t index = 0; index + 2 < solid.size(); index += 3 ) {
+            auto const &a { solid[ index ].position }, &b { solid[ index + 1 ].position }, &c { solid[ index + 2 ].position };
+            double const ux { b.x - a.x }, uy { b.y - a.y }, uz { b.z - a.z }, vx { c.x - a.x }, vy { c.y - a.y }, vz { c.z - a.z };
+            double const nx { uy * vz - uz * vy }, ny { uz * vx - ux * vz }, nz { ux * vy - uy * vx };
+            // środek trójkąta względem osi (oś niemal wzdłuż X; składowa wzdłuż pomijalna)
+            double const cy { ( a.y + b.y + c.y ) / 3 - 2.0 - 0.1 * ( ( a.x + b.x + c.x ) / 3 - 1.0 ) / 40.0 }, cz { ( a.z + b.z + c.z ) / 3 - 3 };
+            outward = outward && ( ny * cy + nz * cz ) > 0.0;
+        }
+        good = good && outward && none.empty() && solid.size() == counts[ 0 ] * 6 + 6;   // starty spód: jedna płaska ściana więcej
+        std::printf( "przewod Djp 100: przekroj %zu krawedzi, pole %.1f mm2, starty 2 mm %.1f mm2, bryla %zu trojkatow, sciany na zewnatrz  %s\n",
+            counts[ 0 ], areas[ 0 ] * 1e6, areas[ 1 ] * 1e6, solid.size() / 3, good ? "OK" : "BLAD" );
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }
