@@ -10,6 +10,8 @@ int mock_deleted_spans { 0 };
 std::vector<std::string> mock_span_bodies;   // treść każdego zrobionego przęsła, po kolei
 std::vector<std::string> mock_span_names;
 void catenary_part_detach( TAnimModel * ) {}
+// osprzęt z modeli (world/catenary_fittings.cpp): w testach bez modeli - bryły zastępcze
+void catenary_fittings_register() {}
 void catenary_part_delete( TAnimModel * ) { ++mock_deleted_parts; }
 void catenary_part_rail( TAnimModel *, double ) {}
 int mock_placed_parts { 0 };

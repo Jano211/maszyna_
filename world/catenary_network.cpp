@@ -516,7 +516,7 @@ void build_geometry( network_definition const &Definition, span_solution const &
         auto const upper { hanger.on_y ? yrope( hanger.x, top, atstart ? Ystart : Yend, false == atstart ) : rope( hanger.x, top ) };
         auto const lower { contact( hanger.x, shift ) };
         Output.elements.push_back( { upper, lower, element_kind::hanger } );
-        Output.fittings.push_back( { upper, along, fitting_kind::rope_clamp } );
+        Output.fittings.push_back( { upper, along, fitting_kind::rope_clamp, 0.0, hanger.on_y } );
         Output.fittings.push_back( { lower, along, fitting_kind::wire_clamp } );
         // przy dwóch linach nośnych: łącznik między liną dolną a górną w każdym punkcie wieszaka,
         // poza strefą przy podwieszeniu, gdzie dolna lina odchodzi od górnej i sama niesie wieszaki

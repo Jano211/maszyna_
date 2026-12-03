@@ -11,6 +11,9 @@
 #include <cstdio>
 #include <iostream>
 #include <map>
+
+// osprzęt z modeli (world/catenary_fittings.cpp): tu bez modeli - bryły zastępcze
+void catenary_fittings_register() {}
 #include <tuple>
 
 mock_renderer Renderer, *GfxRenderer { &Renderer };

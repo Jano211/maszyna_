@@ -12,6 +12,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include <algorithm>
 #include <filesystem>
+#include <map>
 #include <memory>
 
 #include "world/Traction.h"
@@ -27,6 +28,7 @@ http://mozilla.org/MPL/2.0/.
 
 catenary_settings CatenarySettings;
 catenary_crossing_candidates CatenaryCrossingCandidates { nullptr };
+catenary_fitting_hooks CatenaryFittings;
 
 // stan przęsła rysowanego wg typu sieci
 struct catenary_span {
@@ -37,6 +39,7 @@ struct catenary_span {
     catenary_solid solid;                                       // bryły do oglądania z bliska
     bool solidloaded { false };
     bool solidprofiled { false };                               // przewód jezdny brył profilowany (Djp), nie sześciokąt
+    int solidlod { -1 };                                        // LOD osprzętu z modeli w bryłach (0-3); -1 - bez modeli
     std::vector<catenary::solid_vertex> attached;               // bryła dołączona (lina kotwienia), układ scenerii
     std::vector<catenary::solid_vertex> attached_copper;        // bryła dołączona w kolorze przewodów (linki wysięgników), układ scenerii
     std::array<std::vector<catenary::solid_vertex>, kAluStates> attached_alu;   // bryły dołączone aluminiowe (liny AFL, kable LPN) wg stanu
@@ -338,6 +341,7 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
         release( Span.solid.fittings );
         release( Span.solid.rope );
         release( Span.solid.copper );
+        release( Span.solid.textured );
         for( auto &alu : Span.solid.alu ) { release( alu ); }
     }
     Span.solid = {};
@@ -530,6 +534,102 @@ profile_wanted( bool const Now, double const Distance ) {
     return Now ? Distance <= range * 1.25 + 2.0 : Distance < range;
 }
 
+// uchwyt wieszaka na przewodzie jezdnym (5420 = BN-65/9317-11, Jan 2026-12-04: wykonanie 05 na każdy przewód)
+std::string const kWireClampModel { "siec_trakcyjna/components/5420-05.t3d" };
+
+// uchwyt wieszaka na linie (KUCA 5440, Cu): wykonanie wg przekroju liny - 2 L25, 3 L35, 6 L95, 7 L120, 8 L150, 9 L185 (najbliższy)
+std::string
+rope_clamp_model( catenary::wire_data const &Rope ) {
+    std::array<std::pair<double, int>, 6> constexpr variants { { { 25.0, 2 }, { 35.0, 3 }, { 95.0, 6 }, { 120.0, 7 }, { 150.0, 8 }, { 185.0, 9 } } };
+    auto const area { Rope.area > 0.0 ? Rope.area * 1e6 : 120.0 };
+    auto best { variants[ 0 ] };
+    for( auto const &variant : variants ) {
+        if( std::abs( variant.first - area ) < std::abs( best.first - area ) ) { best = variant; }
+    }
+    return "siec_trakcyjna/components/5440-0" + std::to_string( best.second ) + ".t3d";
+}
+
+// części jednego modelu w przęśle
+struct fitting_batch {
+    std::string model;
+    std::vector<catenary_fitting_place> places;
+};
+
+// punkt w układzie części (x w poprzek = góra × wzdłuż, y w górę, z wzdłuż) w miejscu Place
+glm::dvec3
+fitting_point( catenary_fitting_place const &Place, glm::dvec3 const &Local ) {
+    glm::dvec3 along { Place.along.x, 0.0, Place.along.z };
+    if( glm::length( along ) < 1e-9 ) { return Place.position; }
+    along = glm::normalize( along );
+    auto const across { glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, along ) };
+    return Place.position + across * Local.x + glm::dvec3 { 0.0, Local.y, 0.0 } + along * Local.z;
+}
+
+bool
+same_point( catenary::vec3 const &A, glm::dvec3 const &B ) {
+    return std::abs( A.x - B.x ) < 1e-6 && std::abs( A.y - B.y ) < 1e-6 && std::abs( A.z - B.z ) < 1e-6;
+}
+
+// uchwyty wieszaków, które rysują modele (Jan 2026-12-04): na przewodzie 5420, na linie nośnej i lince Y 5440 wg przekroju. Zdjęte z
+// brył zastępczych przęsła; koniec wieszaka przeniesiony z osi przewodu / liny do ucha uchwytu. Uchwyt, którego modelu nie ma, zostaje
+// bryłą zastępczą
+std::vector<fitting_batch>
+take_clamps( catenary::span_geometry &Geometry, catenary::network_definition const &Definition ) {
+    std::vector<fitting_batch> batches;
+    if( CatenaryFittings.eye == nullptr ) { return batches; }
+    auto const model_of = [ &Definition ]( catenary::span_fitting const &Fitting ) -> std::string {
+        if( Fitting.kind == catenary::fitting_kind::wire_clamp ) { return kWireClampModel; }
+        if( Fitting.kind == catenary::fitting_kind::rope_clamp ) { return rope_clamp_model( Fitting.on_y ? Definition.y_wire : Definition.messenger_wire ); }
+        return {};
+    };
+    std::map<std::string, glm::dvec3> eyes;
+    auto const eye_of = [ &eyes ]( std::string const &Model, glm::dvec3 &Eye ) {
+        if( auto const found { eyes.find( Model ) }; found != eyes.end() ) { Eye = found->second; return true; }
+        if( false == CatenaryFittings.eye( Model, Eye ) ) { return false; }
+        eyes.emplace( Model, Eye );
+        return true;
+    };
+    std::vector<bool> taken( Geometry.fittings.size(), false );
+    for( std::size_t k = 0; k < Geometry.fittings.size(); ++k ) {
+        auto const &fitting { Geometry.fittings[ k ] };
+        auto const model { model_of( fitting ) };
+        glm::dvec3 eye;
+        if( model.empty() || false == eye_of( model, eye ) ) { continue; }
+        catenary_fitting_place const place { glm::dvec3 { fitting.position.x, fitting.position.y, fitting.position.z }, glm::dvec3 { fitting.along.x, fitting.along.y, fitting.along.z } };
+        auto batch { std::ranges::find_if( batches, [ &model ]( fitting_batch const &Batch ) { return Batch.model == model; } ) };
+        if( batch == batches.end() ) { batch = batches.insert( batches.end(), fitting_batch { model, {} } ); }
+        batch->places.push_back( place );
+        taken[ k ] = true;
+        // wieszak: na przewodzie kończy się (to), na linie zaczyna (from) w osi - przeniesiony do ucha
+        auto const at { fitting_point( place, eye ) };
+        auto const wire { fitting.kind == catenary::fitting_kind::wire_clamp };
+        for( auto &element : Geometry.elements ) {
+            if( element.kind != catenary::element_kind::hanger ) { continue; }
+            auto &end { wire ? element.to : element.from };
+            if( false == same_point( end, place.position ) ) { continue; }
+            end = catenary::vec3 { at.x, at.y, at.z };
+            break;
+        }
+    }
+    std::size_t index { 0 };
+    std::erase_if( Geometry.fittings, [ &taken, &index ]( catenary::span_fitting const & ) { return taken[ index++ ]; } );
+    return batches;
+}
+
+// LOD osprzętu z modeli przy tej odległości kamery od przęsła (Jan 2026-12-04; drobnica: LOD0-3), z zapasem 2 m przy zmianie, żeby
+// bryły nie składały się od nowa na granicy; Now - obecny (-1 - żaden)
+int
+fitting_lod( int const Now, double const Distance ) {
+    std::array<double, 3> constexpr limits { 12.0, 30.0, 70.0 };
+    auto lod { 0 };
+    while( lod < 3 && Distance >= limits[ static_cast<std::size_t>( lod ) ] ) { ++lod; }
+    if( Now < 0 || Now == lod ) { return lod; }
+    // zostaje przy obecnym, dopóki odległość jest w jego przedziale poszerzonym o 2 m
+    auto const low { Now == 0 ? 0.0 : limits[ static_cast<std::size_t>( Now - 1 ) ] - 2.0 };
+    auto const high { Now == 3 ? 1e9 : limits[ static_cast<std::size_t>( Now ) ] + 2.0 };
+    return ( Distance >= low && Distance < high ) ? Now : lod;
+}
+
 // wytarcie przewodu jezdnego od pantografów wg stanu przęsła (ZAŁOŻENIE, na oko): czarne (dużo jeżdżone) 2,5 mm, przejściowe 1,2 mm,
 // zaśniedziałe (mało jeżdżone) 0,6 mm, nowe 0,3 mm (świeży pasek po pierwszych przejazdach)
 double
@@ -562,15 +662,23 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
 
     // przewód profilowany (Jan 2026-12-03, "gfx.catenary.profiled_wire" w eu07.ini): z bliska, dalej sześciokąt; z zapasem przy zmianie
     auto const profiled { profile_wanted( span.solidprofiled, distance ) };
+    // osprzęt z modeli (uchwyty wieszaków): LOD wg odległości; -1, gdy modeli nie ma (bryły zastępcze). Źródło modeli rejestruje się
+    // przy pierwszej bryle (w exe world/catenary_fittings.cpp, w testach atrapa)
+    static bool const registered { ( catenary_fittings_register(), true ) };
+    static_cast<void>( registered );
+    auto const modelled { CatenaryFittings.build != nullptr && CatenaryFittings.material != nullptr && CatenaryFittings.material( Traction.DamageFlag ) > 0 };
+    auto const lod { modelled ? fitting_lod( span.solidlod, distance ) : -1 };
 
     if( span.solidloaded ) {
         auto const away { distance > releasedistance || loaddistance <= 0.0 };
-        if( false == away && profiled == span.solidprofiled ) { return span.solid; }
+        if( false == away && profiled == span.solidprofiled && lod == span.solidlod ) { return span.solid; }
         // kamera daleko: zwolnienie pamięci, linie wystarczą; inny przewód jezdny: bryły od nowa
         release( span.solid.wires );
         release( span.solid.fittings );
         release( span.solid.rope );
         release( span.solid.copper );
+    release( span.solid.textured );
+        release( span.solid.textured );
         for( auto &alu : span.solid.alu ) { release( alu ); }
         span.solid = {};
         span.solidloaded = false;
@@ -581,11 +689,15 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     catenary::span_geometry geometry;
     if( false == build( Traction, geometry ) ) { return {}; }
     std::vector<catenary::solid_vertex> wires, fittings;
+    // uchwyty wieszaków z modelu: z listy brył zastępczych, wieszak kończy się w uchu uchwytu (Jan 2026-12-04)
+    std::vector<fitting_batch> clamps;
+    if( lod >= 0 ) { clamps = take_clamps( geometry, *definition( Traction ) ); }
     catenary::contact_profile profile;
     profile.profiled = profiled;
     profile.wear = contact_wear( Traction );
     catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
     span.solidprofiled = profiled;
+    span.solidlod = lod;
     if( wires.empty() ) { return {}; }
     // ogranicznik na skrzyżowaniu nad rozjazdem (33-0561): przewody dwóch łańcuchów krzyżują się w planie bliżej niż 3 cm w pionie.
     // Które przęsło jest dolne (szlakowe - ogranicznik na nim), decyduje raz cały odcinek obu łańcuchów wokół skrzyżowania (to przęsło
@@ -687,6 +799,14 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     if( false == fittings.empty() ) {
         auto data { vertices( Traction, fittings ) };
         span.solid.fittings = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
+    }
+    if( false == clamps.empty() ) {
+        gfx::vertex_array data;
+        for( auto const &batch : clamps ) { CatenaryFittings.build( batch.model, lod, batch.places, Traction.m_origin, data ); }
+        if( false == data.empty() ) {
+            span.solid.textured = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
+            span.solid.textured_material = CatenaryFittings.material( Traction.DamageFlag );
+        }
     }
     if( false == span.attached.empty() ) {
         auto data { vertices( Traction, span.attached ) };

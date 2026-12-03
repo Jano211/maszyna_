@@ -2985,6 +2985,19 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 		auto const &fitting{catenary_span_metal(*Traction, true)};
 		draw(solid.wires, wire, Traction->wire_color());
 		draw(solid.fittings, fitting, Traction->wire_color());
+		// the fittings from models (the hanger clamps 5420, Jan 2026-12-04): one textured solid of the span, in the material of their
+		// texture druty_osprzet_* (lit as any model); unlit passes as the stand-in fittings
+		if (solid.textured != null_handle)
+		{
+			if (lit && solid.textured_material != null_handle)
+			{
+				walk_material(solid.textured_material);
+				walk_draw(solid.textured);
+				++m_renderpass.draw_stats.drawcalls;
+			}
+			else
+				draw(solid.textured, fitting, Traction->wire_color());
+		}
 		// the cords 9811 of the cantilevers (copper), in the colour of the wires
 		draw(solid.copper, wire, Traction->wire_color());
 		// the ropes of the tensioning devices and the steel cords (galvanised steel)

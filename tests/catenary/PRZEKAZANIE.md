@@ -2,6 +2,24 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – 2026-12-04 00:45 – drobnica z modeli w bryłach przęseł: uchwyty wieszaków 5420 / 5440 (exe NIESPRAWDZONE)
+
+- Jan 00:13: droga „trudniejsza” - osprzęt przęsła z modeli zlepiony w JEDNĄ bryłę przęsła z teksturą (nie tysiące modeli).
+  Tekstury `siec_trakcyjna/druty_osprzet_new / _used / _old (/ _extreme)`, 4 warianty jak wszystkie. 5420 zawsze wyk. 05.
+- Modele Jana (components): 5420-05 (zero w osi przewodu, przewód wzdłuż Y, w górę, `eye` 47,5 mm nad osią, LOD0-3), 5440-02/03/06/07/08/09
+  (zero w osi liny, w dół, `eye` -28,5 / -34,5 mm), 6309-02/03 (stały, LOD0-4) - 6309 jeszcze nieużyty (pytanie do Jana, kiedy 6309).
+  KUCA 5440: -2 L25, -3 L35, -6 L95, -7 L120, -8 L150, -9 L185 (`rope_clamp_model`, najbliższy przekrój); 6309-2 L70-120, -3 L70-150.
+- Kod: `world/catenary_fittings.cpp` (NOWY plik, dopisany do CMakeLists - odświeżyć projekt): `TModelsManager::GetModel`, submodele
+  `<nazwa>_LOD0..3` (brakujący = poprzedni), trójkąty przez `GfxRenderer->Vertices/Indices` z `ParentMatrix`, `eye` z `offset()`;
+  materiał `Fetch_Material` tylko gdy jest `textures/siec_trakcyjna/druty_osprzet_*.mat` (stan wg DamageFlag: 1 old, 2/4 used, 0 new).
+  Rejestracja przez `catenary_fittings_register()` przy pierwszej bryle (testy: atrapa w mock_objects.cpp / sim_traction.cpp).
+- `catenary_span.cpp`: `take_clamps` zdejmuje wire_clamp / rope_clamp z brył zastępczych (`span_fitting::on_y` - uchwyt na lince Y),
+  koniec wieszaka przenosi do ucha; `fitting_build` składa części w układzie (x = góra × wzdłuż, y góra, z wzdłuż; model silnika
+  = Blender (-x, z, y)) względem `m_origin`; `catenary_solid::textured` + `textured_material`; LOD osprzętu na całe przęsło
+  `fitting_lod` (12 / 30 / 70 m, zapas 2 m), zmiana LOD = bryły przęsła od nowa. scenewalk: rysuje `textured` materiałem tekstury.
+- Bez modeli albo bez .mat - prostopadłościany jak dotąd. Sprawdzone tylko jednorazowym testem (atrapa oka: 16 + 12 + 4 uchwyty,
+  wieszak kończy się 47,5 mm nad przewodem); obrót / tekstury / UV - do sprawdzenia w exe.
+
 ## START TUTAJ – 2026-12-04 00:10 – grunt pod liną kotwienia środkowego co 4 m, zwisające kotwienia rozebranej sieci (exe NIESPRAWDZONE)
 
 - `middle_ground` zmienione (Jan 22:58: co 4 m): `middle_ground <n> <h1..hn> <m> <h1..hm>` - przed i za środkowym, próbki
