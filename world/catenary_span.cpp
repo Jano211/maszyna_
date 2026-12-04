@@ -11,6 +11,8 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_span.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -646,6 +648,69 @@ struct clamp_taking {
             else if( inside( element.from ) ) { element.from = end; }
         }
     }
+    // linka Y wychodzi z zacisku pod jego kątem (Jan 2026-12-04, 01:22: szła w górę i łamała się w dół do pierwszego wieszaka): odcinki od
+    // końca End do pierwszego wieszaka na lince (najwyżej 4 m; bez wieszaka - pierwszy punkt dalej niż 1,5 m) zastąpione prostą do
+    // wieszaka z łagodnym wyjściem z kierunku Exit (y_start -> y_end zacisku)
+    void bend_y( glm::dvec3 const &End, glm::dvec3 const &Exit ) {
+        using catenary::element_kind;
+        auto const near_hanger = [ this ]( catenary::vec3 const &P ) {
+            return std::ranges::any_of( geometry.elements, [ &P ]( catenary::span_element const &Element ) {
+                if( Element.kind != element_kind::hanger ) { return false; }
+                auto const close = [ &P ]( catenary::vec3 const &Q ) { return std::hypot( Q.x - P.x, Q.z - P.z ) < 0.1 && std::abs( Q.y - P.y ) < 0.15; };
+                return close( Element.from ) || close( Element.to ); } );
+        };
+        std::vector<std::size_t> chain;
+        std::vector<glm::dvec3> points { End };
+        auto towardclamp { false };   // linka biegnie w stronę zacisku (koniec "to" w End)
+        auto current { End };
+        auto found { false };
+        while( chain.size() < 64 ) {
+            auto next { geometry.elements.size() };
+            for( std::size_t index = 0; index < geometry.elements.size(); ++index ) {
+                auto const &element { geometry.elements[ index ] };
+                if( element.kind != element_kind::y_rope || std::ranges::find( chain, index ) != chain.end() ) { continue; }
+                if( same_point( element.from, current ) || same_point( element.to, current ) ) { next = index; break; }
+            }
+            if( next == geometry.elements.size() ) { break; }
+            auto const &element { geometry.elements[ next ] };
+            auto const tofirst { same_point( element.from, current ) };
+            if( chain.empty() ) { towardclamp = false == tofirst; }
+            auto const other { tofirst ? element.to : element.from };
+            glm::dvec3 const point { other.x, other.y, other.z };
+            auto const reach { std::hypot( point.x - End.x, point.z - End.z ) };
+            if( reach > 4.0 ) { break; }
+            chain.push_back( next );
+            points.push_back( point );
+            current = point;
+            if( ( reach > 0.3 && near_hanger( other ) ) || reach > 1.5 ) {
+                found = true;
+                break;
+            }
+        }
+        if( false == found || glm::length( Exit ) < 1e-9 ) { return; }
+        auto const target { points.back() };
+        auto const chord { glm::length( target - End ) };
+        // linka między zaciskiem a wieszakiem nic nie niesie - prosta; tylko przy zacisku łagodnie przechodzi z jego kierunku w prostą
+        // (łuk Béziera End -> Q -> R, Q na kierunku zacisku, R na prostej Q -> wieszak)
+        auto const bend { std::min( 0.25, chord / 3.0 ) };
+        auto const q { End + glm::normalize( Exit ) * bend };
+        auto const r { q + glm::normalize( target - q ) * bend };
+        std::ranges::sort( chain, std::greater<>() );
+        for( auto const index : chain ) { geometry.elements.erase( geometry.elements.begin() + static_cast<std::ptrdiff_t>( index ) ); }
+        std::vector<glm::dvec3> curve;
+        int constexpr steps { 6 };
+        for( int step = 0; step <= steps; ++step ) {
+            auto const t { static_cast<double>( step ) / steps }, u { 1.0 - t };
+            curve.push_back( End * ( u * u ) + q * ( 2.0 * u * t ) + r * ( t * t ) );
+        }
+        curve.push_back( target );
+        for( std::size_t index = 1; index < curve.size(); ++index ) {
+            catenary::vec3 const from { curve[ index - 1 ].x, curve[ index - 1 ].y, curve[ index - 1 ].z }, to { curve[ index ].x, curve[ index ].y, curve[ index ].z };
+            // kierunek odcinków jak przed zmianą
+            if( towardclamp ) { geometry.elements.push_back( { to, from, element_kind::y_rope } ); }
+            else { geometry.elements.push_back( { from, to, element_kind::y_rope } ); }
+        }
+    }
     // uchwyt wieszaka (5420 na przewodzie, 5440 na linie): wieszak kończy się w uchu
     bool hanger_clamp( catenary::span_fitting const &Fitting ) {
         auto const wire { Fitting.kind == catenary::fitting_kind::wire_clamp };
@@ -663,8 +728,9 @@ struct clamp_taking {
     bool y_clamp( catenary::span_fitting const &Fitting ) {
         if( definition.type.messenger_count > 1 ) { return false; }
         auto const model { y_clamp_model( definition.messenger_wire ) };
-        glm::dvec3 yend;
+        glm::dvec3 yend, ystart;
         if( false == point( model, "y_end", yend ) ) { return false; }
+        if( false == point( model, "y_start", ystart ) ) { ystart = yend; }
         glm::dvec3 const position { Fitting.position.x, Fitting.position.y, Fitting.position.z };
         glm::dvec3 const along { Fitting.along.x, 0.0, Fitting.along.z };
         // przy którym końcu przęsła: linka Y kończy się tu ("to") - przy początku, zaczyna ("from") - przy końcu
@@ -676,7 +742,12 @@ struct clamp_taking {
         // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
         auto const place { place_along_x( position, toward ) };
         add( model, place );
-        trim_y( position, toward, fitting_point( place, yend ) );
+        auto const exit { fitting_point( place, yend ) };
+        trim_y( position, toward, exit );
+        // kierunek wyjścia z zacisku; bez "y_start" (albo w tym samym miejscu) - poziomo w stronę podwieszenia
+        auto direction { exit - fitting_point( place, ystart ) };
+        if( glm::length( direction ) < 1e-6 ) { direction = toward; }
+        bend_y( exit, direction );
         return true;
     }
     // uchwyt odległościowy (5310): w miejscu bryły zastępczej (w połowie między przewodami)
