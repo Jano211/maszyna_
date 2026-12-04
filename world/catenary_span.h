@@ -52,6 +52,8 @@ bool catenary_span_contact_gap( TTraction const &Traction, double &From, double 
 // policzonego wg typu sieci (bez przerw na izolator); false, gdy przęsło nie jest liczone wg typu. Index: który przewód / która lina
 // w kolejności z przęsła (lina: 0 - górna, 1 - dolna w sieciach z dwiema liniami; false, gdy go nie ma); -1 = górna lina albo oś przewodów
 bool catenary_span_point( TTraction &Traction, double Along, bool Messenger, glm::dvec3 &Point, int Index = -1 );
+// środki wieszaków przęsła (sceneria); puste, gdy przęsło nie liczone wg typu sieci
+std::vector<glm::dvec3> catenary_span_hangers( TTraction &Traction );
 // symbol typu sieci przypisany przęsłu; pusty gdy brak
 std::string catenary_span_symbol( TTraction const &Traction );
 // kod typu sieci (traction_code, karta 0002) przęsła policzonego wg typu sieci; -1 gdy przęsło nie ma typu
