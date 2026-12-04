@@ -34,6 +34,13 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   "up". To samo dotyczy linek ramion 106x (`single_cord_path`) i podwieszenia izolatora 7500 (`section_hanger_pair`) - tam
   kierunek do środka pary uszu. Sprawdzić też, czy kausza w tym uchu siedzi dobrze po obrocie.
 - 0640 po 23:26: osobne linki przewód k - liny - przewód k (każdy przewód) + lina - lina; łuk między linami niżej (kRopeArcLift 0,12), też na rozjazdach. Test 0640 nadal liczy 6605 = 4 - sprawdzić, czy liczy jeden łącznik.
+- BŁĘDY kotwienia środkowego (Jan 23:32, exe po 83c2928), `assemble_middle`:
+  1. Uchwyty 5560/5570 na linie nośnej przy słupie środkowym nie trafiają w linę (`middle_clamp( ..., clamp, towards )` - sprawdzić
+     punkt `clamp` / `clampchord` i oś liny; może zero modelu vs środek, może wysokość z cięciwy zamiast z przęsła).
+  2. Uchwyty na końcach V (a, b) siadają w punkcie mocowania liny nośnej (podwieszenie) zamiast na końcu V - sprawdzić `messengerat`
+     / `a`, `b` przekazywane do `middle_clamp` (czy nie ropes[ 1 ]).
+  3. 6410 siada między dwoma przewodami jezdnymi (`wiremiddle` = oś przewodów). Ma być: V w jednym przęśle chwyta przewód 1, V
+     w drugim przęśle przewód 2 (przewody z przęsła: `catenary_span_point( span, along, false, point, index )`, index = side).
 - Dokument przeglądu (Docs) zaktualizowany do 23:25.
 
 ## START TUTAJ – 2026-12-04 23:00 – poprawki po oględzinach Jana: kausze, 5440 przy wysięgniku, linki 6601 / 6605 (exe NIESPRAWDZONE)
