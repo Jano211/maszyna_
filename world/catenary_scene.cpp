@@ -1349,10 +1349,10 @@ vee_rope_point( TTraction &Span, glm::dvec3 const &At, double const Distance, in
     auto best { 0.5 };
     auto found { false };
     for( int index = 0; index < 2; ++index ) {
-        glm::dvec3 near;
+        glm::dvec3 nearby;
         glm::dvec3 point;
-        if( false == catenary_span_point( Span, along, true, near, index ) || false == catenary_span_point( Span, target, true, point, index ) ) { continue; }
-        if( auto const gap { glm::length( near - At ) }; gap < best ) {
+        if( false == catenary_span_point( Span, along, true, nearby, index ) || false == catenary_span_point( Span, target, true, point, index ) ) { continue; }
+        if( auto const gap { glm::length( nearby - At ) }; gap < best ) {
             best = gap;
             Point = point;
             found = true;
