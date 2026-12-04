@@ -217,7 +217,13 @@ int main( int argc, char *argv[] ) {
                 if( definition->type.contact_count > 1 && length > 40.0 ) { expected = { length / 3.0, 2.0 * length / 3.0 }; }
                 else if( definition->type.contact_count > 1 && length > 24.0 ) { expected = { 0.5 * length }; }
                 good = good && at.size() == expected.size();
-                for( std::size_t k = 0; good && k < at.size(); ++k ) { good = std::abs( at[ k ] - expected[ k ] ) < 1e-6; }
+                // 2026-12-04: w połowie między najbliższymi wieszakami - blisko miejsca z reguły, z dala od wieszaków
+                std::vector<double> hangerx;
+                for( auto const &fitting : geometry.fittings ) { if( fitting.kind == catenary::fitting_kind::wire_clamp ) { hangerx.push_back( fitting.position.x ); } }
+                for( std::size_t k = 0; good && k < at.size(); ++k ) {
+                    good = std::abs( at[ k ] - expected[ k ] ) < 4.0;
+                    for( auto const x : hangerx ) { good = good && std::abs( x - at[ k ] ) > 0.5; }
+                }
                 text += " " + std::string( symbol ) + "/" + std::to_string( static_cast<int>( length ) ) + ":" + std::to_string( at.size() );
             }
         }
@@ -276,6 +282,23 @@ int main( int argc, char *argv[] ) {
             std::vector<catenary::solid_vertex> solid, none;
             catenary::build_solid( *definition, geometry, solid, none );
             std::vector<catenary::vec3> triangles;
+            // samotny odcinek: oba końce z zaślepkami (wachlarz 6 trójkątów na koniec, normalna wzdłuż osi na zewnątrz) - sprawdzane osobno
+            std::size_t caps { 0 };
+            std::vector<catenary::solid_vertex> sides;
+            for( std::size_t index = 0; index + 2 < solid.size(); index += 3 ) {
+                auto const &n { solid[ index ].normal };
+                auto const axial { ( n.x * 3 + n.y * 0.5 + n.z * 4 ) / std::sqrt( 25.25 ) };
+                if( std::abs( axial ) < 0.99 ) { sides.insert( sides.end(), solid.begin() + index, solid.begin() + index + 3 ); continue; }
+                ++caps;
+                auto const &a { solid[ index ].position }, &b { solid[ index + 1 ].position }, &c { solid[ index + 2 ].position };
+                double const ux { b.x - a.x }, uy { b.y - a.y }, uz { b.z - a.z }, vx { c.x - a.x }, vy { c.y - a.y }, vz { c.z - a.z };
+                double const fx { uy * vz - uz * vy }, fy { uz * vx - ux * vz }, fz { ux * vy - uy * vx };
+                // od środka odcinka (2,5; 2,25; 5) na zewnątrz, obieg zgodny z normalną
+                double const mx { a.x - 2.5 }, my { a.y - 2.25 }, mz { a.z - 5 };
+                good = good && ( n.x * mx + n.y * my + n.z * mz ) > 0.0 && ( fx * n.x + fy * n.y + fz * n.z ) > 0.0;
+            }
+            good = good && caps == 2 * 6;
+            solid = sides;
             for( auto const &vertex : solid ) {
                 triangles.push_back( vertex.position );
                 // normalna jednostkowa, prostopadła do osi i skierowana od osi
@@ -524,15 +547,23 @@ int main( int argc, char *argv[] ) {
         profile.wear = 0.001;
         catenary::build_solid( *definition, geometry, solid, none, profile );
         auto outward { true };
+        std::size_t capped { 0 };
         for( std::size_t index = 0; index + 2 < solid.size(); index += 3 ) {
             auto const &a { solid[ index ].position }, &b { solid[ index + 1 ].position }, &c { solid[ index + 2 ].position };
             double const ux { b.x - a.x }, uy { b.y - a.y }, uz { b.z - a.z }, vx { c.x - a.x }, vy { c.y - a.y }, vz { c.z - a.z };
             double const nx { uy * vz - uz * vy }, ny { uz * vx - ux * vz }, nz { ux * vy - uy * vx };
+            if( std::abs( solid[ index ].normal.x ) > 0.99 ) {
+                // zaślepka końca: ściana zwrócona od środka przewodu (x = 21)
+                ++capped;
+                outward = outward && nx * ( a.x - 21.0 ) > 0.0 && solid[ index ].normal.x * ( a.x - 21.0 ) > 0.0;
+                continue;
+            }
             // środek trójkąta względem osi (oś niemal wzdłuż X; składowa wzdłuż pomijalna)
             double const cy { ( a.y + b.y + c.y ) / 3 - 2.0 - 0.1 * ( ( a.x + b.x + c.x ) / 3 - 1.0 ) / 40.0 }, cz { ( a.z + b.z + c.z ) / 3 - 3 };
             outward = outward && ( ny * cy + nz * cz ) > 0.0;
         }
-        good = good && outward && none.empty() && solid.size() == counts[ 0 ] * 6 + 6;   // starty spód: jedna płaska ściana więcej
+        // starty spód: jedna płaska ściana więcej; na każdym końcu zaślepka - trójkąt na krawędź
+        good = good && outward && none.empty() && capped == 2 * ( counts[ 0 ] + 1 ) && solid.size() == ( counts[ 0 ] + 1 ) * 12;
         std::printf( "przewod Djp 100: przekroj %zu krawedzi, pole %.1f mm2, starty 2 mm %.1f mm2, bryla %zu trojkatow, sciany na zewnatrz  %s\n",
             counts[ 0 ], areas[ 0 ] * 1e6, areas[ 1 ] * 1e6, solid.size() / 3, good ? "OK" : "BLAD" );
         failed = failed || !good;

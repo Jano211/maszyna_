@@ -354,8 +354,8 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
 // wygląd metalu: [ metal: miedź, aluminium ][ przewód, osprzęt ][ stan: nowa, przejściowa, czarna, zaśniedziała ]
 // osprzęt sieci miedzianej jest z brązu albo mosiądzu. Czarna (Jan 2026-11-01): matowa, prawie bez połysku - wartości na oko
 catenary_metal Metals[ 2 ][ 2 ][ 4 ] {
-    { { { { 0.80f, 0.50f, 0.27f }, 0.6f, 0.45f, 0.40f }, { { 0.50f, 0.30f, 0.16f }, 0.8f, 0.18f, 0.15f }, { { 0.11f, 0.09f, 0.08f }, 0.5f, 0.08f, 0.05f }, { { 0.30f, 0.52f, 0.46f }, 0.3f, 0.10f, 0.10f } },
-      { { { 0.82f, 0.60f, 0.31f }, 0.6f, 0.40f, 0.35f }, { { 0.52f, 0.40f, 0.20f }, 0.8f, 0.15f, 0.15f }, { { 0.14f, 0.12f, 0.10f }, 0.5f, 0.08f, 0.05f }, { { 0.36f, 0.46f, 0.38f }, 0.4f, 0.10f, 0.10f } } },
+    { { { { 0.96f, 0.64f, 0.54f }, 0.9f, 0.65f, 0.60f }, { { 0.50f, 0.30f, 0.16f }, 0.8f, 0.18f, 0.15f }, { { 0.11f, 0.09f, 0.08f }, 0.5f, 0.08f, 0.05f }, { { 0.30f, 0.52f, 0.46f }, 0.3f, 0.10f, 0.10f } },
+      { { { 0.94f, 0.66f, 0.50f }, 0.85f, 0.55f, 0.50f }, { { 0.52f, 0.40f, 0.20f }, 0.8f, 0.15f, 0.15f }, { { 0.14f, 0.12f, 0.10f }, 0.5f, 0.08f, 0.05f }, { { 0.36f, 0.46f, 0.38f }, 0.4f, 0.10f, 0.10f } } },
     { { { { 0.80f, 0.81f, 0.83f }, 0.9f, 0.45f, 0.30f }, { { 0.55f, 0.55f, 0.56f }, 0.8f, 0.25f, 0.15f }, { { 0.16f, 0.16f, 0.16f }, 0.6f, 0.08f, 0.05f }, { { 0.30f, 0.30f, 0.31f }, 0.6f, 0.15f, 0.10f } },
       { { { 0.70f, 0.71f, 0.73f }, 0.9f, 0.35f, 0.30f }, { { 0.48f, 0.48f, 0.49f }, 0.8f, 0.20f, 0.15f }, { { 0.18f, 0.18f, 0.18f }, 0.6f, 0.08f, 0.05f }, { { 0.32f, 0.32f, 0.33f }, 0.6f, 0.15f, 0.10f } } } };
 bool MetalsLoaded { false };
@@ -534,7 +534,7 @@ profile_wanted( bool const Now, double const Distance ) {
     return Now ? Distance <= range * 1.25 + 2.0 : Distance < range;
 }
 
-// uchwyt wieszaka na przewodzie jezdnym (5420 = BN-65/9317-11, Jan 2026-12-04: wykonanie 05 na każdy przewód)
+// uchwyt wieszaka na przewodzie jezdnym (5420 = BN-65/9317-11, Jan 2026-12-04: wykonanie 05 na każdy przewód); przewód wzdłuż X modelu
 std::string const kWireClampModel { "siec_trakcyjna/components/5420-05.t3d" };
 
 // uchwyt wieszaka na linie (KUCA 5440, Cu): wykonanie wg przekroju liny - 2 L25, 3 L35, 6 L95, 7 L120, 8 L150, 9 L185 (najbliższy)
@@ -625,13 +625,35 @@ struct clamp_taking {
             return;
         }
     }
+    // linka Y przy zacisku 5520 (Jan 2026-12-04: przesunięty sam koniec łamał linkę, gdy ostatni odcinek był krótszy niż zacisk): punkty
+    // linki bliżej zacisku niż jego "y_end" (w kierunku podwieszenia Toward, do 1 m od zacisku) wypadają, odcinek, który przez tę granicę
+    // przechodzi, kończy się w "y_end"
+    void trim_y( glm::dvec3 const &Clamp, glm::dvec3 const &Toward, glm::dvec3 const &End ) {
+        glm::dvec3 way { Toward.x, 0.0, Toward.z };
+        if( glm::length( way ) < 1e-9 ) { return; }
+        way = glm::normalize( way );
+        auto const limit { glm::dot( End - Clamp, way ) };
+        auto const inside = [ &Clamp, &way, limit ]( catenary::vec3 const &P ) {
+            glm::dvec3 const d { P.x - Clamp.x, 0.0, P.z - Clamp.z };
+            return glm::length( d ) < 1.0 && glm::dot( d, way ) < limit - 1e-6;
+        };
+        catenary::vec3 const end { End.x, End.y, End.z };
+        std::erase_if( geometry.elements, [ &inside ]( catenary::span_element const &Element ) {
+            return Element.kind == catenary::element_kind::y_rope && inside( Element.from ) && inside( Element.to ); } );
+        for( auto &element : geometry.elements ) {
+            if( element.kind != catenary::element_kind::y_rope ) { continue; }
+            if( inside( element.to ) ) { element.to = end; }
+            else if( inside( element.from ) ) { element.from = end; }
+        }
+    }
     // uchwyt wieszaka (5420 na przewodzie, 5440 na linie): wieszak kończy się w uchu
     bool hanger_clamp( catenary::span_fitting const &Fitting ) {
         auto const wire { Fitting.kind == catenary::fitting_kind::wire_clamp };
         auto const model { wire ? kWireClampModel : rope_clamp_model( Fitting.on_y ? definition.y_wire : definition.messenger_wire ) };
         glm::dvec3 eye;
         if( false == point( model, "eye", eye ) ) { return false; }
-        catenary_fitting_place const place { glm::dvec3 { Fitting.position.x, Fitting.position.y, Fitting.position.z }, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } };
+        // przewód / lina wzdłuż X modelu (Jan 2026-12-04: z Y stały obrócone o 90°)
+        auto const place { place_along_x( glm::dvec3 { Fitting.position.x, Fitting.position.y, Fitting.position.z }, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } ) };
         add( model, place );
         move_end( catenary::element_kind::hanger, place.position, wire, fitting_point( place, eye ) );
         return true;
@@ -654,7 +676,7 @@ struct clamp_taking {
         // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
         auto const place { place_along_x( position, toward ) };
         add( model, place );
-        move_end( catenary::element_kind::y_rope, position, atstart, fitting_point( place, yend ) );
+        trim_y( position, toward, fitting_point( place, yend ) );
         return true;
     }
     // uchwyt odległościowy (5310): w miejscu bryły zastępczej (w połowie między przewodami)
