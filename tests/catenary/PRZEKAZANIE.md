@@ -33,6 +33,7 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   kierunek linki (od uchwytu do ucha 4210, rzut na płaszczyznę prostopadłą do liny); ucho (`Top + up * eye`) liczyć z tym samym
   "up". To samo dotyczy linek ramion 106x (`single_cord_path`) i podwieszenia izolatora 7500 (`section_hanger_pair`) - tam
   kierunek do środka pary uszu. Sprawdzić też, czy kausza w tym uchu siedzi dobrze po obrocie.
+- 0640 po 23:26: osobne linki przewód k - liny - przewód k (każdy przewód) + lina - lina; łuk między linami niżej (kRopeArcLift 0,12), też na rozjazdach. Test 0640 nadal liczy 6605 = 4 - sprawdzić, czy liczy jeden łącznik.
 - Dokument przeglądu (Docs) zaktualizowany do 23:25.
 
 ## START TUTAJ – 2026-12-04 23:00 – poprawki po oględzinach Jana: kausze, 5440 przy wysięgniku, linki 6601 / 6605 (exe NIESPRAWDZONE)
