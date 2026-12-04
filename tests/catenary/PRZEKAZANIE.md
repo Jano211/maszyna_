@@ -2,6 +2,24 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – NOWY CZAT 2026-12-04 20:30 (zrzutka)
+- Repo: Jano211/maszyna_, praca na `siec-gl46`, po każdym commicie merge do `wszystko-gl46` i push obu. Ostatni commit kodu: 6edf257.
+  Testy: tests/catenary/build.sh (t, te, ts, tsc, tc, tk, tt; argument tests/catenary/data/), składnia GCC na prawdziwych plikach -
+  INC z sekcji niżej / podsumowań. Modele Jana: G:\Maszyna2510\models\siec_trakcyjna\components (folder podłączony), dane gry:
+  G:\Maszyna2510\data (traction_materials.txt - już podmieniony na nową miedź), lang: G:\Maszyna2510\lang.
+- Ostatnie trzy commity (71f2626, 3a77c59, 6edf257) Jan NIE widział jeszcze w exe: zaślepki końców drutów / linek, 5420/5440 wzdłuż
+  drutu, linka Y z kąta zacisku 5520 (bend_y), uchwyt odległościowy w połowie między wieszakami, jaśniejsza miedź, kausze 6301 +
+  złączki 6311 + kutasiki na linkach wysięgników, odciągach i wieszakach. Najpierw zapytać o wrażenia z exe.
+- Do zrobienia (kolejność wg Jana):
+  1. V w wysięgnikach z pomocniczym podpiętym przez 4210 do liny nośnej - jedna kausza na dole przy 4210, linka od liny nośnej do
+     liny nośnej przez nią (dotąd dwa rozciągane 4490, nie trafia w linę na załamaniach). Przejrzeć katalogi, zrobić jak w rzeczywistości.
+  2. Stalowa lina 10 mm (odciąg linowy 09xx, 9832-02) - kausza 6305 (model Jana - zapytać, czy już jest).
+  3. Połączenia prądowe: Jan przerabia istniejące modele na 6601 / 6605 / 9861-1 (bez nowej tekstury) - potem podpiąć linki w punkty.
+  4. Przegląd katalogów, gdzie idzie drobnica (6301/6311/6303/6305/6306/5270/5640) - OCR: /home/claude/scripts/ocr2.py.
+  5. Dawne: presety regulacji, łuki/opalanie pantografu, 4750, guy_N.
+- Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
+  bez podglądów graficznych bez prośby.
+
 ## START TUTAJ – NA POCZĄTKU PRZYPOMNIEĆ (Jan 2026-12-04 00:35)
 
 - Przy najbliższej okazji przypomnieć: do 0568 (uchwyty odległościowe) trzeba zrobić 6421.
@@ -15,7 +33,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   załamaniach i źle się rysuje: w rzeczywistości jedna kausza na dole przy 4210, przez którą przechodzi linka od liny nośnej do liny
   nośnej (dotąd dwa obiekty 4490 rozciągane). Przejrzeć katalogi i zrobić jak w rzeczywistości. Stal 10 mm - kausza 6305.
 - Połączenia prądowe (0640/0642/0648/0650/0652, linki odłączników): bryły zastępcze 6601 (przewód jezdny), 6605 (lina, 6605-8 na
-  przewodzie rozdzielczym), łącznik 9861-1 - Jan pytał, jakie modele trzeba zrobić.
+  przewodzie rozdzielczym), łącznik 9861-1 - Jan pytał, jakie modele trzeba zrobić. Jan 01:51: zrobi je, przerabiając istniejące
+  modele (bez nowej tekstury; 5380 / 5520 / 5430 "prawie by pasowały, ale to nie to") - czekać na modele, potem podpiąć linki w punkty.
 
 ## START TUTAJ – 2026-12-04 01:45 – kausze, złączki, kutasiki na linkach; linka Y z kąta zacisku (exe NIESPRAWDZONE)
 - Linki Cu / brąz z bryłą (solid > 0, nie stal) w wysięgnikach i odciągach: na każdym końcu w uchu kausza 6301-01 (linki do ~5 mm)
