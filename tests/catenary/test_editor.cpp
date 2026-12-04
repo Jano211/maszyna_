@@ -781,14 +781,23 @@ int main( int, char *argv[] ) {
         mock_span_bodies.clear(); mock_span_names.clear();
         auto changed { *catenary_chain_get( 1 ) };
         changed.power = "pwr01";
+        auto const createdfrom { simulation::State.created.size() };
         catenary_chain_update( 1, changed );
+        // zaciski łączników 0640 z modeli (Jan 2026-12-04): 6605 na linach, 6601 na przewodach
+        std::size_t wireclamps { 0 }, ropeclamps { 0 };
+        for( auto item { createdfrom }; item < simulation::State.created.size(); ++item ) {
+            auto const &name { simulation::State.created[ item ].entry };
+            if( name.find( "6601-01.t3d" ) != std::string::npos ) { ++wireclamps; }
+            if( name.find( "6605-01.t3d" ) != std::string::npos ) { ++ropeclamps; }
+        }
+        std::printf( "  laczniki 0640: zaciski 6601 %zu, 6605 %zu\n", wireclamps, ropeclamps );
         auto const index { std::find( mock_span_names.begin(), mock_span_names.end(), std::string( "nb_1" ) ) };
         good = good && index != mock_span_names.end() && mock_span_bodies[ static_cast<std::size_t>( index - mock_span_names.begin() ) ].find( " parallel na_2" ) != std::string::npos
             && catenary_chain_overlaps( 1 ).size() == 1 && catenary_chain_overlaps( 1 ).front().connected;
         // jedno wspólne przęsło (czterosłupowe): łączniki przy obu słupach krzyżowych, rysuje łańcuch o wyższym numerze
         auto const connectors { catenary_chain_connectors( 1 ) }, connectorsother { catenary_chain_connectors( 0 ) };
         std::printf( "  laczniki 0640 przy jednym wspolnym przesle: %zu trojkatow (drugi lancuch %zu)\n", connectors, connectorsother );
-        good = good && connectors > 0 && connectorsother == 0;
+        good = good && connectors > 0 && connectorsother == 0 && wireclamps > 0 && ropeclamps > 0;
         // sieć 10 (C95-C): jeden łącznik w połowie przęsła zamiast dwóch przy słupach krzyżowych (użytkownik 2026-11-22)
         {
             auto single { *catenary_chain_get( 1 ) };

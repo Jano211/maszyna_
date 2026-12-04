@@ -7,6 +7,7 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   https://claude.ai/artifact/4wfYH2CuZLmvvHRGgtiNry, kopia w repo `tests/catenary/STAN.md`. Jan (22:06): koncepcje i notatki ciągle
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
+- Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
 ## START TUTAJ – NOWY CZAT 2026-12-04 20:30 (zrzutka)
 - Repo: Jano211/maszyna_, praca na `siec-gl46`, po każdym commicie merge do `wszystko-gl46` i push obu. Ostatni commit kodu: 6edf257.
@@ -18,12 +19,24 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   złączki 6311 + kutasiki na linkach wysięgników, odciągach i wieszakach. Najpierw zapytać o wrażenia z exe.
 - Do zrobienia (kolejność wg Jana):
   1. [zrobione 21:00, niesprawdzone w exe] V w wysięgnikach - jedna linka przez kauszę przy 4210, końce z liny przęseł.
-  2. [zrobione 21:00, niesprawdzone w exe] Stalowa lina 10 mm (9832-02) - kausza 6305 (model jest) + ściski 5290 zastępcze.
-  3. Połączenia prądowe: Jan przerabia istniejące modele na 6601 / 6605 / 9861-1 (bez nowej tekstury) - potem podpiąć linki w punkty.
+  2. [zrobione 21:00, niesprawdzone w exe] Stalowa lina 10 mm (9832-02) - kausza 6305 (model jest) + ściski 5290 (od 21:35 z modelu).
+  3. [zrobione 22:30, niesprawdzone w exe] Połączenia prądowe: 6601 / 6605 z modeli; 9861-1 jeszcze nie ma.
   4. Przegląd katalogów, gdzie idzie drobnica (6301/6311/6303/6305/6306/5270/5640) - OCR: /home/claude/scripts/ocr2.py.
   5. Dawne: presety regulacji, łuki/opalanie pantografu, 4750, guy_N.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
+
+## START TUTAJ – 2026-12-04 22:30 – zaciski połączeń prądowych 6601 / 6605 z modeli, linka 9815-9 L185 (exe NIESPRAWDZONE)
+- Modele Jana 22:16: 6601-01 (przewód jezdny) i 6605-01 (lina): zero w osi przewodu / liny, "wire_1" = tuleja na linkę (6601: 20,45 mm
+  nad przewodem, 6605: 18,17 mm pod liną), przewód i tuleja wzdłuż X modelu, model pionowo („może będzie pasować, jak nie - stuninguje”).
+- Kod: `connector_barrels` przesuwa przekrój (przewody w górę, liny w dół do tulei), linki kończą się w środku tulei; `connector_clamp_at`
+  - lista `connector_clamps` (model) albo bryła zastępcza bez listy (liczniki trójkątów w testach). Łączniki 0640, połączenia 0642 / 0648,
+  0650 / 0652 (przewód rozdzielczy - 6605 pod nim), linki odłączników do łańcuchów i do przewodu rozdzielczego. Modele stawia
+  `connector_clamp_models` w części przęsła (span_parts), tekstura druty_osprzet_<stan drutów łańcucha>, 120 m.
+- kConnectorRadius 6,3 -> 10,6 mm: 9815-9 = L185 Cu miękka, 321 drutów 0,85, średnica 21,2 mm (tom 6 s. 46, karta 26-9815) - wchodzi w tuleję Ø22.
+- 6303-7 (Jan 22:17): NIE ROBIMY - „chuj wie co to robi, tak małe, że nie będzie widać”.
+- Zostaje: 9861-1 (łącznik w szczycie łuku), kierunek wejścia linki w tuleję (dziś do środka tulei z dowolnej strony).
+- Test te: „laczniki 0640: zaciski 6601 4, 6605 4” (w warunku testu łączników).
 
 ## START TUTAJ – 2026-12-04 21:50 – linki ramion 106x na linie, uchwyty równoległe 5560 / 5570 kotwienia środkowego (exe NIESPRAWDZONE)
 - `vee_cords` ogólniej: pary ról R / R_2 z jednego ucha na linie nośnej (cord / cord_2, arms_cord.N / arms_cord.N_2) - linka V; linki

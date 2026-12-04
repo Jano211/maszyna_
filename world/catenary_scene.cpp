@@ -4816,9 +4816,21 @@ assemble_middle( scene_chain &Chain ) {
 // Inne kody (bez karty) wg budowy: jeden przewód - jak 10, dwie liny - jak 32, inaczej jak 3 (ZAŁOŻENIE). "S" schodzi do łańcucha,
 // którego przewód jest w tym miejscu niżej (pracujący). Linie i przewody z przęseł policzonych wg typu sieci (catenary_span_point) -
 // przęsło drugiego łańcucha szukane po miejscu, nie tylko wspólne; bez typu sieci - przybliżenie z punktów przęsła.
-// Linki proceduralne, zaciski bryłami zastępczymi.
+// Linki proceduralne; zaciski z modeli 6601 / 6605 (Jan 2026-12-04), bez listy zacisków - bryły zastępcze.
 double constexpr kConnectorFromPole { 1.5 };
-double constexpr kConnectorRadius { 0.0063 };   // linka 9815-9, ok. 95 mm²
+double constexpr kConnectorRadius { 0.0106 };   // linka 9815-9: L185 Cu miękka, 321 drutów, średnica 21,2 mm (karta 36-9810)
+
+// zaciski zaprasowywane połączeń elektrycznych (karty 24-6601 / 24-6605): modele Jana 6601-01 (przewód jezdny) i 6605-01 (lina nośna,
+// przewód rozdzielczy) - zero w osi przewodu / liny, przewód i tuleja Ø22 na linkę wzdłuż X modelu, model pionowo; tuleja (punkt
+// "wire_1") 20,45 mm nad przewodem jezdnym, 18,17 mm pod liną. Linki dochodzą do środka tulei
+double constexpr kWireBarrel { 0.02045 };
+double constexpr kRopeBarrel { -0.01817 };
+struct connector_clamp {
+    std::string part;
+    glm::dvec3 at;      // oś przewodu / liny, sceneria
+    glm::dvec3 along;   // kierunek przewodu
+};
+using connector_clamps = std::vector<connector_clamp>;
 
 namespace {
 
@@ -4882,6 +4894,24 @@ connector_rope_over( connector_cut const &Cut, glm::dvec3 const &Wire ) {
     return best;
 }
 
+// przekrój z punktami przesuniętymi do tulei zacisków: przewody jezdne w górę do tulei 6601, liny w dół do tulei 6605
+void
+connector_barrels( connector_cut &Cut ) {
+    for( auto &wire : Cut.wires ) { wire.y += kWireBarrel; }
+    for( auto &rope : Cut.ropes ) { rope.y += kRopeBarrel; }
+}
+
+// zacisk w tulei Barrel (Rope - na linie, inaczej na przewodzie jezdnym): do listy modeli, bez listy - bryła zastępcza
+void
+connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex> &Solid, bool const Rope, glm::dvec3 const &Barrel, glm::dvec3 const &Along ) {
+    auto const at { Barrel - glm::dvec3 { 0.0, Rope ? kRopeBarrel : kWireBarrel, 0.0 } };
+    if( Clamps == nullptr ) {
+        add_box( Solid, at, Along, 0.08, Rope ? 0.04 : 0.035 );
+        return;
+    }
+    Clamps->push_back( { Rope ? "6605-01" : "6601-01", at, Along } );
+}
+
 } // namespace
 
 // kształt łącznika 0640 wg typu sieci (karta 33-0640 ESN i 2010; sieci 1, 2 - stara 13-0601 wyk. 1); sieci bez karty wg przewodów i lin
@@ -4922,7 +4952,7 @@ chains_shorted( catenary::chain const &A, catenary::chain const &B ) {
 }
 
 void
-overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid ) {
+overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps = nullptr ) {
     auto const index { static_cast<std::size_t>( &Chain - Chains.data() ) };
     auto const points { chain_points( Chain ) };
     if( index >= Chains.size() || Span + 1 >= points || Span >= Chain.spans.size() || Chain.spans[ Span ] == nullptr ) { return; }
@@ -4957,7 +4987,7 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
     auto const code { catenary_span_code( mine ) };
     auto const draw = [ & ]( double const T ) {
         auto const place { a + ( b - a ) * T };
-        auto const here { connector_cut_of( mine, place ) };
+        auto here { connector_cut_of( mine, place ) };
         // drugi łańcuch: jego przęsło, które obejmuje to miejsce (wspólne albo sąsiednie - nie przycinane do końców wspólnego)
         connector_cut there;
         for( auto *span : Chains[ otherchain ].spans ) {
@@ -4966,6 +4996,8 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
             if( there.valid() ) { break; }
         }
         if( false == here.valid() || false == there.valid() ) { return; }
+        connector_barrels( here );
+        connector_barrels( there );
         // "S" schodzi do łańcucha, którego przewód jest tu niżej (pracujący); drugi tylko na linie
         auto const lowest = []( connector_cut const &Cut ) {
             auto low { Cut.wires.front().y };
@@ -4981,8 +5013,8 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
             glm::dvec3 const flat { To.x - From.x, 0.0, To.z - From.z };
             return glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( drop.along, glm::dvec3 { 0.0, 1.0, 0.0 } );
         };
-        auto const clamp_rope = [ & ]( glm::dvec3 const &At ) { add_box( Solid, At, drop.along, 0.08, 0.04 ); };     // 6605
-        auto const clamp_wire = [ & ]( glm::dvec3 const &At ) { add_box( Solid, At, drop.along, 0.08, 0.035 ); };    // 6601
+        auto const clamp_rope = [ &Clamps, &Solid, &drop ]( glm::dvec3 const &At ) { connector_clamp_at( Clamps, Solid, true, At, drop.along ); };     // 6605
+        auto const clamp_wire = [ &Clamps, &Solid, &drop ]( glm::dvec3 const &At ) { connector_clamp_at( Clamps, Solid, false, At, drop.along ); };   // 6601
         // linka z liny w dół do przewodów łańcucha Cut: do pierwszego "S", do kolejnego mały łuk po przewodach
         auto const down = [ & ]( connector_cut const &Cut, glm::dvec3 const &From, glm::dvec3 const &Away ) {
             auto const &first { Cut.wires.front() };
@@ -5093,17 +5125,19 @@ bool line_point_near( std::string const &File, std::string const &Name, glm::dve
 // połączenie z przewodem rozdzielczym (33-0650 pośrednie, 33-0652 końcowe): "S" z przewodów jezdnych na linę, z liny łukiem w górę
 // do przewodu rozdzielczego (zacisk 6605-8, łącznik 9861-1 przy nim)
 void
-line_connection( connector_cut const &Here, glm::dvec3 const &Line, std::vector<catenary::solid_vertex> &Solid ) {
+line_connection( connector_cut const &Here, glm::dvec3 const &Line, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps ) {
     auto const rope { Here.ropes.front() };
     glm::dvec3 const flat { Line.x - rope.x, 0.0, Line.z - rope.z };
     auto const away { glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( Here.along, glm::dvec3 { 0.0, 1.0, 0.0 } ) };
     for( auto const &wire : Here.wires ) {
         add_tube( Solid, connector_drop( wire, rope, away ), kConnectorRadius );
-        add_box( Solid, wire, Here.along, 0.08, 0.035 );
+        connector_clamp_at( Clamps, Solid, false, wire, Here.along );
     }
-    add_box( Solid, rope, Here.along, 0.08, 0.04 );
-    add_tube( Solid, connector_arc( rope, Line, 0.25 ), kConnectorRadius );
-    add_box( Solid, Line, Here.along, 0.10, 0.05 );
+    connector_clamp_at( Clamps, Solid, true, rope, Here.along );
+    // przewód rozdzielczy: 6605-8 tuleją pod nim (łącznik 9861-1 przy nim - bryła)
+    auto const line { Line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 } };
+    add_tube( Solid, connector_arc( rope, line, 0.25 ), kConnectorRadius );
+    connector_clamp_at( Clamps, Solid, true, line, Here.along );
 }
 
 // numer typu sieci łańcucha z pliku (0 - bez typu albo nie ma takiego)
@@ -5121,7 +5155,7 @@ chain_code( std::string const &File, std::string const &Name ) {
 // linę - łuk - lina drugiego - "S" w dół do jego przewodu (zacisk na pierwszym przewodzie jezdnym, karta: 6601 po jednym z każdej
 // strony); 0642 z łącznikiem 9861-1 w szczycie łuku. Drugi łańcuch: jego przęsło nad tym miejscem
 void
-chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid ) {
+chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps = nullptr ) {
     auto const &data { Chain.data };
     if( data.connections.empty() || Span >= Chain.spans.size() || Chain.spans[ Span ] == nullptr ) { return; }
     double wa[ 3 ], wb[ 3 ], ra[ 3 ], rb[ 3 ];
@@ -5136,10 +5170,11 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
         if( found == data.suspensions.end() || static_cast<std::size_t>( found - data.suspensions.begin() ) + offset != Span ) { continue; }
         auto const t { std::clamp( ( connection.at < 0.0 ? kConnectorFromPole : connection.at ) / plan, 0.0, 1.0 ) };
         auto const place { a + ( b - a ) * t };
-        auto const here { connector_cut_of( *Chain.spans[ Span ], place ) };
+        auto here { connector_cut_of( *Chain.spans[ Span ], place ) };
+        connector_barrels( here );
         if( connection.card == "0650" || connection.card == "0652" ) {
             glm::dvec3 line;
-            if( here.valid() && line_point_near( Chain.file, connection.other, place, line ) ) { line_connection( here, line, Solid ); }
+            if( here.valid() && line_point_near( Chain.file, connection.other, place, line ) ) { line_connection( here, line, Solid, Clamps ); }
             continue;
         }
         connector_cut there;
@@ -5153,6 +5188,7 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
             break;
         }
         if( false == here.valid() || false == there.valid() ) { continue; }
+        connector_barrels( there );
         auto const across = [ &here ]( glm::dvec3 const &From, glm::dvec3 const &To ) {
             glm::dvec3 const flat { To.x - From.x, 0.0, To.z - From.z };
             return glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( here.along, glm::dvec3 { 0.0, 1.0, 0.0 } );
@@ -5169,8 +5205,8 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
             add_tube( Solid, connector_drop( wirehere, ropehere, across( ropethere, ropehere ) ), kConnectorRadius );
             add_tube( Solid, connector_arc( ropehere, ropethere, 0.45 ), kConnectorRadius );
             add_tube( Solid, connector_drop( ropethere, wirethere, across( ropehere, ropethere ) ), kConnectorRadius );
-            for( auto const &rope : { ropehere, ropethere } ) { add_box( Solid, rope, here.along, 0.08, 0.04 ); }        // 6605
-            for( auto const &wire : { wirehere, wirethere } ) { add_box( Solid, wire, here.along, 0.08, 0.035 ); }       // 6601
+            for( auto const &rope : { ropehere, ropethere } ) { connector_clamp_at( Clamps, Solid, true, rope, here.along ); }
+            for( auto const &wire : { wirehere, wirethere } ) { connector_clamp_at( Clamps, Solid, false, wire, here.along ); }
         }
         if( connection.card == "0642" ) {
             // łącznik 9861-1 w szczycie łuku (tam, gdzie łuk connector_arc ma najwyższy punkt)
@@ -5400,7 +5436,8 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
 
 // linka od łańcucha (Chain, punkt Point) do zacisku Terminal: przewód - "S" na linę - łuk do zacisku; zwis bramki - po dźwigarze
 void
-disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Frame, std::string const &Chain, std::string const &Point, glm::dvec3 const &Terminal, std::vector<catenary::solid_vertex> &Solid ) {
+disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Frame, std::string const &Chain, std::string const &Point, glm::dvec3 const &Terminal,
+    std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps ) {
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     if( Chain == "cable" ) {
         // kabel zasilacza (0655/0656, stara 0617): z zacisku w dół słupa do ziemi
@@ -5415,8 +5452,9 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
         // przewód rozdzielczy (0651 pośrednie, 0653 końcowe, 0656 z kablem): linka z zacisku łukiem do przewodu najbliżej słupa
         glm::dvec3 line;
         if( line_point_near( Item.file, Chain, Terminal, line ) ) {
-            add_tube( Solid, connector_arc( Terminal, line, 0.25 ), kConnectorRadius );
-            add_box( Solid, line, Frame.axis, 0.10, 0.05 );
+            auto const barrel { line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 } };
+            add_tube( Solid, connector_arc( Terminal, barrel, 0.25 ), kConnectorRadius );
+            connector_clamp_at( Clamps, Solid, true, barrel, Frame.axis );
         }
         return;
     }
@@ -5435,17 +5473,18 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
     if( length < 1e-3 ) { return; }
     auto const t { std::clamp( kConnectorFromPole / length, 0.0, 0.5 ) };
     auto const place { forward ? a + ( b - a ) * t : b + ( a - b ) * t };
-    auto const cut { connector_cut_of( *chain->spans[ span ], place ) };
+    auto cut { connector_cut_of( *chain->spans[ span ], place ) };
     if( false == cut.valid() ) { return; }
+    connector_barrels( cut );
     // "S" z przewodów jezdnych na linę (po jednym na przewód, karta 0641: 6601 x2 na sieć dwuprzewodową)
     auto const rope { cut.ropes.front() };
     glm::dvec3 const flat { Terminal.x - rope.x, 0.0, Terminal.z - rope.z };
     auto const away { glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( cut.along, up ) };
     for( auto const &wire : cut.wires ) {
         add_tube( Solid, connector_drop( wire, rope, away ), kConnectorRadius );
-        add_box( Solid, wire, cut.along, 0.08, 0.035 );
+        connector_clamp_at( Clamps, Solid, false, wire, cut.along );
     }
-    add_box( Solid, rope, cut.along, 0.08, 0.04 );
+    connector_clamp_at( Clamps, Solid, true, rope, cut.along );
     if( Frame.route < 0.0 ) {
         add_tube( Solid, connector_arc( rope, Terminal, 0.35 ), kConnectorRadius );
         return;
@@ -5468,13 +5507,13 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
 // cały odłącznik z kartą: zespół (Solid) i linki "od" / "do" (Cables - miedziane, użytkownik 2026-11-30)
 void
 disconnector_solid( scene_disconnector const &Item, std::vector<catenary::solid_vertex> &Solid, std::vector<catenary::solid_vertex> &Cables,
-    disconnector_host const &Host = {} ) {
+    disconnector_host const &Host = {}, connector_clamps *Clamps = nullptr ) {
     if( Item.removed || Item.data.card.empty() ) { return; }
     disconnector_frame frame;
     if( false == disconnector_frame_of( Item, frame ) ) { return; }
     disconnector_assembly( Item, frame, Solid, Cables, Host );
-    disconnector_cable( Item, frame, Item.data.from_chain, Item.data.from_point, frame.terminals[ 0 ], Cables );
-    disconnector_cable( Item, frame, Item.data.to_chain, Item.data.to_point, frame.terminals[ 1 ], Cables );
+    disconnector_cable( Item, frame, Item.data.from_chain, Item.data.from_point, frame.terminals[ 0 ], Cables, Clamps );
+    disconnector_cable( Item, frame, Item.data.to_chain, Item.data.to_point, frame.terminals[ 1 ], Cables, Clamps );
 }
 
 // przęsło łańcucha "od", które rysuje odłącznik: od punktu "from" w głąb łańcucha (za ostatnim punktem - przed nim)
@@ -7452,6 +7491,25 @@ rebuild_span_only( scene_chain &Chain, std::size_t const Span ) {
 
 // części i bryły przy przęśle (liny kotwień, kotwienie środkowe, łączniki, izolatory, uszynienie): stawiane od nowa na przęśle, które
 // już stoi - części liczone z kształtu liny zależą od przęseł sąsiednich, więc stawiane, gdy te już są
+// zaciski połączeń prądowych z modeli (6601 / 6605) jako części przęsła; tekstura drobnicy wg stanu drutów łańcucha, z bliska
+void
+connector_clamp_models( scene_chain &Chain, std::size_t const Span, connector_clamps const &Clamps ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr || Span >= Chain.span_parts.size() ) { return; }
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    for( auto const &clamp : Clamps ) {
+        glm::dvec3 along { clamp.along.x, 0.0, clamp.along.z };
+        if( glm::length( along ) < 1e-6 ) { continue; }
+        along = glm::normalize( along );
+        auto const entry { scene_axes_entry( catalog->models() + clamp.part, cord_fitting_skin( Chain.data.state ), 120.0, 0.0, { along, glm::cross( up, along ), up } ) };
+        if( auto *model3d { simulation::State.create_model( entry, "none", clamp.at ) }; model3d != nullptr ) {
+            catenary_part_detach( model3d );
+            part_rail_near( model3d, Chain.file, clamp.at );
+            Chain.span_parts[ Span ].push_back( model3d );
+        }
+    }
+}
+
 void
 span_extras( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() ) { return; }
@@ -7479,15 +7537,17 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
         if( Initialized && Chain.data.dismantled <= 0 ) {
             // łączniki to linki miedziane (użytkownik 2026-11-30: rysowane były kolorem stali)
             // przęsło naprężenia zwarte: łącznik 33-0640 za słupem krzyżowym
-            overlap_connector( Chain, Span, copper );
+            connector_clamps clamps;
+            overlap_connector( Chain, Span, copper, &clamps );
             // połączenia 0642 / 0648 z innym łańcuchem
-            chain_connections( Chain, Span, copper );
+            chain_connections( Chain, Span, copper, &clamps );
             // odłączniki z kartą, których linka "od" wychodzi z tego przęsła: zespół na słupie i obie linki
             for( auto const &item : Disconnectors ) {
                 if( disconnector_span( item, Chain ) == Span ) {
-                    disconnector_solid( item, rope, copper, disconnector_host { &Chain, Span, static_cast<std::size_t>( &item - Disconnectors.data() ) } );
+                    disconnector_solid( item, rope, copper, disconnector_host { &Chain, Span, static_cast<std::size_t>( &item - Disconnectors.data() ) }, &clamps );
                 }
             }
+            connector_clamp_models( Chain, Span, clamps );
             // izolator sekcyjny (modele; części przęsła stawiane od nowa razem z nim)
             section_insulator( Chain, Span, rope );
             // izolowane przęsło naprężenia: izolatory w przewodzie i linie schodzących do kotwienia, przy słupie krzyżowym
