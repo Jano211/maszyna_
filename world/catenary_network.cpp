@@ -1,6 +1,8 @@
 #include "world/catenary_network.h"
 
 #include <algorithm>
+#include <array>
+#include <map>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -502,7 +504,14 @@ void build_geometry( network_definition const &Definition, span_solution const &
     if( type.contact_count > 1 && length > 24.0 && false == result.hangers.empty() ) {
         std::vector<double> const places { length <= 50.0 ? std::vector<double> { 0.5 } : std::vector<double> { 1.0 / 3.0, 2.0 / 3.0 } };
         for( auto const place : places ) {
-            auto const x { place * length };
+            // w połowie między najbliższymi wieszakami po obu stronach (Jan 2026-12-04: w wieszaku uchwyt wypadał w jego uchwytach)
+            auto x { place * length };
+            auto before { 0.0 }, after { length };
+            for( auto const &hanger : result.hangers ) {
+                if( hanger.x <= x ) { before = std::max( before, hanger.x ); }
+                else { after = std::min( after, hanger.x ); }
+            }
+            x = 0.5 * ( before + after );
             Output.fittings.push_back( { contact( x, 0.0 ), along, fitting_kind::spacer, 2.0 * spread( x ) } );
         }
     }
@@ -549,7 +558,8 @@ double norm( vec3 const &Vector ) { return std::sqrt( Vector.x * Vector.x + Vect
 
 // ściany boczne graniastosłupa wokół odcinka; trójkąty zwrócone przodem na zewnątrz (kolejność przeciwna do ruchu wskazówek zegara),
 // normalne promieniowe, żeby graniastosłup cieniował się jak walec
-void add_prism( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const &To, double const Radius, int const Sides ) {
+// zaślepki końców (Jan 2026-12-04: na końcach linki Y i odcinka ogranicznika widać było dziurę): CapFrom / CapTo - wachlarz z obrzeża
+void add_prism( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const &To, double const Radius, int const Sides, bool const CapFrom = false, bool const CapTo = false ) {
     constexpr double pi { 3.14159265358979323846 };
     auto axis { To - From };
     auto const length { norm( axis ) };
@@ -564,18 +574,22 @@ void add_prism( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const 
         auto const n0 { u * std::cos( a0 ) + v * std::sin( a0 ) }, n1 { u * std::cos( a1 ) + v * std::sin( a1 ) };
         solid_vertex const f0 { From + n0 * Radius, n0 }, f1 { From + n1 * Radius, n1 }, t0 { To + n0 * Radius, n0 }, t1 { To + n1 * Radius, n1 };
         Output.insert( Output.end(), { f0, f1, t0,  f1, t1, t0 } );
+        // obieg u -> v jest przeciwny do ruchu wskazówek patrząc od strony osi
+        if( CapTo ) { Output.insert( Output.end(), { { To, axis }, { t0.position, axis }, { t1.position, axis } } ); }
+        if( CapFrom ) { auto const back { axis * -1.0 }; Output.insert( Output.end(), { { From, back }, { f1.position, back }, { f0.position, back } } ); }
     }
 }
 
 // przewód profilowany wzdłuż odcinka: przekrój z contact_profile_edges w stałym pionie (v = pion rzutowany prostopadle do osi), jak
 // add_prism - przód na zewnątrz; prawie pionowy odcinek (nie zdarza się) - sześciokąt
-void add_profile( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const &To, std::vector<profile_edge> const &Edges, double const Radius ) {
+void add_profile( std::vector<solid_vertex> &Output, vec3 const &From, vec3 const &To, std::vector<profile_edge> const &Edges, double const Radius,
+    bool const CapFrom = false, bool const CapTo = false ) {
     auto axis { To - From };
     auto const length { norm( axis ) };
     if( length < 1e-6 ) { return; }
     axis = axis * ( 1.0 / length );
     vec3 v { vec3 { 0.0, 1.0, 0.0 } - axis * axis.y };
-    if( norm( v ) < 0.2 ) { add_prism( Output, From, To, Radius, 6 ); return; }
+    if( norm( v ) < 0.2 ) { add_prism( Output, From, To, Radius, 6, CapFrom, CapTo ); return; }
     v = v * ( 1.0 / norm( v ) );
     auto const u { cross( v, axis ) };  // cross( axis, u ) == v, jak w add_prism
     auto const unit = []( vec3 const &Vector ) { auto const n { norm( Vector ) }; return n > 1e-12 ? Vector * ( 1.0 / n ) : Vector; };
@@ -593,6 +607,9 @@ void add_profile( std::vector<solid_vertex> &Output, vec3 const &From, vec3 cons
         }
         solid_vertex const f0 { From + p0, n0 }, f1 { From + p1, n1 }, t0 { To + p0, n0 }, t1 { To + p1, n1 };
         Output.insert( Output.end(), { f0, f1, t0,  f1, t1, t0 } );
+        // przekrój obiega się przeciwnie do ruchu wskazówek patrząc od strony osi (u × v = oś); profil gwiaździsty względem osi
+        if( CapTo ) { Output.insert( Output.end(), { { To, axis }, { t0.position, axis }, { t1.position, axis } } ); }
+        if( CapFrom ) { auto const back { axis * -1.0 }; Output.insert( Output.end(), { { From, back }, { f1.position, back }, { f0.position, back } } ); }
     }
 }
 
@@ -676,17 +693,23 @@ void build_solid( network_definition const &Definition, span_geometry const &Geo
     auto const messengerradius { 0.5 * wire_diameter( Definition.messenger_wire ) };
     auto const yradius { 0.5 * wire_diameter( Definition.y_wire ) };
     auto const hangerradius { 0.5 * wire_diameter( Definition.hanger_wire ) };
+    // koniec odcinka, którego nie dzieli żaden inny odcinek, dostaje zaślepkę (koniec linki Y w zacisku, przewodu w kotwieniu)
+    std::map<std::array<long long, 3>, int> ends;
+    auto const key = []( vec3 const &P ) {
+        return std::array<long long, 3> { std::llround( P.x * 1e4 ), std::llround( P.y * 1e4 ), std::llround( P.z * 1e4 ) }; };
+    for( auto const &element : Geometry.elements ) { ++ends[ key( element.from ) ]; ++ends[ key( element.to ) ]; }
     for( auto const &element : Geometry.elements ) {
+        auto const capfrom { ends[ key( element.from ) ] == 1 }, capto { ends[ key( element.to ) ] == 1 };
         switch( element.kind ) {
             case element_kind::contact: {
-                if( profile.empty() ) { add_prism( Wires, element.from, element.to, contactradius, 6 ); }
-                else { add_profile( Wires, element.from, element.to, profile, contactradius ); }
+                if( profile.empty() ) { add_prism( Wires, element.from, element.to, contactradius, 6, capfrom, capto ); }
+                else { add_profile( Wires, element.from, element.to, profile, contactradius, capfrom, capto ); }
                 break;
             }
-            case element_kind::messenger: { add_prism( Wires, element.from, element.to, messengerradius, 6 ); break; }
-            case element_kind::y_rope:    { add_prism( Wires, element.from, element.to, yradius, 5 ); break; }
-            case element_kind::hanger:    { add_prism( Wires, element.from, element.to, hangerradius, 4 ); break; }
-            case element_kind::link:      { add_prism( Wires, element.from, element.to, hangerradius, 4 ); break; }
+            case element_kind::messenger: { add_prism( Wires, element.from, element.to, messengerradius, 6, capfrom, capto ); break; }
+            case element_kind::y_rope:    { add_prism( Wires, element.from, element.to, yradius, 5, capfrom, capto ); break; }
+            case element_kind::hanger:    { add_prism( Wires, element.from, element.to, hangerradius, 4, capfrom, capto ); break; }
+            case element_kind::link:      { add_prism( Wires, element.from, element.to, hangerradius, 4, capfrom, capto ); break; }
         }
     }
     // bryły zastępcze w miejscach połączeń; wymiary przybliżone, do zastąpienia modelami uchwytów z katalogu
@@ -860,8 +883,8 @@ void build_crossing_limiter( crossing_point const &Crossing, double const Radius
         }
     }
     auto const segment = [ &Wires, &flipped, Radius ]( vec3 const &From, vec3 const &To ) {
-        if( flipped.empty() ) { add_prism( Wires, From, To, Radius, 6 ); }
-        else { add_profile( Wires, From, To, flipped, Radius ); }
+        if( flipped.empty() ) { add_prism( Wires, From, To, Radius, 6, true, true ); }
+        else { add_profile( Wires, From, To, flipped, Radius, true, true ); }
     };
     // zacisk: model (miejsce w osi dolnego przewodu) albo prostopadłościan od dolnego przewodu do odcinka
     auto const clamp = [ Clamps, &Fittings, &along, lift, Radius ]( vec3 const &At ) {

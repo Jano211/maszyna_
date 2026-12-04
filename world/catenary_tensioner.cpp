@@ -1559,6 +1559,17 @@ void tensioner_rope_solid( tensioner_result &Result, double const Radius, int co
             emit( p00, n00 ); emit( p01, n01 ); emit( p11, n11 );
         }
     }
+    // zaślepki końców (Jan 2026-12-04: na końcach lin widać było dziurę): wachlarz z pierścienia, normalna wzdłuż osi na zewnątrz
+    for( auto const last : { false, true } ) {
+        auto const k { last ? count - 1 : 0 };
+        auto const out { last ? along[ k ] : along[ k ] * -1.0 };
+        for( int side = 0; side < sides; ++side ) {
+            vec a, b, unused;
+            ring( k, last ? side : side + 1, a, unused );
+            ring( k, last ? side + 1 : side, b, unused );
+            emit( points[ k ], out ); emit( a, out ); emit( b, out );
+        }
+    }
 }
 
 } // namespace catenary

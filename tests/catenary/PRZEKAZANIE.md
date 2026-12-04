@@ -6,6 +6,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 
 - Przy najbliższej okazji przypomnieć: do 0568 (uchwyty odległościowe) trzeba zrobić 6421.
 
+## START TUTAJ – 2026-12-04 01:10 – poprawki po teście exe Jana (exe NIESPRAWDZONE po poprawkach)
+- Uwagi Jana z exe (00:59): miedź nowa za mało błyszczy, wieszaki (poza Y) obrócone o 90°, chomątówek / pętli / kutasików brak,
+  uchwyty odległościowe wpadają w wieszaki, lina Y przy 5520 połamana, dziury na końcach drutów.
+- Zrobione: miedź nowa jaśniejsza i bardziej błyszcząca (catenary_span.cpp domyślne + data/traction_materials.txt - kopię w
+  G:\Maszyna2510\data trzeba podmienić); 5420 / 5440 stawiane place_along_x (drut wzdłuż X modelu); linka Y przycinana do
+  y_end zacisku 5520 (clamp_taking::trim_y) zamiast doginania; uchwyt odległościowy w połowie między najbliższymi wieszakami;
+  zaślepki końców: build_solid (koniec niedzielony z innym odcinkiem), odcinki ogranicznika rozjazdowego, tensioner_rope_solid
+  (wszystkie add_tube - linki, odciągi, łączniki).
+- Dalej: chomątówki 6301 + złączka 6311 + kutasik na końcach linek (linki wysięgników z solid > 0, odciągi) - Jan 01:00:
+  "a i dla odciągów też byś ogarnął drobnicę"; przegląd katalogów (OCR /home/claude/scripts/ocr2.py) gdzie co idzie.
+
 ## START TUTAJ – 2026-12-04 00:45 – drobnica z modeli w bryłach przęseł: uchwyty wieszaków 5420 / 5440 (exe NIESPRAWDZONE)
 
 - Jan 00:13: droga „trudniejsza” - osprzęt przęsła z modeli zlepiony w JEDNĄ bryłę przęsła z teksturą (nie tysiące modeli).
