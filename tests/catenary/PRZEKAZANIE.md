@@ -6,6 +6,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 
 - Przy najbliższej okazji przypomnieć: do 0568 (uchwyty odległościowe) trzeba zrobić 6421.
 
+## START TUTAJ – 2026-12-04 01:45 – kausze, złączki, kutasiki na linkach; linka Y z kąta zacisku (exe NIESPRAWDZONE)
+- Linki Cu / brąz z bryłą (solid > 0, nie stal) w wysięgnikach i odciągach: na każdym końcu w uchu kausza 6301-01 (linki do ~5 mm)
+  albo 6301-02 (L35), lina obiega ją po r + r1, dwie żyły przez złączkę 6311 (skalowana od linki 4 mm - ZAŁOŻENIE), kutasik 6 cm
+  (catenary_scene.cpp: cord_thimble, cord_on_messenger). Koniec, w którym linka przechodzi w następną (4270) - bez kauszy; rope_end /
+  rope_upper odciągów na linie nośnej: lina wzdłuż liny nośnej 35 cm + 2 zaciski zastępcze (6303-7 / 5270-3 bez modeli); rope_tie
+  i za krótkie linki (< 2 x zapas) bez zmian. Druga kausza w tym samym uchu przesunięta wzdłuż sworznia. Modele w druty_osprzet_<zużycie>,
+  zasięg do 120 m. Płaszczyzna kauszy pionowa przez linkę - Jan sprawdzi w exe.
+- Linka Y (Jan 01:22: szła w górę i łamała się do pierwszego wieszaka): clamp_taking::bend_y - od y_end prosto do pierwszego wieszaka
+  na lince, z łukiem 0,25 m wychodzącym w kierunku y_start -> y_end zacisku.
+- Jutro: stalowa lina 10 mm (odciąg linowy 09xx, 9832-02) - kausza 6305 (model Jana).
+
 ## START TUTAJ – 2026-12-04 01:10 – poprawki po teście exe Jana (exe NIESPRAWDZONE po poprawkach)
 - Uwagi Jana z exe (00:59): miedź nowa za mało błyszczy, wieszaki (poza Y) obrócone o 90°, chomątówek / pętli / kutasików brak,
   uchwyty odległościowe wpadają w wieszaki, lina Y przy 5520 połamana, dziury na końcach drutów.
@@ -14,6 +25,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   y_end zacisku 5520 (clamp_taking::trim_y) zamiast doginania; uchwyt odległościowy w połowie między najbliższymi wieszakami;
   zaślepki końców: build_solid (koniec niedzielony z innym odcinkiem), odcinki ogranicznika rozjazdowego, tensioner_rope_solid
   (wszystkie add_tube - linki, odciągi, łączniki).
+- Jan 01:10: "odciągi" = odciągi sieci (dział 0300, karty 0311-0324, assembly pulloff*: lina 9811-03 Cu 35 od ucha na słupie /
+  izolatora 7020 przez uchwyt ramion 4270 do liny nośnej). Drobnica wg notatki w traction_cantilevers.txt: kausza 6301-3 (model
+  6301-02) przy uchu, końcówka na linie nośnej 6303-7 + zaciski 5270-3 (bez modeli). Stal 10 mm (odciąg linowy 09xx, 9832-02) -
+  "chyba 6305", Jan zajmie się tym jutro (model).
 - Dalej: chomątówki 6301 + złączka 6311 + kutasik na końcach linek (linki wysięgników z solid > 0, odciągi) - Jan 01:00:
   "a i dla odciągów też byś ogarnął drobnicę"; przegląd katalogów (OCR /home/claude/scripts/ocr2.py) gdzie co idzie.
 
