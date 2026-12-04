@@ -1851,7 +1851,7 @@ int main( int, char *argv[] ) {
         for( auto const &error : errors ) { if( error.find( "middle" ) != std::string::npos ) { ++middleerrors; std::printf( "    %s\n", error.c_str() ); } }
         std::printf( "  kotwienie srodkowe %s%s: czesci %d, trojkaty %d\n", card, tee ? " (teownik)" : "", static_cast<int>( parts ), static_cast<int>( triangles ) );
         // 0416: z modeli tylko 6 uchwytów równoległych 5570 na linie nośnej (2 przy dźwigarze, 4 na końcach V)
-        check( built && middleerrors == 0 && triangles > 200 && ( std::string( card ) == "0416" ? parts == 6 : parts >= 2 * 5 ),
+        check( built && middleerrors == 0 && triangles > 200 && ( std::string( card ) == "0416" ? parts == 8 : parts >= 2 * 5 ),
             ( std::string( "kotwienie srodkowe " ) + card + ( std::string( card ) == "0416" ? ": liny od dzwigara, bez urzadzen na slupach" : ": urzadzenia na obu slupach (z izolatorem i ze sruba rzymska)" ) ).c_str() );
         // rozbiórka (Jan 2026-11-24): lina została (zwisa i leży), ucięta, same uchwyty, nic, w budowie; zapis i odczyt
         if( std::string( card ) == "0418" ) {
@@ -1882,7 +1882,7 @@ int main( int, char *argv[] ) {
                 static_cast<int>( wparts[ 2 ] ), static_cast<int>( wtriangles[ 2 ] ), static_cast<int>( wparts[ 3 ] ), static_cast<int>( wtriangles[ 3 ] ),
                 static_cast<int>( wparts[ 4 ] ), static_cast<int>( wtriangles[ 4 ] ), static_cast<int>( backparts ), static_cast<int>( backtriangles ) );
             // cały łańcuch ma dodatkowo 6 uchwytów równoległych 5570 na linie nośnej (2 przy słupie, 4 na końcach V), rozebrany - nie
-            check( read && wparts[ 0 ] + 6 == parts && wparts[ 1 ] + 6 == parts && wtriangles[ 0 ] > wtriangles[ 1 ] && wtriangles[ 1 ] > 0 && wtriangles[ 2 ] == 0
+            check( read && wparts[ 0 ] + 8 == parts && wparts[ 1 ] + 8 == parts && wtriangles[ 0 ] > wtriangles[ 1 ] && wtriangles[ 1 ] > 0 && wtriangles[ 2 ] == 0
                 && wparts[ 2 ] > 0 && wparts[ 2 ] < parts && wparts[ 3 ] == 0 && wtriangles[ 3 ] == 0 && wparts[ 4 ] < parts && wtriangles[ 4 ] == 0
                 && backparts == parts && backtriangles == triangles,
                 "kotwienie srodkowe rozebranego lancucha: lina zostala / ucieta / same uchwyty / nic / w budowie, zapis i odczyt" );

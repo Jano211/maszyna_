@@ -25,7 +25,7 @@ słupów. W edytorze zostały przypadki szczególne.
 | Słupy i mocowania | 1701, 1665–1667, 161x, słupy bramek, zwisy 4850 | 1711 do `traction_supports.txt`; miejsca słupów (szlak / równia / peron) |
 | Edytor sieci (F6) | Słupy, dobór karty, łańcuchy, bramki, parasole, kopiowanie, przechyłka | Przejrzeć w grze odsuw na przechyłce |
 | Typy sieci | 15 symboli z `traction_layout.txt` mają pliki | Rozstrzygnąć tablicę wieszaków 11 czy 1 dla C120-2C / C95-2C |
-| Kotwienia ciężarowe (0461) | Solver, temperatura, edytor, stan sieci, kotwienie do istniejącego słupa | Prowadnica 5070-2 + 5080-1, mocowania do słupów (0455), 6411-01 |
+| Kotwienia ciężarowe (0461) | Solver, temperatura, edytor, stan sieci, kotwienie do istniejącego słupa | Prowadnica 5070-2 + 5080-1, mocowania do słupów (0455) |
 | Kotwienia stałe, środkowe, rozdzielone, szeregowe | Nie zaczęte | Po mocowaniach do słupów |
 | LPN-y i linie wzmacniające | Odłożone (brak dokumentacji) | Wrócić, gdy Jan znajdzie karty |
 
@@ -110,7 +110,7 @@ dźwigni zgadzają się z kartą 0002 dla typów 3, 4, 10 i 26. Szczegóły: KOT
 - [x] Kotwienia stałe 0403 (+ odmiany 10, 20, 32) i rolki szeregowe 0471 / 0480; wybór rodzaju w edytorze – KOTWIENIA.md
 - [x] Kotwienie rozdzielone 0482 / 0486 (dwa stosy, ramy 5090, 5040-2)
 - [x] Kotwienia stałe 0413, 0423; kotwienie środkowe 0406/0408 (bryły zastępcze zacisków), odległość kotwień ciężarowych od środkowego
-- [x] Kotwienie środkowe 0418 i 0416 (25.10); dalej: modele 5560/5570/6410 zamiast brył
+- [x] Kotwienie środkowe 0418 i 0416 (25.10); modele 5560/5570/6410-05 zamiast brył (4.12)
 - [x] Brakujące ciężary skracają sieć (sprężystość + zwis) i zmniejszają naciąg przęseł łańcucha (dopisek `tension`) – KOTWIENIA.md
 - [x] Druty zaśniedziałe = stare złożenie: uchwyty krańcowe 5110 na przewodach
 
@@ -135,7 +135,7 @@ Najpierw prowadnica i mocowania do słupów, bo od nich zależy reszta. Kolejne 
 - [x] Prowadnica 5070-2 i pierścień 5080-1 (24.10, odcinek 2138): `mount` 5070 w `hole_1` uchwytów 5100 (dolny 5100-03/04 na 0,80, górny 5100-01/02 na 5,30), pierścień szeklą po osi prowadnicy 0,200 od osi stosu, 1,00 m nad spodem stosu – ustawia oś stosu 0,31 od czoła (pod rolką byłoby 0,27; lina schodzi 4 cm ukośnie). Bez uchwytów w danych słupa – bez prowadnicy i pierścienia. Do obejrzenia w grze. Do czego 5060-01 i 4480-01?
 - [ ] Mocowania do słupa wg 33-0455: góra pod rolkę (4510-1/-2, 4520-3…-7, 4570-1, 5100-1/-2), dół pod prowadnicę (4520-1/-2, 4530-3, 4560-1, 5100-3/-4) – 5100 (słup 1611, wyk. 11/12) modele Jan robi 24.10; przypisanie reszty wykonań do słupów
 - [x] Uchwyty 5100 wokół 4450 (24.10, odcinek 2138): na ścianach wzdłuż drutów, obrócone o 90° względem wysięgnika (Jan); śruby przez szerokość słupa (nowy klucz `width` słupa w traction_supports.txt: C120 0,12 … C200 0,20, karta 33-1611-E a), rozstaw śrub obejmuje bok kratowy; górny 5100-01/02 za `mount_top` 4450, drugi odwrócony za `mount_bottom`, tyły 05 za słupem; C120/C140 śruby 220 (wyk. 11), C160+ 260 (wyk. 12) – ZAŁOŻENIE. Czoło urządzenia liczone od połowy szerokości (wcześniej połowa głębokości – 5 cm za daleko). Test `tt`, `te`
-- [ ] 6411-01 (łącznik liny z prętem; teraz 0,10 m bez modelu) – model
+- [x] 6411-01 – model jest, przekładka na sworzniu ucha przy pręcie (od 25.10)
 - [ ] 4430-01 (`hole_1` −0,0747): ustalić, gdzie stoi
 - [x] Stary izolator rolkowy **ESN-2025** (model `esn_2025`, hole_1 0,6004) zamiast 7150 (24.10, odcinek 2138): łańcuchy `messenger_old` / `contact_old` = ESN-2025 – 4420 – [wyrównywacz] – uchwyt, wprost w otworze dźwigni; wpis kotwienia `insulators new|old|messenger|contact`, bez wpisu – rolkowe na obu przy drutach zaśniedziałych; w edytorze lista „Izolatory”; test `tt`, `ts`; na G: traction_tensioners.txt 9593 B
 - [x] Stan „przejściowe” – nowe złożenia (Jan 31.10; stare tylko „zaśniedziałe”)

@@ -6,7 +6,7 @@ z zasilaniem. Sprawdzone z `G:\Maszyna2510\models\siec_trakcyjna\components` i `
 Oznaczenia: [ ] do zrobienia, [~] jest coś zastępczego / częściowo, [?] do sprawdzenia, ★ – najpierw (blokuje kod albo widać z kabiny).
 
 ## A. Tekstury i materiały
-- [ ] ★ Atlas `siec` (8k): warianty zużycia – świeży / po paru latach / zgnity 10-letni / skrajnie zgnity 50-letni (dziś tylko
+- [x] ★ Atlas `siec` (8k): warianty zużycia (Jan 4.12: są 4 warianty) – świeży / po paru latach / zgnity 10-letni / skrajnie zgnity 50-letni (dziś tylko
       new/used); przy okazji przepakowanie UV (wyrzucić z atlasu to, co poszło na własne tekstury) i maski z vertex colorów (mapa ID),
       żeby reimport siatki w Painterze nie rozjeżdżał masek.
 - [ ] Nowa tekstura `odlaczniki_{new,used,old,extreme}` (+ normals): odłączniki, skrzynki napędów, konstrukcje pod odłącznik; później
@@ -47,7 +47,7 @@ Są: 1491–1493 (pale), 161x (1611/1613/1614/1617), 1665–1667, 1701, maszty b
       4570, 5100); w danych są już wyk. 3 (1701), 4/5 (nogi bramek), 6 (1901), 7 (166x), 11/12 (161x). Brak tylko słupów: wyk. 1–3 to
       indywidualne słupy stalowe C140 / C160–180 / C200 (stare 150x/160x), wyk. 8 – dwuteowniki I220–240 (jeśli będą). Same dane, bez
       modeli uchwytów (2026-11-19).
-- [ ] Kotwienie środkowe: zaciski 5560 / 5570 na linie nośnej, złączka 6410 na przewodzie, uchwyt 4590 (0416, do dźwigara bramki);
+- [ ] Kotwienie środkowe: zaciski 5560 / 5570 na linie nośnej i 6410-05 na przewodzie są (4.12); zostaje uchwyt 4590 (0416, do dźwigara bramki);
       obejma liny kotwienia na teowniku bez siodła (dziś drugi 4160-01).
 - [ ] Uchwyty kotwień 4580 (wspólne z D).
 - [ ] ★ Kotwienie słupów do ziemi = ODCIĄGI PRĘTOWE słupów kotwowych (tom 4 `z- KATALOG 4 -z.pdf` dział 1300–1599, strony PDF;
