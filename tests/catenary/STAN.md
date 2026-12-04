@@ -41,7 +41,7 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 
 **Niesprawdzone w exe:** drobnica z 4.12 (linka V, linki ramion, 6301/6305/6311/5290/5270/5560/5570, kutasiki, miedź #E39680); końce linek na mocnych załamaniach; zasilanie (podstacje, kabiny, 7430, tryb uproszczony); LPN, wzmacniające, uszynienia, We; półbramki ESN-540, betony, fundamenty wylewane, odciągi prętowe, śnieg; rozbiórka kotwień i lina kotwienia na gruncie; Djp, zaślepki, uchwyty odległościowe.
 
-**Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników kończy się w środku tulei 6601/6605; 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
+**Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników płasko przez tuleje 6601/6605 (40 mm), 0640 bez 9861-1, omija wieszaki (4.12, exe niesprawdzone); 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
 
 **Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
 

@@ -772,8 +772,7 @@ struct clamp_taking {
         return true;
     }
     // kausze wieszaków (Jan 2026-12-04, "co z chomątówkami dla przęseł i wieszaków"): wieszak między dwoma uchami uchwytów obiega na
-    // każdym końcu kauszę 6301-01 założoną na pręt ucha (ucho uchwytu w płaszczyźnie poprzecznej, otwór wzdłuż przewodu - z modeli
-    // 5420 / 5440), przechodzi przez złączkę 6311 i kończy się kutasikiem. Środek kauszy w pręcie ucha: kEyeBar od środka otworu
+    // każdym końcu kauszę 6301-01 założoną na pręt ucha (kausza w płaszczyźnie przewodu i wieszaka, sworzeń w poprzek przewodu), przechodzi przez złączkę 6311 i kończy się kutasikiem. Środek kauszy w pręcie ucha: kEyeBar od środka otworu
     // w stronę wieszaka (ZAŁOŻENIE, z wymiarów ucha w modelach)
     void hanger_thimbles() {
         using catenary::element_kind;
@@ -797,8 +796,9 @@ struct clamp_taking {
             if( length < 2.0 * ( catenary_crimp_at( tip ) + 0.07 ) + 0.05 ) { return false; }
             auto const into { ( to - from ) / length };
             auto const end = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into, glm::dvec3 const &Along ) {
-                auto const pin { glm::normalize( Along - Into * glm::dot( Along, Into ) ) };
-                auto const side { glm::normalize( glm::cross( pin, Into ) ) };
+                // wkładka w płaszczyźnie przewodu i wieszaka, sworzeń w poprzek przewodu (Jan 2026-12-04: były obrócone o 90°)
+                auto const side { glm::normalize( Along - Into * glm::dot( Along, Into ) ) };
+                auto const pin { glm::normalize( glm::cross( side, Into ) ) };
                 auto const center { Eye + Into * eyebar };
                 add( kThimbleModel, catenary_fitting_place { center, pin, Into * -1.0 } );
                 add( kCrimpModel, catenary_fitting_place { center + Into * catenary_crimp_at( tip ), pin, Into * -1.0 } );
@@ -1194,6 +1194,19 @@ catenary_span_contact_gap( TTraction const &Traction, double &From, double &To )
     From = Traction.m_catenaryspan->gap[ 0 ][ 0 ];
     To = Traction.m_catenaryspan->gap[ 0 ][ 1 ];
     return true;
+}
+
+std::vector<glm::dvec3>
+catenary_span_hangers( TTraction &Traction ) {
+    std::vector<glm::dvec3> hangers;
+    if( definition( Traction ) == nullptr ) { return hangers; }
+    catenary::span_geometry geometry;
+    if( false == build( Traction, geometry, false ) ) { return hangers; }
+    for( auto const &element : geometry.elements ) {
+        if( element.kind != catenary::element_kind::hanger ) { continue; }
+        hangers.emplace_back( 0.5 * ( element.from.x + element.to.x ), 0.5 * ( element.from.y + element.to.y ), 0.5 * ( element.from.z + element.to.z ) );
+    }
+    return hangers;
 }
 
 // punkt liny nośnej albo osi przewodów jezdnych w odległości Along w planie od pierwszego końca (średnia z przewodów, które tam są)

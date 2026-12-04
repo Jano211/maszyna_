@@ -188,11 +188,12 @@ double constexpr kCrimpModelRope { 0.002 };       // m - promień linki, pod kt�
 double constexpr kMessengerTail { 0.35 };         // m - koniec liny odciągu wzdłuż liny nośnej
 double constexpr kMessengerRadius { 0.007 };      // m - lina nośna (do ułożenia końca obok niej)
 
-// tekstura kausz i złączek linek wg stanu drutów łańcucha (0 nowe, 2 przejściowe, 1 zaśniedziałe), jak drobnica na przewodach
+// tekstura kausz i złączek linek wg stanu drutów (bity jak TTraction::DamageFlag i "state" łańcucha: 1 zaśniedziałe, 2 przejściowe,
+// 4 czarne), jak drobnica na przewodach (fitting_material w catenary_fittings.cpp): zaśniedziałe - old, przejściowe i czarne - used
 std::string
 cord_fitting_skin( int const State ) {
-    if( State == 1 ) { return "siec_trakcyjna/druty_osprzet_old"; }
-    if( State == 2 ) { return "siec_trakcyjna/druty_osprzet_used"; }
+    if( ( State & 1 ) != 0 ) { return "siec_trakcyjna/druty_osprzet_old"; }
+    if( ( State & 6 ) != 0 ) { return "siec_trakcyjna/druty_osprzet_used"; }
     return "siec_trakcyjna/druty_osprzet_new";
 }
 
@@ -1224,7 +1225,7 @@ cord_ends( catenary::cantilever_placement const &Placement, catenary::cantilever
 
 // ---- linka V wysięgu pomocniczego (Jan 2026-12-04) ---------------------------------------------------------------------------------
 // Karty 23-1280 (Kolprojekt 2003: poz. 29 / 32 / 33 przy linie, 10 / 29 / 33 na dole) i 13-0935 (poz. 14 / 16 / 17): jedna linka od liny
-// nośnej do liny nośnej przez kauszę 6301 w uchu obejmy 4210-2 na wysięgu pomocniczym, obie żyły razem przez złączkę 6311 nad kauszą;
+// nośnej do liny nośnej przez kauszę 6301 (w płaszczyźnie wysięgu) w uchu obejmy 4210-2 na wysięgu pomocniczym, obie żyły razem przez złączkę 6311 nad kauszą;
 // na linie nośnej po obu stronach uchwyt wieszakowy (na karcie 6309-3 przekreślone, wpisane 5440-6 / 5440-7(6); wykonanie wg przekroju
 // liny jak przy wieszakach), w jego uchu kausza 6301 i złączka 6311 z kutasikiem. Końce z liny przęseł przed i za podwieszeniem -
 // na załamaniu lina nie biegnie wzdłuż X wysięgnika (dotąd dwie linki do punktów +-rozsuw w osi X, nie trafiały w linę).
@@ -1266,19 +1267,20 @@ struct vee_cord {
     double eye { -0.0285 };             // ucho uchwytu pod osią liny (Z modelu, ujemne)
 };
 
-// uchwyt na linie nośnej w Top (lina wzdłuż Y modelu, ucho pod nią); zwraca środek ucha
+// uchwyt na linie nośnej w Top (lina wzdłuż X modelu jak w przęsłach - hanger_clamp w catenary_span.cpp, ucho pod nią, otwór ucha
+// wzdłuż liny); zwraca środek ucha
 glm::dvec3
 vee_clamp( vee_cord const &Vee, glm::dvec3 const &Top, glm::dvec3 const &Rope, std::vector<catenary::cantilever_placement> &Fittings ) {
     glm::dvec3 const vertical { 0.0, 0.0, 1.0 };
     auto const up { glm::normalize( vertical - Rope * glm::dot( vertical, Rope ) ) };
-    auto const across { glm::cross( Rope, up ) };
+    auto const across { glm::cross( up, Rope ) };
     catenary::cantilever_placement placement;
     placement.role = "cord_fitting";
     placement.part = Vee.clamp;
     for( int row = 0; row < 3; ++row ) {
         placement.position[ row ] = axis_of( Top, row );
-        placement.rotation[ row * 3 + 0 ] = axis_of( across, row );
-        placement.rotation[ row * 3 + 1 ] = axis_of( Rope, row );
+        placement.rotation[ row * 3 + 0 ] = axis_of( Rope, row );
+        placement.rotation[ row * 3 + 1 ] = axis_of( across, row );
         placement.rotation[ row * 3 + 2 ] = axis_of( up, row );
     }
     Fittings.push_back( placement );
@@ -1297,17 +1299,18 @@ vee_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placement> 
         if( glm::length( rope ) < 1e-6 ) { rope = glm::dvec3 { side == 0 ? -1.0 : 1.0, 0.0, 0.0 }; }
         rope = glm::normalize( rope );
         eyes[ side ] = vee_clamp( Vee, Vee.top[ side ], rope, Fittings );
-        // kausza w uchu uchwytu: sworzeń wzdłuż liny, wkładka w poprzek, czubek w stronę ucha na dole
+        // kausza w uchu uchwytu: wkładka w płaszczyźnie liny i linki, sworzeń w poprzek liny (Jan 2026-12-04: były obrócone o 90°),
+        // czubek w stronę ucha na dole
         auto frame { cord_end_at( eyes[ side ], Vee.bottom - eyes[ side ] ) };
-        if( auto const across { glm::cross( rope, frame.into ) }; glm::length( across ) > 1e-6 ) { frame.side = glm::normalize( across ); }
+        if( auto const along { rope - frame.into * glm::dot( rope, frame.into ) }; glm::length( along ) > 1e-6 ) { frame.side = glm::normalize( along ); }
         ends[ side ] = cord_thimble( frame, Vee.rope, style.tip, style.bend, style.thimble, Fittings );
     }
-    // na dole: kausza w płaszczyźnie V (sworzeń obejmy 4210 wzdłuż wysięgu), czubek w górę między ramionami; Side od pierwszego
-    // ramienia do drugiego
+    // na dole: kausza w płaszczyźnie wysięgu, w poprzek V (sworzeń obejmy 4210 wzdłuż toru, Jan 2026-12-04: w płaszczyźnie V była
+    // obrócona o 90°), czubek w górę między ramionami; obie żyły razem przez złączkę, ramiona rozchodzą się nad nią
     cord_end_frame bottom { Vee.bottom, glm::normalize( ( eyes[ 0 ] + eyes[ 1 ] ) * 0.5 - Vee.bottom ), {} };
     auto const span { eyes[ 1 ] - eyes[ 0 ] };
-    auto side { span - bottom.into * glm::dot( span, bottom.into ) };
-    bottom.side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : cord_end_at( Vee.bottom, bottom.into ).side;
+    auto const pin { span - bottom.into * glm::dot( span, bottom.into ) };
+    bottom.side = glm::length( pin ) > 1e-6 ? glm::normalize( glm::cross( bottom.into, pin ) ) : cord_end_at( Vee.bottom, bottom.into ).side;
     auto const loop { cord_thimble( bottom, Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
     // pętla bez kutasika: od pierwszej żyły za złączką (lustro wyjścia drugiej), czubek, obieg, druga żyła za złączką
     auto path { ends[ 0 ] };
@@ -1327,7 +1330,7 @@ single_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placemen
     rope = glm::normalize( rope );
     auto const eye { vee_clamp( Vee, Vee.top[ 0 ], rope, Fittings ) };
     auto top { cord_end_at( eye, Vee.bottom - eye ) };
-    if( auto const across { glm::cross( rope, top.into ) }; glm::length( across ) > 1e-6 ) { top.side = glm::normalize( across ); }
+    if( auto const along { rope - top.into * glm::dot( rope, top.into ) }; glm::length( along ) > 1e-6 ) { top.side = glm::normalize( along ); }
     auto path { cord_thimble( cord_end_at( Vee.bottom, eye - Vee.bottom ), Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
     auto const upper { cord_thimble( top, Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
     path.insert( path.end(), upper.rbegin(), upper.rend() );
@@ -2074,11 +2077,17 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     std::vector<glm::dvec3> thimbles;   // ucha z wkładką: druga w tym samym uchu (para lin ramion) obok, wzdłuż sworznia
     // linka V wysięgu pomocniczego: jedna linka przez kauszę na dole, końce na linie przęseł (Jan 2026-12-04)
     std::set<std::size_t> veeparts;
+    // stan linek (Jan 2026-12-04: kausze i złączki jak linka, do której należą): bryły linek rysuje przęsło za podwieszeniem (przy
+    // ostatnim - przęsło przed nim), w jego stanie
+    auto cordstate { inchain ? carrying->data.state : 0 };
     if( inchain ) {
         auto const &names { carrying->data.suspensions };
         auto const offset { carrying->data.anchor_start.empty() ? 0u : 1u };
         auto const position { static_cast<std::size_t>( std::ranges::find( names, data.name ) - names.begin() ) };
         veeparts = vee_cords( result, Catalog, vee_frame { Wire, heading, glm::dvec3 { 0.0, input.messenger.y, input.messenger.z } }, *carrying, position + offset, Suspension, cordfittings );
+        auto const point { position + offset };
+        auto const span { point + 1 < chain_points( *carrying ) ? point : point - 1 };
+        if( span < carrying->spans.size() && carrying->spans[ span ] != nullptr ) { cordstate = carrying->spans[ span ]->DamageFlag; }
     }
     for( auto const &placement : result.parts ) {
         auto const *catalogued { inchain ? Catalog.part( placement.part ) : nullptr };
@@ -2126,13 +2135,13 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         Suspension.cord_lines.push_back( { a.x, a.y, a.z } );
         Suspension.cord_lines.push_back( { b.x, b.y, b.z } );
     }
-    // wkładki i złączki linek: modele w teksturze osprzętu przewodów wg stanu drutów łańcucha (Jan 2026-12-04: z zużycia wysięgnika
-    // wyglądały przy nowych drutach jak zbieranina z garażu), widoczne z bliska
+    // wkładki, złączki i uchwyty linek: modele w teksturze osprzętu przewodów wg stanu linek (przęsła, które je rysuje), nie wysięgnika
+    // (Jan 2026-12-04), widoczne z bliska
     for( auto const &fitting : cordfittings ) {
         auto const part { catenary::cantilever_to_scene( fitting, heading ) };
         auto entry {
             "node " + text_number( data.range_max < 0.0 ? 120.0 : std::min( data.range_max, 120.0 ), 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
-            + Catalog.models() + fitting.part + ".t3d " + cord_fitting_skin( carrying->data.state )
+            + Catalog.models() + fitting.part + ".t3d " + cord_fitting_skin( cordstate )
             + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) };
         if( part.scale[ 0 ] != 1.0 || part.scale[ 1 ] != 1.0 || part.scale[ 2 ] != 1.0 ) {
             entry += " scale " + text_number( part.scale[ 0 ], 5 ) + " " + text_number( part.scale[ 1 ], 5 ) + " " + text_number( part.scale[ 2 ], 5 );
@@ -4436,6 +4445,13 @@ middle_clamp_part( int const Code ) {
     return ( Code == 4 || Code == 10 ) ? "5560-01" : "5570-01";
 }
 
+// kierunek w planie (bez składowej pionowej); zero, gdy pionowy
+glm::dvec3
+plan_direction( glm::dvec3 const &Along ) {
+    glm::dvec3 const along { Along.x, 0.0, Along.z };
+    return glm::length( along ) < 1e-6 ? glm::dvec3 { 0.0 } : glm::normalize( along );
+}
+
 // część osprzętu z modelu ustawiona osiami w scenerii: X / Y / Z modelu (Blender) jako kierunki w scenerii (y w górę) - wpis node
 // i położenie zera modelu
 std::string
@@ -4467,13 +4483,6 @@ middle_part( scene_chain &Chain, std::string const &Part, glm::dvec3 const &Orig
         part_rail_near( model3d, Chain.file, Origin );
         Chain.middle_parts.push_back( model3d );
     }
-}
-
-// kierunek w planie (bez składowej pionowej); zero, gdy pionowy
-glm::dvec3
-plan_direction( glm::dvec3 const &Along ) {
-    glm::dvec3 const along { Along.x, 0.0, Along.z };
-    return glm::length( along ) < 1e-6 ? glm::dvec3 { 0.0 } : glm::normalize( along );
 }
 
 // uchwyt równoległy Part na linie nośnej w punkcie At (środek uchwytu na osi liny nośnej), lina wzdłuż Along (w planie)
@@ -4911,17 +4920,6 @@ connector_arc( glm::dvec3 const &From, glm::dvec3 const &To, double const Bulge 
     return arc;
 }
 
-// wydłużone "S" z punktu na linie w dół do przewodu: wychylenie w bok o 0,15 m w jedną i drugą stronę
-std::vector<glm::dvec3>
-connector_drop( glm::dvec3 const &From, glm::dvec3 const &To, glm::dvec3 const &Across ) {
-    std::vector<glm::dvec3> drop;
-    for( int step = 0; step <= 16; ++step ) {
-        auto const s { step / 16.0 };
-        drop.push_back( From + ( To - From ) * s + Across * ( 0.15 * std::sin( s * 2.0 * 3.14159265358979323846 ) ) );
-    }
-    return drop;
-}
-
 // punkt liny w osi przewodu: lina nad przewodem (ta z lin, która jest najbliżej w planie)
 glm::dvec3
 connector_rope_over( connector_cut const &Cut, glm::dvec3 const &Wire ) {
@@ -4948,6 +4946,82 @@ connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex
         return;
     }
     Clamps->push_back( { Rope ? "6605-01" : "6601-01", at, Along } );
+}
+
+// linka połączenia prądowego przez tuleje zacisków 6601 / 6605 (Jan 2026-12-04): w każdej tulei płasko wzdłuż przewodu przez całe
+// 40 mm (karty 24-6601 / 24-6605), między tulejami łuk styczny do nich; między łańcuchami łuk wygięty w górę o Lift. Węzeł bez tulei
+// (zacisk odłącznika, wspornik) - linka dochodzi w nim do punktu bez kierunku
+double constexpr kBarrelHalf { 0.02 };
+struct connector_node {
+    glm::dvec3 at;                  // środek tulei (albo punkt), sceneria
+    glm::dvec3 along { 0.0 };       // przewód / lina w tulei (zero - węzeł bez tulei)
+    bool rope { false };            // 6605 na linie, inaczej 6601 na przewodzie jezdnym
+    double lift { 0.0 };            // wygięcie łuku dochodzącego do węzła (w górę)
+};
+using connector_nodes = std::vector<connector_node>;
+
+connector_node barrel_node( glm::dvec3 const &At, glm::dvec3 const &Along, bool const Rope, double const Lift = 0.0 ) {
+    return { At, plan_direction( Along ), Rope, Lift };
+}
+
+// kierunek linki w tulei węzła Index: w stronę przesunięcia od poprzedniego węzła wzdłuż przewodu; tuleja prawie w poprzek
+// poprzedniej (w tym samym miejscu przęsła) - linka zawraca łukiem (w przeciwną stronę niż wyszła z poprzedniej)
+glm::dvec3
+connector_heading( connector_nodes const &Nodes, std::vector<glm::dvec3> const &Headings, std::size_t const Index ) {
+    auto const &node { Nodes[ Index ] };
+    auto const step { Index == 0 ? Nodes[ 1 ].at - node.at : node.at - Nodes[ Index - 1 ].at };
+    auto const shift { glm::dot( node.along, step ) };
+    if( std::abs( shift ) > 0.1 ) { return node.along * ( shift > 0.0 ? 1.0 : -1.0 ); }
+    if( Index == 0 || glm::length( Headings[ Index - 1 ] ) < 0.5 ) { return node.along; }
+    return node.along * ( glm::dot( node.along, Headings[ Index - 1 ] ) >= 0.0 ? -1.0 : 1.0 );
+}
+
+// linka przez węzły (zaciski do listy modeli albo bryły); zwraca punkty linki
+std::vector<glm::dvec3>
+connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps ) {
+    std::vector<glm::dvec3> points;
+    if( Nodes.size() < 2 ) { return points; }
+    std::vector<glm::dvec3> headings( Nodes.size(), glm::dvec3 { 0.0 } );
+    for( std::size_t index = 0; index < Nodes.size(); ++index ) {
+        if( glm::length( Nodes[ index ].along ) > 0.5 ) { headings[ index ] = connector_heading( Nodes, headings, index ); }
+    }
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    for( std::size_t index = 0; index < Nodes.size(); ++index ) {
+        auto const &node { Nodes[ index ] };
+        auto const &heading { headings[ index ] };
+        auto const entry { node.at - heading * kBarrelHalf };
+        if( index == 0 ) { points.push_back( entry ); }
+        else {
+            auto const from { points.back() };
+            auto const &before { headings[ index - 1 ] };
+            auto const handle { std::clamp( 0.45 * glm::length( entry - from ), 0.06, 0.5 ) };
+            auto const p1 { from + before * handle + up * node.lift }, p2 { entry - heading * handle + up * node.lift };
+            int constexpr steps { 16 };
+            for( int step = 1; step <= steps; ++step ) {
+                auto const t { static_cast<double>( step ) / steps }, u { 1.0 - t };
+                points.push_back( from * ( u * u * u ) + p1 * ( 3.0 * u * u * t ) + p2 * ( 3.0 * u * t * t ) + entry * ( t * t * t ) );
+            }
+        }
+        if( glm::length( heading ) > 0.5 ) {
+            points.push_back( node.at + heading * kBarrelHalf );
+            connector_clamp_at( Clamps, Solid, node.rope, node.at, node.along );
+        }
+    }
+    add_tube( Solid, points, kConnectorRadius );
+    return points;
+}
+
+// przewody przekroju dołożone do węzłów po kolei od najbliższego ostatniemu węzłowi (pierwszy z łukiem Lift, kolejne po przewodach)
+void
+connector_wires( connector_nodes &Nodes, std::vector<glm::dvec3> Wires, glm::dvec3 const &Along, double const Lift ) {
+    auto first { true };
+    while( false == Wires.empty() ) {
+        auto const &last { Nodes.back().at };
+        auto const nearest { std::ranges::min_element( Wires, {}, [ &last ]( glm::dvec3 const &Wire ) { return glm::length( Wire - last ); } ) };
+        Nodes.push_back( barrel_node( *nearest, Along, false, first ? Lift : 0.05 ) );
+        Wires.erase( nearest );
+        first = false;
+    }
 }
 
 } // namespace
@@ -4989,6 +5063,30 @@ chains_shorted( catenary::chain const &A, catenary::chain const &B ) {
         && false == B.isolated[ 0 ] && false == B.isolated[ 1 ];
 }
 
+// miejsce łącznika na przęśle A-B (ułamek T) przesunięte wzdłuż przęsła tak, żeby linka z zaciskami nie wpadła na wieszak żadnego
+// z łańcuchów (Jan 2026-12-04: "wpierdoliło się centralnie weń"): najmniejsze przesunięcie, co 5 cm, do 1,5 m, nie bliżej końca niż 1 m
+double constexpr kConnectorHangerClear { 0.35 };
+glm::dvec3
+connector_clear_of( glm::dvec3 const &A, glm::dvec3 const &B, double const T, std::vector<glm::dvec3> const &Hangers ) {
+    auto const length { std::hypot( B.x - A.x, B.z - A.z ) };
+    if( length < 2.0 || Hangers.empty() ) { return A + ( B - A ) * T; }
+    glm::dvec3 const along { ( B.x - A.x ) / length, 0.0, ( B.z - A.z ) / length };
+    auto const clear = [ & ]( double const At ) {
+        auto const place { A + ( B - A ) * ( At / length ) };
+        return std::ranges::none_of( Hangers, [ & ]( glm::dvec3 const &Hanger ) {
+            glm::dvec3 const offset { Hanger.x - place.x, 0.0, Hanger.z - place.z };
+            return std::abs( glm::dot( offset, along ) ) < kConnectorHangerClear && glm::length( offset ) < 3.0; } );
+    };
+    auto const start { T * length };
+    for( int step = 0; step <= 30; ++step ) {
+        for( auto const sign : { 1.0, -1.0 } ) {
+            auto const at { start + sign * 0.05 * step };
+            if( at >= 1.0 && at <= length - 1.0 && clear( at ) ) { return A + ( B - A ) * ( at / length ); }
+        }
+    }
+    return A + ( B - A ) * T;
+}
+
 void
 overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps = nullptr ) {
     auto const index { static_cast<std::size_t>( &Chain - Chains.data() ) };
@@ -5024,15 +5122,19 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
     auto &mine { *Chain.spans[ Span ] };
     auto const code { catenary_span_code( mine ) };
     auto const draw = [ & ]( double const T ) {
-        auto const place { a + ( b - a ) * T };
-        auto here { connector_cut_of( mine, place ) };
         // drugi łańcuch: jego przęsło, które obejmuje to miejsce (wspólne albo sąsiednie - nie przycinane do końców wspólnego)
+        auto const theirs = [ & ]( glm::dvec3 const &Place ) -> TTraction * {
+            for( auto *span : Chains[ otherchain ].spans ) {
+                if( span != nullptr && connector_cut_of( *span, Place ).valid() ) { return span; }
+            }
+            return nullptr;
+        };
+        auto hangers { catenary_span_hangers( mine ) };
+        if( auto *span { theirs( a + ( b - a ) * T ) }; span != nullptr ) { std::ranges::copy( catenary_span_hangers( *span ), std::back_inserter( hangers ) ); }
+        auto const place { connector_clear_of( a, b, T, hangers ) };
+        auto here { connector_cut_of( mine, place ) };
         connector_cut there;
-        for( auto *span : Chains[ otherchain ].spans ) {
-            if( span == nullptr ) { continue; }
-            there = connector_cut_of( *span, place );
-            if( there.valid() ) { break; }
-        }
+        if( auto *span { theirs( place ) }; span != nullptr ) { there = connector_cut_of( *span, place ); }
         if( false == here.valid() || false == there.valid() ) { return; }
         connector_barrels( here );
         connector_barrels( there );
@@ -5047,99 +5149,49 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
         auto const singlewire { here.wires.size() < 2 && there.wires.size() < 2 };
         auto const tworopes { here.ropes.size() > 1 || there.ropes.size() > 1 };
         auto const kind { connector_kind( code, singlewire, tworopes ) };
-        auto const across = [ & ]( glm::dvec3 const &From, glm::dvec3 const &To ) {
-            glm::dvec3 const flat { To.x - From.x, 0.0, To.z - From.z };
-            return glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( drop.along, glm::dvec3 { 0.0, 1.0, 0.0 } );
-        };
-        auto const clamp_rope = [ &Clamps, &Solid, &drop ]( glm::dvec3 const &At ) { connector_clamp_at( Clamps, Solid, true, At, drop.along ); };     // 6605
-        auto const clamp_wire = [ &Clamps, &Solid, &drop ]( glm::dvec3 const &At ) { connector_clamp_at( Clamps, Solid, false, At, drop.along ); };   // 6601
-        // linka z liny w dół do przewodów łańcucha Cut: do pierwszego "S", do kolejnego mały łuk po przewodach
-        auto const down = [ & ]( connector_cut const &Cut, glm::dvec3 const &From, glm::dvec3 const &Away ) {
-            auto const &first { Cut.wires.front() };
-            add_tube( Solid, connector_drop( From, first, Away ), kConnectorRadius );
-            clamp_wire( first );
-            for( std::size_t wire = 1; wire < Cut.wires.size(); ++wire ) {
-                add_tube( Solid, connector_arc( Cut.wires[ wire - 1 ], Cut.wires[ wire ], 0.06 ), kConnectorRadius );
-                clamp_wire( Cut.wires[ wire ] );
-            }
-        };
-        if( kind == 10 ) {
-            // przewód A - lina A - łuk - lina B - przewód B
-            auto const ropeup { connector_rope_over( up, up.wires.front() ) }, ropedrop { connector_rope_over( drop, drop.wires.front() ) };
-            add_tube( Solid, connector_drop( up.wires.front(), ropeup, across( ropedrop, ropeup ) ), kConnectorRadius );
-            clamp_wire( up.wires.front() );
-            add_tube( Solid, connector_arc( ropeup, ropedrop, 0.45 ), kConnectorRadius );
-            clamp_rope( ropeup );
-            clamp_rope( ropedrop );
-            add_tube( Solid, connector_drop( ropedrop, drop.wires.front(), across( ropeup, ropedrop ) ), kConnectorRadius );
-            clamp_wire( drop.wires.front() );
-            return;
-        }
+        // linka od zacisku do zacisku (Jan 2026-12-04: bez łącznika 9861-1 nad łańcuchami, "od każdej złączki do każdej złączki"):
+        // przewody łańcucha "up" (sieć 10, 20, stara 1) - jego lina - łuk w górę - lina łańcucha pracującego - jego przewody
+        auto const along { drop.along };
+        auto const nearest = []( std::vector<glm::dvec3> const &Points, glm::dvec3 const &To ) {
+            return *std::ranges::min_element( Points, {}, [ &To ]( glm::dvec3 const &Point ) { return std::hypot( Point.x - To.x, Point.z - To.z ); } ); };
         if( kind == 1 ) {
-            // stara karta 13-0601 wyk. 1 (sieci 1, 2): dwa łączniki obok siebie, każdy jak w sieci 10 - przewód A, lina A, łuk,
-            // lina B, przewód B - po jednym przewodzie każdego łańcucha
+            // stara karta 13-0601 wyk. 1 (sieci 1, 2): dwa łączniki obok siebie, po jednym przewodzie każdego łańcucha
             auto const count { std::min( up.wires.size(), drop.wires.size() ) };
             for( std::size_t wire = 0; wire < count; ++wire ) {
-                auto const shift { drop.along * ( 0.4 * static_cast<double>( wire ) ) };
+                auto const shift { along * ( 0.4 * static_cast<double>( wire ) ) };
                 auto const wireup { up.wires[ wire ] + shift }, wiredrop { drop.wires[ wire ] + shift };
-                auto const ropeup { connector_rope_over( up, wireup ) }, ropedrop { connector_rope_over( drop, wiredrop ) };
-                add_tube( Solid, connector_drop( wireup, ropeup, across( ropedrop, ropeup ) ), kConnectorRadius );
-                clamp_wire( wireup );
-                add_tube( Solid, connector_arc( ropeup, ropedrop, 0.45 ), kConnectorRadius );
-                clamp_rope( ropeup );
-                clamp_rope( ropedrop );
-                add_tube( Solid, connector_drop( ropedrop, wiredrop, across( ropeup, ropedrop ) ), kConnectorRadius );
-                clamp_wire( wiredrop );
+                connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ) + shift, along, true ),
+                    barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, 0.35 ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
             }
             return;
         }
-        if( kind == 3 ) {
-            // lina A - łuk - lina B - "S" do przewodów B
-            auto const ropeup { up.ropes.front() }, ropedrop { drop.ropes.front() };
-            add_tube( Solid, connector_arc( ropeup, ropedrop, 0.45 ), kConnectorRadius );
-            clamp_rope( ropeup );
-            clamp_rope( ropedrop );
-            down( drop, ropedrop, across( ropeup, ropedrop ) );
-            return;
+        connector_nodes nodes;
+        if( kind == 10 || kind == 20 ) {
+            auto wires { up.wires };
+            if( kind == 10 ) { wires.resize( 1 ); }
+            auto const ropeup { connector_rope_over( up, wires.front() ) };
+            // przewody "up": od najdalszego od liny
+            std::ranges::sort( wires, [ &ropeup ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - ropeup ) > glm::length( R - ropeup ); } );
+            for( auto const &wire : wires ) { nodes.push_back( barrel_node( wire, along, false, nodes.empty() ? 0.0 : 0.05 ) ); }
+            nodes.push_back( barrel_node( ropeup, along, true ) );
         }
-        // 20 i 32: łącznik 9861-1 nad środkiem między łańcuchami, z niego linki na liny (i dalej do przewodów)
-        auto const middle { ( up.ropes.front() + drop.ropes.front() ) * 0.5 };
-        auto top { middle };
-        for( auto const *cut : { &up, &drop } ) { for( auto const &rope : cut->ropes ) { top.y = std::max( top.y, rope.y ); } }
-        top.y += 0.5;
-        add_box( Solid, top, drop.along, 0.06, 0.05 );
-        if( kind == 20 || kind == 36 ) {
-            // 20: po każdej stronie trzy linki z łącznika na linę (zaciski obok siebie wzdłuż liny), dwie z nich dalej do przewodów;
-            // 36, 37 (karta 33-0640 z 2010): po każdej stronie dwie linki na linę, "S" do przewodów tylko po stronie pracującej
-            auto const cables { kind == 20 ? 3 : 2 };
-            for( auto const *cut : { &up, &drop } ) {
-                auto const rope { cut->ropes.front() };
-                for( int cable = 0; cable < cables; ++cable ) {
-                    auto const at { rope + cut->along * ( 0.12 * ( cable - 0.5 * ( cables - 1 ) ) ) };
-                    add_tube( Solid, connector_arc( top, at, 0.15 ), kConnectorRadius );
-                    clamp_rope( at );
-                    if( ( kind == 20 || cut == &drop ) && cable < 2 && static_cast<std::size_t>( cable ) < cut->wires.size() ) {
-                        auto const &wire { cut->wires[ cable ] };
-                        add_tube( Solid, connector_drop( at, wire, across( middle, rope ) ), kConnectorRadius );
-                        clamp_wire( wire );
-                    }
-                }
-            }
-            return;
+        else {
+            // liny łańcucha "up": od najdalszej od łańcucha pracującego
+            auto ropes { up.ropes };
+            auto const target { drop.ropes.front() };
+            std::ranges::sort( ropes, [ &target ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - target ) > glm::length( R - target ); } );
+            for( auto const &rope : ropes ) { nodes.push_back( barrel_node( rope, along, true, nodes.empty() ? 0.0 : 0.05 ) ); }
         }
-        // 32, 35: z łącznika łuk przez obie liny każdego łańcucha (zaciski na każdej), z lin łańcucha pracującego "S" do jego przewodów
-        for( auto const *cut : { &up, &drop } ) {
-            auto ropes { cut->ropes };
-            // najpierw lina bliższa środka
-            std::sort( ropes.begin(), ropes.end(), [ & ]( glm::dvec3 const &L, glm::dvec3 const &R ) {
-                return std::hypot( L.x - middle.x, L.z - middle.z ) < std::hypot( R.x - middle.x, R.z - middle.z ); } );
-            add_tube( Solid, connector_arc( top, ropes.front(), 0.15 ), kConnectorRadius );
-            for( std::size_t rope = 0; rope < ropes.size(); ++rope ) {
-                clamp_rope( ropes[ rope ] );
-                if( rope > 0 ) { add_tube( Solid, connector_arc( ropes[ rope - 1 ], ropes[ rope ], 0.05 ), kConnectorRadius ); }
-            }
-            if( cut == &drop ) { down( drop, ropes.back(), across( middle, ropes.back() ) ); }
-        }
+        // liny łańcucha pracującego: od najbliższej
+        auto ropes { drop.ropes };
+        auto const from { nodes.back().at };
+        std::ranges::sort( ropes, [ &from ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - from ) < glm::length( R - from ); } );
+        if( kind == 10 ) { ropes.assign( 1, connector_rope_over( drop, drop.wires.front() ) ); }
+        for( std::size_t rope = 0; rope < ropes.size(); ++rope ) { nodes.push_back( barrel_node( ropes[ rope ], along, true, rope == 0 ? 0.35 : 0.05 ) ); }
+        auto wires { drop.wires };
+        if( kind == 10 ) { wires.assign( 1, nearest( drop.wires, ropes.front() ) ); }
+        connector_wires( nodes, wires, along, 0.0 );
+        connector_cable( nodes, Solid, Clamps );
     };
     // sieci 10 i 20 (karta 0640 bez uwagi „przy każdym słupie krzyżowym”; użytkownik 2026-11-22: „wpierdol pomiędzy na przęśle”):
     // jeden łącznik w połowie środkowego przęsła części wspólnej (przy parzystej liczbie przęseł - pierwszego z dwóch środkowych);
@@ -5164,18 +5216,15 @@ bool line_point_near( std::string const &File, std::string const &Name, glm::dve
 // do przewodu rozdzielczego (zacisk 6605-8, łącznik 9861-1 przy nim)
 void
 line_connection( connector_cut const &Here, glm::dvec3 const &Line, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps ) {
+    // przewody jezdne (od najdalszego od liny) - lina - łuk do przewodu rozdzielczego (6605-8 tuleją pod nim)
     auto const rope { Here.ropes.front() };
-    glm::dvec3 const flat { Line.x - rope.x, 0.0, Line.z - rope.z };
-    auto const away { glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( Here.along, glm::dvec3 { 0.0, 1.0, 0.0 } ) };
-    for( auto const &wire : Here.wires ) {
-        add_tube( Solid, connector_drop( wire, rope, away ), kConnectorRadius );
-        connector_clamp_at( Clamps, Solid, false, wire, Here.along );
-    }
-    connector_clamp_at( Clamps, Solid, true, rope, Here.along );
-    // przewód rozdzielczy: 6605-8 tuleją pod nim (łącznik 9861-1 przy nim - bryła)
-    auto const line { Line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 } };
-    add_tube( Solid, connector_arc( rope, line, 0.25 ), kConnectorRadius );
-    connector_clamp_at( Clamps, Solid, true, line, Here.along );
+    auto wires { Here.wires };
+    std::ranges::sort( wires, [ &rope ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - rope ) > glm::length( R - rope ); } );
+    connector_nodes nodes;
+    for( auto const &wire : wires ) { nodes.push_back( barrel_node( wire, Here.along, false, nodes.empty() ? 0.0 : 0.05 ) ); }
+    nodes.push_back( barrel_node( rope, Here.along, true ) );
+    nodes.push_back( barrel_node( Line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 }, Here.along, true, 0.25 ) );
+    connector_cable( nodes, Solid, Clamps );
 }
 
 // numer typu sieci łańcucha z pliku (0 - bez typu albo nie ma takiego)
@@ -5227,31 +5276,20 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
         }
         if( false == here.valid() || false == there.valid() ) { continue; }
         connector_barrels( there );
-        auto const across = [ &here ]( glm::dvec3 const &From, glm::dvec3 const &To ) {
-            glm::dvec3 const flat { To.x - From.x, 0.0, To.z - From.z };
-            return glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( here.along, glm::dvec3 { 0.0, 1.0, 0.0 } );
-        };
         // sieć 32/35/36/37 z drugiej albo tej strony (karty 13-0654 / 13-0659 z 2010: z siecią C120-2C): linka do każdego przewodu
         auto const heavy = []( int const Code ) { return Code == 32 || Code == 35 || Code == 36 || Code == 37; };
         auto const cables { heavy( chain_code( Chain.file, data.name ) ) || heavy( chain_code( Chain.file, connection.other ) ) ? std::min( here.wires.size(), there.wires.size() ) : std::size_t { 1 } };
-        glm::dvec3 ropehere { here.ropes.front() }, ropethere { there.ropes.front() };
-        for( std::size_t cable = 0; cable < cables; ++cable ) {
-            auto const shift { here.along * ( 0.3 * static_cast<double>( cable ) ) };
-            auto const wirehere { here.wires[ cable ] + shift }, wirethere { there.wires[ cable ] + shift };
-            ropehere = connector_rope_over( here, wirehere ) + shift;
-            ropethere = connector_rope_over( there, wirethere ) + shift;
-            add_tube( Solid, connector_drop( wirehere, ropehere, across( ropethere, ropehere ) ), kConnectorRadius );
-            add_tube( Solid, connector_arc( ropehere, ropethere, 0.45 ), kConnectorRadius );
-            add_tube( Solid, connector_drop( ropethere, wirethere, across( ropehere, ropethere ) ), kConnectorRadius );
-            for( auto const &rope : { ropehere, ropethere } ) { connector_clamp_at( Clamps, Solid, true, rope, here.along ); }
-            for( auto const &wire : { wirehere, wirethere } ) { connector_clamp_at( Clamps, Solid, false, wire, here.along ); }
+        std::vector<glm::dvec3> cable;
+        for( std::size_t index = 0; index < cables; ++index ) {
+            auto const shift { here.along * ( 0.3 * static_cast<double>( index ) ) };
+            auto const wirehere { here.wires[ index ] + shift }, wirethere { there.wires[ index ] + shift };
+            cable = connector_cable( { barrel_node( wirehere, here.along, false ), barrel_node( connector_rope_over( here, wirehere ) + shift, here.along, true ),
+                barrel_node( connector_rope_over( there, wirethere ) + shift, here.along, true, 0.45 ), barrel_node( wirethere, here.along, false ) }, Solid, Clamps );
         }
-        if( connection.card == "0642" ) {
-            // łącznik 9861-1 w szczycie łuku (tam, gdzie łuk connector_arc ma najwyższy punkt)
-            auto const arc { connector_arc( ropehere, ropethere, 0.45 ) };
-            auto top { arc.front() };
-            for( auto const &point : arc ) { if( point.y > top.y ) { top = point; } }
-            add_box( Solid, top, here.along, 0.06, 0.05 );
+        if( connection.card == "0642" && false == cable.empty() ) {
+            // łącznik 9861-1 w szczycie łuku między linami
+            auto const top { std::ranges::max_element( cable, {}, []( glm::dvec3 const &Point ) { return Point.y; } ) };
+            add_box( Solid, *top, here.along, 0.06, 0.05 );
         }
     }
 }
@@ -5490,9 +5528,7 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
         // przewód rozdzielczy (0651 pośrednie, 0653 końcowe, 0656 z kablem): linka z zacisku łukiem do przewodu najbliżej słupa
         glm::dvec3 line;
         if( line_point_near( Item.file, Chain, Terminal, line ) ) {
-            auto const barrel { line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 } };
-            add_tube( Solid, connector_arc( Terminal, barrel, 0.25 ), kConnectorRadius );
-            connector_clamp_at( Clamps, Solid, true, barrel, Frame.axis );
+            connector_cable( { connector_node { Terminal }, barrel_node( line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 }, Frame.axis, true, 0.25 ) }, Solid, Clamps );
         }
         return;
     }
@@ -5514,17 +5550,16 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
     auto cut { connector_cut_of( *chain->spans[ span ], place ) };
     if( false == cut.valid() ) { return; }
     connector_barrels( cut );
-    // "S" z przewodów jezdnych na linę (po jednym na przewód, karta 0641: 6601 x2 na sieć dwuprzewodową)
+    // z zacisku odłącznika (albo znad liny po dźwigarze) na linę i dalej do przewodów jezdnych (karta 0641: 6601 x2 na sieć
+    // dwuprzewodową), linka płasko przez tuleje
     auto const rope { cut.ropes.front() };
-    glm::dvec3 const flat { Terminal.x - rope.x, 0.0, Terminal.z - rope.z };
-    auto const away { glm::length( flat ) > 1e-3 ? glm::normalize( flat ) : glm::cross( cut.along, up ) };
-    for( auto const &wire : cut.wires ) {
-        add_tube( Solid, connector_drop( wire, rope, away ), kConnectorRadius );
-        connector_clamp_at( Clamps, Solid, false, wire, cut.along );
-    }
-    connector_clamp_at( Clamps, Solid, true, rope, cut.along );
+    auto const onrope = [ &cut, &rope, &Solid, Clamps ]( connector_node const &Start, double const Lift ) {
+        connector_nodes nodes { Start, barrel_node( rope, cut.along, true, Lift ) };
+        connector_wires( nodes, cut.wires, cut.along, 0.0 );
+        connector_cable( nodes, Solid, Clamps );
+    };
     if( Frame.route < 0.0 ) {
-        add_tube( Solid, connector_arc( rope, Terminal, 0.35 ), kConnectorRadius );
+        onrope( connector_node { Terminal }, 0.35 );
         return;
     }
     // po dźwigarze: z zacisku w górę na wysokość linki, po dźwigarze na wspornikach co ~3 m, nad liną w dół
@@ -5539,7 +5574,7 @@ disconnector_cable( scene_disconnector const &Item, disconnector_frame const &Fr
         add_tube( Solid, { at - up * 0.35, at }, 0.045 );                                   // 7200-1 na 4820-3
         add_box( Solid, at - up * 0.38, Frame.axis, 0.25, 0.06 );                           // 4820-3
     }
-    add_tube( Solid, connector_drop( glm::dvec3 { over.x, start.y, over.z }, rope, cut.along ), kConnectorRadius );
+    onrope( connector_node { glm::dvec3 { over.x, start.y, over.z } }, 0.0 );
 }
 
 // cały odłącznik z kartą: zespół (Solid) i linki "od" / "do" (Cables - miedziane, użytkownik 2026-11-30)
@@ -7259,6 +7294,67 @@ span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, 
     }
 }
 
+// podwieszenie izolatora żywicznego wg karty 53-0439 (poz. 3, 4, 5, 9; karta 13-0438 - nowszy izolator, to samo mocowanie): z każdej
+// pary uszu 7500 dwie linki 9812-1 do jednego uchwytu 5440 na linie nośnej, na każdym końcu kausza 6301 i złączka 6311. Uchwyt
+// kSectionClampOut dalej od środka izolatora niż para uszu (ZAŁOŻENIE: zmierzone z rysunku karty, ok. 160-175 mm przy 3000 mm)
+double constexpr kSectionClampOut { 0.17 };
+
+// układ "wysięgnika" w punkcie Origin scenerii (kierunek 0): lokalne X = -x, Y = z, Z = y (jak cantilever_to_scene)
+glm::dvec3 section_local( glm::dvec3 const &Point, glm::dvec3 const &Origin ) {
+    auto const offset { Point - Origin };
+    return { -offset.x, offset.z, offset.y };
+}
+glm::dvec3 section_scene( glm::dvec3 const &Local, glm::dvec3 const &Origin ) {
+    return Origin + glm::dvec3 { -Local.x, Local.z, Local.y };
+}
+
+// części linek (układ jak section_local względem Origin) jako modele przęsła, w teksturze osprzętu drutów wg stanu Damage
+void
+section_cord_fittings( scene_chain &Chain, std::size_t const Span, std::vector<catenary::cantilever_placement> const &Fittings, glm::dvec3 const &Origin, int const Damage ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr || Span >= Chain.span_parts.size() ) { return; }
+    auto const &data { Chain.data };
+    for( auto const &fitting : Fittings ) {
+        auto const part { catenary::cantilever_to_scene( fitting, 0.0 ) };
+        auto entry { "node " + text_number( data.range_max < 0.0 ? 120.0 : std::min( data.range_max, 120.0 ), 1 ) + " " + text_number( data.range_min, 1 )
+            + " none model 0 0 0 0 " + catalog->models() + fitting.part + ".t3d " + cord_fitting_skin( Damage )
+            + " angles " + text_number( part.angles[ 0 ] ) + " " + text_number( part.angles[ 1 ] ) + " " + text_number( part.angles[ 2 ] ) };
+        if( part.scale[ 0 ] != 1.0 || part.scale[ 1 ] != 1.0 || part.scale[ 2 ] != 1.0 ) {
+            entry += " scale " + text_number( part.scale[ 0 ], 5 ) + " " + text_number( part.scale[ 1 ], 5 ) + " " + text_number( part.scale[ 2 ], 5 );
+        }
+        entry += " endmodel";
+        glm::dvec3 const at { Origin.x + part.offset[ 0 ], Origin.y + part.offset[ 1 ], Origin.z + part.offset[ 2 ] };
+        if( auto *model { simulation::State.create_model( entry, "none", at ) }; model != nullptr ) {
+            catenary_part_detach( model );
+            part_rail_near( model, Chain.file, at );
+            Chain.span_parts[ Span ].push_back( model );
+        }
+    }
+}
+
+// linki podwieszające jednej pary uszu Ears (sceneria) do uchwytu na linie nośnej w Top, lina wzdłuż Rope (sceneria); Origin - zero
+// układu części. Kausza na górze w płaszczyźnie liny i linki (jak przy wieszakach), druga w tym samym uchu obok wzdłuż sworznia;
+// na dole w pionowej płaszczyźnie linki (ZAŁOŻENIE: ucha 7500 bez punktów kierunku)
+void
+section_hanger_pair( std::array<glm::dvec3, 2> const &Ears, glm::dvec3 const &Top, glm::dvec3 const &Rope, glm::dvec3 const &Origin, vee_cord const &Clamp,
+    std::vector<catenary::solid_vertex> &Solid, std::vector<catenary::cantilever_placement> &Fittings ) {
+    auto const style { cord_end_style_of( kSectionHangerRadius, false ) };
+    auto const rope { section_local( Origin + Rope, Origin ) };
+    auto const eye { vee_clamp( Clamp, section_local( Top, Origin ), rope, Fittings ) };
+    for( std::size_t side = 0; side < 2; ++side ) {
+        auto const ear { section_local( Ears[ side ], Origin ) };
+        auto top { cord_end_at( eye, ear - eye ) };
+        if( auto const along { rope - top.into * glm::dot( rope, top.into ) }; glm::length( along ) > 1e-6 ) { top.side = glm::normalize( along ); }
+        top.eye = top.eye + glm::cross( top.into, top.side ) * ( style.width * ( static_cast<double>( side ) - 0.5 ) );
+        auto path { cord_thimble( cord_end_at( ear, eye - ear ), kSectionHangerRadius, style.tip, style.bend, style.thimble, Fittings ) };
+        auto const upper { cord_thimble( top, kSectionHangerRadius, style.tip, style.bend, style.thimble, Fittings ) };
+        path.insert( path.end(), upper.rbegin(), upper.rend() );
+        std::vector<glm::dvec3> scenepath;
+        for( auto const &point : path ) { scenepath.push_back( section_scene( point, Origin ) ); }
+        add_tube( Solid, scenepath, kSectionHangerRadius );
+    }
+}
+
 void
 section_insulator( scene_chain &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid ) {
     auto const &data { Chain.data };
@@ -7312,16 +7408,27 @@ section_insulator( scene_chain &Chain, std::size_t const Span, std::vector<caten
         }
         else {
             // 7150 w linie nośnej (karta 0439; zero w otworze od strony "a", drugi otwór w stronę "b" - jak w łańcuchach, w -X) z zaciskami
-            // 5120 na obu końcach; linki podwieszające w "V": para uszu do punktu liny nad środkiem pary
+            // 5120 na obu końcach; linki podwieszające w "V": para uszu do uchwytu 5440 na linie, dalej od środka niż uszy (karta 53-0439)
             auto const start { rope - ropealong * ( 0.5 * kSection7150 ) };
             spawn( "7150-01", start, ropealong, nullptr, 0, nullptr );
             spawn( "5120-01", start, -ropealong, nullptr, 0, nullptr );
             spawn( "5120-01", start + ropealong * kSection7150, ropealong, nullptr, 0, nullptr );
+            auto const *network { data.type.empty() ? nullptr : catenary::types().find( data.type ) };
+            vee_cord clamp;
+            clamp.clamp = vee_clamp_part( network != nullptr && network->messenger_wire.area > 0.0 ? network->messenger_wire.area * 1e6 : 120.0 );
+            if( glm::dvec3 point; CatenaryFittings.point != nullptr && CatenaryFittings.point( cantilevers() != nullptr ? cantilevers()->models() + clamp.clamp + ".t3d" : std::string {}, "eye", point ) && point.y < -1e-3 ) {
+                clamp.eye = point.y;
+            }
+            std::vector<catenary::cantilever_placement> fittings;
             for( int pair = 0; pair < 2; ++pair ) {
                 auto const middle { ( eyes[ 2 * pair ] + eyes[ 2 * pair + 1 ] ) * 0.5 };
-                auto const top { ropeat( std::clamp( t + glm::dot( middle - wire, along ) / length, 0.0, 1.0 ) ) };
-                for( int side = 0; side < 2; ++side ) { add_tube( Solid, { eyes[ 2 * pair + side ], top }, kSectionHangerRadius ); }
+                auto const out { glm::dot( middle - wire, along ) };
+                auto const at { std::clamp( t + ( out + ( out >= 0.0 ? kSectionClampOut : -kSectionClampOut ) ) / length, 0.0, 1.0 ) };
+                auto direction { ropeat( std::min( 1.0, at + 0.01 ) ) - ropeat( std::max( 0.0, at - 0.01 ) ) };
+                direction = glm::length( direction ) > 1e-6 ? glm::normalize( direction ) : ropealong;
+                section_hanger_pair( { eyes[ 2 * pair ], eyes[ 2 * pair + 1 ] }, ropeat( at ), direction, wire, clamp, Solid, fittings );
             }
+            section_cord_fittings( Chain, Span, fittings, wire, span != nullptr ? static_cast<int>( span->DamageFlag ) : data.state );
             // druga (dolna) lina nośna w sieciach 32, 35 - przerwa jest w obu linach, więc i ona dostaje 7150 z zaciskami 5120,
             // w swoim spadku; linki podwieszające zostają przy górnej (ZAŁOŻENIE: karta 0439 rysuje jedną linę)
             auto const *type { data.type.empty() ? nullptr : catenary::types().find( data.type ) };

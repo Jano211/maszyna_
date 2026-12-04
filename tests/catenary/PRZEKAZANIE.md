@@ -26,6 +26,26 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-04 23:00 – poprawki po oględzinach Jana: kausze, 5440 przy wysięgniku, linki 6601 / 6605 (exe NIESPRAWDZONE)
+
+- 5440 na linkach wysięgnika (linka V i ramiona 106x, `vee_clamp`): lina wzdłuż X modelu, jak przy wieszakach (było Y - obrót 90°).
+  5440 przy wieszakach przęseł były dobrze (Jan).
+- Kausze 6301 + złączki 6311 obrócone o 90° wokół linki: na wieszakach przęseł (`hanger_thimbles`) i u góry linki V / ramion -
+  kausza w płaszczyźnie przewodu (liny) i linki, sworzeń w poprzek przewodu. Na dole V w 4210: kausza w płaszczyźnie wysięgu,
+  sworzeń wzdłuż toru, obie żyły razem przez 6311, ramiona rozchodzą się nad złączką. Zwykła linka od uchwytu liny do 4210 bez
+  zmian (Jan: dobra).
+- Linki połączeń prądowych (`connector_cable`): przez tuleję 6601 / 6605 płasko wzdłuż przewodu przez całe 40 mm, między tulejami
+  krzywa styczna do tulei (zawraca łukiem, gdy następna tuleja jest w tym samym miejscu przęsła), między łańcuchami wygięta w górę.
+  Wszędzie: 0640, 0642 / 0648, 0650 / 0652, linki odłączników. 0640 bez łącznika 9861-1 nad łańcuchami ("pająk") - linka od zacisku
+  do zacisku: przewody / liny łańcucha "up" - łuk - liny łańcucha pracującego - jego przewody. `connector_drop` usunięte.
+- Kausze, złączki i uchwyty linek wysięgnika: tekstura `druty_osprzet_*` wg stanu przęsła, które rysuje bryły linek (za
+  podwieszeniem, przy ostatnim - przed nim), nie łańcucha; `cord_fitting_skin` czyta bity DamageFlag (4 czarne -> used, było new).
+- Izolator sekcyjny żywiczny wg 53-0439 (13-0438 - nowszy izolator, to samo mocowanie): z każdej pary uszu 7500 dwie linki do
+  uchwytu 5440 na linie, 0,17 m dalej od środka niż uszy (ZAŁOŻENIE z rysunku), kausze 6301 + 6311 na obu końcach (8 + 8),
+  tekstura wg stanu przęsła. Kausza w uchu 7500 w pionowej płaszczyźnie linki (ZAŁOŻENIE). Exe niesprawdzone.
+- 0640 omija wieszaki obu łańcuchów (`connector_clear_of`, `catenary_span_hangers`): przesunięcie wzdłuż przęsła co 5 cm do 1,5 m,
+  min. 0,35 m od wieszaka; w testach nie sprawdzone (przęsła atrap bez geometrii).
+
 ## START TUTAJ – 2026-12-04 22:40 – uchwyt 6410-05 na dole V kotwienia środkowego (exe NIESPRAWDZONE)
 
 - Bryła zastępcza na przewodzie w połowie przęsła zastąpiona modelem Jana `6410-05` (KUCA 6410-5 = L70-Djp100, karta 63-0406
