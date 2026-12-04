@@ -41,14 +41,14 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 
 **Niesprawdzone w exe:** drobnica z 4.12 (linka V, linki ramion, 6301/6305/6311/5290/5270/5560/5570, kutasiki, miedź #E39680); końce linek na mocnych załamaniach; zasilanie (podstacje, kabiny, 7430, tryb uproszczony); LPN, wzmacniające, uszynienia, We; półbramki ESN-540, betony, fundamenty wylewane, odciągi prętowe, śnieg; rozbiórka kotwień i lina kotwienia na gruncie; Djp, zaślepki, uchwyty odległościowe.
 
-**Bryły zastępcze i założenia:** 6410 w V kotwienia środkowego, łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników kończy się w środku tulei 6601/6605; 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
+**Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników kończy się w środku tulei 6601/6605; 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
 
 **Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
 
 ## Co będzie (kolejność prac)
 
 1. Przegląd w exe zaległych zmian i poprawki po uwagach Jana.
-2. Drobnica: połączenia prądowe 6601 / 6605 podpięte (4.12, linka 9815-9 L185 Ø21,2), zostaje 9861-1; 6410, lina kotwienia 3 cm niżej; przegląd kart drobnicy; do 0568 trzeba zrobić 6421.
+2. Drobnica: połączenia prądowe 6601 / 6605 podpięte (4.12, linka 9815-9 L185 Ø21,2), zostaje 9861-1; 6410-05 w V kotwienia środkowego podpięty (4.12); lina kotwienia 3 cm niżej; przegląd kart drobnicy; do 0568 trzeba zrobić 6421.
 3. Zaległe: presety regulacji, łuki i opalanie pantografu, 4750, punkty `guy_N`.
 4. Zasilanie: odłączniki 0661–0677 z zamocowaniami i połączeniami, odłączniki między łańcuchami, wzmacniające jako gałęzie, awarie, podgląd sekcji, wyłączanie prądu odłącznikiem po wyjściu z kabiny.
 5. Edytor: panel konstrukcji wsporczych, obrazki, ręczne składanie wysięgników, nietypowe z terenu, skróty kotwień.
@@ -63,10 +63,10 @@ Po sieci: linie WN / SN / nN.
 ## Modele
 
 Pełna tabela brakujących modeli (★ = blokuje kod / widać z kabiny) jest w dokumencie; skrót:
-9861-1, 6410-5, 6421, 5640-1, 6313-3, 4970-1, 6316-9, 6306, 4590, 6411-01, ★ odłącznik 7420 z 7200 i 4820, ★ 4750, ★ 7460 + 4790,
+9861-1, 6421, 5640-1, 6313-3, 4970-1, 6316-9, 6306, 4590, ★ odłącznik 7420 z 7200 i 4820, ★ 4750, ★ 7460 + 4790,
 ONS-1 (7470, 4811, 4780, 6861), J-250 (7350-1, 6333-2, 5680-1, 6351), 7510, 7030, 2063 / 2066, 5630 + taśma, ★ słupy 1601/1602/1604/1605,
 150x/160x + ŻK/STŻ, ETG z mocowaniami, fundamenty 1314/1315 i 1311-02…04, dźwigary 3011–3014 i konsole, stare bramki, 4570 do 190x, 4580,
-nadstawki, We1b/c, We2b/c, We3b/c, We9c, We10a–f, „400”, zacisk mostkowy (0601), ★ atlas `siec` w 4 wariantach, tekstura `odlaczniki_*`, 7110/7120-cro (decyzja).
+nadstawki, We1b/c, We2b/c, We3b/c, We9c, We10a–f, „400”, zacisk mostkowy (0601), tekstura `odlaczniki_*`. Już są (Jan 4.12): przekładka 6411-01 (od 25.10), atlas `siec` w 4 wariantach zużycia, izolatory 7110-cro / 7120-cro (działają, zostają).
 
 Nie robimy: 6303-7 (Jan 4.12: za mała, nie widać - zostaje lina wzdłuż liny nośnej ze złączkami 5270).
 

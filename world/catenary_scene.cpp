@@ -4453,28 +4453,64 @@ scene_axes_entry( std::string const &Model, std::string const &Skin, double cons
         + " angles " + text_number( scened.angles[ 0 ] ) + " " + text_number( scened.angles[ 1 ] ) + " " + text_number( scened.angles[ 2 ] ) + " endmodel";
 }
 
+// część kotwienia środkowego z modelu Part: zero modelu w Origin, X modelu wzdłuż Along (w planie), Z w górę
+void
+middle_part( scene_chain &Chain, std::string const &Part, glm::dvec3 const &Origin, glm::dvec3 const &Along ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr ) { return; }
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const &data { Chain.data };
+    auto const entry { scene_axes_entry( catalog->models() + Part, cord_fitting_skin( data.state ), data.range_max > 0.0 ? data.range_max : 1000.0, data.range_min,
+        { Along, glm::cross( up, Along ), up } ) };
+    if( auto *model3d { simulation::State.create_model( entry, "none", Origin ) }; model3d != nullptr ) {
+        catenary_part_detach( model3d );
+        part_rail_near( model3d, Chain.file, Origin );
+        Chain.middle_parts.push_back( model3d );
+    }
+}
+
+// kierunek w planie (bez składowej pionowej); zero, gdy pionowy
+glm::dvec3
+plan_direction( glm::dvec3 const &Along ) {
+    glm::dvec3 const along { Along.x, 0.0, Along.z };
+    return glm::length( along ) < 1e-6 ? glm::dvec3 { 0.0 } : glm::normalize( along );
+}
+
 // uchwyt równoległy Part na linie nośnej w punkcie At (środek uchwytu na osi liny nośnej), lina wzdłuż Along (w planie)
 void
 middle_clamp( scene_chain &Chain, std::string const &Part, glm::dvec3 const &At, glm::dvec3 const &Along ) {
     auto const *catalog { cantilevers() };
-    if( catalog == nullptr ) { return; }
-    glm::dvec3 along { Along.x, 0.0, Along.z };
-    if( glm::length( along ) < 1e-6 ) { return; }
-    along = glm::normalize( along );
-    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const along { plan_direction( Along ) };
+    if( catalog == nullptr || glm::length( along ) < 0.5 ) { return; }
     auto const model { catalog->models() + Part };
     glm::dvec3 end { 0.09, 0.0, 0.0 };   // "wire_1_end" w układzie modelu silnika: x = -X Blendera
     if( CatenaryFittings.point != nullptr ) { CatenaryFittings.point( model + ".t3d", "wire_1_end", end ); }
     auto const length { std::abs( end.x ) > 1e-3 ? std::abs( end.x ) : 0.09 };
-    auto const &data { Chain.data };
-    auto const entry { scene_axes_entry( model, cord_fitting_skin( data.state ), data.range_max > 0.0 ? data.range_max : 1000.0, data.range_min,
-        { along, glm::cross( up, along ), up } ) };
-    auto const at { At - along * ( 0.5 * length ) };
-    if( auto *model3d { simulation::State.create_model( entry, "none", at ) }; model3d != nullptr ) {
-        catenary_part_detach( model3d );
-        part_rail_near( model3d, Chain.file, at );
-        Chain.middle_parts.push_back( model3d );
+    middle_part( Chain, Part, At - along * ( 0.5 * length ), along );
+}
+
+// uchwyt równoległy 6410 przewodu jezdnego Djp100 z liną kotwienia (karta 63-0406 poz. 9: 6410-5, KUCA 6410-5 = L70-Djp100) na
+// dole V. Model Jana 6410-05: zero w osi przewodu jezdnego, przewód wzdłuż X, lina kotwienia nad nim od "wire_start" do "wire_end"
+// (±4,5 cm, 3,04 cm wyżej). Zwraca końce liny w uchwycie (wejście od strony Along ujemnej, wyjście dodatniej)
+double constexpr kWireParallelHalf { 0.045 };
+double constexpr kWireParallelRise { 0.03038 };
+std::array<glm::dvec3, 2>
+wire_parallel_clamp( scene_chain &Chain, glm::dvec3 const &Wire, glm::dvec3 const &Along ) {
+    std::string const part { "6410-05" };
+    auto half { kWireParallelHalf };
+    auto rise { kWireParallelRise };
+    if( auto const *catalog { cantilevers() }; catalog != nullptr && CatenaryFittings.point != nullptr ) {
+        glm::dvec3 end;
+        if( CatenaryFittings.point( catalog->models() + part + ".t3d", "wire_end", end ) && std::abs( end.x ) > 1e-3 ) {
+            half = std::abs( end.x );
+            rise = end.y;
+        }
     }
+    auto const along { plan_direction( Along ) };
+    glm::dvec3 const lift { 0.0, rise, 0.0 };
+    if( glm::length( along ) < 0.5 ) { return { Wire + lift, Wire + lift }; }
+    middle_part( Chain, part, Wire, along );
+    return { Wire + lift - along * half, Wire + lift + along * half };
 }
 
 void
@@ -4792,15 +4828,17 @@ assemble_middle( scene_chain &Chain ) {
             }
             return points;
         };
-        add_tube( solid, stiff( a, unit( messengerat( 0.5 - reach + step ) - a ), wiremiddle, wiredirection ), ropeheight );
-        add_tube( solid, stiff( wiremiddle, wiredirection, b, unit( b - messengerat( 0.5 + reach - step ) ) ), ropeheight );
+        // dół V w uchwycie 6410 na przewodzie (model 6410-05, Jan 2026-12-04): lina wchodzi i wychodzi nad przewodem
+        auto const bottom { wire_parallel_clamp( Chain, wiremiddle, wiredirection ) };
+        add_tube( solid, stiff( a, unit( messengerat( 0.5 - reach + step ) - a ), bottom[ 0 ], wiredirection ), ropeheight );
+        add_tube( solid, std::vector<glm::dvec3> { bottom[ 0 ], bottom[ 1 ] }, ropeheight );
+        add_tube( solid, stiff( bottom[ 1 ], wiredirection, b, unit( b - messengerat( 0.5 + reach - step ) ) ), ropeheight );
         // uchwyty równoległe liny kotwienia na linie nośnej (karta 63-0406 poz. 8: 5560-5 w sieciach 4 i 10, 5570-5 w pozostałych; Jan
-        // 2026-12-04: modele 5560-01 / 5570-01) przy słupie środkowym i na końcach V; złączka 6410 na przewodzie - bryła zastępcza
+        // 2026-12-04: modele 5560-01 / 5570-01) przy słupie środkowym i na końcach V
         auto const parallel { middle_clamp_part( type != nullptr ? type->type.code : 0 ) };
         if( false == tee ) { middle_clamp( Chain, parallel, clamp, towards ); }
         middle_clamp( Chain, parallel, a, alongspan );
         middle_clamp( Chain, parallel, b, alongspan );
-        add_box( solid, wiremiddle, alongspan, 0.10, 0.05 );
     }
 }
 

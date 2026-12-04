@@ -26,6 +26,18 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-04 22:40 – uchwyt 6410-05 na dole V kotwienia środkowego (exe NIESPRAWDZONE)
+
+- Bryła zastępcza na przewodzie w połowie przęsła zastąpiona modelem Jana `6410-05` (KUCA 6410-5 = L70-Djp100, karta 63-0406
+  poz. 9; 6410-06/07/08 = L95/L120/L150 – nieużyte, lina kotwienia środkowego to L70). Model: zero w osi przewodu jezdnego,
+  przewód wzdłuż X, punkty `wire_start` / `wire_end` ±4,5 cm i 3,04 cm nad przewodem – tam lina kotwienia. V: krzywa od zacisku
+  5560/5570 do `wire_start`, odcinek prosty przez uchwyt, krzywa od `wire_end` do drugiego zacisku. Jeden uchwyt na stronę
+  (karta: 6410-5 ×2).
+- Kod: `middle_part` (część z modelu, X wzdłuż, Z w górę), `plan_direction`, `wire_parallel_clamp` w `catenary_scene.cpp`;
+  `middle_clamp` korzysta z `middle_part`. Testy te: kotwienie środkowe +2 części (0416 – 8, rozebrane – wparts + 8).
+- Poprawki przeglądu wg Jana: 6411-01 jest od 25.10 (przekładka w kotwieniu ciężarowym), atlas `siec` ma już 4 warianty zużycia,
+  7110-cro / 7120-cro działają i zostają – wykreślone z braków (Docs, STAN, ZADANIA, MODELE).
+
 ## START TUTAJ – 2026-12-04 22:30 – zaciski połączeń prądowych 6601 / 6605 z modeli, linka 9815-9 L185 (exe NIESPRAWDZONE)
 - Modele Jana 22:16: 6601-01 (przewód jezdny) i 6605-01 (lina): zero w osi przewodu / liny, "wire_1" = tuleja na linkę (6601: 20,45 mm
   nad przewodem, 6605: 18,17 mm pod liną), przewód i tuleja wzdłuż X modelu, model pionowo („może będzie pasować, jak nie - stuninguje”).
