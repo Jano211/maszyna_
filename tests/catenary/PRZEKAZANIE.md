@@ -2,6 +2,12 @@
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
+## START TUTAJ – NAJPIERW: PRZEGLĄD CAŁOŚCI (od 2026-12-04 22:10)
+- Główny przegląd projektu (co jest, czego nie ma, co będzie, jakie modele): dokument „Sieć trakcyjna MaSzyny – stan projektu”
+  https://claude.ai/artifact/4wfYH2CuZLmvvHRGgtiNry, kopia w repo `tests/catenary/STAN.md`. Jan (22:06): koncepcje i notatki ciągle
+  giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
+  i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
+
 ## START TUTAJ – NOWY CZAT 2026-12-04 20:30 (zrzutka)
 - Repo: Jano211/maszyna_, praca na `siec-gl46`, po każdym commicie merge do `wszystko-gl46` i push obu. Ostatni commit kodu: 6edf257.
   Testy: tests/catenary/build.sh (t, te, ts, tsc, tc, tk, tt; argument tests/catenary/data/), składnia GCC na prawdziwych plikach -

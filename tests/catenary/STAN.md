@@ -1,0 +1,85 @@
+# Sieć trakcyjna MaSzyny – stan projektu (kopia)
+
+Kopia dokumentu Claude Docs „Sieć trakcyjna MaSzyny – stan projektu” (https://claude.ai/artifact/4wfYH2CuZLmvvHRGgtiNry), stan 2026-12-04.
+Dokument jest główny: każdy czat o sieci zaczyna od niego, dopisuje do niego zmiany i odświeża tę kopię (eksport do markdown).
+Szczegóły pojedynczych zmian: PRZEKAZANIE.md (START TUTAJ).
+
+## W skrócie
+
+Nowa sieć trakcyjna w exe MaSzyny działa od drutów po zasilanie: przęsła liczone fizyką, ok. 450 kart wysięgników składanych solverem z klocków, słupy, bramki, kotwienia, uszynienia, LPN, odłączniki i podstacje, wszystko stawiane w edytorze (F6). Projekt trwa od 11.10.2026. Najwięcej otwartego jest w trzech miejscach: modele drobnicy i konstrukcji, sprawdzenie w exe ostatnich tygodni pracy oraz przypadki nietypowe z terenu.
+
+- **Zasada:** wszystko jak w rzeczywistości, wg kart Kolprojektu (2003 i stary 1973) i katalogów ESN; gdy czegoś nie ma w papierach – ZAŁOŻENIE na oko, opisane w kodzie.
+- **Podział pracy:** Jan robi modele (Blender, t3d, Substance Painter), Claude kod i dane.
+- **Gałęzie:** praca na `siec-gl46` w Jano211/maszyna_, merge do `wszystko-gl46` (to kompiluje Jan). Baza: renderer GL 4.6 kolegi (feat/gl46-migration); stary GL 3.3 nie jest rozwijany.
+- **Pliki:** sieć w osobnych plikach dołączanych wpisem `catenary <plik> endcatenary`; dane w `data/traction_*.txt`; notatki w `tests/catenary/*.md`.
+- **Stan exe:** dużo rzeczy z ostatnich tygodni jest w kodzie, ale niesprawdzone w symulatorze (lista niżej).
+- **Ostatnie (4.12):** linka V jedną linką z kauszą, linki ramion 106x, kausze 6305 + ściski 5290, złączki 5270, uchwyty równoległe 5560/5570, ciemniejsza miedź.
+
+## Co jest (zrobione w kodzie i danych)
+
+Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone w exe.
+
+| Obszar | Co działa | exe |
+| --- | --- | --- |
+| Druty i przęsła | Fizyka liny nośnej z wieszakami; typy sieci z `traction_<symbol>.txt` (15 symboli + C95-2C, Yp, YC, SKB70-C); Y tylko przy sąsiadach z Y; dwie liny nośne (2C120-2C); rozstaw 8 cm, 10 cm przy 6207/6208; przęsła pochyłe; lina wyciągana na zewnątrz łuku | OK |
+| Wygląd drutów | Bryły z bliska, miedź / AFL / stal w 4 stanach, `traction_materials.txt`; przewód profilowany Djp (przełącznik w eu07.ini); zaślepki końców | NS |
+| Drobnica przęsła z modeli | 5420 / 5440, 5520, 5310, 5430, 5380; kausze 6301 + złączki 6311 + kutasiki na wieszakach; zlepione w jedną bryłę przęsła z teksturą `druty_osprzet_*` | NS |
+| Wysięgniki rurowe | 07xx, 10xx, 11xx, 12xx z tomów 2–3 składane solverem z klocków; izolatory 25 kV, -cro, żywiczne 7600–7630; poprawki z terenu; zagnieżdżone i do 6 wysięgników na słupie | OK (nowsze NS) |
+| Teowniki | 356 schematów 01xx i 09xx ze starego Kolprojektu, zamienniki izolatorów, poprawki z gruntu | OK |
+| Linki wysięgników | Linki proceduralne Cu; linka V jedną linką przez kauszę przy 4210, końce na faktycznej linie; linki ramion 106x z 5440; odciąg linowy 9832-2 z kauszą 6305 i ściskami 5290 | NS |
+| Słupy | 161x na palach, 1665–1667, 1701 i 1711 (warianty UV 01–04), maszty bramek, fundamenty wylewane 1311 (pierwsze); przechył w poprzek toru; `pole_lift`; odciągi prętowe słupów do ziemi; śnieg i pył shaderem | częściowo NS |
+| Bramki | Maszty 30xx/31xx, dźwigary, zwisy 4850 / 4840 / ESN-544, bramki wieloprzęsłowe, półbramki 1901 i ESN-540, odciągi nóg bramek | częściowo NS |
+| Kotwienia | Ciężarowe 0461, rozdzielone, szeregowe, stałe 0403/0413/0423, środkowe 0406/0408/0416/0418 z uchwytami 5560/5570, stare 0454 i ESN-2025; rozbiórka | częściowo NS |
+| Przęsła naprężenia i rozjazdy | Szablony 0060/0062/0068/0078, izolowane przęsła, łączniki 0640 (proceduralne), skrzyżowania z ogranicznikiem 0561, obrót wysięgników od temperatury | NS |
+| Odciągi sieci | Karty 0311–0326, odciągi wielotorowe, końcówki z złączkami 5270 | NS |
+| Uszynienia, wzmacniające, LPN | 6130/6131/6132, przewody wzmacniające 0301 z 49xx, kotwienie 0419, LPN z mocowaniami CXXX, stan lin sekcji | NS |
+| Zasilanie | Solver obwodu DC, podstacje i kabiny z wyłącznikami, odłącznik 7430 z modeli, izolatory sekcyjne, odgromniki 7310, tryb uproszczony | NS |
+| Edytor (F6) | Stawianie łańcuchowe, dobór karty z pasma A, katalog konstrukcji, zygzak, suwaki na żywo, edycja łańcucha, wskaźniki We, Widok → Sieć trakcyjna, strona Zasilanie | częściowo NS |
+| Konwersja scenerii | Częstochowa (1021 podwieszeń), `tests/catenary/konwersja/` | OK |
+
+## Czego nie ma albo jest prowizorycznie
+
+**Niesprawdzone w exe:** drobnica z 4.12 (linka V, linki ramion, 6301/6305/6311/5290/5270/5560/5570, kutasiki, miedź #E39680); końce linek na mocnych załamaniach; zasilanie (podstacje, kabiny, 7430, tryb uproszczony); LPN, wzmacniające, uszynienia, We; półbramki ESN-540, betony, fundamenty wylewane, odciągi prętowe, śnieg; rozbiórka kotwień i lina kotwienia na gruncie; Djp, zaślepki, uchwyty odległościowe.
+
+**Bryły zastępcze i założenia:** 6410 w V kotwienia środkowego, 6303-7, 6601/6605 łączników 0640, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); promień linki łączników 6,3 mm vs L185; 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
+
+**Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
+
+## Co będzie (kolejność prac)
+
+1. Przegląd w exe zaległych zmian i poprawki po uwagach Jana.
+2. Drobnica: połączenia prądowe 6601 / 6605 / 9861-1 (linka L185?); 6303-7, 6410, lina kotwienia 3 cm niżej; przegląd kart drobnicy; do 0568 trzeba zrobić 6421.
+3. Zaległe: presety regulacji, łuki i opalanie pantografu, 4750, punkty `guy_N`.
+4. Zasilanie: odłączniki 0661–0677 z zamocowaniami i połączeniami, odłączniki między łańcuchami, wzmacniające jako gałęzie, awarie, podgląd sekcji, wyłączanie prądu odłącznikiem po wyjściu z kabiny.
+5. Edytor: panel konstrukcji wsporczych, obrazki, ręczne składanie wysięgników, nietypowe z terenu, skróty kotwień.
+6. Bramki: 1905–1907, 3011–3014, stare bramki.
+7. Zespoły specjalne: 0565, 0331 / 0333, J-250, 7510.
+8. Stara norma: 0601, ESN 2130, 150x/160x, mocowania kotwień wyk. 1–3.
+9. Tereny górnicze (po modelach).
+10. Przed merge do mastera: czyszczenie imion i ścieżek, `weatherwind` domyślnie wyłączony, decyzja o notatkach, paczka wydania bez punktów.
+
+Po sieci: linie WN / SN / nN.
+
+## Modele
+
+Pełna tabela brakujących modeli (★ = blokuje kod / widać z kabiny) jest w dokumencie; skrót:
+★ 6601/6605/9861-1, ★ 6303-7, 6410-5, 6421, 5640-1, 6313-3, 4970-1, 6316-9, 6306, 4590, 6411-01, ★ odłącznik 7420 z 7200 i 4820, ★ 4750, ★ 7460 + 4790,
+ONS-1 (7470, 4811, 4780, 6861), J-250 (7350-1, 6333-2, 5680-1, 6351), 7510, 7030, 2063 / 2066, 5630 + taśma, ★ słupy 1601/1602/1604/1605,
+150x/160x + ŻK/STŻ, ETG z mocowaniami, fundamenty 1314/1315 i 1311-02…04, dźwigary 3011–3014 i konsole, stare bramki, 4570 do 190x, 4580,
+nadstawki, We1b/c, We2b/c, We3b/c, We9c, We10a–f, „400”, zacisk mostkowy (0601), ★ atlas `siec` w 4 wariantach, tekstura `odlaczniki_*`, 7110/7120-cro (decyzja).
+
+Jest, ale niepodpięte: 5340-01/02 (0565), 5210-01, 5270-05/06, 6309-02/03, 7040-cro.
+
+## Gdzie co leży
+
+| Co | Gdzie |
+| --- | --- |
+| Kod | `world/catenary_*.cpp/.h`, `application/editormodecatenary.*` |
+| Dane | `data/traction_*.txt` (repo: `tests/catenary/data/`), u Jana `G:\Maszyna2510\data` |
+| Modele | `G:\Maszyna2510\models\siec_trakcyjna\components`, `slupy`, `lpn`, `bramki`, `dzwigary`, `zwisy`, `polbramki`; Blender `E:\MaszynaProjekty\Siec\Nowe` |
+| SVN z danymi gry | `E:\pctga` |
+| Katalogi | `E:\SYF\INNE\PDF\Katalog ESN`: Kolprojekt 2003 = `z- KATALOG 1..6 -z.pdf` (tom 3 wysięgniki, tom 5 części), stary 1973 = `kolprojekt1..3.pdf`, Kolprojekt 2010, uzupełnienia 1–3, KUCA, Głowacki |
+| Notatki | `tests/catenary/`: PRZEKAZANIE, ZADANIA, MODELE, KONCEPCJA, KONCEPCJA_EDYTOR, KOTWIENIA, BRAMKI, ZASILANIE, SKLADANIE_RECZNE, ROZSZERZANIE, KATALOG_ESN, GLOWACKI, IET107 |
+| Testy | `tests/catenary/build.sh`, argument `tests/catenary/data/` |
+
+Zasady pracy: pytać zamiast zakładać, ale zastosowanie części czytać z kart; mało małych commitów, notatki razem z kodem; kolory w hex; bez podglądów graficznych bez prośby; zapis na dysk Jana sprawdzony po zapisie.
