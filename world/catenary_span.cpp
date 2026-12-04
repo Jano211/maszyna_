@@ -15,6 +15,7 @@ http://mozilla.org/MPL/2.0/.
 #include <functional>
 #include <filesystem>
 #include <map>
+#include <numbers>
 #include <memory>
 
 #include "world/Traction.h"
@@ -564,6 +565,8 @@ y_clamp_model( catenary::wire_data const &Rope ) {
 // uchwyt odległościowy przewodów jezdnych (5310 = BN-79/9317-21): przewody wzdłuż X modelu, "wire_1" / "wire_2" po bokach (rozstaw 8 cm
 // z modelu), zero w połowie między nimi w osi przewodów
 std::string const kSpacerModel { "siec_trakcyjna/components/5310-01.t3d" };
+std::string const kThimbleModel { "siec_trakcyjna/components/6301-01.t3d" };
+std::string const kCrimpModel { "siec_trakcyjna/components/6311-01.t3d" };
 // zacisk łączący dwie liny nośne (5430, wykonanie 07 - L120): zero w osi górnej liny, "wire" - oś dolnej (5 cm niżej); lina wzdłuż Y
 std::string const kLinkClampModel { "siec_trakcyjna/components/5430-07.t3d" };
 // zacisk ogranicznika na skrzyżowaniu (5380 = BN-68/9317-43, karta 0561): zero w osi dolnego przewodu, "wire" - oś odcinka
@@ -577,6 +580,42 @@ place_along_x( glm::dvec3 const &Position, glm::dvec3 const &Toward ) {
     return { Position, glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, glm::dvec3 { Toward.x, 0.0, Toward.z } ) };
 }
 
+double constexpr kCrimpGap { 0.015 };       // m - od czubka wkładki do złączki
+double constexpr kCrimpLength { 0.020 };    // m - złączka 6311 w modelu
+double constexpr kThimbleTail { 0.06 };     // m - kutasik za złączką
+
+} // namespace
+
+double
+catenary_crimp_at( double const Tip ) { return Tip + kCrimpGap + 0.5 * kCrimpLength; }
+
+std::vector<glm::dvec3>
+catenary_thimble_path( glm::dvec3 const &Eye, glm::dvec3 const &Into, glm::dvec3 const &Side, double const Rope, double const Tip, double const Bend ) {
+    auto const back { Into * -1.0 };
+    auto const at = [ &Eye, &Side, &back ]( double const A, double const B ) { return Eye + Side * A + back * B; };
+    auto const strand { Rope * 1.05 };
+    auto const crimp { catenary_crimp_at( Tip ) };
+    // styczne od czubka (+-strand, -Tip) do okręgu Bend wokół ucha: po prawej kąt alpha + acos( Bend / rho ), po lewej lustro
+    auto const rho { std::hypot( strand, Tip ) };
+    auto const alpha { std::atan2( -Tip, strand ) };
+    auto const right { alpha + std::acos( std::min( 1.0, Bend / rho ) ) };
+    auto const left { std::numbers::pi - right };
+    std::vector<glm::dvec3> points;
+    points.push_back( at( -strand, -( crimp + 0.5 * kCrimpLength + kThimbleTail ) ) );
+    points.push_back( at( -strand, -Tip ) );
+    int constexpr steps { 10 };
+    for( int step = 0; step <= steps; ++step ) {
+        auto const angle { left + ( right - left ) * step / steps };
+        points.push_back( at( Bend * std::cos( angle ), Bend * std::sin( angle ) ) );
+    }
+    points.push_back( at( strand, -Tip ) );
+    points.push_back( at( strand, -( crimp + 0.5 * kCrimpLength + 0.005 ) ) );
+    points.push_back( at( 0.0, -( crimp + 0.5 * kCrimpLength + 0.06 ) ) );
+    return points;
+}
+
+namespace {
+
 // części jednego modelu w przęśle
 struct fitting_batch {
     std::string model;
@@ -586,11 +625,12 @@ struct fitting_batch {
 // punkt w układzie części (x w poprzek = góra × wzdłuż, y w górę, z wzdłuż) w miejscu Place
 glm::dvec3
 fitting_point( catenary_fitting_place const &Place, glm::dvec3 const &Local ) {
-    glm::dvec3 along { Place.along.x, 0.0, Place.along.z };
+    auto const up { glm::normalize( Place.up ) };
+    auto along { Place.along - up * glm::dot( Place.along, up ) };
     if( glm::length( along ) < 1e-9 ) { return Place.position; }
     along = glm::normalize( along );
-    auto const across { glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, along ) };
-    return Place.position + across * Local.x + glm::dvec3 { 0.0, Local.y, 0.0 } + along * Local.z;
+    auto const across { glm::cross( up, along ) };
+    return Place.position + across * Local.x + up * Local.y + along * Local.z;
 }
 
 bool
@@ -599,11 +639,17 @@ same_point( catenary::vec3 const &A, glm::dvec3 const &B ) {
 }
 
 // stan zbierania części z modeli w jednym przęśle
+struct hanger_eye {
+    glm::dvec3 at;      // środek otworu ucha uchwytu wieszaka
+    glm::dvec3 along;   // kierunek przewodu / liny w uchwycie
+};
+
 struct clamp_taking {
     catenary::span_geometry &geometry;
     catenary::network_definition const &definition;
     std::vector<fitting_batch> batches;
     std::map<std::string, glm::dvec3, std::less<>> points;
+    std::vector<hanger_eye> eyes {};
 
     bool point( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
         auto const key { Model + "|" + Name };
@@ -720,8 +766,53 @@ struct clamp_taking {
         // przewód / lina wzdłuż X modelu (Jan 2026-12-04: z Y stały obrócone o 90°)
         auto const place { place_along_x( glm::dvec3 { Fitting.position.x, Fitting.position.y, Fitting.position.z }, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } ) };
         add( model, place );
-        move_end( catenary::element_kind::hanger, place.position, wire, fitting_point( place, eye ) );
+        auto const at { fitting_point( place, eye ) };
+        move_end( catenary::element_kind::hanger, place.position, wire, at );
+        eyes.push_back( { at, glm::dvec3 { Fitting.along.x, Fitting.along.y, Fitting.along.z } } );
         return true;
+    }
+    // kausze wieszaków (Jan 2026-12-04, "co z chomątówkami dla przęseł i wieszaków"): wieszak między dwoma uchami uchwytów obiega na
+    // każdym końcu kauszę 6301-01 założoną na pręt ucha (ucho uchwytu w płaszczyźnie poprzecznej, otwór wzdłuż przewodu - z modeli
+    // 5420 / 5440), przechodzi przez złączkę 6311 i kończy się kutasikiem. Środek kauszy w pręcie ucha: kEyeBar od środka otworu
+    // w stronę wieszaka (ZAŁOŻENIE, z wymiarów ucha w modelach)
+    void hanger_thimbles() {
+        using catenary::element_kind;
+        double constexpr eyebar { 0.0055 };
+        double constexpr rope { 0.00205 };      // linka wieszaka 10 mm2 (ok. 4,1 mm)
+        auto const tip { kCatenaryThimbleSmallTip };
+        auto const bend { kCatenaryThimbleSmallBend };
+        auto const eye_at = [ this ]( catenary::vec3 const &P, glm::dvec3 &Along ) {
+            auto const found { std::ranges::find_if( eyes, [ &P ]( hanger_eye const &Eye ) { return same_point( P, Eye.at ); } ) };
+            if( found == eyes.end() ) { return false; }
+            Along = found->along;
+            return true;
+        };
+        std::vector<catenary::span_element> dressed;
+        std::erase_if( geometry.elements, [ & ]( catenary::span_element const &Element ) {
+            if( Element.kind != element_kind::hanger ) { return false; }
+            glm::dvec3 alongfrom, alongto;
+            if( false == eye_at( Element.from, alongfrom ) || false == eye_at( Element.to, alongto ) ) { return false; }
+            glm::dvec3 const from { Element.from.x, Element.from.y, Element.from.z }, to { Element.to.x, Element.to.y, Element.to.z };
+            auto const length { glm::length( to - from ) };
+            if( length < 2.0 * ( catenary_crimp_at( tip ) + 0.07 ) + 0.05 ) { return false; }
+            auto const into { ( to - from ) / length };
+            auto const end = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into, glm::dvec3 const &Along ) {
+                auto const pin { glm::normalize( Along - Into * glm::dot( Along, Into ) ) };
+                auto const side { glm::normalize( glm::cross( pin, Into ) ) };
+                auto const center { Eye + Into * eyebar };
+                add( kThimbleModel, catenary_fitting_place { center, pin, Into * -1.0 } );
+                add( kCrimpModel, catenary_fitting_place { center + Into * catenary_crimp_at( tip ), pin, Into * -1.0 } );
+                return catenary_thimble_path( center, Into, side, rope, tip, bend );
+            };
+            auto path { end( from, into, alongfrom ) };
+            auto const other { end( to, into * -1.0, alongto ) };
+            path.insert( path.end(), other.rbegin(), other.rend() );
+            for( std::size_t index = 1; index < path.size(); ++index ) {
+                dressed.push_back( { catenary::vec3 { path[ index - 1 ].x, path[ index - 1 ].y, path[ index - 1 ].z },
+                    catenary::vec3 { path[ index ].x, path[ index ].y, path[ index ].z }, element_kind::hanger } );
+            }
+            return true; } );
+        geometry.elements.insert( geometry.elements.end(), dressed.begin(), dressed.end() );
     }
     // zacisk linki Y (5520): +X modelu w stronę podwieszenia (przy początku przęsła -along, przy końcu +along); linka Y od podwieszenia
     // kończy się w "y_end". Tylko przy jednej linie nośnej (przy dwóch linka Y przechodzi w dolną linę)
@@ -776,7 +867,7 @@ struct clamp_taking {
 // Część, której modelu nie ma, zostaje bryłą zastępczą
 std::vector<fitting_batch>
 take_clamps( catenary::span_geometry &Geometry, catenary::network_definition const &Definition ) {
-    clamp_taking taking { Geometry, Definition, {}, {} };
+    clamp_taking taking { Geometry, Definition, {}, {}, {} };
     if( CatenaryFittings.point == nullptr ) { return {}; }
     std::vector<bool> taken( Geometry.fittings.size(), false );
     for( std::size_t k = 0; k < Geometry.fittings.size(); ++k ) {
@@ -790,6 +881,7 @@ take_clamps( catenary::span_geometry &Geometry, catenary::network_definition con
             default: { break; }
         }
     }
+    taking.hanger_thimbles();
     std::size_t index { 0 };
     std::erase_if( Geometry.fittings, [ &taken, &index ]( catenary::span_fitting const & ) { return taken[ index++ ]; } );
     return taking.batches;

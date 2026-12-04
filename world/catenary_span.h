@@ -100,8 +100,19 @@ extern catenary_crossing_candidates CatenaryCrossingCandidates;
 // modelu w Blenderze, zero w osi przewodu
 struct catenary_fitting_place {
     glm::dvec3 position;    // oś przewodu w miejscu części, sceneria
-    glm::dvec3 along;       // kierunek przewodu (poziomy)
+    glm::dvec3 along;       // kierunek przewodu (z rzutem prostopadłym do "up")
+    glm::dvec3 up { 0.0, 1.0, 0.0 };    // Y modelu silnika (Z w Blenderze); kausze wieszaków - wzdłuż wieszaka
 };
+// lina obiegająca kauszę 6301 (Jan 2026-12-04): punkty od końca kutasika przez złączkę 6311, czubek, obieg wkładki po promieniu Bend
+// wokół Eye, z powrotem przez złączkę do wyjścia liny na osi; Into - od ucha w głąb liny, Side - w płaszczyźnie wkładki, prostopadle
+// do Into. Złączka w CrimpAt( Tip ) od ucha
+std::vector<glm::dvec3> catenary_thimble_path( glm::dvec3 const &Eye, glm::dvec3 const &Into, glm::dvec3 const &Side, double Rope, double Tip, double Bend );
+double catenary_crimp_at( double Tip );
+double constexpr kCatenaryThimbleSmallTip { 0.0237 };    // czubek 6301-01 (punkt "tip")
+double constexpr kCatenaryThimbleSmallBend { 0.010 };    // r + r1 wkładki 10
+double constexpr kCatenaryThimbleBigTip { 0.0325 };      // czubek 6301-02
+double constexpr kCatenaryThimbleBigBend { 0.0145 };     // r + r1 wkładki 35
+double constexpr kCatenaryThimbleReach { 0.13 };         // od ucha do końca kutasika z zapasem (6301-01; 6301-02 - +0,01)
 struct catenary_fitting_hooks {
     // punkt części (pusty obiekt, np. "eye", "y_end") w układzie modelu silnika: x w poprzek, y w górę, z wzdłuż; false - modelu nie ma;
     // punktu w modelu nie ma - zero

@@ -6,6 +6,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 
 - Przy najbliższej okazji przypomnieć: do 0568 (uchwyty odległościowe) trzeba zrobić 6421.
 
+## START TUTAJ – 2026-12-04 02:05 – kausze wieszaków, tekstura kausz linek wg drutów (exe NIESPRAWDZONE)
+- Wieszaki: na obu końcach (ucha 5420 / 5440) kausza 6301-01 na pręcie ucha (środek 5,5 mm od środka otworu w stronę wieszaka,
+  płaszczyzna poprzeczna - otwór ucha wzdłuż przewodu w modelach), złączka 6311, kutasik 6 cm; w partii przęsła (clamp_taking::
+  hanger_thimbles). catenary_fitting_place ma "up" (dotąd zawsze pion). Ścieżka liny wspólna: catenary_thimble_path (span.cpp).
+- Kausze / złączki linek wysięgników: tekstura druty_osprzet_<stan drutów łańcucha>, nie wg zużycia wysięgnika (Jan 01:34).
+- JUTRO (Jan 01:39): V w wysięgnikach z wysięgnikiem pomocniczym podpiętym przez 4210 do liny nośnej - nie trafia w linę na mocnych
+  załamaniach i źle się rysuje: w rzeczywistości jedna kausza na dole przy 4210, przez którą przechodzi linka od liny nośnej do liny
+  nośnej (dotąd dwa obiekty 4490 rozciągane). Przejrzeć katalogi i zrobić jak w rzeczywistości. Stal 10 mm - kausza 6305.
+- Połączenia prądowe (0640/0642/0648/0650/0652, linki odłączników): bryły zastępcze 6601 (przewód jezdny), 6605 (lina, 6605-8 na
+  przewodzie rozdzielczym), łącznik 9861-1 - Jan pytał, jakie modele trzeba zrobić.
+
 ## START TUTAJ – 2026-12-04 01:45 – kausze, złączki, kutasiki na linkach; linka Y z kąta zacisku (exe NIESPRAWDZONE)
 - Linki Cu / brąz z bryłą (solid > 0, nie stal) w wysięgnikach i odciągach: na każdym końcu w uchu kausza 6301-01 (linki do ~5 mm)
   albo 6301-02 (L35), lina obiega ją po r + r1, dwie żyły przez złączkę 6311 (skalowana od linki 4 mm - ZAŁOŻENIE), kutasik 6 cm
