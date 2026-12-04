@@ -26,6 +26,15 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-04 23:25 – DO ZROBIENIA NAJPIERW (Jan, exe po dfb8f74)
+
+- BŁĄD: 5440 linki V wysięgnika nie obraca się w stronę kauszy i linki - ucho zawsze pionowo w dół (`vee_clamp`: up = pion
+  rzutowany na płaszczyznę prostopadłą do liny). Poprawka: obrót uchwytu wokół osi liny tak, żeby -Z modelu (ucho) wskazywało
+  kierunek linki (od uchwytu do ucha 4210, rzut na płaszczyznę prostopadłą do liny); ucho (`Top + up * eye`) liczyć z tym samym
+  "up". To samo dotyczy linek ramion 106x (`single_cord_path`) i podwieszenia izolatora 7500 (`section_hanger_pair`) - tam
+  kierunek do środka pary uszu. Sprawdzić też, czy kausza w tym uchu siedzi dobrze po obrocie.
+- Dokument przeglądu (Docs) zaktualizowany do 23:25.
+
 ## START TUTAJ – 2026-12-04 23:00 – poprawki po oględzinach Jana: kausze, 5440 przy wysięgniku, linki 6601 / 6605 (exe NIESPRAWDZONE)
 
 - 5440 na linkach wysięgnika (linka V i ramiona 106x, `vee_clamp`): lina wzdłuż X modelu, jak przy wieszakach (było Y - obrót 90°).
