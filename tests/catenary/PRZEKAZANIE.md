@@ -11,14 +11,29 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   drutu, linka Y z kąta zacisku 5520 (bend_y), uchwyt odległościowy w połowie między wieszakami, jaśniejsza miedź, kausze 6301 +
   złączki 6311 + kutasiki na linkach wysięgników, odciągach i wieszakach. Najpierw zapytać o wrażenia z exe.
 - Do zrobienia (kolejność wg Jana):
-  1. V w wysięgnikach z pomocniczym podpiętym przez 4210 do liny nośnej - jedna kausza na dole przy 4210, linka od liny nośnej do
-     liny nośnej przez nią (dotąd dwa rozciągane 4490, nie trafia w linę na załamaniach). Przejrzeć katalogi, zrobić jak w rzeczywistości.
-  2. Stalowa lina 10 mm (odciąg linowy 09xx, 9832-02) - kausza 6305 (model Jana - zapytać, czy już jest).
+  1. [zrobione 21:00, niesprawdzone w exe] V w wysięgnikach - jedna linka przez kauszę przy 4210, końce z liny przęseł.
+  2. [zrobione 21:00, niesprawdzone w exe] Stalowa lina 10 mm (9832-02) - kausza 6305 (model jest) + ściski 5290 zastępcze.
   3. Połączenia prądowe: Jan przerabia istniejące modele na 6601 / 6605 / 9861-1 (bez nowej tekstury) - potem podpiąć linki w punkty.
   4. Przegląd katalogów, gdzie idzie drobnica (6301/6311/6303/6305/6306/5270/5640) - OCR: /home/claude/scripts/ocr2.py.
   5. Dawne: presety regulacji, łuki/opalanie pantografu, 4750, guy_N.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
+
+## START TUTAJ – 2026-12-04 21:00 – linka V wysięgu pomocniczego jedną linką, kausza 6305 na linach stalowych (exe NIESPRAWDZONE)
+- Źródła: Kolprojekt 2003 (`z- KATALOG 3 -z.pdf`, karta 23-1280: poz. 29 / 32 / 33 przy linie, 10 / 29 / 33 na dole; 6309-3 przekreślone,
+  wpisane 5440-6, na 1201-1206 „5440-7(6)”) i stary 13-0935 (kolprojekt1.pdf s. 261: 6301-1 ×3, 6309-1 ×2, 6311-1 ×3; lina 9832-2:
+  6305-1 ×2, 5290-1 ×4). Jan 20:36: patrzeć raczej w nowe katalogi (= `z- KATALOG 1..6 -z.pdf`, ok. 2003).
+- Linka V (role cord + cord_2 z jednego ucha 4210, solver bez zmian): `vee_cords` w catenary_scene.cpp robi JEDNĄ linkę - uchwyt 5440
+  (wg przekroju liny nośnej typu łańcucha, ucho z modelu "eye") na linie po obu stronach, w nim kausza 6301 + 6311 + kutasik, na dole
+  kausza 6301 w uchu 4210 w płaszczyźnie V (sworzeń wzdłuż wysięgu), obie żyły przez 6311 nad nią. Końce na linie: z przęseł przed i za
+  podwieszeniem (`catenary_span_point`, przy dwóch linach - bliższa uchwytowi), bez przęsła - jak dotąd ±rozsuw w osi X wysięgnika.
+  Podwiązany odciąg (w budowie) bez zmian (zostaje jedna linka). W testach przęsła są atrapami - końce z liny przęseł NIESPRAWDZONE.
+- Liny stalowe z bryłą (9832-02, promień >= 4 mm): kausza 6305-01 (tip 53,15 mm z modelu, oś liny na obwodzie 24 mm - ZAŁOŻENIE) i dwa
+  ściski 5290 jako prostopadłościany (odstęp 7 cm - ZAŁOŻENIE) zamiast złączki; tekstura jak 6301 (druty_osprzet_*, potwierdzone).
+- Miedź nowa ciemniejsza (Jan 21:12): 0,89 0,59 0,50 = #E39680 (było #F5A38A) w catenary_span.cpp i data/traction_materials.txt - na G: już podmienione.
+- Tekstura 6305 (Jan 21:11): cała drobnica na linki i druty z jednej tekstury druty_osprzet_*.
+- `cord_ends` (wolna funkcja zamiast lambdy cord_span), `cord_end_style_of` (6301-01 / 6301-02 / 6305). Test te: „linka V (1281)”,
+  „odciag linowy 9832-2 (0931)”.
 
 ## START TUTAJ – NA POCZĄTKU PRZYPOMNIEĆ (Jan 2026-12-04 00:35)
 

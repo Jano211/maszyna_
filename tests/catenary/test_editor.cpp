@@ -447,6 +447,36 @@ int main( int, char *argv[] ) {
         std::string content { std::istreambuf_iterator<char>( saved ), std::istreambuf_iterator<char>() };
         check( content.find( "chain power pwr01" ) != std::string::npos && content.find( "suspensions s0001 s0003 endchain" ) != std::string::npos, "zapis: lancuch z nowa lista" );
         std::remove( "tests/catenary/td_lancuch_test.scm" );
+        // linka V wysięgu pomocniczego (128x, Jan 2026-12-04): jedna linka - uchwyty 5440 na linie, 3 kausze 6301 i 3 złączki 6311
+        {
+            catenary::chain vline;
+            vline.name = "v1"; vline.power = "pwr01"; vline.voltage = 3500; vline.type = "C120-2C"; vline.suspensions = { "v0001", "v0002", "v0003" };
+            auto va { entry }, vb { entry }, vc { entry };
+            va.name = "v0001"; vb.name = "v0002"; vc.name = "v0003";
+            for( auto *one : { &va, &vb, &vc } ) { one->card = 1281; one->execution = 3; }
+            vc.card = 931; vc.execution = 1;    // odciąg linowy 9832-2: kausze 6305 na obu końcach
+            vb.at[ 2 ] = vb.rope[ 2 ] = vb.pole[ 2 ] = 160.0;
+            vc.at[ 2 ] = vc.rope[ 2 ] = vc.pole[ 2 ] = 220.0;
+            { std::ofstream out { "tests/catenary/td_vee_test.scm", std::ios::binary };
+              out << catenary::write_suspension( va ) << "\n" << catenary::write_suspension( vb ) << "\n" << catenary::write_suspension( vc ) << "\n" << catenary::write_chain( vline ) << "\n"; }
+            catenary_scene_clear(); errors.clear();
+            auto const from { simulation::State.created.size() };
+            cParser vdirective( "td_vee_test.scm endcatenary" );
+            catenary_scene_load( vdirective );
+            catenary_scene_resolve();
+            std::map<std::string, int> counts;
+            for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                auto const &name { simulation::State.created[ item ].entry };
+                for( auto const *part : { "5440-07.t3d", "6301-01.t3d", "6311-01.t3d", "4490-00.t3d", "6305-01.t3d", "9832-02.t3d" } ) { if( name.find( part ) != std::string::npos ) { ++counts[ part ]; } }
+            }
+            std::printf( "  linka V: 5440 %d, 6301 %d, 6311 %d, 4490 %d; 6305 %d, 9832 %d\n", counts[ "5440-07.t3d" ], counts[ "6301-01.t3d" ], counts[ "6311-01.t3d" ],
+                counts[ "4490-00.t3d" ], counts[ "6305-01.t3d" ], counts[ "9832-02.t3d" ] );
+            check( counts[ "5440-07.t3d" ] == 4 && counts[ "6301-01.t3d" ] == 6 && counts[ "6311-01.t3d" ] == 6 && counts[ "4490-00.t3d" ] == 0,
+                "linka V (1281): na kazdym podwieszeniu 2 uchwyty 5440-7, 3 kausze 6301, 3 zlaczki 6311, bez modelu linki" );
+            check( counts[ "6305-01.t3d" ] == 2 && counts[ "9832-02.t3d" ] == 0, "odciag linowy 9832-2 (0931): kausze 6305 na obu koncach, lina jako bryla" );
+            catenary_scene_clear();
+            std::remove( "tests/catenary/td_vee_test.scm" );
+        }
     }
     // 5. bramka: zapis, odczyt, słupy i dźwigar w scenerii
     {
