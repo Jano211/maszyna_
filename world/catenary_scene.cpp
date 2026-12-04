@@ -4952,6 +4952,8 @@ connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex
 // 40 mm (karty 24-6601 / 24-6605), między tulejami łuk styczny do nich; między łańcuchami łuk wygięty w górę o Lift. Węzeł bez tulei
 // (zacisk odłącznika, wspornik) - linka dochodzi w nim do punktu bez kierunku
 double constexpr kBarrelHalf { 0.02 };
+double constexpr kRopeArcLift { 0.12 };     // łuk linki między linami nośnymi dwóch łańcuchów (Jan 2026-12-04: 0,35-0,45 za wysoko)
+double constexpr kConnectorShift { 0.3 };   // m - odstęp kolejnych linek wzdłuż przęsła
 struct connector_node {
     glm::dvec3 at;                  // środek tulei (albo punkt), sceneria
     glm::dvec3 along { 0.0 };       // przewód / lina w tulei (zero - węzeł bez tulei)
@@ -5161,37 +5163,27 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
                 auto const shift { along * ( 0.4 * static_cast<double>( wire ) ) };
                 auto const wireup { up.wires[ wire ] + shift }, wiredrop { drop.wires[ wire ] + shift };
                 connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ) + shift, along, true ),
-                    barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, 0.35 ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
+                    barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
             }
             return;
         }
-        connector_nodes nodes;
-        if( kind == 10 || kind == 20 ) {
-            auto wires { up.wires };
-            if( kind == 10 ) { wires.resize( 1 ); }
-            auto const ropeup { connector_rope_over( up, wires.front() ) };
-            // przewody "up": od najdalszego od liny
-            std::ranges::sort( wires, [ &ropeup ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - ropeup ) > glm::length( R - ropeup ); } );
-            for( auto const &wire : wires ) { nodes.push_back( barrel_node( wire, along, false, nodes.empty() ? 0.0 : 0.05 ) ); }
-            nodes.push_back( barrel_node( ropeup, along, true ) );
+        if( kind == 10 ) {
+            auto const wireup { up.wires.front() }, wiredrop { nearest( drop.wires, connector_rope_over( drop, drop.wires.front() ) ) };
+            connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ), along, true ),
+                barrel_node( connector_rope_over( drop, wiredrop ), along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
+            return;
         }
-        else {
-            // liny łańcucha "up": od najdalszej od łańcucha pracującego
-            auto ropes { up.ropes };
-            auto const target { drop.ropes.front() };
-            std::ranges::sort( ropes, [ &target ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - target ) > glm::length( R - target ); } );
-            for( auto const &rope : ropes ) { nodes.push_back( barrel_node( rope, along, true, nodes.empty() ? 0.0 : 0.05 ) ); }
+        // pozostałe (Jan 2026-12-04): osobne linki - przewód k jednego łańcucha przez liny obu do przewodu k drugiego (dla każdego
+        // przewodu) i jeszcze jedna lina - lina; kolejne linki przesunięte wzdłuż przęsła, żeby zaciski się nie nakładały
+        auto const count { std::min( up.wires.size(), drop.wires.size() ) };
+        for( std::size_t wire = 0; wire < count; ++wire ) {
+            auto const shift { along * ( kConnectorShift * static_cast<double>( wire ) ) };
+            auto const wireup { up.wires[ wire ] + shift }, wiredrop { drop.wires[ wire ] + shift };
+            connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ) + shift, along, true ),
+                barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
         }
-        // liny łańcucha pracującego: od najbliższej
-        auto ropes { drop.ropes };
-        auto const from { nodes.back().at };
-        std::ranges::sort( ropes, [ &from ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - from ) < glm::length( R - from ); } );
-        if( kind == 10 ) { ropes.assign( 1, connector_rope_over( drop, drop.wires.front() ) ); }
-        for( std::size_t rope = 0; rope < ropes.size(); ++rope ) { nodes.push_back( barrel_node( ropes[ rope ], along, true, rope == 0 ? 0.35 : 0.05 ) ); }
-        auto wires { drop.wires };
-        if( kind == 10 ) { wires.assign( 1, nearest( drop.wires, ropes.front() ) ); }
-        connector_wires( nodes, wires, along, 0.0 );
-        connector_cable( nodes, Solid, Clamps );
+        auto const shift { along * ( kConnectorShift * static_cast<double>( count ) ) };
+        connector_cable( { barrel_node( up.ropes.front() + shift, along, true ), barrel_node( nearest( drop.ropes, up.ropes.front() ) + shift, along, true, kRopeArcLift ) }, Solid, Clamps );
     };
     // sieci 10 i 20 (karta 0640 bez uwagi „przy każdym słupie krzyżowym”; użytkownik 2026-11-22: „wpierdol pomiędzy na przęśle”):
     // jeden łącznik w połowie środkowego przęsła części wspólnej (przy parzystej liczbie przęseł - pierwszego z dwóch środkowych);
@@ -5284,7 +5276,7 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
             auto const shift { here.along * ( 0.3 * static_cast<double>( index ) ) };
             auto const wirehere { here.wires[ index ] + shift }, wirethere { there.wires[ index ] + shift };
             cable = connector_cable( { barrel_node( wirehere, here.along, false ), barrel_node( connector_rope_over( here, wirehere ) + shift, here.along, true ),
-                barrel_node( connector_rope_over( there, wirethere ) + shift, here.along, true, 0.45 ), barrel_node( wirethere, here.along, false ) }, Solid, Clamps );
+                barrel_node( connector_rope_over( there, wirethere ) + shift, here.along, true, kRopeArcLift ), barrel_node( wirethere, here.along, false ) }, Solid, Clamps );
         }
         if( connection.card == "0642" && false == cable.empty() ) {
             // łącznik 9861-1 w szczycie łuku między linami
