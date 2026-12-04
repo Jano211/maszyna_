@@ -455,6 +455,7 @@ int main( int, char *argv[] ) {
             va.name = "v0001"; vb.name = "v0002"; vc.name = "v0003";
             for( auto *one : { &va, &vb, &vc } ) { one->card = 1281; one->execution = 3; }
             vc.card = 931; vc.execution = 1;    // odciąg linowy 9832-2: kausze 6305 na obu końcach
+            vb.card = 1061; vb.execution = 1;   // 106x: dwa ramiona, z każdego linka pionowo do liny nośnej (uchwyt 5440)
             vb.at[ 2 ] = vb.rope[ 2 ] = vb.pole[ 2 ] = 160.0;
             vc.at[ 2 ] = vc.rope[ 2 ] = vc.pole[ 2 ] = 220.0;
             { std::ofstream out { "tests/catenary/td_vee_test.scm", std::ios::binary };
@@ -467,13 +468,15 @@ int main( int, char *argv[] ) {
             std::map<std::string, int> counts;
             for( auto item { from }; item < simulation::State.created.size(); ++item ) {
                 auto const &name { simulation::State.created[ item ].entry };
-                for( auto const *part : { "5440-07.t3d", "6301-01.t3d", "6311-01.t3d", "4490-00.t3d", "6305-01.t3d", "9832-02.t3d" } ) { if( name.find( part ) != std::string::npos ) { ++counts[ part ]; } }
+                for( auto const *part : { "5440-07.t3d", "6301-01.t3d", "6311-01.t3d", "4490-00.t3d", "6305-01.t3d", "9832-02.t3d", "5290-01.t3d" } ) { if( name.find( part ) != std::string::npos ) { ++counts[ part ]; } }
             }
             std::printf( "  linka V: 5440 %d, 6301 %d, 6311 %d, 4490 %d; 6305 %d, 9832 %d\n", counts[ "5440-07.t3d" ], counts[ "6301-01.t3d" ], counts[ "6311-01.t3d" ],
                 counts[ "4490-00.t3d" ], counts[ "6305-01.t3d" ], counts[ "9832-02.t3d" ] );
-            check( counts[ "5440-07.t3d" ] == 4 && counts[ "6301-01.t3d" ] == 6 && counts[ "6311-01.t3d" ] == 6 && counts[ "4490-00.t3d" ] == 0,
-                "linka V (1281): na kazdym podwieszeniu 2 uchwyty 5440-7, 3 kausze 6301, 3 zlaczki 6311, bez modelu linki" );
-            check( counts[ "6305-01.t3d" ] == 2 && counts[ "9832-02.t3d" ] == 0, "odciag linowy 9832-2 (0931): kausze 6305 na obu koncach, lina jako bryla" );
+            // 1281: 2 uchwyty, 3 kausze, 3 złączki; 1061: 2 uchwyty (linka z każdego ramienia), 2 x 2 kausze i złączki na linkach ramion i 2 na lince
+            // od głowicy do uchwytu liny
+            check( counts[ "5440-07.t3d" ] == 4 && counts[ "6301-01.t3d" ] == 9 && counts[ "6311-01.t3d" ] == 9 && counts[ "4490-00.t3d" ] == 0,
+                "linka V (1281) i linki ramion (1061): uchwyty 5440-7 na linie, kausze 6301 i zlaczki 6311, bez modelu linki" );
+            check( counts[ "6305-01.t3d" ] == 2 && counts[ "5290-01.t3d" ] == 4 && counts[ "9832-02.t3d" ] == 0, "odciag linowy 9832-2 (0931): kausze 6305 i po dwa sciski 5290 na obu koncach, lina jako bryla" );
             catenary_scene_clear();
             std::remove( "tests/catenary/td_vee_test.scm" );
         }
@@ -1838,7 +1841,8 @@ int main( int, char *argv[] ) {
         auto middleerrors { 0 };
         for( auto const &error : errors ) { if( error.find( "middle" ) != std::string::npos ) { ++middleerrors; std::printf( "    %s\n", error.c_str() ); } }
         std::printf( "  kotwienie srodkowe %s%s: czesci %d, trojkaty %d\n", card, tee ? " (teownik)" : "", static_cast<int>( parts ), static_cast<int>( triangles ) );
-        check( built && middleerrors == 0 && triangles > 200 && ( std::string( card ) == "0416" ? parts == 0 : parts >= 2 * 5 ),
+        // 0416: z modeli tylko 6 uchwytów równoległych 5570 na linie nośnej (2 przy dźwigarze, 4 na końcach V)
+        check( built && middleerrors == 0 && triangles > 200 && ( std::string( card ) == "0416" ? parts == 6 : parts >= 2 * 5 ),
             ( std::string( "kotwienie srodkowe " ) + card + ( std::string( card ) == "0416" ? ": liny od dzwigara, bez urzadzen na slupach" : ": urzadzenia na obu slupach (z izolatorem i ze sruba rzymska)" ) ).c_str() );
         // rozbiórka (Jan 2026-11-24): lina została (zwisa i leży), ucięta, same uchwyty, nic, w budowie; zapis i odczyt
         if( std::string( card ) == "0418" ) {
@@ -1868,7 +1872,8 @@ int main( int, char *argv[] ) {
                 static_cast<int>( wparts[ 0 ] ), static_cast<int>( wtriangles[ 0 ] ), static_cast<int>( wparts[ 1 ] ), static_cast<int>( wtriangles[ 1 ] ),
                 static_cast<int>( wparts[ 2 ] ), static_cast<int>( wtriangles[ 2 ] ), static_cast<int>( wparts[ 3 ] ), static_cast<int>( wtriangles[ 3 ] ),
                 static_cast<int>( wparts[ 4 ] ), static_cast<int>( wtriangles[ 4 ] ), static_cast<int>( backparts ), static_cast<int>( backtriangles ) );
-            check( read && wparts[ 0 ] == parts && wparts[ 1 ] == parts && wtriangles[ 0 ] > wtriangles[ 1 ] && wtriangles[ 1 ] > 0 && wtriangles[ 2 ] == 0
+            // cały łańcuch ma dodatkowo 6 uchwytów równoległych 5570 na linie nośnej (2 przy słupie, 4 na końcach V), rozebrany - nie
+            check( read && wparts[ 0 ] + 6 == parts && wparts[ 1 ] + 6 == parts && wtriangles[ 0 ] > wtriangles[ 1 ] && wtriangles[ 1 ] > 0 && wtriangles[ 2 ] == 0
                 && wparts[ 2 ] > 0 && wparts[ 2 ] < parts && wparts[ 3 ] == 0 && wtriangles[ 3 ] == 0 && wparts[ 4 ] < parts && wtriangles[ 4 ] == 0
                 && backparts == parts && backtriangles == triangles,
                 "kotwienie srodkowe rozebranego lancucha: lina zostala / ucieta / same uchwyty / nic / w budowie, zapis i odczyt" );

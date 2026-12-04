@@ -174,9 +174,11 @@ void add_box( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &
 // r 10, r1 4,5) do liny L35. Zero modelu w środku ucha, czubek "tip" na -Z modelu, płaszczyzna wkładki X-Z, sworzeń wzdłuż Y. Lina
 // obiega wkładkę po promieniu r + r1, schodzi stycznymi do czubka, dalej dwie żyły obok siebie przez złączkę 6311 (BN-86/9317-29;
 // model pionowo, żyły wzdłuż X, ZAŁOŻENIE: zrobiona pod linkę 4 mm - większe skalowane), za złączką krótki koniec (kutasik).
-// Lina odciągu kończy się na linie nośnej końcówką 6303-7 z zaciskami 5270-3 - bez modeli: lina wzdłuż liny nośnej i dwa zaciski
-// zastępcze (prostopadłościany). Lina stalowa (odciąg linowy 09xx, 9832-2, karta 13-0935 poz. 9 / 15): kausza 6305-1 (A120c PN-66/M-80247,
-// do liny 10 mm; model 6305-01 jak 6301 - zero w środku ucha, "tip" na -Z) i dwa ściski 5290-1 zamiast złączki - bez modelu, prostopadłościany
+// Lina odciągu kończy się na linie nośnej końcówką 6303-7 (bez modelu: lina wzdłuż liny nośnej) z dwoma zaciskami 5270-3
+// (złączka kabłąkowa 5270-03). Lina stalowa (odciąg linowy 09xx, 9832-2, karta 13-0935 poz. 9 / 15): kausza 6305-1 (A120c PN-66/M-80247,
+// do liny 10 mm; model 6305-01 jak 6301 - zero w środku ucha, "tip" na -Z) i dwa ściski 5290-01 zamiast złączki.
+// Złączki i ściski na dwóch linach (5270-03/05/06, 5290-01; Jan 2026-12-04): model pionowo, zero między linami, liny wzdłuż Z modelu,
+// jedna w +X, druga w -X
 double constexpr kThimbleSmallRope { 0.0027 };    // m - promień linki, do którego idzie 6301-01
 double constexpr kThimbleSteelRope { 0.004 };     // m - od tego promienia lina stalowa dostaje kauszę 6305 (9832-2: 5 mm)
 double constexpr kThimbleSteelTip { 0.05315 };    // m - czubek 6305-01 (punkt "tip")
@@ -218,10 +220,10 @@ cord_end_at( glm::dvec3 const &Eye, glm::dvec3 const &Into ) {
 }
 
 // kausza z liną: punkty od końca kutasika przez złączkę, czubek, obieg wkładki, z powrotem przez złączkę do wyjścia liny (oś linki
-// za złączką); Fittings - wkładka i złączka. Clips podane - lina stalowa: zamiast złączki środki dwóch ścisków (oś linki, od ucha w głąb)
+// za złączką); Fittings - wkładka i złączka. Steel - lina stalowa: zamiast złączki dwa ściski 5290 (żyły dłużej obok siebie)
 std::vector<glm::dvec3>
 cord_thimble( cord_end_frame const &End, double const Rope, double const Tip, double const Bend, std::string const &Thimble,
-    std::vector<catenary::cantilever_placement> &Fittings, std::vector<glm::dvec3> *Clips = nullptr ) {
+    std::vector<catenary::cantilever_placement> &Fittings, bool const Steel = false ) {
     auto const back { End.into * -1.0 };   // Z wkładki
     auto points { catenary_thimble_path( End.eye, End.into, End.side, Rope, Tip, Bend ) };
     auto const placed = [ &End, &back ]( std::string const &Part, glm::dvec3 const &Position, double const Scale ) {
@@ -239,7 +241,7 @@ cord_thimble( cord_end_frame const &End, double const Rope, double const Tip, do
         return placement;
     };
     Fittings.push_back( placed( Thimble, End.eye, 1.0 ) );
-    if( Clips == nullptr ) {
+    if( false == Steel ) {
         Fittings.push_back( placed( "6311-01", End.eye + End.into * catenary_crimp_at( Tip ), std::max( 1.0, Rope / kCrimpModelRope ) ) );
         return points;
     }
@@ -248,20 +250,33 @@ cord_thimble( cord_end_frame const &End, double const Rope, double const Tip, do
     points[ last - 1 ] = points[ last - 1 ] + End.into * kSteelClipGap;
     points[ last ] = points[ last ] + End.into * kSteelClipGap;
     points[ 0 ] = points[ 0 ] + End.into * ( kSteelClipGap + 0.02 );
-    for( auto const at : { catenary_crimp_at( Tip ), catenary_crimp_at( Tip ) + kSteelClipGap } ) { Clips->push_back( End.eye + End.into * at ); }
+    for( auto const at : { catenary_crimp_at( Tip ), catenary_crimp_at( Tip ) + kSteelClipGap } ) { Fittings.push_back( placed( "5290-01", End.eye + End.into * at, 1.0 ) ); }
     return points;
 }
 
-// koniec liny odciągu na linie nośnej (6303-7 i zaciski 5270-3 bez modeli): lina dochodzi pod linę nośną i biegnie wzdłuż niej
+// koniec liny odciągu na linie nośnej (końcówka 6303-7 bez modelu): lina dochodzi pod linę nośną i biegnie wzdłuż niej, spięta z nią
+// dwiema złączkami kabłąkowymi 5270-03 (lina nośna w +X modelu, odciąg w -X, liny wzdłuż Z modelu)
 std::vector<glm::dvec3>
-cord_on_messenger( glm::dvec3 const &End, glm::dvec3 const &From, double const Rope, std::vector<glm::dvec3> &Clamps ) {
+cord_on_messenger( glm::dvec3 const &End, glm::dvec3 const &From, double const Rope, std::vector<catenary::cantilever_placement> &Fittings ) {
     // wzdłuż toru, w stronę, z której lina przychodzi (bez znaczenia, gdy przychodzi w poprzek)
     glm::dvec3 const along { From.x - End.x >= 0.0 ? 1.0 : -1.0, 0.0, 0.0 };
     auto const under { End - glm::dvec3 { 0.0, 0.0, kMessengerRadius + Rope } };
     std::vector<glm::dvec3> points { under + along * 0.03, under + along * kMessengerTail };
-    // zacisk obejmuje linę nośną (wierzch +kMessengerRadius) i linę odciągu pod nią: środek w połowie
-    Clamps.push_back( End + along * 0.12 - glm::dvec3 { 0.0, 0.0, Rope } );
-    Clamps.push_back( End + along * 0.26 - glm::dvec3 { 0.0, 0.0, Rope } );
+    glm::dvec3 const up { 0.0, 0.0, 1.0 };
+    auto const side { glm::cross( along, up ) };
+    for( auto const at : { 0.12, 0.26 } ) {
+        catenary::cantilever_placement placement;
+        placement.role = "cord_fitting";
+        placement.part = "5270-03";
+        auto const center { ( End + under ) * 0.5 + along * at };
+        for( int row = 0; row < 3; ++row ) {
+            placement.position[ row ] = axis_of( center, row );
+            placement.rotation[ row * 3 + 0 ] = axis_of( up, row );
+            placement.rotation[ row * 3 + 1 ] = axis_of( side, row );
+            placement.rotation[ row * 3 + 2 ] = axis_of( along, row );
+        }
+        Fittings.push_back( placement );
+    }
     return points;
 }
 
@@ -1227,6 +1242,7 @@ vee_clamp_part( double const Area ) {
 struct vee_frame {
     glm::dvec3 wire;
     double heading;
+    glm::dvec3 messenger;               // lina nośna w płaszczyźnie wysięgnika, układ wysięgnika
     glm::dvec3 to_scene( glm::dvec3 const &Local ) const {
         auto const c { std::cos( heading ) }, s { std::sin( heading ) };
         return wire + glm::dvec3 { -Local.x * c + Local.y * s, Local.z, Local.x * s + Local.y * c };
@@ -1243,7 +1259,8 @@ struct vee_frame {
 struct vee_cord {
     glm::dvec3 bottom;                  // środek ucha obejmy 4210, układ wysięgnika
     glm::dvec3 messenger;               // lina nośna w płaszczyźnie wysięgnika
-    std::array<glm::dvec3, 2> top;      // oś liny nośnej w miejscu uchwytów po obu stronach
+    std::array<glm::dvec3, 2> top;      // oś liny nośnej w miejscu uchwytów po obu stronach (linka pojedyncza - tylko top[ 0 ])
+    std::size_t count { 2 };            // 2 - linka V, 1 - linka pojedyncza od ucha do liny (ramiona 106x)
     double rope { 0.002 };
     std::string clamp;                  // uchwyt na linie (część)
     double eye { -0.0285 };             // ucho uchwytu pod osią liny (Z modelu, ujemne)
@@ -1300,6 +1317,23 @@ vee_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placement> 
     return path;
 }
 
+// linka pojedyncza od ucha na dole (obejma 4210 na ramieniu) do liny nośnej: kausza z złączką w uchu na dole, na linie uchwyt 5440,
+// w jego uchu kausza i złączka; punkty od kutasika na dole do kutasika na górze
+std::vector<glm::dvec3>
+single_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placement> &Fittings ) {
+    auto const style { cord_end_style_of( Vee.rope, false ) };
+    auto rope { Vee.top[ 0 ] - Vee.messenger };
+    if( glm::length( rope ) < 1e-6 ) { rope = glm::dvec3 { 1.0, 0.0, 0.0 }; }
+    rope = glm::normalize( rope );
+    auto const eye { vee_clamp( Vee, Vee.top[ 0 ], rope, Fittings ) };
+    auto top { cord_end_at( eye, Vee.bottom - eye ) };
+    if( auto const across { glm::cross( rope, top.into ) }; glm::length( across ) > 1e-6 ) { top.side = glm::normalize( across ); }
+    auto path { cord_thimble( cord_end_at( Vee.bottom, eye - Vee.bottom ), Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
+    auto const upper { cord_thimble( top, Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
+    path.insert( path.end(), upper.rbegin(), upper.rend() );
+    return path;
+}
+
 // lina nośna przęsła Span w odległości Distance (w planie) od miejsca At przy podwieszeniu, w stronę środka przęsła. Sieć z dwiema
 // linami (Ropes > 1): ta, która przy podwieszeniu przechodzi najbliżej At. false - przęsło nie liczone wg typu sieci albo liny tam nie ma.
 // Każde zapytanie liczy przęsło od nowa, więc przy jednej linie tylko jedno
@@ -1327,11 +1361,12 @@ vee_rope_point( TTraction &Span, glm::dvec3 const &At, double const Distance, in
     return found;
 }
 
-// końce linki V z liny przęseł przy podwieszeniu (punkt Point łańcucha: przęsło przed - Point - 1, za - Point); bez przęsła albo liny
-// zostają końce z wysięgnika. Top[ 0 ] - strona -X wysięgnika
+// końce linki z liny przęseł przy podwieszeniu (punkt Point łańcucha: przęsło przed - Point - 1, za - Point); bez przęsła albo liny
+// zostają końce z wysięgnika. Linka V: Top[ 0 ] - strona -X wysięgnika; pojedyncza: koniec z przęsła po swojej stronie
 void
 vee_on_rope( scene_chain &Chain, std::size_t const Point, vee_frame const &Frame, int const Ropes, vee_cord &Vee ) {
-    auto const distance { 0.5 * glm::length( Vee.top[ 1 ] - Vee.top[ 0 ] ) };
+    auto const distance { Vee.count > 1 ? 0.5 * glm::length( Vee.top[ 1 ] - Vee.top[ 0 ] ) : std::abs( Vee.top[ 0 ].x - Vee.messenger.x ) };
+    if( distance < 0.01 ) { return; }
     auto const at { Frame.to_scene( Vee.messenger ) };
     std::array<std::optional<glm::dvec3>, 2> found;   // przęsło przed, za
     for( std::size_t which = 0; which < 2; ++which ) {
@@ -1341,56 +1376,98 @@ vee_on_rope( scene_chain &Chain, std::size_t const Point, vee_frame const &Frame
         if( glm::dvec3 point; vee_rope_point( *Chain.spans[ span ], at, distance, Ropes, point ) ) { found[ which ] = Frame.to_local( point ); }
     }
     auto const gap = []( glm::dvec3 const &A, glm::dvec3 const &B ) { return glm::length( A - B ); };
-    if( found[ 0 ] && found[ 1 ] ) {
+    if( Vee.count > 1 && found[ 0 ] && found[ 1 ] ) {
         auto const straight { gap( *found[ 0 ], Vee.top[ 0 ] ) + gap( *found[ 1 ], Vee.top[ 1 ] ) };
         auto const crossed { gap( *found[ 1 ], Vee.top[ 0 ] ) + gap( *found[ 0 ], Vee.top[ 1 ] ) };
         Vee.top = straight <= crossed ? std::array<glm::dvec3, 2> { *found[ 0 ], *found[ 1 ] } : std::array<glm::dvec3, 2> { *found[ 1 ], *found[ 0 ] };
         return;
     }
+    // pojedyncza albo jedna strona: każdy znaleziony punkt zastępuje najbliższy koniec, o ile jest bliżej niż drugi
     for( auto const &one : found ) {
         if( false == one.has_value() ) { continue; }
-        auto const nearer { gap( *one, Vee.top[ 0 ] ) <= gap( *one, Vee.top[ 1 ] ) ? 0u : 1u };
+        auto const nearer { Vee.count > 1 && gap( *one, Vee.top[ 1 ] ) < gap( *one, Vee.top[ 0 ] ) ? 1u : 0u };
+        if( Vee.count == 1 && gap( *one, Vee.top[ 0 ] ) > distance ) { continue; }   // przęsło po drugiej stronie
         Vee.top[ nearer ] = *one;
     }
 }
 
-// linki V wysięgnika (pary ról cord / cord_2 z jednego ucha) jedną linką z kauszą na dole, bryły do Suspension; zwraca indeksy części
-// zrobionych tutaj (pomija je zwykła pętla linek). Chain / Point - łańcuch i punkt łańcucha podwieszenia (końce z liny przęseł)
+// czy punkt (układ wysięgnika) leży na linie nośnej w płaszczyźnie wysięgnika (koniec linki V / ramienia), a nie na innej części
+bool
+on_messenger( glm::dvec3 const &Point, glm::dvec3 const &Messenger ) {
+    return std::hypot( Point.y - Messenger.y, Point.z - Messenger.z ) < 0.02;
+}
+
+// linki wysięgnika do liny nośnej (Cu, z bryłą): pary ról R / R_2 z jednego ucha (linka V: cord / cord_2, ramiona 106x arms_cord.N /
+// arms_cord.N_2) jedną linką z kauszą na dole, linki ramion pojedyncze (arms_cord.N, każde ramię pionowo do liny) z uchwytem na linie.
+// Bryły do Suspension; zwraca indeksy części zrobionych tutaj (pomija je zwykła pętla linek). Chain / Point - łańcuch i punkt łańcucha
+// podwieszenia (końce z liny przęseł)
 std::set<std::size_t>
 vee_cords( catenary::cantilever_result const &Result, catenary::cantilever_catalog const &Catalog, vee_frame const &Frame,
     scene_chain &Chain, std::size_t const Point, scene_suspension &Suspension, std::vector<catenary::cantilever_placement> &Fittings ) {
     std::set<std::size_t> done;
     auto const *type { Chain.data.type.empty() ? nullptr : catenary::types().find( Chain.data.type ) };
     auto const area { type != nullptr && type->messenger_wire.area > 0.0 ? type->messenger_wire.area * 1e6 : 120.0 };
+    auto const ropes { type != nullptr ? type->type.messenger_count : 1 };
     auto const &parts { Result.parts };
-    for( std::size_t second = 0; second < parts.size(); ++second ) {
-        auto const &role { parts[ second ].role };
-        if( role.rfind( "cord_2", 0 ) != 0 ) { continue; }
-        auto const pair { std::ranges::find_if( parts, [ &role ]( catenary::cantilever_placement const &Other ) { return Other.role == "cord" + role.substr( 6 ); } ) };
-        auto const *part { Catalog.part( parts[ second ].part ) };
-        if( pair == parts.end() || part == nullptr || part->solid <= 0.0 || part->steel ) { continue; }
+    auto const role_index = [ &parts ]( std::string const &Role ) {
+        return static_cast<std::size_t>( std::ranges::find_if( parts, [ &Role ]( catenary::cantilever_placement const &Other ) { return Other.role == Role; } ) - parts.begin() ); };
+    for( std::size_t index = 0; index < parts.size(); ++index ) {
+        auto const &role { parts[ index ].role };
+        auto const paired { role.size() > 2 && role.ends_with( "_2" ) };
+        auto const partner { paired ? role_index( role.substr( 0, role.size() - 2 ) ) : parts.size() };
+        auto const single { false == paired && role.rfind( "arms_cord", 0 ) == 0 && role.rfind( "arms_cord_clamp", 0 ) != 0 && role_index( role + "_2" ) == parts.size() };
+        auto const *part { Catalog.part( parts[ index ].part ) };
+        if( ( partner == parts.size() && false == single ) || part == nullptr || part->solid <= 0.0 || part->steel ) { continue; }
         vee_cord vee;
-        glm::dvec3 bottom2;
-        cord_ends( *pair, *part, vee.bottom, vee.top[ 0 ] );
-        cord_ends( parts[ second ], *part, bottom2, vee.top[ 1 ] );
-        if( glm::length( bottom2 - vee.bottom ) > 0.01 ) { continue; }
-        vee.messenger = ( vee.top[ 0 ] + vee.top[ 1 ] ) * 0.5;
+        vee.messenger = Frame.messenger;
         vee.rope = part->solid;
+        vee.count = single ? 1 : 2;
+        cord_ends( parts[ single ? index : partner ], *part, vee.bottom, vee.top[ 0 ] );
+        if( false == single ) {
+            glm::dvec3 bottom2;
+            cord_ends( parts[ index ], *part, bottom2, vee.top[ 1 ] );
+            if( glm::length( bottom2 - vee.bottom ) > 0.01 || false == on_messenger( vee.top[ 1 ], vee.messenger ) ) { continue; }
+            vee.messenger.x = 0.5 * ( vee.top[ 0 ].x + vee.top[ 1 ].x );
+        }
+        if( false == on_messenger( vee.top[ 0 ], vee.messenger ) ) { continue; }
         vee.clamp = vee_clamp_part( area );
         if( glm::dvec3 eye; CatenaryFittings.point != nullptr && CatenaryFittings.point( Catalog.models() + vee.clamp + ".t3d", "eye", eye ) && eye.y < -1e-3 ) { vee.eye = eye.y; }
-        vee_on_rope( Chain, Point, Frame, type != nullptr ? type->type.messenger_count : 1, vee );
+        vee_on_rope( Chain, Point, Frame, ropes, vee );
         std::vector<glm::dvec3> scenepath;
-        for( auto const &point : vee_cord_path( vee, Fittings ) ) { scenepath.push_back( Frame.to_scene( point ) ); }
+        for( auto const &point : single ? single_cord_path( vee, Fittings ) : vee_cord_path( vee, Fittings ) ) { scenepath.push_back( Frame.to_scene( point ) ); }
         add_tube( Suspension.copper, scenepath, vee.rope );
-        for( auto const &end : vee.top ) {
-            auto const a { Frame.to_scene( end ) }, b { Frame.to_scene( vee.bottom ) };
+        for( std::size_t end = 0; end < vee.count; ++end ) {
+            auto const a { Frame.to_scene( vee.top[ end ] ) }, b { Frame.to_scene( vee.bottom ) };
             Suspension.cord_lines.push_back( { a.x, a.y, a.z } );
             Suspension.cord_lines.push_back( { b.x, b.y, b.z } );
         }
-        done.insert( second );
-        done.insert( static_cast<std::size_t>( pair - parts.begin() ) );
+        done.insert( index );
+        if( false == single ) { done.insert( partner ); }
     }
     return done;
+}
+
+// uchwyt równoległy dwóch lin (5560 / 5570, Jan 2026-12-04): lina nośna wzdłuż X modelu od zera do "wire_1_end" (9 cm), druga lina
+// kParallelDrop niżej. Część w układzie wysięgnika: środek uchwytu w At na osi liny nośnej, lina nośna wzdłuż Along (poziomo)
+double constexpr kParallelDrop { 0.03 };
+double constexpr kParallelLength { 0.09 };
+
+catenary::cantilever_placement
+parallel_clamp( std::string const &Part, glm::dvec3 const &At, glm::dvec3 const &Along ) {
+    glm::dvec3 const up { 0.0, 0.0, 1.0 };
+    auto const along { glm::normalize( Along - up * glm::dot( Along, up ) ) };
+    auto const across { glm::cross( up, along ) };
+    auto const origin { At - along * ( 0.5 * kParallelLength ) };
+    catenary::cantilever_placement placement;
+    placement.role = "cord_fitting";
+    placement.part = Part;
+    for( int row = 0; row < 3; ++row ) {
+        placement.position[ row ] = axis_of( origin, row );
+        placement.rotation[ row * 3 + 0 ] = axis_of( along, row );
+        placement.rotation[ row * 3 + 1 ] = axis_of( across, row );
+        placement.rotation[ row * 3 + 2 ] = axis_of( up, row );
+    }
+    return placement;
 }
 
 // Probe: tylko złożenie bez wstawiania części, wynik solvera trafia tam (zwraca 1, gdy się złożył)
@@ -1814,6 +1891,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     // słupa (tył regulowany po drugiej stronie, jak 6130-00), linka 9812-6 (4 m) łukiem do liny nośnej. Układ jak w mocowaniach: zero na
     // płaszczyźnie przylegania, słup w +Y; słup przechylony - odgromnik z nim (obrót części słupa)
     std::string arresterskin, arresterskin_default;   // tekstura odgromnika z wpisu ("skin"), jak przy wysięgnikach 6130; pusta - tekstura osprzętu
+    std::vector<catenary::cantilever_placement> arresterfittings;   // uchwyt równoległy linki odgromnika na linie nośnej (do kausz i złączek)
     if( data.arrester && data.has_pole ) {
         catenary::cantilever_pole liftedpole;
         auto const *pole { entry_pole( Catalog, data.pole_type, pole_owner( Suspension ).pole_lift, liftedpole ) };
@@ -1887,7 +1965,8 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
                 arresterskin = arm->skin;
                 arresterskin_default = arm->skin_default;
                 // linka 9812-6: od punktu "wire" odgromnika łukiem (długość 4,00 m z karty 0681) do uchwytu równoległego na linie nośnej,
-                // 1 m wzdłuż toru od uchwytu liny (uchwyt równoległy 5560/5500/5570/5550 - na razie bez modelu)
+                // 1 m wzdłuż toru od uchwytu liny, w uchwycie równoległym (karty 0683 / 0684: 5560-5 / 5570-6; modele 5560-01 / 5570-02 -
+                // ZAŁOŻENIE: -01 / -02 Jana to wykonania 5 / 6 z karty) - linka w nim 3 cm pod liną nośną
                 if( inchain ) {
                     // punkty modelu (przyłącze wire_2 i kierunek wire_2_end, użytkownik 2026-11-21) obrócone razem z modelem
                     auto const modelpoint = [ & ]( double const *Point ) {
@@ -1908,6 +1987,11 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
                     };
                     // linka sztywna (użytkownik 2026-11-21: ma się wyginać łukami, nie zwisać): z uchwytu równoległego wychodzi wzdłuż liny
                     // w stronę słupa, w przyłącze wchodzi w kierunku wire_2 -> wire_2_end
+                    auto const *chaintype { carrying->data.type.empty() ? nullptr : catenary::types().find( carrying->data.type ) };
+                    auto const code { chaintype != nullptr ? chaintype->type.code : 0 };
+                    arresterfittings.push_back( parallel_clamp( ( code == 4 || code == 10 ) ? "5560-01" : "5570-02",
+                        glm::dvec3 { to.position[ 0 ], to.position[ 1 ], to.position[ 2 ] }, glm::dvec3 { -1.0, 0.0, 0.0 } ) );
+                    to.position[ 2 ] -= kParallelDrop;
                     auto towardpole { to };
                     towardpole.position[ 0 ] -= 1.0;
                     auto const rope { inscene( to ) }, lug { inscene( from ) };
@@ -1986,7 +2070,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto const scene { catenary::cantilever_to_scene( point, heading ) };
         return glm::dvec3 { Wire.x + scene.offset[ 0 ], Wire.y + scene.offset[ 1 ], Wire.z + scene.offset[ 2 ] };
     };
-    std::vector<catenary::cantilever_placement> cordfittings;
+    std::vector<catenary::cantilever_placement> cordfittings { arresterfittings };
     std::vector<glm::dvec3> thimbles;   // ucha z wkładką: druga w tym samym uchu (para lin ramion) obok, wzdłuż sworznia
     // linka V wysięgu pomocniczego: jedna linka przez kauszę na dole, końce na linie przęseł (Jan 2026-12-04)
     std::set<std::size_t> veeparts;
@@ -1994,7 +2078,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto const &names { carrying->data.suspensions };
         auto const offset { carrying->data.anchor_start.empty() ? 0u : 1u };
         auto const position { static_cast<std::size_t>( std::ranges::find( names, data.name ) - names.begin() ) };
-        veeparts = vee_cords( result, Catalog, vee_frame { Wire, heading }, *carrying, position + offset, Suspension, cordfittings );
+        veeparts = vee_cords( result, Catalog, vee_frame { Wire, heading, glm::dvec3 { 0.0, input.messenger.y, input.messenger.z } }, *carrying, position + offset, Suspension, cordfittings );
     }
     for( auto const &placement : result.parts ) {
         auto const *catalogued { inchain ? Catalog.part( placement.part ) : nullptr };
@@ -2010,8 +2094,6 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto const reserve { catenary_crimp_at( style.tip ) + 0.07 + ( style.steel ? kSteelClipGap : 0.0 ) };
         auto const dressed { ( false == catalogued->steel || style.steel ) && role != "rope_tie" && span > 2.0 * reserve + 0.05 };
         std::vector<glm::dvec3> path;
-        std::vector<glm::dvec3> clamps;
-        std::vector<glm::dvec3> clips;
         auto const into { span > 1e-6 ? ( to - from ) / span : glm::dvec3 { 0.0, 0.0, -1.0 } };
         auto const thimble_at = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into ) {
             auto frame { cord_end_at( Eye, Into ) };
@@ -2020,13 +2102,13 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             auto const taken { std::ranges::count_if( thimbles, [ &Eye ]( glm::dvec3 const &Other ) { return glm::length( Other - Eye ) < 0.01; } ) };
             frame.eye = Eye + pin * ( style.width * static_cast<double>( taken ) );
             thimbles.push_back( Eye );
-            return cord_thimble( frame, rope, style.tip, style.bend, style.thimble, cordfittings, style.steel ? &clips : nullptr );
+            return cord_thimble( frame, rope, style.tip, style.bend, style.thimble, cordfittings, style.steel );
         };
         if( dressed && false == passes_on( from, into ) ) { path = thimble_at( from, into ); }
         else { path.push_back( from ); }
         if( dressed && ( role == "rope_end" || role == "rope_upper" ) ) {
             // lina odciągu na linie nośnej
-            auto const tail { cord_on_messenger( to, from, rope, clamps ) };
+            auto const tail { cord_on_messenger( to, from, rope, cordfittings ) };
             path.insert( path.end(), tail.begin(), tail.end() );
         }
         else if( dressed && false == passes_on( to, into * -1.0 ) ) {
@@ -2040,15 +2122,6 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         // z bliska bryła (stalowe w kolorze stali, Cu w kolorze przewodów), z daleka odcinek w liniach przęsła
         auto &solid { catalogued->steel ? Suspension.steel : Suspension.copper };
         add_tube( solid, scenepath, rope );
-        for( auto const &clamp : clamps ) {
-            auto const center { inscene( clamp ) };
-            add_box( solid, center, inscene( clamp + glm::dvec3 { 1.0, 0.0, 0.0 } ) - center, 0.035, 2.0 * ( kMessengerRadius + rope ) + 0.006 );
-        }
-        // ściski 5290 na podwójnej linie stalowej przy kauszach (zastępcze, wzdłuż liny)
-        for( auto const &clip : clips ) {
-            auto const center { inscene( clip ) };
-            add_box( solid, center, inscene( clip + into ) - center, 0.030, 4.2 * rope + 0.008 );
-        }
         auto const a { inscene( from ) }, b { inscene( to ) };
         Suspension.cord_lines.push_back( { a.x, a.y, a.z } );
         Suspension.cord_lines.push_back( { b.x, b.y, b.z } );
@@ -4355,6 +4428,55 @@ span_y_at( scene_chain const &Chain, catenary::network_definition const &Type, s
 // kotwienie środkowe łańcucha (karty 63-0406 / 0408): przy podwieszeniu "middle" lina kotwienia zaciśnięta na linie nośnej 1,00 m
 // z każdej strony, dalej do słupów sąsiednich podwieszeń (tam 4430 w uchwytach i łańcuch z izolatorem - urządzenie <karta>
 // i <karta>-2 z regulacją), w połowie obu przęseł V 1,50 + 1,50 m do przewodu jezdnego. Lina, V i zaciski jako bryły (bez modeli)
+// uchwyt równoległy liny kotwienia środkowego na linie nośnej wg kodu sieci (karta 63-0406 poz. 8: 5560-5 w sieciach 4 i 10, 5570-5
+// w pozostałych). Modele Jana 5560-01 / 5570-01 (5570-02 - nieużyty): lina nośna wzdłuż X modelu od zera do "wire_1_end" (9 cm),
+// lina kotwienia pod nią od "wire_2_start" (3 cm niżej)
+std::string
+middle_clamp_part( int const Code ) {
+    return ( Code == 4 || Code == 10 ) ? "5560-01" : "5570-01";
+}
+
+// część osprzętu z modelu ustawiona osiami w scenerii: X / Y / Z modelu (Blender) jako kierunki w scenerii (y w górę) - wpis node
+// i położenie zera modelu
+std::string
+scene_axes_entry( std::string const &Model, std::string const &Skin, double const RangeMax, double const RangeMin, std::array<glm::dvec3, 3> const &Axes ) {
+    // układ wysięgnika przy kierunku 0: x scenerii = -X, y = Z, z = Y
+    catenary::cantilever_placement placement;
+    for( int column = 0; column < 3; ++column ) {
+        auto const &axis { Axes[ static_cast<std::size_t>( column ) ] };
+        placement.rotation[ 0 * 3 + column ] = -axis.x;
+        placement.rotation[ 1 * 3 + column ] = axis.z;
+        placement.rotation[ 2 * 3 + column ] = axis.y;
+    }
+    auto const scened { catenary::cantilever_to_scene( placement, 0.0 ) };
+    return "node " + text_number( RangeMax, 1 ) + " " + text_number( RangeMin, 1 ) + " none model 0 0 0 0 " + Model + ".t3d " + Skin
+        + " angles " + text_number( scened.angles[ 0 ] ) + " " + text_number( scened.angles[ 1 ] ) + " " + text_number( scened.angles[ 2 ] ) + " endmodel";
+}
+
+// uchwyt równoległy Part na linie nośnej w punkcie At (środek uchwytu na osi liny nośnej), lina wzdłuż Along (w planie)
+void
+middle_clamp( scene_chain &Chain, std::string const &Part, glm::dvec3 const &At, glm::dvec3 const &Along ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr ) { return; }
+    glm::dvec3 along { Along.x, 0.0, Along.z };
+    if( glm::length( along ) < 1e-6 ) { return; }
+    along = glm::normalize( along );
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const model { catalog->models() + Part };
+    glm::dvec3 end { 0.09, 0.0, 0.0 };   // "wire_1_end" w układzie modelu silnika: x = -X Blendera
+    if( CatenaryFittings.point != nullptr ) { CatenaryFittings.point( model + ".t3d", "wire_1_end", end ); }
+    auto const length { std::abs( end.x ) > 1e-3 ? std::abs( end.x ) : 0.09 };
+    auto const &data { Chain.data };
+    auto const entry { scene_axes_entry( model, cord_fitting_skin( data.state ), data.range_max > 0.0 ? data.range_max : 1000.0, data.range_min,
+        { along, glm::cross( up, along ), up } ) };
+    auto const at { At - along * ( 0.5 * length ) };
+    if( auto *model3d { simulation::State.create_model( entry, "none", at ) }; model3d != nullptr ) {
+        catenary_part_detach( model3d );
+        part_rail_near( model3d, Chain.file, at );
+        Chain.middle_parts.push_back( model3d );
+    }
+}
+
 void
 assemble_middle( scene_chain &Chain ) {
     for( auto *part : Chain.middle_parts ) { catenary_part_delete( part ); }
@@ -4672,10 +4794,12 @@ assemble_middle( scene_chain &Chain ) {
         };
         add_tube( solid, stiff( a, unit( messengerat( 0.5 - reach + step ) - a ), wiremiddle, wiredirection ), ropeheight );
         add_tube( solid, stiff( wiremiddle, wiredirection, b, unit( b - messengerat( 0.5 + reach - step ) ) ), ropeheight );
-        // bryły zastępcze: zaciski 5560/5570 (na linie nośnej przy słupie środkowym i na końcach V), złączka 6410 na przewodzie
-        if( false == tee ) { add_box( solid, clamp, towards, 0.10, 0.045 ); }
-        add_box( solid, a, alongspan, 0.08, 0.04 );
-        add_box( solid, b, alongspan, 0.08, 0.04 );
+        // uchwyty równoległe liny kotwienia na linie nośnej (karta 63-0406 poz. 8: 5560-5 w sieciach 4 i 10, 5570-5 w pozostałych; Jan
+        // 2026-12-04: modele 5560-01 / 5570-01) przy słupie środkowym i na końcach V; złączka 6410 na przewodzie - bryła zastępcza
+        auto const parallel { middle_clamp_part( type != nullptr ? type->type.code : 0 ) };
+        if( false == tee ) { middle_clamp( Chain, parallel, clamp, towards ); }
+        middle_clamp( Chain, parallel, a, alongspan );
+        middle_clamp( Chain, parallel, b, alongspan );
         add_box( solid, wiremiddle, alongspan, 0.10, 0.05 );
     }
 }

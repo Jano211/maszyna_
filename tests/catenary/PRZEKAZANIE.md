@@ -19,6 +19,40 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-04 21:50 – linki ramion 106x na linie, uchwyty równoległe 5560 / 5570 kotwienia środkowego (exe NIESPRAWDZONE)
+- `vee_cords` ogólniej: pary ról R / R_2 z jednego ucha na linie nośnej (cord / cord_2, arms_cord.N / arms_cord.N_2) - linka V; linki
+  ramion pojedyncze (arms_cord.N, para ramion 106x - każde pionowo) - `single_cord_path`: kausza + 6311 w uchu 4210 na ramieniu, na linie
+  5440 z kauszą i złączką. Koniec na linie z przęsła po swojej stronie (`vee_on_rope`, count 1). „Na linie” = Y/Z jak lina nośna
+  wysięgnika (input.messenger, `on_messenger` 2 cm) - linki ramion do otworów ukośnika (1054 itp.) bez zmian.
+- Kotwienie środkowe (karta 63-0406 poz. 8): 6 uchwytów równoległych na linie nośnej (2 przy słupie środkowym / dźwigarze, 4 na końcach
+  V) z modeli - 5560-01 w sieciach o kodzie 4 i 10, 5570-01 w pozostałych (`middle_clamp_part`); model: lina nośna wzdłuż X od zera do
+  "wire_1_end" (9 cm), lina kotwienia 3 cm niżej - środek uchwytu w punkcie dawnej bryły. Lina kotwienia nadal kończy się w osi liny
+  nośnej (nie 3 cm niżej). 6410 (złączka V na przewodzie) dalej bryłą.
+- Jan 21:55: „musisz czytać karty z katalogów” - o zastosowanie części nie pytać, szukać w kartach. OCR tabel tomów 1, 2, 4
+  (`z- KATALOG n -z.pdf`, dolna część strony, tesseract --psm 6) słaby, ale wystarcza do znalezienia numeru karty.
+- 5570 (tom 5 s. 100, BN-81/9317-12): wyk. 5 = 120-70, wyk. 6 = 120-95; kotwienie środkowe 0406 - 5570-5, odgromniki 0684 - 5570-6, 0683 -
+  5560-5. ZAŁOŻENIE: modele Jana 5570-01 / -02 = wyk. 5 / 6 (5560-01 = 5560-5). Odgromnik: uchwyt równoległy z modelu (`parallel_clamp`,
+  5560-01 w sieciach 4 / 10, inaczej 5570-02), linka 9812-6 zaczyna się 3 cm pod liną nośną (wire_2 modelu).
+- 5340 (tom 5 s. 87, uchwyty równoległe podwójne, ucho Ø12): jedyna karta - 33-0565 „Dodatkowy przewód jezdny z podwieszeniem” (zespoły
+  specjalne, tom 1 s. 164): krótki dodatkowy przewód 9871-1 (24 / 30 / 35 / 40 m, końce odgięte) przy przewodzie jezdnym, spięty 4 x 5340-1
+  (0,15 m i 0,10 m od końców wg rysunku), wisi na dwóch odwróconych V z linki 9811-1 (po 2 x 1,00 m): na linie 5440-7 z kauszą 6301 i 6311,
+  na dole kausze w uszach 5340. Nowa funkcja (edytor + przęsło) - na listę, jeszcze nie robione. Modele 5340-01/02: zero w uchu,
+  "wire_1" / "wire_2" w osiach przewodów (19,6 mm rozstawu, wyk. 1 - 5 mm różnicy wysokości).
+- 5210 (tom 5 s. 81, złączka przewodu jezdnego śrubowa KUCA 5210-3, 170 mm, 6 x M12): w tabelach kart tomów 1, 2, 4 nie znaleziona -
+  złączka do łączenia przewodu jezdnego (naprawy, łączenie odcinków). Jeszcze niepodpięta.
+- Stary Kolprojekt, karta 0601 (Jan 21:55): połączenia prądowe bez 6601 / 6605 - linka przez oczko i zacisk mostkowy. Przy połączeniach
+  starej normy zrobić osobno (najpierw odczytać kartę).
+- 6601 / 6605 (tom 5 s. 180 / 181): tuleja Ø32 / Ø22 wewn., 40 mm, na linkę łączącą zaprasowaną, hak na przewód (6601: Djp100 / 150,
+  a 21 / 22, b 9 / 10, R 6 / 7) albo linę (6605-6 L95-L120: a 33, b 14,5, R1 8, R2 6,5; 6605-8 L150: 36, 17, 11, 8). Linka 9815-9 wg
+  traction_supports.txt to L185, a kConnectorRadius w kodzie 6,3 mm („ok. 95 mm2”) - do wyjaśnienia.
+
+## START TUTAJ – 2026-12-04 21:35 – złączki 5270-03 i ściski 5290-01 z modeli (exe NIESPRAWDZONE)
+- Modele Jana (21:28): 5270-03/05/06 i 5290-01 stoją pionowo, zero między dwiema linami, liny wzdłuż Z modelu, jedna w +X, druga w -X
+  (jak 6311). 5270-03 zmieniony o 21:28 - wzięta nowa wersja.
+- Lina stalowa przy kauszy 6305: dwa 5290-01 (cord_thimble, Steel) zamiast prostopadłościanów. Koniec odciągu sieci na linie nośnej
+  (cord_on_messenger): dwie 5270-03 w miejscu dawnych prostopadłościanów, lina nośna w +X modelu, odciąg w -X; 6303-7 dalej bez modelu.
+  Jan 21:20: zamiast próbować 5270-03 na stali (a 18 mm, pod L35) od razu zrobił 5290. 5270-05/06 jeszcze nieużyte.
+
 ## START TUTAJ – 2026-12-04 21:00 – linka V wysięgu pomocniczego jedną linką, kausza 6305 na linach stalowych (exe NIESPRAWDZONE)
 - Źródła: Kolprojekt 2003 (`z- KATALOG 3 -z.pdf`, karta 23-1280: poz. 29 / 32 / 33 przy linie, 10 / 29 / 33 na dole; 6309-3 przekreślone,
   wpisane 5440-6, na 1201-1206 „5440-7(6)”) i stary 13-0935 (kolprojekt1.pdf s. 261: 6301-1 ×3, 6309-1 ×2, 6311-1 ×3; lina 9832-2:
