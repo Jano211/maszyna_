@@ -116,10 +116,11 @@ fitting_build( std::string const &Model, int const Lod, std::vector<catenary_fit
     auto const &mesh { entry.lods[ static_cast<std::size_t>( std::clamp( Lod, 0, kFittingLods - 1 ) ) ] };
     Out.reserve( Out.size() + mesh.size() * Places.size() );
     for( auto const &place : Places ) {
-        glm::dvec3 along { place.along.x, 0.0, place.along.z };
+        // "up" pionowo (zwykłe części) - "along" rzutowane na poziom jak dotąd; inny (kausze wieszaków) - na płaszczyznę prostopadłą
+        auto const up { glm::normalize( place.up ) };
+        auto along { place.along - up * glm::dot( place.along, up ) };
         if( glm::length( along ) < 1e-9 ) { continue; }
         along = glm::normalize( along );
-        glm::dvec3 const up { 0.0, 1.0, 0.0 };
         auto const across { glm::cross( up, along ) };
         glm::mat3 const turn { glm::vec3( across ), glm::vec3( up ), glm::vec3( along ) };
         auto const offset { place.position - Origin };
