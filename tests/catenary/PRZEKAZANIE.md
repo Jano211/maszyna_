@@ -26,6 +26,16 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-05 15:30 – przyłącza przewodu wzmacniającego (0621 / 0622) i drobnica uszynień (exe NIESPRAWDZONE)
+
+- Jan 14:41: modele dla uszynień i przewodów wzmacniających, drobnica przyłączy, przyłącza przewodów wzmacniających do sieci
+  („w starym Kolprojekcie cz. 1”). Stary Kolprojekt czyta się teraz z obrazów stron (`pdfimages -j` → /home/claude/ko1, stopki OCR
+  w footers.txt) – karty 23-0621 / 23-0622 na s. 216 / 217, zespoły uszynień 0800 na s. 235–251.
+- Kod: `connection … 0650` do sekcji przewodu wzmacniającego AFL bierze zaciski z 0621 / 0622 (`feeder_clamps`: 5400-06, 5590-01 / -02
+  wg przekroju liny, 5630-05 / -08 wg AFL); bez modelu (punkt "wire_1") - bryła zastępcza (`clamp_model_exists`). Przewód rozdzielczy
+  (L185) bez zmian (6601 / 6605). Test te „przewod wzmacniajacy z siecia (0621/0622)”.
+- Lista modeli do zrobienia: MODELE.md I i J (wpisy „remanent 2026-12-05”), tabela w INWENTARYZACJA.md.
+
 ## START TUTAJ – 2026-12-05 16:00 – remanent względem katalogów (INWENTARYZACJA.md)
 
 - Jan 13:26: „przeryć kolprojekty pod względem uproszczeń konstrukcyjnych względem katalogu” (wysięgniki, konstrukcje, uszynienia,

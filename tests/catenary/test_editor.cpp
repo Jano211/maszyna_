@@ -1465,8 +1465,17 @@ int main( int, char *argv[] ) {
             catenary::chain::connection connection;
             connection.after = "f2"; connection.card = "0650"; connection.other = "wz1"; connection.at = 5.0;
             joined.connections.push_back( connection );
+            auto const createdfrom { simulation::State.created.size() };
             catenary_chain_update( 0, joined );
             auto const triangles { catenary_chain_connections( 0 ) };
+            // wz1 to przewód wzmacniający AFL 70: zaciski z kart 23-0621 / 0622 (5400 / 5590 / 5630), nie 6601 / 6605 przewodu rozdzielczego
+            std::size_t newclamps { 0 };
+            for( auto item { createdfrom }; item < simulation::State.created.size(); ++item ) {
+                auto const &made { simulation::State.created[ item ].entry };
+                if( made.find( "6601-01" ) != std::string::npos || made.find( "6605-01" ) != std::string::npos ) { ++newclamps; }
+            }
+            std::printf( "  przewod wzmacniajacy z siecia (0621/0622): zaciskow 6601/6605 %zu (ma byc 0)\n", newclamps );
+            good = good && newclamps == 0;
             catenary::disconnector item;
             item.name = "Odr1"; item.card = "0661"; item.from_chain = "nf"; item.from_point = "f2"; item.to_chain = "wz1"; item.to_point = "-";
             auto const index { catenary_disconnector_add( catenary_chain_file( 0 ), item ) };
