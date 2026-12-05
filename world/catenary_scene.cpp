@@ -5272,6 +5272,17 @@ struct connector_clamp {
     std::string part;
     glm::dvec3 at;      // oś przewodu / liny, sceneria
     glm::dvec3 along;   // kierunek przewodu
+    bool flip { false };    // model obrócony o 180° wokół przewodu (tuleja modelu po drugiej stronie niż potrzeba)
+};
+
+// kształt zacisku z modelu (Jan 2026-12-05: 5400, 5590, 5630): przewód przez zacisk "wire_1_start" - "wire_1_end", linka przez tuleję
+// "wire_2_start" - "wire_2_end"; środek przewodu w zacisku (układ jak w Blenderze: x wzdłuż, z w górę), tuleja nad nim (+) albo pod nim (-),
+// połowa długości tulei. 6601 / 6605: zero w osi przewodu, tuleja w punkcie "wire_1" (40 mm); bez modelu - jak 6601 / 6605
+struct clamp_shape {
+    glm::dvec3 center { 0.0 };
+    double lift { 0.0 };
+    double half { 0.02 };
+    bool known { false };
 };
 using connector_clamps = std::vector<connector_clamp>;
 
@@ -5333,6 +5344,38 @@ connector_barrels( connector_cut &Cut ) {
     for( auto &rope : Cut.ropes ) { rope.y += kRopeBarrel; }
 }
 
+clamp_shape
+clamp_shape_of( std::string const &Part ) {
+    clamp_shape shape;
+    auto const *catalog { cantilevers() };
+    if( Part.empty() || catalog == nullptr || CatenaryFittings.point == nullptr ) { return shape; }
+    auto const file { catalog->models() + Part + ".t3d" };
+    glm::dvec3 probe;
+    if( false == CatenaryFittings.point( file, "wire_1_end", probe ) ) { return shape; }   // nie ma modelu
+    // punkty w układzie modelu silnika (x = -X Blendera, y = Z, z = Y)
+    auto const read = [ &file ]( char const *Name ) {
+        glm::dvec3 point { 0.0 };
+        CatenaryFittings.point( file, Name, point );
+        return glm::dvec3 { -point.x, point.z, point.y };
+    };
+    auto const s1 { read( "wire_1_start" ) }, e1 { read( "wire_1_end" ) }, s2 { read( "wire_2_start" ) }, e2 { read( "wire_2_end" ) };
+    if( glm::length( e1 - s1 ) < 1e-6 ) { return shape; }
+    shape.center = ( s1 + e1 ) * 0.5;
+    if( glm::length( e2 - s2 ) > 1e-6 ) {
+        shape.lift = ( ( s2 + e2 ) * 0.5 - shape.center ).z;
+        shape.half = 0.5 * glm::length( e2 - s2 );
+        shape.known = true;
+    }
+    return shape;
+}
+
+// wysokość tulei nad osią przewodu (Rope - pod liną / przewodem nad siecią, inaczej nad przewodem jezdnym)
+double
+clamp_lift( std::string const &Part, bool const Rope ) {
+    if( auto const shape { clamp_shape_of( Part ) }; shape.known ) { return Rope ? -std::abs( shape.lift ) : std::abs( shape.lift ); }
+    return Rope ? kRopeBarrel : kWireBarrel;
+}
+
 // zacisk w tulei Barrel (Rope - na linie, inaczej na przewodzie jezdnym): do listy modeli, bez listy - bryła zastępcza
 // Part: inny zacisk niż 6601 / 6605 (połączenie przewodu wzmacniającego 23-0621 / 0622: 5400 / 5590 / 5630) - stawiany tylko, gdy jest
 // jego model (punkt "wire_1" jak w 6601 / 6605), inaczej bryła zastępcza
@@ -5346,12 +5389,15 @@ clamp_model_exists( std::string const &Part ) {
 void
 connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex> &Solid, bool const Rope, glm::dvec3 const &Barrel, glm::dvec3 const &Along,
     std::string const &Part = {} ) {
-    auto const at { Barrel - glm::dvec3 { 0.0, Rope ? kRopeBarrel : kWireBarrel, 0.0 } };
+    auto const at { Barrel - glm::dvec3 { 0.0, clamp_lift( Part, Rope ), 0.0 } };
     if( Clamps == nullptr || ( false == Part.empty() && false == clamp_model_exists( Part ) ) ) {
         add_box( Solid, at, Along, 0.08, Rope ? 0.04 : 0.035 );
         return;
     }
-    Clamps->push_back( { Part.empty() ? ( Rope ? "6605-01" : "6601-01" ) : Part, at, Along } );
+    // tuleja modelu po złej stronie przewodu (5630: nad przewodem AFL, linka przychodzi z dołu) - model obrócony wokół przewodu
+    auto const shape { clamp_shape_of( Part ) };
+    auto const flip { shape.known && ( shape.lift < 0.0 ) != Rope };
+    Clamps->push_back( { Part.empty() ? ( Rope ? "6605-01" : "6601-01" ) : Part, at, Along, flip } );
 }
 
 // linka połączenia prądowego przez tuleje zacisków 6601 / 6605 (Jan 2026-12-04): w każdej tulei płasko wzdłuż przewodu przez całe
@@ -5369,8 +5415,11 @@ struct connector_node {
 };
 using connector_nodes = std::vector<connector_node>;
 
+// At - tuleja 6601 / 6605 (przekrój po connector_barrels); inny zacisk (Part) - tuleja na wysokości z jego modelu
 connector_node barrel_node( glm::dvec3 const &At, glm::dvec3 const &Along, bool const Rope, double const Lift = 0.0, std::string const &Part = {} ) {
-    return { At, plan_direction( Along ), Rope, Lift, Part };
+    auto at { At };
+    if( false == Part.empty() ) { at.y += clamp_lift( Part, Rope ) - ( Rope ? kRopeBarrel : kWireBarrel ); }
+    return { at, plan_direction( Along ), Rope, Lift, Part };
 }
 
 // kierunek linki w tulei węzła Index: w stronę przesunięcia od poprzedniego węzła wzdłuż przewodu; tuleja prawie w poprzek
@@ -5398,7 +5447,8 @@ connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_verte
     for( std::size_t index = 0; index < Nodes.size(); ++index ) {
         auto const &node { Nodes[ index ] };
         auto const &heading { headings[ index ] };
-        auto const entry { node.at - heading * kBarrelHalf };
+        auto const half { node.part.empty() ? kBarrelHalf : clamp_shape_of( node.part ).half };
+        auto const entry { node.at - heading * half };
         if( index == 0 ) { points.push_back( entry ); }
         else {
             auto const from { points.back() };
@@ -5412,7 +5462,7 @@ connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_verte
             }
         }
         if( glm::length( heading ) > 0.5 ) {
-            points.push_back( node.at + heading * kBarrelHalf );
+            points.push_back( node.at + heading * half );
             connector_clamp_at( Clamps, Solid, node.rope, node.at, node.along, node.part );
         }
     }
@@ -5619,7 +5669,7 @@ struct line_clamps {
 // zaciski połączenia przewodu wzmacniającego AFL z siecią wg starego Kolprojektu (kolprojekt1.pdf s. 216-217, karty 23-0621 - lina 95 / 120,
 // 23-0622 - lina 70; nowy katalog tego połączenia nie ma): na przewodach jezdnych 5400-6 (BN-65/9317-08), na linie nośnej 5590-2 / 5590-1
 // (BN-66/9317-38), na przewodzie AFL zacisk Cu-Al 5630-5 (AFL 70-120) / 5630-8 (AFL 150-185, z końcówką 6306-9 na linie L185).
-// Modeli jeszcze nie ma - bryły zastępcze
+// Modele Jana 2026-12-05 (kształt z ich punktów, clamp_shape_of); bez modelu - bryły zastępcze
 line_clamps
 feeder_clamps( std::string_view const Line, double const Messenger ) {
     auto const big { Line.find( "185" ) != std::string_view::npos || Line.find( "150" ) != std::string_view::npos };
@@ -6602,6 +6652,10 @@ earthing_to_scene( glm::dvec3 const &Point, glm::dvec3 const &Origin, double con
     return Origin + glm::dvec3 { x * c + z * s, Point.z, -x * s + z * c };
 }
 
+// końcówka 5630 na końcu łuku przewodu wzmacniającego z zacisku 5180 (feeder_anchor_tail), część w układzie słupa
+void feeder_lug_place( std::vector<glm::dvec3> const &Tail, catenary::earthing_line const &Line, glm::dvec3 const &Origin, double Heading,
+    std::vector<catenary::cantilever_placement> &Parts );
+
 // łańcuch części końca sekcji od punktu Start w kierunku Way (scenerii); części biegną w -X modelu. Zwraca koniec łańcucha
 glm::dvec3
 earthing_chain( std::vector<catenary::earthing_link> const &Links, glm::dvec3 const &Origin, double const Heading, glm::dvec3 const &Start,
@@ -6624,6 +6678,8 @@ earthing_chain( std::vector<catenary::earthing_link> const &Links, glm::dvec3 co
                 std::vector<glm::dvec3> tail;
                 for( auto const &point : guide->second ) { tail.push_back( zero - along * point[ 0 ] + up * point[ 2 ] ); }
                 Tails->push_back( tail );
+                // kotwienie przewodu wzmacniającego: końcówka 5630 na końcu łuku z zacisku 5180
+                if( line->feeder && link.part.rfind( "5180", 0 ) == 0 ) { feeder_lug_place( tail, *line, Origin, Heading, Parts ); }
             }
         }
         catenary::cantilever_placement placement;
@@ -6706,9 +6762,65 @@ add_tape( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &At, 
 // prostopadłościan do czasu modelu; łuk - promień ZAŁOŻENIE z rysunku na oko. Tail - prowadzenie przewodu w zacisku (guide):
 // [ 0 ] wejście przewodu od przęsła, dalej zawinięcie, przedostatni punkt - wyjście końca z zacisku
 double constexpr kFeederTailRadius { 0.12 };     // promień łuku końca przewodu (na oko z karty)
-double constexpr kFeederLugLength { 0.07 };      // końcówka 5630 (bryła zastępcza)
+double constexpr kFeederLugLength { 0.07 };      // końcówka 5630 (bryła zastępcza, bez modelu)
+
+// końcówka 5630 na przewodzie wzmacniającym o nazwie Line (karta 23-0419: 5630-5 do AFL 120, 5630-8 do AFL 150 / 185)
+std::string
+feeder_lug( std::string_view const Line ) {
+    return Line.find( "185" ) != std::string_view::npos || Line.find( "150" ) != std::string_view::npos ? "5630-08" : "5630-05";
+}
+
+// łuk końca przewodu wzmacniającego z zacisku 5180 (od końca zawinięcia Tail do słupa i w górę); End / Tangent - koniec łuku i kierunek
+// przewodu w nim (tam wchodzi w końcówkę 5630). false - zawinięcie bez kierunku
+bool
+feeder_tail_arc( std::vector<glm::dvec3> const &Tail, std::vector<glm::dvec3> &Arc, glm::dvec3 &Tangent ) {
+    Arc.clear();
+    if( Tail.size() < 2 ) { return false; }
+    // kierunek od słupa w przęsło: zawinięcie w zacisku biegnie od zera części w przęsło
+    auto away { Tail.back() - Tail.front() };
+    away.y = 0.0;
+    if( glm::length( away ) < 1e-3 ) { return false; }
+    away = glm::normalize( away );
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    // łuk od końca zawinięcia: do słupa i w górę, na górze końcówka poziomo od słupa
+    auto const center { Tail.back() + up * kFeederTailRadius };
+    int const steps { 12 };
+    double const from { -0.5 * std::numbers::pi }, to { -1.5 * std::numbers::pi };
+    for( int k = 0; k <= steps; ++k ) {
+        auto const angle { from + ( to - from ) * k / steps };
+        Arc.push_back( center + ( away * std::cos( angle ) + up * std::sin( angle ) ) * kFeederTailRadius );
+    }
+    Tangent = glm::normalize( Arc.back() - Arc[ Arc.size() - 2 ] );
+    return true;
+}
+
+// model Jana 2026-12-05: przewód wchodzi w tuleję wzdłuż X modelu od zera ("wire_1_start" - "wire_1_end"), Z modelu możliwie w górę;
+// bez modelu nic (bryłę zastępczą rysuje feeder_anchor_tail)
 void
-feeder_anchor_tail( std::vector<glm::dvec3> const &Tail, double const Radius, std::vector<catenary::solid_vertex> &Solid ) {
+feeder_lug_place( std::vector<glm::dvec3> const &Tail, catenary::earthing_line const &Line, glm::dvec3 const &Origin, double const Heading,
+    std::vector<catenary::cantilever_placement> &Parts ) {
+    auto const part { feeder_lug( Line.name ) };
+    std::vector<glm::dvec3> arc;
+    glm::dvec3 tangent;
+    if( false == clamp_model_exists( part ) || false == feeder_tail_arc( Tail, arc, tangent ) ) { return; }
+    catenary::cantilever_placement placement;
+    placement.role = "earthing_end";
+    placement.part = part;
+    auto const position { earthing_to_pole( arc.back(), Origin, Heading ) };
+    placement.position[ 0 ] = position.x; placement.position[ 1 ] = position.y; placement.position[ 2 ] = position.z;
+    auto const xaxis { glm::normalize( earthing_to_pole( tangent, Origin, Heading, true ) ) };
+    auto zaxis { glm::dvec3 { 0.0, 0.0, 1.0 } - xaxis * xaxis.z };
+    zaxis = glm::length( zaxis ) < 1e-6 ? glm::dvec3 { 0.0, 1.0, 0.0 } : glm::normalize( zaxis );
+    auto const yaxis { glm::cross( zaxis, xaxis ) };
+    double const axes[ 3 ][ 3 ] { { xaxis.x, xaxis.y, xaxis.z }, { yaxis.x, yaxis.y, yaxis.z }, { zaxis.x, zaxis.y, zaxis.z } };
+    for( int row = 0; row < 3; ++row ) {
+        for( int column = 0; column < 3; ++column ) { placement.rotation[ row * 3 + column ] = axes[ column ][ row ]; }
+    }
+    Parts.push_back( placement );
+}
+
+void
+feeder_anchor_tail( std::vector<glm::dvec3> const &Tail, double const Radius, std::vector<catenary::solid_vertex> &Solid, std::string const &Lug ) {
     if( Tail.size() >= 3 ) {
         // taśma: długość zacisku wzdłuż prowadzenia przewodu, wystaje przy wejściu przewodu od przęsła i przy wyjściu końca
         auto clamped { 0.0 };
@@ -6720,24 +6832,12 @@ feeder_anchor_tail( std::vector<glm::dvec3> const &Tail, double const Radius, st
         auto const out { Tail.size() - 2 };
         add_tape( Solid, Tail[ out ], Tail[ out + 1 ] - Tail[ out ], kTapeBeyond, Radius, pitch, 1.3 );
     }
-    // kierunek od słupa w przęsło: zawinięcie w zacisku biegnie od zera części w przęsło
-    auto away { Tail.back() - Tail.front() };
-    away.y = 0.0;
-    if( glm::length( away ) < 1e-3 ) { return; }
-    away = glm::normalize( away );
-    glm::dvec3 const up { 0.0, 1.0, 0.0 };
-    // łuk od końca zawinięcia: do słupa i w górę, na górze końcówka poziomo od słupa
-    auto const center { Tail.back() + up * kFeederTailRadius };
     std::vector<glm::dvec3> arc;
-    int const steps { 12 };
-    double const from { -0.5 * std::numbers::pi }, to { -1.5 * std::numbers::pi };
-    for( int k = 0; k <= steps; ++k ) {
-        auto const angle { from + ( to - from ) * k / steps };
-        arc.push_back( center + ( away * std::cos( angle ) + up * std::sin( angle ) ) * kFeederTailRadius );
-    }
+    glm::dvec3 tangent;
+    if( false == feeder_tail_arc( Tail, arc, tangent ) ) { return; }
     add_tube( Solid, arc, Radius );
-    auto const tangent { glm::normalize( arc.back() - arc[ arc.size() - 2 ] ) };
-    add_box( Solid, arc.back() + tangent * ( 0.5 * kFeederLugLength ), tangent, kFeederLugLength, 2.0 * Radius + 0.01 );
+    // końcówka 5630: model stawia earthing_chain; bez modelu - bryła zastępcza
+    if( false == clamp_model_exists( Lug ) ) { add_box( Solid, arc.back() + tangent * ( 0.5 * kFeederLugLength ), tangent, kFeederLugLength, 2.0 * Radius + 0.01 ); }
 }
 
 // sekcja, która zaczyna się punktem izolującym na słupie Pole (pliku File), poza Except; Earthings.size() - żadna
@@ -7590,7 +7690,7 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             for( auto const &tail : found->second ) {
                 if( tail.size() < 2 ) { continue; }
                 add_tube( Solid, tail, line_radius( line ) );
-                if( line != nullptr && line->feeder ) { feeder_anchor_tail( tail, line_radius( line ), Solid ); }
+                if( line != nullptr && line->feeder ) { feeder_anchor_tail( tail, line_radius( line ), Solid, feeder_lug( line->name ) ); }
             }
         };
         // przyłącze 13-0885 słupa Pole: od zacisku na linie (w stronę słupa Toward) do końcówki na konstrukcji
@@ -8168,10 +8268,16 @@ connector_clamp_models( scene_chain &Chain, std::size_t const Span, connector_cl
         glm::dvec3 along { clamp.along.x, 0.0, clamp.along.z };
         if( glm::length( along ) < 1e-6 ) { continue; }
         along = glm::normalize( along );
-        auto const entry { scene_axes_entry( catalog->models() + clamp.part, cord_fitting_skin( Chain.data.state ), 120.0, 0.0, { along, glm::cross( up, along ), up } ) };
-        if( auto *model3d { simulation::State.create_model( entry, "none", clamp.at ) }; model3d != nullptr ) {
+        // osie modelu (Blender X, Y, Z) w scenerii; obrócony wokół przewodu - Y i Z odwrócone. Zero modelu tak, żeby środek przewodu
+        // w zacisku (clamp_shape) był w osi przewodu
+        auto const flip { clamp.flip ? -1.0 : 1.0 };
+        std::array<glm::dvec3, 3> const axes { along, glm::cross( up, along ) * flip, up * flip };
+        auto const center { clamp_shape_of( clamp.part ).center };
+        auto const origin { clamp.at - ( axes[ 0 ] * center.x + axes[ 1 ] * center.y + axes[ 2 ] * center.z ) };
+        auto const entry { scene_axes_entry( catalog->models() + clamp.part, cord_fitting_skin( Chain.data.state ), 120.0, 0.0, axes ) };
+        if( auto *model3d { simulation::State.create_model( entry, "none", origin ) }; model3d != nullptr ) {
             catenary_part_detach( model3d );
-            part_rail_near( model3d, Chain.file, clamp.at );
+            part_rail_near( model3d, Chain.file, origin );
             Chain.span_parts[ Span ].push_back( model3d );
         }
     }

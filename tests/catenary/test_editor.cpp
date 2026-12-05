@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include <cctype>
 #include "world/catenary_scene.h"
+#include "world/catenary_span.h"
 #include "world/catenary_overlap.h"
 #include "world/catenary_network.h"
 #include "world/catenary_layout.h"
@@ -1552,6 +1553,44 @@ int main( int, char *argv[] ) {
             }
             std::printf( "  przewod wzmacniajacy z siecia (0621/0622): zaciskow 6601/6605 %zu (ma byc 0)\n", newclamps );
             good = good && newclamps == 0;
+            // modele Jana (2026-12-05) z punktami: 5400 - zero na początku przewodu, tuleja linki 3,9 cm nad nim; 5590 - zero w śrubie,
+            // lina 3,05 cm pod nim, tuleja 2,8 cm pod liną; 5630 - zero na początku przewodu, tuleja 1,56 cm nad nim (na AFL obrócony,
+            // linka przychodzi z dołu). Punkty w układzie silnika (x = -X, y = Z, z = Y Blendera)
+            {
+                auto const hooked { CatenaryFittings.point };
+                CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+                    static std::map<std::string, std::map<std::string, glm::dvec3>> const points {
+                        { "5400-06", { { "wire_1_end", { -0.09, 0.0, 0.0 } }, { "wire_2_start", { 0.0, 0.03888, 0.0 } }, { "wire_2_end", { -0.09, 0.03888, 0.0 } } } },
+                        { "5590-01", { { "wire_1_start", { 0.045, -0.0305, 0.0 } }, { "wire_1_end", { -0.045, -0.0305, 0.0 } }, { "wire_2_start", { 0.045, -0.0585, 0.0 } }, { "wire_2_end", { -0.045, -0.0585, 0.0 } } } },
+                        { "5590-02", { { "wire_1_start", { 0.045, -0.0305, 0.0 } }, { "wire_1_end", { -0.045, -0.0305, 0.0 } }, { "wire_2_start", { 0.045, -0.0585, 0.0 } }, { "wire_2_end", { -0.045, -0.0585, 0.0 } } } },
+                        { "5630-05", { { "wire_1_end", { -0.056, 0.0, 0.0 } }, { "wire_2_start", { 0.0, 0.0156, 0.0 } }, { "wire_2_end", { -0.056, 0.0156, 0.0 } } } } };
+                    for( auto const &model : points ) {
+                        if( Model.find( model.first + ".t3d" ) == std::string::npos ) { continue; }
+                        auto const found { model.second.find( Name ) };
+                        Point = found != model.second.end() ? found->second : glm::dvec3 { 0.0 };
+                        return true;
+                    }
+                    return false;
+                };
+                auto const from { simulation::State.created.size() };
+                catenary_chain_update( 0, joined );
+                catenary_earthing_update( 0, *catenary_earthing_get( 0 ) );
+                std::map<std::string, std::vector<glm::dvec3>> placed;
+                for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                    auto const &made { simulation::State.created[ item ] };
+                    for( auto const *part : { "5400-06", "5590-01", "5590-02", "5630-05" } ) {
+                        if( made.alive && made.entry.find( std::string( part ) + ".t3d" ) != std::string::npos ) { placed[ part ].push_back( made.position ); }
+                    }
+                }
+                CatenaryFittings.point = hooked;
+                auto const ropes { placed[ "5590-01" ].size() + placed[ "5590-02" ].size() };
+                // zero 5590 nad liną: 3,05 cm wyżej niż oś liny, a 5400 na osi przewodu jezdnego - lina co najmniej 0,5 m nad przewodem
+                auto const rope { ropes > 0 ? ( placed[ "5590-01" ].empty() ? placed[ "5590-02" ] : placed[ "5590-01" ] ).front() : glm::dvec3 { 0.0 } };
+                auto const wire { placed[ "5400-06" ].empty() ? glm::dvec3 { 0.0 } : placed[ "5400-06" ].front() };
+                std::printf( "  zaciski z modeli: 5400-06 %zu, 5590 %zu, 5630-05 %zu (polaczenie i koncowka kotwienia); 5590 %.3f nad 5400\n",
+                    placed[ "5400-06" ].size(), ropes, placed[ "5630-05" ].size(), rope.y - wire.y );
+                good = good && placed[ "5400-06" ].size() >= 1 && ropes == 1 && placed[ "5630-05" ].size() == 2 && rope.y - wire.y > 0.5;
+            }
             catenary::disconnector item;
             item.name = "Odr1"; item.card = "0661"; item.from_chain = "nf"; item.from_point = "f2"; item.to_chain = "wz1"; item.to_point = "-";
             auto const index { catenary_disconnector_add( catenary_chain_file( 0 ), item ) };

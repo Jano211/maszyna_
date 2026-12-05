@@ -9,6 +9,18 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 21:30 – modele 5400 / 5590 / 5630 w połączeniu przewodu wzmacniającego i kotwieniu (exe NIESPRAWDZONE)
+- Nowe modele Jana na G: 5400-05/06/07, 5590-01/02, 5630-03/05/08, 5550-05/06. Punkty: "wire_1_start" - "wire_1_end" przewód przez
+  zacisk, "wire_2_start" - "wire_2_end" tuleja linki. 5400: zero w wire_1_start, tuleja 3,89 cm nad przewodem; 5590: zero w śrubie,
+  lina 3,05 cm pod nim, tuleja 2,8 cm pod liną; 5630: zero w wire_1_start, tuleja 1,56 / 1,85 cm nad przewodem; 5550: jak 5570, druga
+  lina 3 cm nad. Surowe liczby w pliku t3d są w układzie Blendera, CatenaryFittings.point daje układ silnika (x = -X, y = Z, z = Y).
+- `clamp_shape_of` / `clamp_lift`: zacisk połączenia ustawiony tak, że środek przewodu w zacisku jest w osi przewodu, linka przez środek
+  tulei (wysokość i długość tulei z modelu); tuleja po złej stronie (5630 na AFL - linka z dołu) - model obrócony o 180° wokół przewodu.
+  6601 / 6605 bez zmian (punkt "wire_1", stałe).
+- Kotwienie przewodu wzmacniającego 23-0419: końcówka 5630-05 (AFL 70-120) / -08 (150/185) z modelu na końcu łuku (`feeder_lug_place`,
+  część kotwienia w układzie słupa), bryła zastępcza tylko bez modelu.
+- 5550 (uchwyt równoległy) jeszcze nigdzie nie użyty - gdzie ma iść, do ustalenia z kartą.
+
 ## START TUTAJ – 2026-12-05 21:00 – zmiana temperatury bez zamrożenia (exe NIESPRAWDZONE)
 - Jan: zmiana temperatury zamrażała grę na 2-3 s (jedna stacja Turów). Pomiar na jego `l61_siec_nowa.scm` w testach: 700 ms, z czego
   660 ms to przeskładanie 39 wysięgników łańcuchów z kotwieniem środkowym (skrypt składania parsowany od nowa, ~3500 modeli od nowa).
