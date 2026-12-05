@@ -2946,11 +2946,16 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 	else
 		walk_program( walk_shader::line );
 
-	if (solid.wires == null_handle)
+	// a span without wires of its own (the carrier of a network under construction or dismantled, all in a gap) has only the attached
+	// solids - the cords of the cantilevers, the ropes of the earthing (Jan 2026-12-05: drawn as lines only)
+	auto const solids{solid.wires != null_handle || solid.fittings != null_handle || solid.textured != null_handle || solid.rope != null_handle ||
+	                  solid.copper != null_handle || std::ranges::any_of(solid.alu, [](gfx::geometry_handle const &Alu) { return Alu != null_handle; })};
+
+	if (false == solids)
 		walk_draw(Traction->m_geometry);
 
 	// the solids are opaque, so they're drawn without blending and write the depth; otherwise they'd cover one another by the order they're drawn in
-	if (solid.wires != null_handle)
+	if (solids)
 	{
 		auto const blending{walk_blending_enabled()};
 		if (m_renderpass.draw_mode != rendermode::shadows)

@@ -31,6 +31,7 @@ extern int mock_deleted_spans;
 extern int mock_placed_parts;
 extern int mock_creaks;
 extern int mock_reloaded_spans;
+extern bool mock_span_types;
 extern std::vector<std::string> mock_span_bodies, mock_span_names;
 
 int failures { 0 };
@@ -261,6 +262,30 @@ int main( int, char *argv[] ) {
             check( solved && clamp != nullptr && strut != nullptr && eye && shortcord && sameend && lifted && slack != nullptr && r.find( "cord_clamp" ) != nullptr
                 && text3.find( " dismantled construction" ) != std::string::npos,
                 "rozbiorka: w budowie - odciag pomocniczy na swoim uchu, podciagniety krotka linka do dolnego mocowania uchwytu liny, naddatek wisi" );
+            // wszystkie karty w budowie (Jan 2026-12-05): obejma 4210 na rurze odciągu pomocniczego, nie za jej końcem; naddatek owinięty
+            // wokół rury (kilka odcinków), goły
+            auto const *catalog { catenary_scene_catalog() };
+            std::size_t tried { 0 }, beyond { 0 }, wrapped { 0 };
+            std::string worst;
+            for( auto const &[ key, scheme ] : catalog->schemes() ) {
+                auto one { built };
+                one.card = key.first;
+                one.execution = key.second;
+                catenary::cantilever_result probe;
+                if( false == catenary_scene_probe( one, probe ) ) { continue; }
+                auto const *tube { probe.find( "steady" ) };
+                auto const *ring { probe.find( "cord_clamp" ) };
+                if( tube == nullptr || ring == nullptr || probe.find( "cord_slack" ) == nullptr ) { continue; }
+                auto const *part { catalog->part( tube->part ) };
+                if( part == nullptr || part->length <= 0.0 ) { continue; }
+                ++tried;
+                auto const scale { std::max( { tube->scale[ 0 ], tube->scale[ 1 ], tube->scale[ 2 ] } ) };
+                auto const on { std::hypot( ring->position[ 1 ] - tube->position[ 1 ], ring->position[ 2 ] - tube->position[ 2 ] ) };
+                if( on > part->length * scale - 0.09 ) { ++beyond; worst += " " + std::to_string( key.first ) + "-" + std::to_string( key.second ); }
+                if( std::ranges::count_if( probe.parts, []( catenary::cantilever_placement const &P ) { return P.role == "cord_slack"; } ) > 5 ) { ++wrapped; }
+            }
+            std::printf( "  w budowie, wszystkie karty: z podwiazaniem %zu, obejma za koncem rury %zu%s, owiniete %zu\n", tried, beyond, worst.c_str(), wrapped );
+            check( tried > 20 && beyond == 0 && wrapped == tried, "w budowie: obejma 4210 na rurze odciagu pomocniczego (wszystkie karty), naddatek owiniety wokol rury" );
         }
         // kołysanie na wietrze: wysięgnik postawiony w scenie, kamera obok; słaby wiatr - nic, silny - kołysze się i skrzypi, daleko - nic
         auto swinging { stripped };
@@ -662,6 +687,7 @@ int main( int, char *argv[] ) {
             check( singlegood, "pojedynczy element 3021 na slupie przelotowym: zapis z tip, sam dzwigar (slup stawia przeslo), 7,1 m od sciany slupa" );
         }
     }
+    std::vector<double> middlewires;
     // 6a. kotwienie środkowe przy środkowym z trzech podwieszeń: części na słupach sąsiednich, lina z V w obu przęsłach,
     // kotwienie ciężarowe na końcu liczy odległość od niego
     {
@@ -683,9 +709,12 @@ int main( int, char *argv[] ) {
         { std::ofstream out { "tests/catenary/td_srodek_test.scm", std::ios::binary }; out << text; }
         catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear(); mock_deleted_spans = 0;
         Global.AirTemperature = 10.f;
+        simulation::State.created.clear();
+        mock_span_types = true;
         cParser directive( "td_srodek_test.scm endcatenary" );
         catenary_scene_load( directive );
         catenary_scene_resolve();
+        mock_span_types = false;
         std::size_t parts { 0 }, triangles { 0 };
         auto const built { catenary_chain_middle( 0, parts, triangles ) };
         auto const *anchored { catenary_anchor_result( 0 ) };
@@ -693,8 +722,30 @@ int main( int, char *argv[] ) {
         std::printf( "  kotwienie srodkowe: czesci %d, trojkaty %d, bledy %d; kotwienie ciezarowe b %.2f\n", static_cast<int>( parts ), static_cast<int>( triangles ), static_cast<int>( errors.size() ), anchored != nullptr ? anchored->b : 0.0 );
         for( auto const &error : errors ) { std::printf( "    %s\n", error.c_str() ); }
         (void)b0; (void)s0;
-        check( written.find( " middle m2" ) != std::string::npos && built && parts >= 2 * 6 && triangles > 200 && errors.empty(),
-            "kotwienie srodkowe: zapis w lancuchu, na obu slupach 4430 z uchwytami i izolatorem, lina z V w obu przeslach" );
+        // uchwyty równoległe 5560 / 5570 (zero modelu na początku uchwytu) i 6410: na linie nośnej przy środkowym (z = 160,25 +-1 m)
+        // i na końcach V (połowa przęsła +-1,5 m), 6410 w połowie przęsła
+        {
+            std::vector<double> clampz;
+            std::vector<double> bottomz;
+            middlewires.clear();
+            for( auto const &made : simulation::State.created ) {
+                if( made.entry.find( "5570-01" ) != std::string::npos || made.entry.find( "5560-01" ) != std::string::npos ) { clampz.push_back( made.position.z ); }
+                if( made.entry.find( "6410-05" ) != std::string::npos ) { bottomz.push_back( made.position.z ); }
+                if( made.entry.find( "6410-05" ) != std::string::npos ) { middlewires.push_back( made.position.x ); }
+            }
+            std::ranges::sort( clampz );
+            std::ranges::sort( bottomz );
+            std::printf( "  uchwyty liny kotwienia srodkowego z:" );
+            for( auto const z : clampz ) { std::printf( " %.2f", z ); }
+            std::printf( "; 6410 z:" );
+            for( auto const z : bottomz ) { std::printf( " %.2f", z ); }
+            std::printf( "\n" );
+        }
+        // 6410 w jednym przęśle na przewodzie 1, w drugim na przewodzie 2 (C120-2C: 8 cm), ostatnie złożenie (po przęsłach)
+        auto const apart { middlewires.size() >= 2 ? std::abs( middlewires[ middlewires.size() - 1 ] - middlewires[ middlewires.size() - 2 ] ) : 0.0 };
+        std::printf( "  6410 na roznych przewodach: %.3f m\n", apart );
+        check( written.find( " middle m2" ) != std::string::npos && built && parts >= 2 * 6 && triangles > 200 && errors.empty() && std::abs( apart - 0.08 ) < 0.01,
+            "kotwienie srodkowe: zapis w lancuchu, na obu slupach 4430 z uchwytami i izolatorem, lina z V w obu przeslach, 6410 na przewodzie 1 i 2" );
         // odległość kotwienia ciężarowego od środkowego: 60 + 23,8 m zamiast 700 - rolka bliżej tablicy +10 °C (bez zmian), przy mrozie mniej
         Global.AirTemperature = -20.f;
         catenary_scene_temperature();
@@ -782,13 +833,24 @@ int main( int, char *argv[] ) {
         auto changed { *catenary_chain_get( 1 ) };
         changed.power = "pwr01";
         auto const createdfrom { simulation::State.created.size() };
+        // przęsła liczone wg typu (C120-2C: lina i dwa przewody): przy każdym słupie krzyżowym dwie linki przewód - liny - przewód i jedna
+        // lina - lina, czyli 4 x 6601 i 6 x 6605 na łącznik
+        mock_span_types = true;
+        catenary_chain_update( 0, *catenary_chain_get( 0 ) );
+        auto const createdfrom2 { simulation::State.created.size() };
         catenary_chain_update( 1, changed );
+        mock_span_types = false;
         // zaciski łączników 0640 z modeli (Jan 2026-12-04): 6605 na linach, 6601 na przewodach
         std::size_t wireclamps { 0 }, ropeclamps { 0 };
-        for( auto item { createdfrom }; item < simulation::State.created.size(); ++item ) {
+        (void)createdfrom;
+        for( auto item { createdfrom2 }; item < simulation::State.created.size(); ++item ) {
             auto const &name { simulation::State.created[ item ].entry };
             if( name.find( "6601-01.t3d" ) != std::string::npos ) { ++wireclamps; }
             if( name.find( "6605-01.t3d" ) != std::string::npos ) { ++ropeclamps; }
+            if( std::getenv( "DBG0640" ) != nullptr && ( name.find( "6605-01" ) != std::string::npos || name.find( "6601-01" ) != std::string::npos ) ) {
+                auto const &p { simulation::State.created[ item ].position };
+                std::printf( "    %s %.3f %.3f %.3f\n", name.substr( name.find( "66" ), 7 ).c_str(), p.x, p.y, p.z );
+            }
         }
         std::printf( "  laczniki 0640: zaciski 6601 %zu, 6605 %zu\n", wireclamps, ropeclamps );
         auto const index { std::find( mock_span_names.begin(), mock_span_names.end(), std::string( "nb_1" ) ) };
@@ -797,7 +859,7 @@ int main( int, char *argv[] ) {
         // jedno wspólne przęsło (czterosłupowe): łączniki przy obu słupach krzyżowych, rysuje łańcuch o wyższym numerze
         auto const connectors { catenary_chain_connectors( 1 ) }, connectorsother { catenary_chain_connectors( 0 ) };
         std::printf( "  laczniki 0640 przy jednym wspolnym przesle: %zu trojkatow (drugi lancuch %zu)\n", connectors, connectorsother );
-        good = good && connectors > 0 && connectorsother == 0 && wireclamps > 0 && ropeclamps > 0;
+        good = good && connectors > 0 && connectorsother == 0 && wireclamps == 2 * 4 && ropeclamps == 2 * 6;
         // sieć 10 (C95-C): jeden łącznik w połowie przęsła zamiast dwóch przy słupach krzyżowych (użytkownik 2026-11-22)
         {
             auto single { *catenary_chain_get( 1 ) };
@@ -2372,13 +2434,20 @@ int main( int, char *argv[] ) {
         catenary_chain_add( "td_odciag_test.scm", line );
         // lina odciągowa 9811-3 (Cu 35) w łańcuchu: bryła proceduralna przęsła, nie model linki 4490-00
         {
-            int cords { 0 }, holders { 0 };
+            int cords { 0 }, holders { 0 }, thimbles { 0 }, clips { 0 }, crimps { 0 };
             for( auto i { createdfrom }; i < simulation::State.created.size(); ++i ) {
-                if( simulation::State.created[ i ].entry.find( "4490-00.t3d" ) != std::string::npos ) { ++cords; }
-                if( simulation::State.created[ i ].entry.find( "components/4270-" ) != std::string::npos ) { ++holders; }
+                auto const &made { simulation::State.created[ i ].entry };
+                if( made.find( "4490-00.t3d" ) != std::string::npos ) { ++cords; }
+                if( made.find( "components/4270-" ) != std::string::npos ) { ++holders; }
+                if( made.find( "components/6301-" ) != std::string::npos ) { ++thimbles; }
+                if( made.find( "components/5270-03" ) != std::string::npos ) { ++clips; }
+                if( made.find( "components/6311-" ) != std::string::npos ) { ++crimps; }
             }
-            std::printf( "  odciag w lancuchu: modeli linki 4490-00 %d, uchwytow 4270 %d\n", cords, holders );
-            check( cords == 0 && holders > 0, "odciag w lancuchu: lina 9811-3 proceduralna (bez modelu linki), reszta czesci modelami" );
+            // 0312-1 (karty 43-0312, 43-0361): kausza 6301-3 przy izolatorze i 2 x 5270-3, na linie nosnej owiniecie i 2 x 5270-3; w 4270 lina
+            // przechodzi bez zakonczenia, zadnej zlaczki 6311
+            std::printf( "  odciag w lancuchu: modeli linki 4490-00 %d, uchwytow 4270 %d, kausz %d, zlaczek 5270-3 %d, 6311 %d\n", cords, holders, thimbles, clips, crimps );
+            check( cords == 0 && holders > 0 && thimbles == 1 && clips == 4 && crimps == 0,
+                "odciag w lancuchu: lina 9811-3 proceduralna (bez modelu linki), kausza i 2 x 5270-3 przy slupie, owiniecie i 2 x 5270-3 na linie nosnej" );
         }
         auto const *pull { catenary_scene_get( ib ) }, *real { catenary_scene_get( ia ) };
         auto const sag { real->rope[ 1 ] - pull->rope[ 1 ] };
@@ -2390,6 +2459,38 @@ int main( int, char *argv[] ) {
         for( auto const &warning : pulled.warnings ) { std::printf( "    %s\n", warning.c_str() ); }
         check( probed && rope != nullptr && insulator != nullptr && arms != nullptr && mount != nullptr && pulled.find( "strut_mount" ) == nullptr && sag > 0.2 && pull->rope[ 1 ] - pull->at[ 1 ] > 0.1 && pulls == 2,
             "odciag sieci 0312: lina, izolator, ramiona, uchwyt 4630 na slupie; lina nosna wg calej rozpietosci, przesla z \"pull\"" );
+        // karty 43-0311 ... 0326 i 35-4270 (Jan 2026-12-05): ucho 4270 (32,8 mm pod lina) w punkcie zawieszenia ramion, jedna lina od slupa
+        // do osi 4270, dalej od niej do liny nosnej; wszystkie odciagi z obu wykonan
+        {
+            auto const *catalog { catenary_scene_catalog() };
+            int tried { 0 }, eyes { 0 }, through { 0 };
+            for( auto const card : { 311, 312, 313, 314, 315, 316, 321, 322, 323, 324, 325, 326 } ) {
+                for( auto const execution : { 1, 2 } ) {
+                    auto one { b };
+                    one.card = card; one.execution = execution;
+                    catenary::cantilever_result r;
+                    if( false == catenary_scene_probe( one, r ) ) { continue; }
+                    auto const *holder { r.find( "rope_holder" ) }, *set { r.find( "arms" ) }, *line { r.find( "rope" ) }, *tail { r.find( "rope_end" ) };
+                    if( holder == nullptr || set == nullptr || line == nullptr || tail == nullptr ) { continue; }
+                    ++tried;
+                    auto const *setpart { catalog->part( set->part ) };
+                    auto const &hold { setpart->points.at( "holder" ) };
+                    double eye[ 3 ], hang[ 3 ];
+                    for( int row = 0; row < 3; ++row ) {
+                        eye[ row ] = holder->position[ row ] + holder->rotation[ row * 3 + 2 ] * -0.03277;
+                        hang[ row ] = set->position[ row ] + set->rotation[ row * 3 + 1 ] * hold.first + set->rotation[ row * 3 + 2 ] * hold.second;
+                    }
+                    if( std::hypot( eye[ 1 ] - hang[ 1 ], eye[ 2 ] - hang[ 2 ] ) < 0.005 ) { ++eyes; }
+                    // koniec liny (os Z linki) w osi 4270, lina nosna od niej
+                    double end[ 3 ];
+                    for( int row = 0; row < 3; ++row ) { end[ row ] = line->position[ row ] + line->rotation[ row * 3 + 2 ] * line->scale[ 2 ]; }
+                    if( std::hypot( end[ 1 ] - holder->position[ 1 ], end[ 2 ] - holder->position[ 2 ] ) < 0.005
+                     && std::hypot( tail->position[ 1 ] - holder->position[ 1 ], tail->position[ 2 ] - holder->position[ 2 ] ) < 0.005 ) { ++through; }
+                }
+            }
+            std::printf( "  odciagi 0311-0326: zlozonych %d, ucho 4270 w zawieszeniu ramion %d, lina przez os 4270 %d\n", tried, eyes, through );
+            check( tried >= 20 && eyes == tried && through == tried, "odciagi sieci: ucho 4270 trafia w ramiona, jedna lina przez uchwyt do liny nosnej (karty 0311-0326, 4270)" );
+        }
         // odciąg wielotorowy: drugi tor 4,5 m dalej od słupa, odciąg bez słupa z "pull_from s0002" - lina od liny nośnej odciągu
         // pierwszego toru (izolator międzytorowy na jej początku); podwójny - dolna od uchwytu ramion, górna od liny nośnej
         for( auto const card : { 312, 322 } ) {

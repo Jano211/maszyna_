@@ -948,7 +948,6 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         release( span.solid.fittings );
         release( span.solid.rope );
         release( span.solid.copper );
-    release( span.solid.textured );
         release( span.solid.textured );
         for( auto &alu : span.solid.alu ) { release( alu ); }
         span.solid = {};
@@ -1109,7 +1108,11 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         auto data { vertices( Traction, span.attached_alu[ bucket ] ) };
         span.solid.alu[ bucket ] = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
-    span.solidloaded = ( span.solid.wires != null_handle );
+    // przęsło bez drutów (nosiciel sieci w budowie / rozebranej - całe w przerwie): same bryły dołączone (linki wysięgników, liny
+    // uszynienia); bez tego linki były tylko liniami (Jan 2026-12-05)
+    span.solidloaded = ( span.solid.wires != null_handle || span.solid.fittings != null_handle || span.solid.textured != null_handle
+                      || span.solid.rope != null_handle || span.solid.copper != null_handle
+                      || std::ranges::any_of( span.solid.alu, []( gfx::geometry_handle const &Alu ) { return Alu != null_handle; } ) );
     return ( span.solidloaded ? span.solid : catenary_solid() );
 }
 
@@ -1125,6 +1128,7 @@ drop_solid( TTraction &Traction ) {
     release( span.solid.fittings );
     release( span.solid.rope );
     release( span.solid.copper );
+    release( span.solid.textured );
     for( auto &alu : span.solid.alu ) { release( alu ); }
     span.solid = {};
     span.solidloaded = false;

@@ -178,7 +178,7 @@ void add_box( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &
 // (złączka kabłąkowa 5270-03). Lina stalowa (odciąg linowy 09xx, 9832-2, karta 13-0935 poz. 9 / 15): kausza 6305-1 (A120c PN-66/M-80247,
 // do liny 10 mm; model 6305-01 jak 6301 - zero w środku ucha, "tip" na -Z) i dwa ściski 5290-01 zamiast złączki.
 // Złączki i ściski na dwóch linach (5270-03/05/06, 5290-01; Jan 2026-12-04): model pionowo, zero między linami, liny wzdłuż Z modelu,
-// jedna w +X, druga w -X
+// jedna w +X, druga w -X. Lina odciągu sieci przy słupie (karta 43-0361 / 0362): kausza 6301-3 i dwie złączki kabłąkowe 5270-3 zamiast 6311
 double constexpr kThimbleSmallRope { 0.0027 };    // m - promień linki, do którego idzie 6301-01
 double constexpr kThimbleSteelRope { 0.004 };     // m - od tego promienia lina stalowa dostaje kauszę 6305 (9832-2: 5 mm)
 double constexpr kThimbleSteelTip { 0.05315 };    // m - czubek 6305-01 (punkt "tip")
@@ -224,7 +224,7 @@ cord_end_at( glm::dvec3 const &Eye, glm::dvec3 const &Into ) {
 // za złączką); Fittings - wkładka i złączka. Steel - lina stalowa: zamiast złączki dwa ściski 5290 (żyły dłużej obok siebie)
 std::vector<glm::dvec3>
 cord_thimble( cord_end_frame const &End, double const Rope, double const Tip, double const Bend, std::string const &Thimble,
-    std::vector<catenary::cantilever_placement> &Fittings, bool const Steel = false ) {
+    std::vector<catenary::cantilever_placement> &Fittings, bool const Steel = false, std::string const &Clip = "5290-01" ) {
     auto const back { End.into * -1.0 };   // Z wkładki
     auto points { catenary_thimble_path( End.eye, End.into, End.side, Rope, Tip, Bend ) };
     auto const placed = [ &End, &back ]( std::string const &Part, glm::dvec3 const &Position, double const Scale ) {
@@ -251,33 +251,29 @@ cord_thimble( cord_end_frame const &End, double const Rope, double const Tip, do
     points[ last - 1 ] = points[ last - 1 ] + End.into * kSteelClipGap;
     points[ last ] = points[ last ] + End.into * kSteelClipGap;
     points[ 0 ] = points[ 0 ] + End.into * ( kSteelClipGap + 0.02 );
-    for( auto const at : { catenary_crimp_at( Tip ), catenary_crimp_at( Tip ) + kSteelClipGap } ) { Fittings.push_back( placed( "5290-01", End.eye + End.into * at, 1.0 ) ); }
+    for( auto const at : { catenary_crimp_at( Tip ), catenary_crimp_at( Tip ) + kSteelClipGap } ) { Fittings.push_back( placed( Clip, End.eye + End.into * at, 1.0 ) ); }
     return points;
 }
 
-// koniec liny odciągu na linie nośnej (końcówka 6303-7 bez modelu): lina dochodzi pod linę nośną i biegnie wzdłuż niej, spięta z nią
-// dwiema złączkami kabłąkowymi 5270-03 (lina nośna w +X modelu, odciąg w -X, liny wzdłuż Z modelu)
+// koniec liny odciągu na linie nośnej (karty 43-0311 ... 0326 poz. 3 i 10; Jan 2026-12-05): lina owinięta wokół liny nośnej na podkładce
+// karbowanej 6303-7 (karta 30-6303: korytko pod linę, bez modelu - liczona w promieniu owinięcia) i spięta sama ze sobą dwiema złączkami
+// kabłąkowymi 5270-3, jak przy kauszy. Pętla w płaszczyźnie prostopadłej do liny nośnej (biegnącej wzdłuż X wysięgnika). ZAŁOŻENIA: podkładka
+// 1,5 mm, złączki od 4,5 cm za liną nośną, co kSteelClipGap. Punkty od wyjścia liny w stronę From do kutasika
+double constexpr kMessengerPad { 0.0015 };
+double constexpr kMessengerWrapTip { 0.045 };
 std::vector<glm::dvec3>
 cord_on_messenger( glm::dvec3 const &End, glm::dvec3 const &From, double const Rope, std::vector<catenary::cantilever_placement> &Fittings ) {
-    // wzdłuż toru, w stronę, z której lina przychodzi (bez znaczenia, gdy przychodzi w poprzek)
-    glm::dvec3 const along { From.x - End.x >= 0.0 ? 1.0 : -1.0, 0.0, 0.0 };
-    auto const under { End - glm::dvec3 { 0.0, 0.0, kMessengerRadius + Rope } };
-    std::vector<glm::dvec3> points { under + along * 0.03, under + along * kMessengerTail };
-    glm::dvec3 const up { 0.0, 0.0, 1.0 };
-    auto const side { glm::cross( along, up ) };
-    for( auto const at : { 0.12, 0.26 } ) {
-        catenary::cantilever_placement placement;
-        placement.role = "cord_fitting";
-        placement.part = "5270-03";
-        auto const center { ( End + under ) * 0.5 + along * at };
-        for( int row = 0; row < 3; ++row ) {
-            placement.position[ row ] = axis_of( center, row );
-            placement.rotation[ row * 3 + 0 ] = axis_of( up, row );
-            placement.rotation[ row * 3 + 1 ] = axis_of( side, row );
-            placement.rotation[ row * 3 + 2 ] = axis_of( along, row );
-        }
-        Fittings.push_back( placement );
-    }
+    auto const toward { From - End };
+    if( glm::length( toward ) < 1e-6 ) { return {}; }
+    cord_end_frame frame { End, glm::normalize( toward ), {} };
+    glm::dvec3 const along { 1.0, 0.0, 0.0 };
+    auto const side { glm::cross( along, frame.into ) };
+    frame.side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : cord_end_at( End, frame.into ).side;
+    // bez modelu podkładki: kausza pusta (część "6303-07" nie istnieje - catenary_fittings jej nie postawi, ZAŁOŻENIE: zostaje sam obieg)
+    std::vector<catenary::cantilever_placement> fittings;
+    auto points { cord_thimble( frame, Rope, kMessengerWrapTip, kMessengerRadius + kMessengerPad + Rope, "6303-07", fittings, true, "5270-03" ) };
+    for( auto const &fitting : fittings ) { if( fitting.part != "6303-07" ) { Fittings.push_back( fitting ); } }
+    std::ranges::reverse( points );
     return points;
 }
 
@@ -1017,6 +1013,7 @@ turn_steady( catenary::cantilever_result &Result, double const Angle, double con
 }
 
 double constexpr kTiedCord { 0.06 };   // m - linka podwiązanego odciągu pomocniczego skrócona do minimum (na oko)
+double constexpr kTiedClampMargin { 0.10 };   // m - obejma 4210 podwiązanego odciągu najdalej tyle od końca rury (ZAŁOŻENIE)
 
 // punkt części (Y, Z w jej układzie) w układzie wysięgnika, w płaszczyźnie Y-Z
 glm::dvec2
@@ -1108,11 +1105,24 @@ tie_steady( catenary::cantilever_result &Result ) {
     }
     auto const pulled { hangs && ( vee || glm::length( end - glm::dvec2 { to.y, to.z } ) < 0.03 ) };
     auto tie { pulled ? end : glm::dvec2 { to.y, to.z } };
+    // obejma 4210 zostaje na rurze odciągu pomocniczego (Jan 2026-12-01 / 2026-12-05: ucho wyjeżdżało daleko za koniec rury, gdy rura jest
+    // krótsza niż miejsce podwiązania): najdalej kTiedClampMargin od końca rury, dalej linka dłuższa niż minimum
+    auto const *steadypart { catalog->part( steady->part ) };
+    auto const scale { std::max( { steady->scale[ 0 ], steady->scale[ 1 ], steady->scale[ 2 ] } ) };
+    auto const reach { glm::length( glm::dvec2 { steady->position[ 1 ], steady->position[ 2 ] } - pivot )
+                     + ( steadypart != nullptr ? steadypart->length * scale : 0.0 ) - kTiedClampMargin };
     steady_lift lift;
     auto swing { 0.0 };
     // uchwyt i odciąg ustawiają się nawzajem: kilka przybliżeń wystarcza (linka krótka, kąty małe)
     for( int step = 0; step < 8; ++step ) {
         if( false == lift_steady( pivot, tie, above, kTiedCord, lift ) ) { return false; }
+        if( steadypart != nullptr && steadypart->length > 0.0 && reach > 0.1 ) {
+            if( auto const on { glm::length( lift.foot - pivot ) }; on > reach ) {
+                glm::dvec2 const direction { std::cos( lift.angle ), std::sin( lift.angle ) };
+                lift.foot = pivot + direction * reach;
+                lift.start = lift.foot + glm::dvec2 { direction.y, -direction.x } * above;
+            }
+        }
         if( false == pulled ) { break; }
         swing = std::atan2( lift.start.y - hook.y, lift.start.x - hook.x ) - std::atan2( end.y - hook.y, end.x - hook.x );
         tie = turned( end, swing, hook );
@@ -1122,18 +1132,36 @@ tie_steady( catenary::cantilever_result &Result ) {
     cordclamp = find( "cord_clamp" );
     cordclamp->position[ 1 ] = lift.foot.x;
     cordclamp->position[ 2 ] = lift.foot.y;
+    // linka w płaszczyźnie wysięgnika (Jan 2026-12-05: kausza nie siedziała w osi wysięgnika)
     glm::dvec3 const tied { pulled ? clamp->position[ 0 ] : to.x, tie.x, tie.y };
-    glm::dvec3 const start { from.x, lift.start.x, lift.start.y };
+    glm::dvec3 const start { tied.x, lift.start.x, lift.start.y };
     line = find( "cord" );
     stretch_between( *line, start, tied, cordpart->length );
-    // naddatek: z miejsca podwiązania pionowo w dół, odrobinę obok (wzdłuż toru)
+    // naddatek (Jan 2026-12-05): przy uchwycie liny linka zagnieciona na gotowo z kauszą, do obejmy 4210 idzie luźno - owija się wokół
+    // rury i dalej zwisa w dół gołym końcem, bez kauszy i złączki. Owinięcie: 1,5 zwoju po rurze (promień rury + linka), potem obok rury
+    // pionowo w dół (ZAŁOŻENIE na oko)
     auto const spare { length - glm::length( tied - start ) };
     if( spare >= 0.05 ) {
-        auto loose { *line };
-        loose.role = "cord_slack";
-        glm::dvec3 const beside { tied.x >= 0.0 ? 0.04 : -0.04, 0.0, 0.0 };
-        stretch_between( loose, tied + beside, tied + beside + glm::dvec3 { 0.0, 0.0, -spare }, cordpart->length );
-        Result.parts.push_back( loose );
+        glm::dvec2 const direction { std::cos( lift.angle ), std::sin( lift.angle ) };
+        glm::dvec3 const axis { 0.0, direction.x, direction.y };
+        glm::dvec3 const normal { 0.0, direction.y, -direction.x };   // od osi rury w stronę początku linki (nad rurą)
+        glm::dvec3 const across { 1.0, 0.0, 0.0 };
+        auto const wrap { ( steadypart != nullptr ? steadypart->radius : 0.03 ) + cordpart->solid };
+        glm::dvec3 const centre { start.x, lift.foot.x, lift.foot.y };
+        std::vector<glm::dvec3> path;
+        int constexpr turns { 12 };
+        for( int k = 0; k <= turns; ++k ) {
+            auto const angle { 3.0 * std::numbers::pi * k / turns };
+            path.push_back( centre + normal * ( wrap * std::cos( angle ) ) + across * ( wrap * std::sin( angle ) ) + axis * ( -0.02 * k / turns ) );
+        }
+        auto const hang { std::max( 0.05, spare - 3.0 * std::numbers::pi * wrap ) };
+        path.push_back( path.back() + glm::dvec3 { 0.0, 0.0, -hang } );
+        for( std::size_t k = 1; k < path.size(); ++k ) {
+            auto loose { *line };
+            loose.role = "cord_slack";
+            stretch_between( loose, path[ k - 1 ], path[ k ], cordpart->length );
+            Result.parts.push_back( loose );
+        }
     }
     return true;
 }
@@ -1267,12 +1295,15 @@ struct vee_cord {
     double eye { -0.0285 };             // ucho uchwytu pod osią liny (Z modelu, ujemne)
 };
 
-// uchwyt na linie nośnej w Top (lina wzdłuż X modelu jak w przęsłach - hanger_clamp w catenary_span.cpp, ucho pod nią, otwór ucha
-// wzdłuż liny); zwraca środek ucha
+// uchwyt na linie nośnej w Top (lina wzdłuż X modelu jak w przęsłach - hanger_clamp w catenary_span.cpp, otwór ucha wzdłuż liny);
+// uchwyt obrócony wokół liny tak, że ucho (-Z modelu) wskazuje Toward - tam, dokąd idzie linka (Jan 2026-12-04: ucho zawsze w pionie
+// w dół nie trafiało w linkę idącą skośnie); Toward na linie - ucho w dół. Zwraca środek ucha
 glm::dvec3
-vee_clamp( vee_cord const &Vee, glm::dvec3 const &Top, glm::dvec3 const &Rope, std::vector<catenary::cantilever_placement> &Fittings ) {
+vee_clamp( vee_cord const &Vee, glm::dvec3 const &Top, glm::dvec3 const &Rope, glm::dvec3 const &Toward, std::vector<catenary::cantilever_placement> &Fittings ) {
     glm::dvec3 const vertical { 0.0, 0.0, 1.0 };
-    auto const up { glm::normalize( vertical - Rope * glm::dot( vertical, Rope ) ) };
+    auto up { glm::normalize( vertical - Rope * glm::dot( vertical, Rope ) ) };
+    auto const toward { Toward - Top };
+    if( auto const across { toward - Rope * glm::dot( toward, Rope ) }; glm::length( across ) > 1e-6 ) { up = glm::normalize( across ) * -1.0; }
     auto const across { glm::cross( up, Rope ) };
     catenary::cantilever_placement placement;
     placement.role = "cord_fitting";
@@ -1298,7 +1329,7 @@ vee_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placement> 
         auto rope { Vee.top[ side ] - Vee.messenger };
         if( glm::length( rope ) < 1e-6 ) { rope = glm::dvec3 { side == 0 ? -1.0 : 1.0, 0.0, 0.0 }; }
         rope = glm::normalize( rope );
-        eyes[ side ] = vee_clamp( Vee, Vee.top[ side ], rope, Fittings );
+        eyes[ side ] = vee_clamp( Vee, Vee.top[ side ], rope, Vee.bottom, Fittings );
         // kausza w uchu uchwytu: wkładka w płaszczyźnie liny i linki, sworzeń w poprzek liny (Jan 2026-12-04: były obrócone o 90°),
         // czubek w stronę ucha na dole
         auto frame { cord_end_at( eyes[ side ], Vee.bottom - eyes[ side ] ) };
@@ -1328,7 +1359,7 @@ single_cord_path( vee_cord const &Vee, std::vector<catenary::cantilever_placemen
     auto rope { Vee.top[ 0 ] - Vee.messenger };
     if( glm::length( rope ) < 1e-6 ) { rope = glm::dvec3 { 1.0, 0.0, 0.0 }; }
     rope = glm::normalize( rope );
-    auto const eye { vee_clamp( Vee, Vee.top[ 0 ], rope, Fittings ) };
+    auto const eye { vee_clamp( Vee, Vee.top[ 0 ], rope, Vee.bottom, Fittings ) };
     auto top { cord_end_at( eye, Vee.bottom - eye ) };
     if( auto const along { rope - top.into * glm::dot( rope, top.into ) }; glm::length( along ) > 1e-6 ) { top.side = glm::normalize( along ); }
     auto path { cord_thimble( cord_end_at( Vee.bottom, eye - Vee.bottom ), Vee.rope, style.tip, style.bend, style.thimble, Fittings ) };
@@ -2062,11 +2093,15 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         cordends.push_back( { from, glm::normalize( to - from ) } );
         cordends.push_back( { to, glm::normalize( from - to ) } );
     }
-    // koniec przechodzi w inną linkę (lina odciągu w uchwycie ramion 4270): inny koniec w tym samym miejscu, linka idzie dalej
+    // koniec przechodzi w inną linkę (lina odciągu w uchwycie ramion 4270): inny koniec w tym samym miejscu, linka idzie dalej, choćby
+    // załamana (Jan 2026-12-05: lina w 4270 łamie się w górę do liny nośnej - przy -0,7 dostawała tam kauszę "w nic")
     auto const passes_on = [ &cordends ]( glm::dvec3 const &At, glm::dvec3 const &Into ) {
         return std::ranges::any_of( cordends, [ &At, &Into ]( cord_end_seen const &Other ) {
-            return glm::length( Other.at - At ) < 0.02 && glm::dot( Other.into, Into ) < -0.7; } );
+            return glm::length( Other.at - At ) < 0.02 && glm::dot( Other.into, Into ) < 0.0; } );
     };
+    // odciąg sieci (karty 0311-0326, złożenia pulloff*)
+    auto const *pulloffscheme { inchain ? Catalog.scheme( data.card, data.execution ) : nullptr };
+    auto const pulloff { pulloffscheme != nullptr && pulloffscheme->assembly.rfind( "pulloff", 0 ) == 0 };
     auto const inscene = [ & ]( glm::dvec3 const &At ) {
         catenary::cantilever_placement point;
         for( int row = 0; row < 3; ++row ) { point.position[ row ] = axis_of( At, row ); }
@@ -2101,9 +2136,14 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto const role { placement.role.substr( 0, placement.role.find( '.' ) ) };
         // kausze i końcówki: linki Cu / brąz (6301 + 6311) i liny stalowe 10 mm (6305 + 2 x 5290), dość długie na dwa końce, bez łącznika lin
         auto const reserve { catenary_crimp_at( style.tip ) + 0.07 + ( style.steel ? kSteelClipGap : 0.0 ) };
-        auto const dressed { ( false == catalogued->steel || style.steel ) && role != "rope_tie" && span > 2.0 * reserve + 0.05 };
+        // naddatek linki podwiązanego odciągu (w budowie) goły; sama linka podwiązania z kauszą tylko przy uchwycie liny - przy obejmie
+        // 4210 owinięta luźno (Jan 2026-12-05)
+        auto const dressed { ( false == catalogued->steel || style.steel ) && role != "rope_tie" && role != "cord_slack" && span > 2.0 * reserve + 0.05 };
+        auto const bare_start { dismantled == 4 && role == "cord" };
         std::vector<glm::dvec3> path;
         auto const into { span > 1e-6 ? ( to - from ) / span : glm::dvec3 { 0.0, 0.0, -1.0 } };
+        // lina odciągu sieci przy słupie: kausza i 2 x 5270-3 (karty 43-0361 / 0362 / 0371 / 0372)
+        auto const pulloffrope { pulloff && ( role == "rope" || role == "rope_upper" ) };
         auto const thimble_at = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into ) {
             auto frame { cord_end_at( Eye, Into ) };
             // drugie ucho w tym samym miejscu: przesunięte wzdłuż sworznia o grubość wkładki
@@ -2111,9 +2151,10 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             auto const taken { std::ranges::count_if( thimbles, [ &Eye ]( glm::dvec3 const &Other ) { return glm::length( Other - Eye ) < 0.01; } ) };
             frame.eye = Eye + pin * ( style.width * static_cast<double>( taken ) );
             thimbles.push_back( Eye );
+            if( pulloffrope ) { return cord_thimble( frame, rope, style.tip, style.bend, style.thimble, cordfittings, true, "5270-03" ); }
             return cord_thimble( frame, rope, style.tip, style.bend, style.thimble, cordfittings, style.steel );
         };
-        if( dressed && false == passes_on( from, into ) ) { path = thimble_at( from, into ); }
+        if( dressed && false == bare_start && false == passes_on( from, into ) ) { path = thimble_at( from, into ); }
         else { path.push_back( from ); }
         if( dressed && ( role == "rope_end" || role == "rope_upper" ) ) {
             // lina odciągu na linie nośnej
@@ -4522,6 +4563,21 @@ wire_parallel_clamp( scene_chain &Chain, glm::dvec3 const &Wire, glm::dvec3 cons
     return { Wire + lift - along * half, Wire + lift + along * half };
 }
 
+// punkt liny nośnej (Messenger) albo przewodu jezdnego nr Index (-1: średnia przewodów) przęsła Span tak, jak je rysuje przęsło, w ułamku
+// T przęsła (w planie) licząc od końca przy podwieszeniu środkowym Middle (Jan 2026-12-04: uchwyty 5560 / 5570 i 6410 liczone z cięciwy
+// i z osobnego rozwiązania nie trafiały w linę ani w przewód). false - przęsła nie ma albo nie jest liczone wg typu sieci
+bool
+middle_span_at( TTraction *Span, glm::dvec3 const &Middle, double const T, bool const Messenger, int const Index, glm::dvec3 &Point ) {
+    if( Span == nullptr ) { return false; }
+    auto const dx { Span->pPoint2.x - Span->pPoint1.x };
+    auto const dz { Span->pPoint2.z - Span->pPoint1.z };
+    auto const plan { std::hypot( dx, dz ) };
+    if( plan < 1.0 ) { return false; }
+    auto const along { ( ( Middle.x - Span->pPoint1.x ) * dx + ( Middle.z - Span->pPoint1.z ) * dz ) / plan };
+    auto const target { along < 0.5 * plan ? T * plan : ( 1.0 - T ) * plan };
+    return catenary_span_point( *Span, std::clamp( target, 0.0, plan ), Messenger, Point, Index );
+}
+
 void
 assemble_middle( scene_chain &Chain ) {
     for( auto *part : Chain.middle_parts ) { catenary_part_delete( part ); }
@@ -4656,9 +4712,16 @@ assemble_middle( scene_chain &Chain ) {
             }
             return glm::dvec3 { chord.x, wirey + above, chord.z };
         };
+        // lina nośna i przewody wprost z narysowanego przęsła (catenary_span_point); bez niego - rozwiązanie wyżej albo cięciwa
+        auto *const drawn { position + offset - 1 + side < Chain.spans.size() ? Chain.spans[ position + offset - 1 + side ] : nullptr };
+        auto const ropeat = [ &messengerat, drawn, &middlerope ]( double const T ) {
+            if( glm::dvec3 point; middle_span_at( drawn, middlerope, T, true, -1, point ) ) { return point; }
+            return messengerat( T ); };
         // zacisk na linie nośnej tam, gdzie ją rysuje przęsło (lina przy podwieszeniu opada, prosta między podwieszeniami
         // mijała ją o kilka cm)
-        auto const clamp { tee ? collar : solved && spanlength > clampdistance ? messengerat( clampdistance / spanlength ) : clampchord };
+        auto clamp { clampchord };
+        if( tee ) { clamp = collar; }
+        else if( spanlength > clampdistance && ( solved || drawn != nullptr ) ) { clamp = ropeat( clampdistance / spanlength ); }
         // koniec liny na słupie sąsiedniego podwieszenia: urządzenie kotwienia stałego tylko z liną
         auto const index { suspension_named( Chain.file, data.suspensions[ position + ( side == 0 ? -1 : 1 ) ] ) };
         glm::dvec3 ropeend { tobeam ? beam : vec( ropes[ neighbour ] ) };
@@ -4822,10 +4885,22 @@ assemble_middle( scene_chain &Chain ) {
         // przewodu (Jan 2026-10-25, zdjęcie) - krzywa trzeciego stopnia ze styczną do liny i do przewodu, wektory kontrolne
         // po 0,6 odległości w poziomie (ZAŁOŻENIE dobrane na oko do zdjęcia)
         auto const reach { spanlength > 4.0 ? 1.5 / spanlength : 0.0 };
-        auto const a { messengerat( 0.5 - reach ) }, b { messengerat( 0.5 + reach ) };
+        auto const a { ropeat( 0.5 - reach ) }, b { ropeat( 0.5 + reach ) };
         auto const unit = []( glm::dvec3 const &V ) { return glm::length( V ) > 1e-9 ? glm::normalize( V ) : glm::dvec3 { 1.0, 0.0, 0.0 }; };
-        auto const wiredirection { unit( vec( wires[ neighbour ] ) - vec( wires[ 1 ] ) ) };
+        auto wiredirection { unit( vec( wires[ neighbour ] ) - vec( wires[ 1 ] ) ) };
         auto const step { spanlength > 4.0 ? 0.1 / spanlength : 0.0 };
+        // dół V na przewodzie: w jednym przęśle przewód 1, w drugim przewód 2 (Jan 2026-12-04: siadał w osi między przewodami); jeden
+        // przewód - ten jeden
+        auto wireat { wiremiddle };
+        {
+            auto const wireindex { type != nullptr && type->type.contact_count > 1 ? side : -1 };
+            glm::dvec3 here;
+            glm::dvec3 ahead;
+            if( middle_span_at( drawn, middlerope, 0.5, false, wireindex, here ) ) {
+                wireat = here;
+                if( spanlength > 4.0 && middle_span_at( drawn, middlerope, 0.5 + 0.5 / spanlength, false, wireindex, ahead ) ) { wiredirection = unit( ahead - here ); }
+            }
+        }
         auto const stiff = [ & ]( glm::dvec3 const &From, glm::dvec3 const &Fromdirection, glm::dvec3 const &To, glm::dvec3 const &Todirection ) {
             auto const handle { 0.6 * flat( From, To ) };
             auto const p1 { From + Fromdirection * handle }, p2 { To - Todirection * handle };
@@ -4838,10 +4913,10 @@ assemble_middle( scene_chain &Chain ) {
             return points;
         };
         // dół V w uchwycie 6410 na przewodzie (model 6410-05, Jan 2026-12-04): lina wchodzi i wychodzi nad przewodem
-        auto const bottom { wire_parallel_clamp( Chain, wiremiddle, wiredirection ) };
-        add_tube( solid, stiff( a, unit( messengerat( 0.5 - reach + step ) - a ), bottom[ 0 ], wiredirection ), ropeheight );
+        auto const bottom { wire_parallel_clamp( Chain, wireat, wiredirection ) };
+        add_tube( solid, stiff( a, unit( ropeat( 0.5 - reach + step ) - a ), bottom[ 0 ], wiredirection ), ropeheight );
         add_tube( solid, std::vector<glm::dvec3> { bottom[ 0 ], bottom[ 1 ] }, ropeheight );
-        add_tube( solid, stiff( bottom[ 1 ], wiredirection, b, unit( b - messengerat( 0.5 + reach - step ) ) ), ropeheight );
+        add_tube( solid, stiff( bottom[ 1 ], wiredirection, b, unit( b - ropeat( 0.5 + reach - step ) ) ), ropeheight );
         // uchwyty równoległe liny kotwienia na linie nośnej (karta 63-0406 poz. 8: 5560-5 w sieciach 4 i 10, 5570-5 w pozostałych; Jan
         // 2026-12-04: modele 5560-01 / 5570-01) przy słupie środkowym i na końcach V
         auto const parallel { middle_clamp_part( type != nullptr ? type->type.code : 0 ) };
@@ -7332,7 +7407,7 @@ section_hanger_pair( std::array<glm::dvec3, 2> const &Ears, glm::dvec3 const &To
     std::vector<catenary::solid_vertex> &Solid, std::vector<catenary::cantilever_placement> &Fittings ) {
     auto const style { cord_end_style_of( kSectionHangerRadius, false ) };
     auto const rope { section_local( Origin + Rope, Origin ) };
-    auto const eye { vee_clamp( Clamp, section_local( Top, Origin ), rope, Fittings ) };
+    auto const eye { vee_clamp( Clamp, section_local( Top, Origin ), rope, section_local( ( Ears[ 0 ] + Ears[ 1 ] ) * 0.5, Origin ), Fittings ) };
     for( std::size_t side = 0; side < 2; ++side ) {
         auto const ear { section_local( Ears[ side ], Origin ) };
         auto top { cord_end_at( eye, ear - eye ) };
@@ -7728,8 +7803,10 @@ span_fitted_parts( scene_chain const &Chain, std::size_t const Span ) {
 void
 refit_span_parts( scene_chain &Chain ) {
     if( Chain.removed ) { return; }
+    // kotwienie środkowe: uchwyty i V na linie i przewodach tak, jak je rysują przęsła już połączone z sąsiadami (linki Y)
+    if( false == Chain.data.middle.empty() ) { assemble_middle( Chain ); }
     for( std::size_t span = 0; span < Chain.spans.size(); ++span ) {
-        if( span_fitted_parts( Chain, span ) ) { span_extras( Chain, span ); }
+        if( span_fitted_parts( Chain, span ) || span == Chain.middle_span || span == Chain.middle_span + 1 ) { span_extras( Chain, span ); }
     }
 }
 
@@ -7741,7 +7818,6 @@ rebuild_chain( scene_chain &Chain ) {
     for( auto const *name : { &Chain.data.anchor_start, &Chain.data.anchor_end, &Chain.data.anchor_start_contact, &Chain.data.anchor_end_contact } ) {
         if( auto *anchor { anchor_named( Chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
     }
-    assemble_middle( Chain );
     for( auto *span : Chain.spans ) { if( span != nullptr ) { catenary_span_delete( span ); } }
     for( auto &parts : Chain.span_parts ) { drop_span_parts( parts ); }
     Chain.span_parts.clear();
@@ -7756,6 +7832,9 @@ rebuild_chain( scene_chain &Chain ) {
     // części liczone z kształtu liny (linka Y wspólna z następnym przęsłem) stają pod liną taką, jak się rysuje (przed InitTraction
     // części liczone z kształtu stawia od nowa catenary_scene_resolve)
     for( std::size_t span = 0; span < Chain.spans.size(); ++span ) { make_span( Chain, span ); }
+    // kotwienie środkowe po przęsłach: uchwyty 5560 / 5570 i 6410 siadają na linie i przewodach narysowanych przęseł (Jan 2026-12-04:
+    // liczone przed przęsłami nie trafiały w linę, 6410 siadał między przewodami)
+    assemble_middle( Chain );
     for( std::size_t span = 0; span < Chain.spans.size(); ++span ) { span_extras( Chain, span ); }
     // odłączniki z linką "do" na tym łańcuchu: linka idzie za nim
     for( auto const &item : Disconnectors ) {
@@ -8446,6 +8525,11 @@ follow_chains( std::size_t const Index ) {
             }
             if( point > 0 ) { rebuild_span( chain, point - 1 ); }
             rebuild_span( chain, point );
+            // kotwienie środkowe jeszcze raz na przęsłach już przestawionych (uchwyty na narysowanej linie i przewodach)
+            if( chain.middle_span != static_cast<std::size_t>( -1 ) && point + 1 >= chain.middle_span && point <= chain.middle_span + 2 ) {
+                assemble_middle( chain );
+                for( auto const span : { chain.middle_span, chain.middle_span + 1 } ) { span_extras( chain, span ); }
+            }
         }
     }
 }
