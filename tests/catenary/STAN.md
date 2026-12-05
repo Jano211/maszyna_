@@ -13,6 +13,7 @@ Nowa sieć trakcyjna w exe MaSzyny działa od drutów po zasilanie: przęsła li
 - **Gałęzie:** praca na `siec-gl46` w Jano211/maszyna_, merge do `wszystko-gl46` (to kompiluje Jan). Baza: renderer GL 4.6 kolegi (feat/gl46-migration); stary GL 3.3 nie jest rozwijany.
 - **Pliki:** sieć w osobnych plikach dołączanych wpisem `catenary <plik> endcatenary`; dane w `data/traction_*.txt`; notatki w `tests/catenary/*.md`.
 - **Stan exe:** dużo rzeczy z ostatnich tygodni jest w kodzie, ale niesprawdzone w symulatorze (lista niżej).
+- **5.12 popołudnie:** esowania kotwienia środkowego przez dolny otwór 5560/5570 (wchodziły w otwór liny nośnej), lina przy słupie środkowym też; śnieg: mniej wysoko i na cienkich przekrojach, matowy (specular), własna rzeźba (wysokość warstwy ~1,2 cm, bump normalnej z pochodnych ekranu).
 - **Ostatnie (5.12):** poprawki po exe: 5440 obrócone uchem do linki; kotwienie środkowe liczone na narysowanych przęsłach (5560/5570 na linie, 6410 na przewodzie 1 / 2); sieć w budowie (bryły linek na nosicielu, 4210 na rurze, goły naddatek owinięty wokół rury); odciągi sieci wg kart (ucho 4270 w ramionach, jedna lina, 5270-3 przy słupie, owinięcie na 6303-7); śnieg - na G: brakowało nowych shaderów.
 - **4.12:** linka V jedną linką z kauszą, linki ramion 106x, kausze 6305 + ściski 5290, złączki 5270, uchwyty równoległe 5560/5570, zaciski połączeń prądowych 6601/6605, ciemniejsza miedź.
 

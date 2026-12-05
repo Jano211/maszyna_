@@ -33,11 +33,11 @@ no_rail      2.0         // wysokosc przyjmowana dla modeli, ktore nie znaja swo
 // modele co pyl (param_dust: <mnoznik> w .mat wlacza pyl i snieg na innych modelach).
 snow_color       #EDF0F5     // kolor sniegu (sRGB)
 snow_strength    1.0         // mnoznik calosci (0 - bez sniegu)
-snow_top         0.95        // na wierzchach
-snow_side        0.6         // na scianach nawietrznych (zawiane)
+snow_top         0.80        // na wierzchach
+snow_side        0.40        // na scianach nawietrznych (zawiane)
 snow_lee         0.04        // na scianach zawietrznych i spodach
 snow_contrast    0.85        // plamistosc
-snow_gloss       0.7         // o tyle (czesc) pelny snieg zmniejsza polysk
+snow_gloss       0.97        // o tyle (czesc) pelny snieg zmniejsza polysk i odblask (snieg jest matowy)
 snow_metal       1.0         // o tyle zmniejsza metalicznosc
-snow_reflection  0.9         // o tyle zmniejsza odbicie otoczenia
+snow_reflection  1.0         // o tyle zmniejsza odbicie otoczenia
 snow_region      1500        // wielkosc obszaru jednego kierunku zawiania, m

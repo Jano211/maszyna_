@@ -9,6 +9,20 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 16:30 – esowania kotwienia środkowego, śnieg z rzeźbą (exe NIESPRAWDZONE)
+- Kotwienie środkowe: `middle_clamp` zwraca końce otworu liny kotwienia (`wire_2_start/_end` 5560/5570, 3 cm pod liną nośną); ramiona V
+  (esowania) przechodzą przez ten otwór i od końca bliżej 6410 schodzą łukiem; lina przy słupie środkowym też przez otwór (było: w osi
+  liny nośnej - Jan: „górne mocowania esowań trafiają w to samo miejsce”). Punkty modeli z `CatenaryFittings.point` są w układzie silnika
+  (t3d po InitialRotate: x = -X, y = Z, z = Y Blendera) - surowe liczby w pliku t3d są w układzie Blendera.
+- 5440 linki V: ucho czytane całym punktem `eye` (`read_clamp_eye`, dowolny kierunek w poprzek liny) - dla obecnego modelu wynik ten sam
+  co wcześniej (3,75 cm pod liną). Zgłoszenie Jana „linka i lina w tym samym mocowaniu” (zrzuty 15:42, sieć YC120-2C150, lk61_dev)
+  NIE odtworzone w teście na jego `l61_siec_nowa.scm` (pary 5440 co 25 cm) - zapytany, które podwieszenie i czy długa biała to Y.
+  Uwaga: exe Jana ma w nazwie d070437 (wersja z konfiguracji CMake), ale źródła są z 903900c (sprawdzone md5).
+- Śnieg: wysoko (4-7,5 m nad szyną) i na cienkich przekrojach (krzywizna z fwidth we frag) mniej; specular gaszony; `snow_height`
+  w dust.glsl (warstwa ~1,2 cm, grudy 7/m, ziarno 45/m do 12 m) i bump normalnej (surface gradient z dFdx/dFdy) we frag, normalna
+  mapy przykryta śniegiem. Ustawienia: snow_top 0.80, snow_side 0.40, snow_gloss 0.97, snow_reflection 1.0.
+- Kotwienie przewodu wzmacniającego (23-0419) jest; brak tylko mostka (taśma Al 9915 0,70 m + końcówka 5630-5/-8) - zapytany, czy robić.
+
 ## START TUTAJ – NOWY CZAT 2026-12-04 20:30 (zrzutka)
 - Repo: Jano211/maszyna_, praca na `siec-gl46`, po każdym commicie merge do `wszystko-gl46` i push obu. Ostatni commit kodu: 6edf257.
   Testy: tests/catenary/build.sh (t, te, ts, tsc, tc, tk, tt; argument tests/catenary/data/), składnia GCC na prawdziwych plikach -

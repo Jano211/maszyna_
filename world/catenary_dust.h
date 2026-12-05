@@ -52,13 +52,13 @@ struct settings {
     // wierzchach i od strony nawietrznej; strona zawiania z bardzo wolnego szumu (jedna na obszar snow_region), bez narastania
     glm::vec3 snow_color { 0.84f, 0.87f, 0.92f }; // kolor śniegu, liniowy (w pliku sRGB; domyślny #EDF0F5)
     float snow_strength { 1.f };                  // mnożnik całości (0 - bez śniegu)
-    float snow_top { 0.95f };                     // na wierzchach (powierzchnie poziome od góry)
-    float snow_side { 0.6f };                     // na ścianach nawietrznych (zawiane)
+    float snow_top { 0.80f };                     // na wierzchach (powierzchnie poziome od góry)
+    float snow_side { 0.40f };                    // na ścianach nawietrznych (zawiane)
     float snow_lee { 0.04f };                     // na ścianach zawietrznych i spodach
     float snow_contrast { 0.85f };                // plamistość
-    float snow_gloss { 0.7f };                    // o tyle pełny śnieg zmniejsza połysk
+    float snow_gloss { 0.97f };                   // o tyle pełny śnieg zmniejsza połysk
     float snow_metal { 1.f };                     // o tyle zmniejsza metaliczność
-    float snow_reflection { 0.9f };               // o tyle zmniejsza odbicie otoczenia
+    float snow_reflection { 1.0f };               // o tyle zmniejsza odbicie otoczenia
     float snow_region { 1500.f };                 // wielkość obszaru jednego kierunku zawiania, m
 };
 settings const &parameters();

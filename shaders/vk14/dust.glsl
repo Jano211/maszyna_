@@ -115,7 +115,14 @@ float dust_amount(vec3 view, vec3 normal, vec2 rail, float scale)
 // building up, patches by the place in the world like the dust. most on the tops, on the walls only from the side the wind blew
 // from; that side comes from a very slow noise of the world, one direction over a region of snow_params2.w metres, so the poles of
 // one station are blown from the same side and another stretch of the line from another. more near the ground (drifts)
-float snow_amount(vec3 view, vec3 normal, vec2 rail, float scale)
+// snow on high parts and on thin round sections (ZAŁOŻENIE, by eye)
+const float SNOW_HIGH_FROM = 4.0;   // m over the rail head
+const float SNOW_HIGH_TO = 7.5;
+const float SNOW_HIGH_LEFT = 0.45;  // part left up there
+const float SNOW_THIN_FROM = 8.0;   // 1 / m (radius 125 mm)
+const float SNOW_THIN_TO = 30.0;    // 1 / m (radius 33 mm)
+const float SNOW_THIN_LEFT = 0.35;
+float snow_amount(vec3 view, vec3 normal, vec2 rail, float scale, float bend)
 {
 	if (scale == 0.0)
 		scale = (rail.y > 0.5 ? 1.0 : 0.0);
@@ -136,10 +143,35 @@ float snow_amount(vec3 view, vec3 normal, vec2 rail, float scale)
 		+ max(-up.y, 0.0) * snow_params.z;
 	float height = (rail.y > 0.5 ? world.y - rail.x : dust_params.w);
 	amount *= 1.0 + 0.5 * (1.0 - smoothstep(0.0, 1.0, height));
+	// up high (cantilevers, tops of the poles, 4-8 m over the rail) the wind sweeps it off: about half (Jan 2026-12-05: far too much
+	// up on the cantilevers)
+	amount *= mix(1.0, SNOW_HIGH_LEFT, smoothstep(SNOW_HIGH_FROM, SNOW_HIGH_TO, height));
+	// thin round sections (tubes, rods, insulators, wires) hold little: Bend - the bend of the surface (normal change over distance,
+	// 1 / radius; snow_bend() in the fragment shader); a 30 mm tube ~ 33 1/m, a flat face 0
+	amount *= mix(1.0, SNOW_THIN_LEFT, smoothstep(SNOW_THIN_FROM, SNOW_THIN_TO, bend));
 	// own patches, apart from the dust (shifted in the world), and crisp edges: snow lies or it doesn't
 	float patches = dust_patches(place + vec3(517.0, 0.0, 911.0), length(view));
 	amount = amount * (1.0 + snow_params.w * patches);
 	return clamp(smoothstep(0.2, 0.55, amount) * snow_color.w * scale, 0.0, 1.0);
+}
+
+// height of the snow layer over the surface in metres (for the bump of the normal in the fragment shader, Jan 2026-12-05: the snow
+// looked painted on): Snow from snow_amount, a lumpy layer of about SNOW_DEPTH with a fine grain near the camera (ZAŁOŻENIE, by eye)
+const float SNOW_DEPTH = 0.012;     // m
+const float SNOW_LUMPS = 7.0;       // 1 / m
+const float SNOW_GRAIN = 45.0;      // 1 / m
+const vec2 SNOW_GRAIN_FADE = vec2(4.0, 12.0);   // m from the camera
+float snow_height(vec3 view, float snow)
+{
+	if (snow <= 0.0)
+		return 0.0;
+	vec3 place = dust_origin.xyz + mat3(inv_view) * view + vec3(211.0, 0.0, 389.0);
+	float lumps = dust_value_noise(place * SNOW_LUMPS, DUST_PERIOD * SNOW_LUMPS);
+	float grain = 0.5;
+	float range = length(view);
+	if (range < SNOW_GRAIN_FADE.y)
+		grain = mix(dust_value_noise(place * SNOW_GRAIN, DUST_PERIOD * SNOW_GRAIN), 0.5, smoothstep(SNOW_GRAIN_FADE.x, SNOW_GRAIN_FADE.y, range));
+	return SNOW_DEPTH * snow * (0.5 + 0.4 * lumps + 0.1 * grain);
 }
 
 #endif
