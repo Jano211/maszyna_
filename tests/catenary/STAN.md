@@ -1,6 +1,6 @@
 # Sieć trakcyjna MaSzyny – stan projektu (kopia)
 
-Kopia dokumentu Claude Docs „Sieć trakcyjna MaSzyny – stan projektu” (https://claude.ai/artifact/4wfYH2CuZLmvvHRGgtiNry), stan 2026-12-04.
+Kopia dokumentu Claude Docs „Sieć trakcyjna MaSzyny – stan projektu” (https://claude.ai/artifact/4wfYH2CuZLmvvHRGgtiNry), stan 2026-12-05.
 Dokument jest główny: każdy czat o sieci zaczyna od niego, dopisuje do niego zmiany i odświeża tę kopię (eksport do markdown).
 Szczegóły pojedynczych zmian: PRZEKAZANIE.md (START TUTAJ).
 
@@ -13,7 +13,8 @@ Nowa sieć trakcyjna w exe MaSzyny działa od drutów po zasilanie: przęsła li
 - **Gałęzie:** praca na `siec-gl46` w Jano211/maszyna_, merge do `wszystko-gl46` (to kompiluje Jan). Baza: renderer GL 4.6 kolegi (feat/gl46-migration); stary GL 3.3 nie jest rozwijany.
 - **Pliki:** sieć w osobnych plikach dołączanych wpisem `catenary <plik> endcatenary`; dane w `data/traction_*.txt`; notatki w `tests/catenary/*.md`.
 - **Stan exe:** dużo rzeczy z ostatnich tygodni jest w kodzie, ale niesprawdzone w symulatorze (lista niżej).
-- **Ostatnie (4.12):** linka V jedną linką z kauszą, linki ramion 106x, kausze 6305 + ściski 5290, złączki 5270, uchwyty równoległe 5560/5570, zaciski połączeń prądowych 6601/6605, ciemniejsza miedź.
+- **Ostatnie (5.12):** poprawki po exe: 5440 obrócone uchem do linki; kotwienie środkowe liczone na narysowanych przęsłach (5560/5570 na linie, 6410 na przewodzie 1 / 2); sieć w budowie (bryły linek na nosicielu, 4210 na rurze, goły naddatek owinięty wokół rury); odciągi sieci wg kart (ucho 4270 w ramionach, jedna lina, 5270-3 przy słupie, owinięcie na 6303-7); śnieg - na G: brakowało nowych shaderów.
+- **4.12:** linka V jedną linką z kauszą, linki ramion 106x, kausze 6305 + ściski 5290, złączki 5270, uchwyty równoległe 5560/5570, zaciski połączeń prądowych 6601/6605, ciemniejsza miedź.
 
 ## Co jest (zrobione w kodzie i danych)
 
@@ -31,7 +32,7 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 | Bramki | Maszty 30xx/31xx, dźwigary, zwisy 4850 / 4840 / ESN-544, bramki wieloprzęsłowe, półbramki 1901 i ESN-540, odciągi nóg bramek | częściowo NS |
 | Kotwienia | Ciężarowe 0461, rozdzielone, szeregowe, stałe 0403/0413/0423, środkowe 0406/0408/0416/0418 z uchwytami 5560/5570, stare 0454 i ESN-2025; rozbiórka | częściowo NS |
 | Przęsła naprężenia i rozjazdy | Szablony 0060/0062/0068/0078, izolowane przęsła, łączniki 0640 (proceduralne), skrzyżowania z ogranicznikiem 0561, obrót wysięgników od temperatury | NS |
-| Odciągi sieci | Karty 0311–0326, odciągi wielotorowe, końcówki z złączkami 5270 | NS |
+| Odciągi sieci | Karty 0311–0326 (ucho 4270 w ramionach, jedna lina przez uchwyt, kausza + 2 x 5270-3 przy słupie, owinięcie na 6303-7 + 2 x 5270-3 na linie nośnej), odciągi wielotorowe | NS |
 | Uszynienia, wzmacniające, LPN | 6130/6131/6132, przewody wzmacniające 0301 z 49xx, kotwienie 0419, LPN z mocowaniami CXXX, stan lin sekcji | NS |
 | Zasilanie | Solver obwodu DC, podstacje i kabiny z wyłącznikami, odłącznik 7430 z modeli, izolatory sekcyjne, odgromniki 7310, tryb uproszczony | NS |
 | Edytor (F6) | Stawianie łańcuchowe, dobór karty z pasma A, katalog konstrukcji, zygzak, suwaki na żywo, edycja łańcucha, wskaźniki We, Widok → Sieć trakcyjna, strona Zasilanie | częściowo NS |
@@ -39,9 +40,9 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 
 ## Czego nie ma albo jest prowizorycznie
 
-**Niesprawdzone w exe:** drobnica z 4.12 (linka V, linki ramion, 6301/6305/6311/5290/5270/5560/5570, kutasiki, miedź #E39680); końce linek na mocnych załamaniach; zasilanie (podstacje, kabiny, 7430, tryb uproszczony); LPN, wzmacniające, uszynienia, We; półbramki ESN-540, betony, fundamenty wylewane, odciągi prętowe, śnieg; rozbiórka kotwień i lina kotwienia na gruncie; Djp, zaślepki, uchwyty odległościowe.
+**Niesprawdzone w exe:** poprawki z 5.12 (5440, kotwienie środkowe, sieć w budowie, odciągi sieci, śnieg po wgraniu shaderów); drobnica z 4.12 (linka V, linki ramion, 6301/6305/6311/5290/5270/5560/5570, kutasiki, miedź #E39680); końce linek na mocnych załamaniach; zasilanie (podstacje, kabiny, 7430, tryb uproszczony); LPN, wzmacniające, uszynienia, We; półbramki ESN-540, betony, fundamenty wylewane, odciągi prętowe, śnieg; rozbiórka kotwień i lina kotwienia na gruncie; Djp, zaślepki, uchwyty odległościowe.
 
-**Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników płasko przez tuleje 6601/6605 (40 mm), 0640 bez 9861-1, omija wieszaki (4.12, exe niesprawdzone); 6305 bend 24 mm, 5290 co 7 cm, 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
+**Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników płasko przez tuleje 6601/6605 (40 mm), 0640 bez 9861-1, omija wieszaki (4.12, exe niesprawdzone); 6305 bend 24 mm, 5290 co 7 cm, obejma 4210 w budowie najdalej 10 cm od końca rury, owinięcie naddatku 1,5 zwoju, podkładka 6303-7 1,5 mm (bez modelu), 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
 
 **Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
 

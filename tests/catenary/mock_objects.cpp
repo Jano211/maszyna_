@@ -3,12 +3,14 @@
 #include "stdafx.h"
 #include "model/AnimModel.h"
 #include "world/Traction.h"
+#include "world/catenary_span.h"
 #include <string>
 #include <vector>
 int mock_deleted_parts { 0 };
 int mock_deleted_spans { 0 };
 std::vector<std::string> mock_span_bodies;   // treść każdego zrobionego przęsła, po kolei
 std::vector<std::string> mock_span_names;
+bool mock_span_types { false };   // przęsła z typem sieci liczone wg typu (catenary_span_assign) - tylko gdzie test tego chce
 void catenary_part_detach( TAnimModel * ) {}
 // osprzęt z modeli (world/catenary_fittings.cpp): w testach bez modeli - bryły zastępcze
 void catenary_fittings_register() {}
@@ -30,7 +32,16 @@ TTraction *catenary_span_create( std::string const &Name, double, double, std::s
     auto const point = [ & ]( glm::dvec3 &P ) { if( std::getline( lines, line ) ) { std::istringstream words { line }; words >> P.x >> P.y >> P.z; } };
     point( span->pPoint1 );
     point( span->pPoint2 );
+    point( span->pPoint3 );
+    point( span->pPoint4 );
     if( auto const at { Body.find( " parallel " ) }; at != std::string::npos ) { std::istringstream words { Body.substr( at + 10 ) }; words >> span->asParallel; }
+    // typ sieci jak TTraction::Load (bez naciągu i dopisków): przęsło liczone wg typu - liny i przewody w catenary_span_point
+    if( auto const at { Body.find( " type " ) }; at != std::string::npos && mock_span_types ) {
+        std::string symbol;
+        std::istringstream words { Body.substr( at + 6 ) };
+        words >> symbol;
+        catenary_span_assign( *span, symbol );
+    }
     return span;
 }
 void catenary_span_delete( TTraction *Span ) { ++mock_deleted_spans; delete Span; }
@@ -50,6 +61,8 @@ bool catenary_span_reload( TTraction *Span, std::string const &Name, std::string
     auto const point = [ & ]( glm::dvec3 &P ) { if( std::getline( lines, line ) ) { std::istringstream words { line }; words >> P.x >> P.y >> P.z; } };
     point( Span->pPoint1 );
     point( Span->pPoint2 );
+    point( Span->pPoint3 );
+    point( Span->pPoint4 );
     ++mock_reloaded_spans;
     return true;
 }

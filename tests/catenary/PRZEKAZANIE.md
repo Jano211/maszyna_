@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-11-16 23:15)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-05 14:30)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -26,7 +26,40 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
-## START TUTAJ – 2026-12-05 13:20 – ZGŁOSZENIA JANA PO EXE (do zbadania, NIC NIE ZROBIONE)
+## START TUTAJ – 2026-12-05 14:30 – poprawki po exe: 5440, kotwienie środkowe, 0640, sieć w budowie, śnieg, odciągi sieci (exe NIESPRAWDZONE)
+
+- 5440 na linkach (V, ramiona 106x, izolator 7500): `vee_clamp( ..., Toward, ... )` obraca uchwyt wokół liny tak, że ucho (-Z modelu)
+  wskazuje linkę (V i ramiona - ucho 4210 na dole, 7500 - środek pary uszu). Ucho 5440 sprawdzone w modelu: otwór wzdłuż X Blendera
+  (w poprzek liny), r 9,8 mm, kausza w płaszczyźnie liny i linki - zgodnie.
+- Kotwienie środkowe: PRZYCZYNA - `assemble_middle` liczył się w `rebuild_chain` PRZED zrobieniem przęseł (stare albo żadne), więc brał
+  cięciwę / osobne rozwiązanie zamiast narysowanej liny. Teraz po `make_span`, w `refit_span_parts` (po InitTraction) i po przestawieniu
+  podwieszenia. Uchwyty 5560 / 5570 i końce V z liny narysowanego przęsła (`middle_span_at` -> `catenary_span_point`), 6410 na przewodzie 1
+  w przęśle przed, na przewodzie 2 w przęśle za (sieć jednoprzewodowa - ten jeden), kierunek z przewodu. Test te: 6410 8 cm od siebie.
+  Położenia wzdłuż przęsła (1 m od środkowego, połowa ±1,5 m) były dobre już wcześniej (test z pozycjami modeli).
+- 0640: test liczył zaciski na atrapach przęseł bez typu (lina w zerze, jeden przewód, rodzaj 10) - stąd 6605 = 4. Atrapa czyta teraz
+  pPoint3/4 i (flaga `mock_span_types`) typ sieci: C120-2C przy dwóch słupach krzyżowych 6601 = 8, 6605 = 12, czyli 2 x (2 linki
+  przewód - liny - przewód + lina - lina) - zgodnie z ustaleniem z 4.12 23:26.
+- Sieć w budowie: (1) linki tylko liniami - przęsło-nosiciel (całe w przerwie) nie ma brył drutów, a `catenary_span_solid` i scenewalk
+  uznawały bryły za wczytane tylko przy `solid.wires` - teraz każda bryła (linki, liny, AFL) wystarcza; przy okazji `drop_solid` zwalnia
+  też `textured` (wyciek) i usunięty podwójny release; (2) obejma 4210 najdalej 10 cm od końca rury odciągu pomocniczego (`kTiedClampMargin`,
+  ZAŁOŻENIE), dalej linka dłuższa niż minimum - test te na wszystkich 786 kartach z podwiązaniem: 0 za rurą; (3) linka podwiązania
+  w płaszczyźnie wysięgnika (x z uchwytu liny); (4) przy uchwycie liny kausza (zagniecione na gotowo), przy 4210 bez kauszy - linka
+  owinięta 1,5 zwoju wokół rury i dalej zwisa gołym końcem (rola `cord_slack`, bez kausz i złączek). ZAŁOŻENIA na oko: zwoje co 2 cm.
+- Śnieg: kod był dobry, na G: leżały STARE shadery (dust.glsl, common.glsl, mat_normalmap_specgloss.frag z 15.11 - bez śniegu). Wgrane
+  z repo do G:\Maszyna2510\shaders\ogl46 (CRLF, md5 sprawdzone po zapisie). ZASADA na przyszłość: zmiana w shaders/ogl46 = od razu
+  kopia na G: (exe czyta shadery z folderu gry). vk14 nie ruszane (Jan na GL 4.6). gfx.catenary.snow yes w eu07.ini jest.
+- Odciągi sieci 0311-0326 (karty 43-0311 ... 0326, 43-0361, 35-4270, 30-6303, Głowacki rys. 13.3): lina łamie się w 4270 (zostaje),
+  ale 4270 stał zerem (osią liny) w punkcie zawieszenia ramion, więc ucho (32,8 mm pod liną, model Jana) wisiało pod ramionami; `armropes`
+  ciągnął linę do ucha ramion i tam kładł kauszę "w nic". Teraz: ucho 4270 w punkcie zawieszenia ramion, oś liny 32,8 mm wyżej (`side`
+  na linii słup-ramiona), jedna lina słup -> oś 4270, dalej do liny nośnej; w 4270 bez zakończenia (`passes_on` przy dowolnym załamaniu).
+  Przy słupie kausza 6301-3 + 2 x 5270-3 (karta 0361; było 6311). Na linie nośnej lina owinięta wokół niej na podkładce karbowanej
+  6303-7 (to NIE końcówka - karta 30-6303 to korytko pod linę; bez modelu) i spięta 2 x 5270-3 (było: 35 cm wzdłuż liny nośnej).
+  Test te: 24 złożenia - ucho w ramionach, lina przez oś 4270; w łańcuchu 1 kausza, 4 x 5270-3, 0 x 6311.
+- Generator etap0/gen_cantilevers.py był ZEPSUTY (kotwica EXTRA na starym wpisie 4490-00 "steel" - SystemExit przed zapisem, plik danych
+  poprawiany ręcznie). Kotwica poprawiona; generator daje teraz plik identyczny z repo (poza CRLF - wynik zapisywać z LF).
+- 4270 w danych: komentarz ZAŁOŻENIE zdjęty (oś liny wzdłuż Y, ucho 32,8 mm niżej - sprawdzone w modelu).
+
+## (ZROBIONE 14:30, patrz wyżej) 2026-12-05 13:20 – ZGŁOSZENIA JANA PO EXE
 
 - Odciągi sieciowe (karty 0311-0326): 4270 nie trafia w łapki, kausze nie trafiają w nic; "pojebane konstrukcje" - zbadać od
   zera, jak to jest składane (karty tom 3 / 5 vs kod odciągów), zanim cokolwiek poprawiać.
@@ -41,7 +74,7 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
      W rzeczywistości: przy uchwycie liny nośnej albo luźno uwiązana, albo zagnieciona z kauszą na gotowo; do 4210 idzie luźna
      linka, robi pętle / esy (może podwiązuje łapki drutu) i dopiero zwisa w dół bez żadnego zakończenia.
 
-## START TUTAJ – 2026-12-04 23:25 – DO ZROBIENIA NAJPIERW (Jan, exe po dfb8f74)
+## (ZROBIONE 2026-12-05 14:30) 2026-12-04 23:25 – DO ZROBIENIA NAJPIERW (Jan, exe po dfb8f74)
 
 - BŁĄD: 5440 linki V wysięgnika nie obraca się w stronę kauszy i linki - ucho zawsze pionowo w dół (`vee_clamp`: up = pion
   rzutowany na płaszczyznę prostopadłą do liny). Poprawka: obrót uchwytu wokół osi liny tak, żeby -Z modelu (ucho) wskazywało
