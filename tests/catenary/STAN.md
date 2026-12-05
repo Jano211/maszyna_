@@ -44,6 +44,8 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 
 **Bryły zastępcze i założenia:** łącznik 9861-1, 4590 przy 0416; lina kotwienia środkowego w osi liny nośnej (nie 3 cm niżej); linka łączników płasko przez tuleje 6601/6605 (40 mm), 0640 bez 9861-1, omija wieszaki (4.12, exe niesprawdzone); 6305 bend 24 mm, 5290 co 7 cm, obejma 4210 w budowie najdalej 10 cm od końca rury, owinięcie naddatku 1,5 zwoju, podkładka 6303-7 1,5 mm (bez modelu), 5570-01/-02 = wyk. 5/6; skrzynka napędu odłącznika, 6116, 4770; przekroje AFL/LPN z ELPAR.
 
+**Remanent względem katalogu (5.12, `INWENTARYZACJA.md`):** korki 6531 na końcach rur (rury 6001 otwarte), 4140-2 i 7010-2 tylko jako -01, uszynienia indywidualne słupów do szyny 0861–0868, połączenia elektryczne szyn 0841–0851, sieć nad rozjazdem krzyżowym 0081–0089, głowice ze studzienką 1361–1365, fundamenty 1421–1499, słupy kratowe trójkątne 1603/1607/1608, karty do weryfikacji (6002/6003 w 071x/079x/100x/101x, 4400 w 108x/111x).
+
 **Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
 
 ## Co będzie (kolejność prac)

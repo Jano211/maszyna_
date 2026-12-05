@@ -26,6 +26,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-05 16:00 – remanent względem katalogów (INWENTARYZACJA.md)
+
+- Jan 13:26: „przeryć kolprojekty pod względem uproszczeń konstrukcyjnych względem katalogu” (wysięgniki, konstrukcje, uszynienia,
+  wzmacniające, reszta). Wynik w `tests/catenary/INWENTARYZACJA.md`, narzędzia i wyniki w `tests/catenary/inwentaryzacja/`.
+- Wysięgniki 07xx / 10xx–12xx (225 kart): rodzinami zgodne poza korkami 6531 (wszystkie), 4140-2 / 7010-2 jako -01, kilkoma kartami
+  do weryfikacji na rysunku (6002 vs 6003, 4400, 1130, 6314, 4527, długości 6001 w 1064–1066). Decyzje Jana (np. 6205 w 104x) w generatorze.
+- Karty bez śladu w kodzie: rozjazd krzyżowy 0081–0089, uszynienia indywidualne 0861–0868, połączenia szyn 0841–0851, tereny górnicze,
+  głowice ze studzienką, fundamenty 14xx, słupy 1603/1607/1608, tablice 0009/0035/0041/0091/0092 (do przeczytania).
+- Stary Kolprojekt 1973 (kolprojekt1.pdf) – OCR się wywalił na rasteryzacji (libpng) – do powtórki innym sposobem (pdfimages).
+- Nic z remanentu nie jest jeszcze poprawione w danych – czeka na przegląd Jana (część to jego modele: korki, 4140-02, 7010-02).
+
 ## START TUTAJ – 2026-12-05 14:30 – poprawki po exe: 5440, kotwienie środkowe, 0640, sieć w budowie, śnieg, odciągi sieci (exe NIESPRAWDZONE)
 
 - 5440 na linkach (V, ramiona 106x, izolator 7500): `vee_clamp( ..., Toward, ... )` obraca uchwyt wokół liny tak, że ucho (-Z modelu)
