@@ -134,6 +134,12 @@ struct tensioner_device {
     // 4430) - liny na wysokości liny nośnej, przewodów na wysokości przewodów, każdy w parze uchwytów poz. 1 (karta 43-0453).
     // Za wyrównywaczem łańcuch każdego drutu osobno (…_each), dwie liny nośne przez messenger_equalizer (sieć 32, 35)
     bool fixed { false };
+    // kotwienie stałe pod dźwigarem bramki (karta 43-0463, Jan 2026-12-05): uchwyt beam_clamp w spodzie dźwigara (zero modelu
+    // w spodzie, Y modelu w stronę drutów), z jego ucha (beam_reach w Y modelu) łańcuchy liny i przewodów, każdy na szakli beam_shackle
+    // zamiast przegubu 4430; wpis "beam <uchwyt> <ucho> <szakla> <długość>", bez wpisu jak niżej
+    std::string beam_clamp { "4590-02" };
+    double beam_reach { 0.385 };
+    tensioner_link beam_shackle { "4720-01", 0.10 };
     // rolki szeregowe (karty 0421, 0471, 0480): przy konstrukcji duża rolka (pulley) i za nią mała (small_pulley) o small_spacing
     // dalej na uchwycie fixed_holder (4440-6), na wózku mała i duża (uchwyt 4440-5 = holder); lina od zaczepu na uchwycie stałym
     // (dead_end od osi dużej) przez małą ruchomą, małą stałą, dużą ruchomą i dużą stałą w dół. b z tablicy = oś dużej ruchomej.
@@ -266,6 +272,10 @@ struct tensioner_input {
     std::string top_color;              // kolor najwyższego ciężaru; pusty = jak reszta
     bool old_fittings { false };            // uchwyty krańcowe przewodów 5110 (druty zaśniedziałe)
     bool old_messenger { false }, old_contact { false }; // izolatory rolkowe (łańcuchy messenger_old / contact_old) na linie / przewodach
+    // kotwienie stałe pod dźwigarem bramki (0463): zero urządzenia w spodzie dźwigara, oba łańcuchy z ucha uchwytu; beam_reach > 0 -
+    // ucho z modelu (inaczej z urządzenia)
+    bool beam { false };
+    double beam_reach { 0.0 };
     bool old_guide { false };               // stara prowadnica z pierścieni 5060 i prętów 5050 (karta 23-0454) zamiast rury 5070
     // punkty, w które celują łańcuchy do liny nośnej i do przewodów jezdnych (ostatnie podwieszenie, układ urządzenia);
     // bez nich łańcuchy poziomo wzdłuż +X

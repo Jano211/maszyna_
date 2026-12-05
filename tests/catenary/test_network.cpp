@@ -568,5 +568,22 @@ int main( int argc, char *argv[] ) {
             counts[ 0 ], areas[ 0 ] * 1e6, areas[ 1 ] * 1e6, solid.size() / 3, good ? "OK" : "BLAD" );
         failed = failed || !good;
     }
+    // środek V kotwienia środkowego z dala od wieszaków (Jan 2026-12-05): wieszak w połowie przęsła - V przesunięte, uchwyty co najmniej
+    // 0,25 m od wieszaków, najbliżej połowy; bez miejsca - najdalej od wieszaków, nie poza przęsłem
+    {
+        std::vector<double> const hangers { 4.0, 10.5, 19.0, 30.0, 41.0, 49.5, 56.0 };
+        auto const center { catenary::vee_center( hangers, 60.0, 1.5, 1.5 ) };
+        auto clearance { 1e9 };
+        for( auto const hanger : hangers ) {
+            for( auto const clamp : { center - 1.5, center, center + 1.5 } ) { clearance = std::min( clearance, std::abs( hanger - clamp ) ); }
+        }
+        std::vector<double> dense;
+        for( int k = 0; k <= 60; ++k ) { dense.push_back( k * 0.5 ); }
+        auto const crowded { catenary::vee_center( dense, 30.0, 1.5, 1.5 ) };
+        auto const good { clearance >= catenary::kVeeHangerGap - 1e-9 && std::abs( center - 30.0 ) <= 0.5 && crowded - 1.5 >= 1.5 && crowded + 1.5 <= 29.5
+                          && std::abs( catenary::vee_center( { 20.0, 40.0 }, 60.0, 1.5, 1.5 ) - 30.0 ) < 1e-9 };
+        std::printf( "V kotwienia srodkowego: srodek %.2f m (od wieszakow %.2f m), gesto %.2f m  %s\n", center, clearance, crowded, good ? "OK" : "BLAD" );
+        failed = failed || !good;
+    }
     return failed ? 1 : 0;
 }

@@ -1232,13 +1232,40 @@ int main( int, char *argv[] ) {
             && made[ "5180-07" ] == 4 && made[ "4720-01" ] == 1 && made[ "5100-01" ] == 2 && made[ "5100-06" ] == 2
             && catenary_earthing_parts( 0 ) == 12 && catenary_earthing_parts( 1 ) == 11
             && std::abs( catenary_earthing_length( 0 ) - 120.0 ) < 0.01;
+        // zwiernik na końcu sekcji z kotwieniem (23-0891, Jan 2026-12-05): "holder g6 limiter near" - końcówki 6160-7 i 6161-7, uchwyty
+        // 6830 po słupie (najwyżej 7), wpis zapisany; bez wpisu - nic
+        {
+            auto withlimiter { *catenary_earthing_get( 1 ) };
+            catenary::earthing_holder end; end.pole = "g6"; end.limiter = 1;
+            withlimiter.set_holder( end );
+            catenary::earthing_holder moved; moved.pole = "g5"; moved.jumper_shift = 0.4;
+            withlimiter.set_holder( moved );
+            auto const from { simulation::State.created.size() };
+            catenary_earthing_update( 1, withlimiter );
+            std::map<std::string, int> limiterparts;
+            for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                auto const &made { simulation::State.created[ item ] };
+                for( auto const *part : { "6830-01", "6160-07", "6161-07" } ) {
+                    if( made.alive && made.entry.find( std::string( part ) + ".t3d" ) != std::string::npos ) { ++limiterparts[ part ]; }
+                }
+            }
+            auto const written { catenary::write_earthing( *catenary_earthing_get( 1 ) ) };
+            std::printf( "  zwiernik: 6830 %d, 6160-7 %d, 6161-7 %d\n", limiterparts[ "6830-01" ], limiterparts[ "6160-07" ], limiterparts[ "6161-07" ] );
+            check( limiterparts[ "6830-01" ] >= 3 && limiterparts[ "6830-01" ] <= 7 && limiterparts[ "6160-07" ] == 1 && limiterparts[ "6161-07" ] == 1
+                && written.find( "holder g6 limiter near" ) != std::string::npos && written.find( "holder g5 jumper_shift 0.4" ) != std::string::npos,
+                "zwiernik 23-0891 na koncu sekcji: koncowki 6160-7 / 6161-7, uchwyty 6830 po slupie, wpis zapisany" );
+            withlimiter.set_holder( catenary::earthing_holder { .pole = "g6" } );
+            withlimiter.set_holder( catenary::earthing_holder { .pole = "g5" } );
+            catenary_earthing_update( 1, withlimiter );
+        }
         // przyłącze 13-0885 z modeli (Jan 2026-12-05): zacisk 5630-8 na linie i końcówka 6160-8 na słupie, po jednym na przyłącze
         {
             auto const hooked { CatenaryFittings.point };
             CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
                 static std::map<std::string, std::map<std::string, glm::dvec3>> const points {
                     { "5630-08", { { "wire_1_end", { -0.06562, 0.0, 0.0 } }, { "wire_2_start", { 0.0, 0.01853, 0.0 } }, { "wire_2_end", { -0.06562, 0.01853, 0.0 } } } },
-                    { "6160-08", { { "wire_start", { 0.0, 0.00985, 0.09724 } }, { "wire_end", { 0.0, 0.00985, 0.03648 } } } } };
+                    { "6160-08", { { "wire_start", { 0.0, 0.00985, 0.09724 } }, { "wire_end", { 0.0, 0.00985, 0.03648 } } } },
+                    { "6161-08", { { "wire_start", { 0.0, 0.011, 0.10524 } }, { "wire_end", { 0.0, 0.011, 0.03648 } } } } };
                 for( auto const &model : points ) {
                     if( Model.find( model.first + ".t3d" ) == std::string::npos ) { continue; }
                     auto const found { model.second.find( Name ) };
@@ -1256,9 +1283,10 @@ int main( int, char *argv[] ) {
                 auto const &made { simulation::State.created[ item ] };
                 if( false == made.alive ) { continue; }
                 if( made.entry.find( "5630-08.t3d" ) != std::string::npos ) { ++clamps; }
-                if( made.entry.find( "6160-08.t3d" ) != std::string::npos ) { ++lugs; }
+                // słupy 161x (Jan 2026-12-05): końcówka ze śrubą 6161-8 na wierzchu w osi słupa
+                if( made.entry.find( "6161-08.t3d" ) != std::string::npos ) { ++lugs; }
             }
-            std::printf( "    przylacza 13-0885 z modeli: zaciskow 5630-8 %zu, koncowek 6160-8 %zu\n", clamps, lugs );
+            std::printf( "    przylacza 13-0885 z modeli: zaciskow 5630-8 %zu, koncowek 6161-8 %zu\n", clamps, lugs );
             good = good && clamps > 0 && clamps == lugs;
         }
         // lina: przęsła g1-g2, g2-g3, g3-g4 (z izolatorem), g4-g5, g5-g6 mają bryłę liny
@@ -2050,7 +2078,7 @@ int main( int, char *argv[] ) {
         if( tee ) { b.card = 121; b.execution = 3; card = "0406"; }
         b.at[ 2 ] = b.rope[ 2 ] = b.pole[ 2 ] = 160.247;
         c.at[ 2 ] = c.rope[ 2 ] = c.pole[ 2 ] = 220.247;
-        if( std::string( card ) == "0416" ) { b.pole_type = "4850-3"; b.pole[ 0 ] = 1.2; b.pole[ 1 ] = 8.6; }
+        if( std::string( card ) == "0416" ) { b.pole_type = "4850-3"; b.pole[ 0 ] = 1.2; b.pole[ 1 ] = 8.6; b.skin = "bramki/test_bramka"; }
         catenary::chain line;
         line.name = "ln"; line.power = "pwr01"; line.type = "C120-2C"; line.middle = "n2"; line.middle_device = card;
         line.suspensions = { "n1", "n2", "n3" };
@@ -2074,7 +2102,7 @@ int main( int, char *argv[] ) {
             auto const hooked { CatenaryFittings.point };
             CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
                 static std::map<std::string, std::map<std::string, glm::dvec3>> const points {
-                    { "4590-01", { { "eye", { 0.0, 0.0, 0.385 } } } },
+                    { "4590-01", { { "eye_1", { 0.0, 0.0, 0.385 } }, { "eye_2", { 0.0, 0.0, -0.385 } } } },
                     { "4720-01", { { "hole_1", { 0.1, 0.0, 0.0 } } } },
                     { "7150-01", { { "hole_1", { 0.83242, 0.0, 0.0 } } } } };
                 for( auto const &model : points ) {
@@ -2089,16 +2117,41 @@ int main( int, char *argv[] ) {
             catenary_chain_update( 0, *catenary_chain_get( 0 ) );
             CatenaryFittings.point = hooked;
             std::map<std::string, std::vector<glm::dvec3>> placed;
+            auto gantryskin { false };
             for( auto item { from }; item < simulation::State.created.size(); ++item ) {
                 auto const &made { simulation::State.created[ item ] };
                 for( auto const *part : { "4590-01", "4720-01", "7150-01" } ) {
                     if( made.alive && made.entry.find( std::string( part ) + ".t3d" ) != std::string::npos ) { placed[ part ].push_back( made.position ); }
                 }
+                if( made.alive && made.entry.find( "4590-01.t3d bramki/test_bramka" ) != std::string::npos ) { gantryskin = true; }
             }
             auto const spread { placed[ "4720-01" ].size() == 2 ? glm::length( placed[ "4720-01" ][ 0 ] - placed[ "4720-01" ][ 1 ] ) : 0.0 };
             std::printf( "  0416 z modeli: 4590 %zu, 4720 %zu (rozstaw %.3f m), 7150 %zu\n", placed[ "4590-01" ].size(), placed[ "4720-01" ].size(), spread, placed[ "7150-01" ].size() );
             check( placed[ "4590-01" ].size() == 1 && placed[ "4720-01" ].size() == 2 && placed[ "7150-01" ].size() == 2 && std::abs( spread - 0.77 ) < 0.01,
                 "kotwienie srodkowe 0416 z modeli: 4590 pod dzwigarem, z obu uch szakla 4720 i izolator 7150" );
+            check( gantryskin, "kotwienie srodkowe 0416: uchwyt 4590 w teksturze bramki" );
+            // kotwienie stałe na zwisie (43-0463): uchwyt 4590-02 pod dźwigarem w teksturze bramki, łańcuchy z ucha, bez 4430
+            catenary::anchor beamanchor;
+            beamanchor.name = "kb";
+            beamanchor.device = "0403";
+            beamanchor.network = "C120-2C";
+            beamanchor.on = "n2";
+            beamanchor.toward[ 0 ] = c.at[ 0 ]; beamanchor.toward[ 1 ] = c.at[ 1 ]; beamanchor.toward[ 2 ] = c.at[ 2 ];
+            auto const createdbefore { simulation::State.created.size() };
+            auto const beamindex { catenary_anchor_add( "td_srodek2_test.scm", beamanchor ) };
+            auto const *beamresult { catenary_anchor_result( beamindex ) };
+            auto beamclamp { false };
+            auto hinge { false };
+            for( auto item { createdbefore }; item < simulation::State.created.size(); ++item ) {
+                auto const &made { simulation::State.created[ item ] };
+                if( made.alive && made.entry.find( "4590-02.t3d bramki/test_bramka" ) != std::string::npos ) { beamclamp = true; }
+                if( made.alive && made.entry.find( "4430-01.t3d" ) != std::string::npos ) { hinge = true; }
+            }
+            auto eye { beamresult != nullptr && beamresult->hinges.size() == 2 };
+            for( auto const &at : beamresult != nullptr ? beamresult->hinges : std::vector<catenary::tensioner_hinge> {} ) { eye = eye && std::abs( at.at[ 0 ] - 0.385 ) < 1e-6 && std::abs( at.at[ 2 ] ) < 1e-6; }
+            std::printf( "  0463 na zwisie: 4590-02 %d, 4430 %d, przeguby w uchu %d\n", beamclamp, hinge, eye );
+            check( beamclamp && false == hinge && eye, "kotwienie stale na zwisie (0463): uchwyt 4590-02 pod dzwigarem w teksturze bramki, lancuchy z ucha" );
+            catenary_anchor_remove( beamindex );
         }
         // rozbiórka (Jan 2026-11-24): lina została (zwisa i leży), ucięta, same uchwyty, nic, w budowie; zapis i odczyt
         if( std::string( card ) == "0418" ) {

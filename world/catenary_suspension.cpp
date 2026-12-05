@@ -370,10 +370,19 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                         else if( flag == "away" ) { holder.away = true; ++index; }
                         else if( flag == "nojumper" ) { holder.nojumper = true; ++index; }
                         else if( flag == "bare" ) { holder.bare = true; ++index; }
+                        else if( flag == "limiter" && index + 1 < count && ( Tokens[ index + 1 ] == "near" || Tokens[ index + 1 ] == "far" ) ) {
+                            holder.limiter = ( Tokens[ index + 1 ] == "near" ? 1 : 2 );
+                            index += 2;
+                        }
                         else if( flag == "new" ) { holder.fresh = true; ++index; }
                         else if( flag == "feeder_arm" && index + 1 < count ) { holder.feeder_arm = Tokens[ index + 1 ]; index += 2; }
                         else if( flag == "lpn_model" && index + 1 < count ) { holder.lpn_model = Tokens[ index + 1 ]; index += 2; }
                         else if( flag == "holder_skin" && index + 1 < count ) { holder.skin = Tokens[ index + 1 ]; index += 2; }
+                        else if( flag == "jumper_shift" && index + 1 < count ) {
+                            try { holder.jumper_shift = std::clamp( std::stod( Tokens[ index + 1 ] ), -1.0, 1.0 ); }
+                            catch( ... ) { report( line.name, "bad \"" + flag + "\" value \"" + Tokens[ index + 1 ] + "\" of holder " + holder.pole ); good = false; }
+                            index += 2;
+                        }
                         else if( ( flag == "raise" || flag == "shift" ) && index + 1 < count ) {
                             try { ( flag == "raise" ? holder.raise : holder.shift ) = std::stod( Tokens[ index + 1 ] ); }
                             catch( ... ) { report( line.name, "bad \"" + flag + "\" value \"" + Tokens[ index + 1 ] + "\" of holder " + holder.pole ); good = false; }
@@ -937,6 +946,8 @@ std::string write_earthing( earthing const &Entry ) {
         if( holder.shift != 0.0 ) { text += " shift " + number( std::round( holder.shift * 1000.0 ) / 1000.0 ); }
         if( holder.nojumper ) { text += " nojumper"; }
         if( holder.bare ) { text += " bare"; }
+        if( holder.jumper_shift != 0.0 ) { text += " jumper_shift " + number( std::round( holder.jumper_shift * 1000.0 ) / 1000.0 ); }
+        if( holder.limiter != 0 ) { text += holder.limiter == 1 ? " limiter near" : " limiter far"; }
         if( false == holder.feeder_arm.empty() ) { text += " feeder_arm " + holder.feeder_arm; }
         if( false == holder.lpn_model.empty() ) { text += " lpn_model " + holder.lpn_model; }
         if( false == holder.skin.empty() ) { text += " holder_skin " + holder.skin; }

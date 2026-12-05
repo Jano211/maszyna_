@@ -6101,6 +6101,32 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.nojumper = (false == jumper);
 					changed = true;
 				}
+				if (jumper)
+				{
+					ImGui::SameLine();
+					auto shift{static_cast<float>(holder.jumper_shift)};
+					ImGui::SetNextItemWidth(150.0f);
+					if (ImGui::SliderFloat(STR_C("Along the rope##jumper"), &shift, -1.0f, 1.0f, "%+.2f m"))
+					{
+						holder.jumper_shift = std::round(shift * 100.0f) / 100.0;
+						changed = true;
+					}
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", STR_C("Moves the clamp of the connection 13-0885 along the rope, e.g. away from the earthing arm"));
+				}
+				// the limiter at the end of a section with an anchoring (cards 23-0891 / 0892)
+				{
+					auto limiter{holder.limiter};
+					char const *kinds[]{STR_C("No limiter"), STR_C("Limiter to the nearer rail"), STR_C("Limiter to the farther rail")};
+					ImGui::SetNextItemWidth(190.0f);
+					if (ImGui::Combo("##earthing_limiter", &limiter, kinds, 3))
+					{
+						holder.limiter = limiter;
+						changed = true;
+					}
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", STR_C("Low-voltage limiter on the pole of a section end with an anchoring, its cable down the pole to the rail (cards 23-0891 / 0892)"));
+				}
 				ImGui::SameLine();
 				changed |= ImGui::Checkbox(STR_C("Without a holder"), &holder.bare);
 				if (ImGui::IsItemHovered())

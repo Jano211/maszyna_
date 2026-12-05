@@ -392,7 +392,14 @@ struct earthing_holder {
     // uchwytu poprzedniego słupu do następnego, do tego słupa tylko przyłącze 13-0885 z liny. Wpis "holder <słup> bare"; końce sekcji
     // zawsze z uchwytem
     bool        bare { false };
-    bool plain() const { return feeder_arm.empty() && lpn_model.empty() && skin.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper && false == bare; }
+    // zwiernik (ogranicznik niskonapięciowy 7360) na słupie końca sekcji z kotwieniem, przewód 9845-7 od zacisku końcowego do niego, z niego
+    // po słupie (uchwyty 6830) w ziemię i do szyny (karty 23-0891 - bliższy tok, 0892 - dalszy; Jan 2026-12-05). Wpis "limiter near|far";
+    // 0 - bez, 1 - bliższy tok, 2 - dalszy
+    int         limiter { 0 };
+    // przyłącze 13-0885 przesunięte wzdłuż liny od miejsca domyślnego, ±1 m (Jan 2026-12-05: przy wysięgniku 6130 linka wchodziła w niego);
+    // wpis "jumper_shift <m>"
+    double      jumper_shift { 0.0 };
+    bool plain() const { return limiter == 0 && jumper_shift == 0.0 && feeder_arm.empty() && lpn_model.empty() && skin.empty() && false == fresh && false == arm && false == longer && false == away && raise == 0.0 && shift == 0.0 && false == nojumper && false == bare; }
 };
 
 // sekcja uszynienia grupowego (Jan 2026-11-09): "from <podwieszenie> to <podwieszenie>" - słupy pomiędzy wyznacza exe po przęsłach

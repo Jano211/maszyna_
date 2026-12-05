@@ -390,6 +390,12 @@ void tensioner_catalog::parse( std::vector<std::string> const &Lines, std::strin
             }
             if( keyword == "messenger_old" ) { links_of( words, 1, device->messenger_old ); continue; }
             if( keyword == "contact_old" ) { links_of( words, 1, device->contact_old ); continue; }
+            if( keyword == "beam" && words.size() >= 5 ) {
+                device->beam_clamp = words[ 1 ];
+                device->beam_shackle.name = words[ 3 ];
+                if( false == number_of( words[ 2 ], device->beam_reach ) || false == number_of( words[ 4 ], device->beam_shackle.length ) ) { report( "bad beam fitting" ); }
+                continue;
+            }
             if( ( keyword == "messenger_clamp" || keyword == "contact_clamp" || keyword == "contact_clamp_old" || keyword == "equalizer" ) && words.size() >= 3 ) {
                 auto &link { keyword == "messenger_clamp" ? device->messenger_clamp : keyword == "contact_clamp" ? device->contact_clamp : keyword == "contact_clamp_old" ? device->contact_clamp_old : device->equalizer };
                 link.name = words[ 1 ];
@@ -655,13 +661,21 @@ bool solve_fixed( tensioner_device const &Device, tensioner_type const &Type, te
             }
         }
     };
-    auto const *brackets { Input.pole.empty() ? nullptr : Device.brackets_for( Input.pole ) };
+    auto const *brackets { Input.pole.empty() || Input.beam ? nullptr : Device.brackets_for( Input.pole ) };
     auto const pivotx { brackets != nullptr ? brackets->hole_out : 0.0 };
     // wysokości: przewody - podana albo ostatniego podwieszenia; lina - ostatniego podwieszenia albo 1,70 wyżej
     auto const contactheight { Input.height > 0.0 ? Input.height : Input.aimed ? Input.contact_target[ 2 ] : 5.60 };
     auto const messengerheight { Input.rope_height > 0.0 ? Input.rope_height : Input.aimed ? Input.messenger_target[ 2 ] + ( Input.height > 0.0 ? Input.height - Input.contact_target[ 2 ] : 0.0 ) : contactheight + 1.70 };
     Result.rope_height = messengerheight;
     Result.height = contactheight;
+    // pod dźwigarem (0463): uchwyt w zerze, oba łańcuchy z jego ucha na szaklach
+    vec beameye { 0.0, 0.0, 0.0 };
+    if( Input.beam ) {
+        auto clamp { placed( "bracket_beam", Device.beam_clamp, vec { 0.0, 0.0, 0.0 } ) };
+        set_rotation( clamp, vec { 0.0, -1.0, 0.0 }, vec { 1.0, 0.0, 0.0 }, vec { 0.0, 0.0, 1.0 } );
+        Result.parts.push_back( clamp );
+        beameye = out * ( Input.beam_reach > 0.0 ? Input.beam_reach : Device.beam_reach );
+    }
     bool warned { false };
     auto const aimed = [ & ]( vec const &From, double const *Target ) {
         if( false == Input.aimed ) { return out; }
@@ -701,10 +715,12 @@ bool solve_fixed( tensioner_device const &Device, tensioner_type const &Type, te
                               tensioner_link const &Equalizer, int const Count, double const Spread, std::vector<tensioner_link> const &Each,
                               tensioner_link const &Clamp, bool const Vertical, std::vector<vec> &Ends ) {
         pair( "bracket_" + Role, Height );
-        auto const start { onstructure( vec { pivotx, 0.0, Height } ) };
+        auto const start { Input.beam ? beameye : onstructure( vec { pivotx, 0.0, Height } ) };
         Result.hinges.push_back( tensioner_hinge { Role, { start.x, start.y, start.z } } );
         auto const way { aimed( start, Target ) };
-        std::vector<tensioner_link> chain { Device.mount.empty() ? std::vector<tensioner_link> {} : std::vector<tensioner_link> { Device.mount.front() } };
+        std::vector<tensioner_link> chain;
+        if( Input.beam ) { chain.push_back( Device.beam_shackle ); }
+        else if( false == Device.mount.empty() ) { chain.push_back( Device.mount.front() ); }
         chain.insert( chain.end(), Links.begin(), Links.end() );
         auto end { place_chain( chain, Role, start, way, Result ) };
         std::vector<vec> starts;

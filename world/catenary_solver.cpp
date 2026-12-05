@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 
@@ -320,5 +322,41 @@ void join_y( network_type const &Type, span_result &Span, double const Length, b
     }
     ( Atend ? Span.y_end : Span.y_start ) = points;
 }
+
+namespace {
+
+double constexpr kVeeStep { 0.05 };
+
+double
+vee_clearance( std::vector<double> const &Hangers, double const Center, double const Arm ) {
+    auto nearest { std::numeric_limits<double>::infinity() };
+    for( auto const hanger : Hangers ) {
+        for( auto const clamp : { Center - Arm, Center, Center + Arm } ) { nearest = std::min( nearest, std::abs( hanger - clamp ) ); }
+    }
+    return nearest;
+}
+
+} // namespace
+
+double
+vee_center( std::vector<double> const &Hangers, double const Length, double const Arm, double const Near ) {
+    auto best { 0.5 * Length };
+    auto bestclearance { -1.0 };
+    auto const steps { static_cast<int>( 0.5 * Length / kVeeStep ) };
+    for( int k = 0; k <= steps; ++k ) {
+        for( auto const sign : { 1.0, -1.0 } ) {
+            auto const center { 0.5 * Length + sign * k * kVeeStep };
+            if( center - Arm < Near || center + Arm > Length - 0.5 ) { continue; }
+            auto const clearance { vee_clearance( Hangers, center, Arm ) };
+            if( clearance >= kVeeHangerGap ) { return center; }
+            if( clearance > bestclearance ) {
+                best = center;
+                bestclearance = clearance;
+            }
+        }
+    }
+    return best;
+}
+
 
 } // namespace catenary
