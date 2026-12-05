@@ -76,37 +76,28 @@ void main()
 	}
 	// the snow on them in winter, over the dust
 	// bend of the surface for the snow (1 / radius, from the screen derivatives - only here, dust.glsl goes into every stage)
-	vec3 snow_up = normalize(mat3(inv_view) * fragnormal);
+	// from the normal of the mesh, not of the normal map: close up its detail changes from pixel to pixel and looked like a thin rod,
+	// so the snow went away up close (Jan 2026-12-05: "białe znika")
+	vec3 snow_up = normalize(mat3(inv_view) * normalize(f_normal));
 	vec3 snow_world = mat3(inv_view) * f_pos.xyz;
 	float snow_bend = length(fwidth(snow_up)) / max(length(fwidth(snow_world)), 1e-4);
-	float snow = snow_amount(f_pos.xyz, fragnormal, f_dust_rail, param[2].x, snow_bend);
+	float snow = snow_amount(f_pos.xyz, normalize(f_normal), f_dust_rail, param[2].x, snow_bend);
+	// size of a pixel on the surface (for the grain of the snow relief) - outside the if, the derivatives need all the quad
+	float snow_footprint = max(length(dFdx(f_pos.xyz)), length(dFdy(f_pos.xyz)));
 	if (snow > 0.0)
 	{
-		tex_color.rgb = mix(tex_color.rgb, snow_color.rgb, snow);
+		// not one flat white (Jan 2026-12-05): thin places of the layer greyer and letting a little of the surface through
+		float snow_relief_here = snow_shade(f_pos.xyz, snow_footprint);
+		tex_color.rgb = mix(tex_color.rgb, snow_color.rgb * mix(0.84, 1.04, snow_relief_here), snow * mix(0.75, 1.0, smoothstep(0.2, 0.6, snow_relief_here)));
 		// snow is rough and lit diffusely: the highlights of the metal go with the gloss (Jan 2026-12-05: still shone through)
 		glossiness *= 1.0 - snow * snow_params2.x;
 		specularity *= 1.0 - snow * snow_params2.x;
 		metalic *= 1.0 - snow * snow_params2.y;
 		reflectivity *= 1.0 - snow * snow_params2.z;
 	}
-	// the snow has its own relief: it covers the detail of the normal map and its lumps bend the normal (surface gradient from the
-	// screen derivatives of its height - outside the if, the derivatives need all the fragments of the quad)
-	float snow_h = snow_height(f_pos.xyz, snow);
-	vec3 snow_dx = dFdx(f_pos.xyz);
-	vec3 snow_dy = dFdy(f_pos.xyz);
-	float snow_hx = dFdx(snow_h);
-	float snow_hy = dFdy(snow_h);
+	// the snow has its own relief: it covers the detail of the normal map and its lumps bend the normal (snow_bump)
 	if (snow > 0.0)
-	{
-		vec3 snow_base = normalize(mix(fragnormal, normalize(f_normal), snow));
-		vec3 snow_r1 = cross(snow_dy, snow_base);
-		vec3 snow_r2 = cross(snow_base, snow_dx);
-		float snow_det = dot(snow_dx, snow_r1);
-		vec3 snow_grad = sign(snow_det) * (snow_hx * snow_r1 + snow_hy * snow_r2);
-		if (abs(snow_det) > 1e-12)
-			snow_base = normalize(abs(snow_det) * snow_base - snow_grad);
-		fragnormal = snow_base;
-	}
+		fragnormal = snow_bump(f_pos.xyz, normalize(mix(fragnormal, normalize(f_normal), snow)), snow, snow_footprint);
 
 	fragcolor = apply_lights(fragcolor, fragnormal, tex_color.rgb, reflectivity, specularity, shadow_tone);
 

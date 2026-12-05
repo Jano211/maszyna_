@@ -838,6 +838,29 @@ int main( int argc, char **argv ) {
         }
     }
 
+    // kotwienie stale pod dzwigarem bramki (43-0463, Jan 2026-12-05): uchwyt 4590-02 w zerze, oba lancuchy z jego ucha (0,385 m w
+    // strone drutow) na szaklach 4720 zamiast przegubow 4430, bez uchwytow do slupa
+    {
+        auto const *fixed { catalog.device( "0403" ) };
+        catenary::tensioner_input input;
+        input.type = 3;
+        input.beam = true;
+        input.pole = "1611-11";
+        input.aimed = true;
+        double const rope[ 3 ] { 40.0, 0.3, -1.20 }, wire[ 3 ] { 40.0, 0.3, -2.90 };
+        std::copy( rope, rope + 3, input.messenger_target );
+        std::copy( wire, wire + 3, input.contact_target );
+        catenary::tensioner_result result;
+        auto const solved { fixed != nullptr && catenary::solve_tensioner( catalog, *fixed, input, result ) };
+        std::map<std::string, int> counted;
+        for( auto const &part : result.parts ) { ++counted[ part.part ]; }
+        auto const clamp { std::ranges::find( result.parts, std::string( "bracket_beam" ), &catenary::tensioner_placement::role ) };
+        auto hinges { result.hinges.size() == 2 };
+        for( auto const &hinge : result.hinges ) { hinges = hinges && std::abs( hinge.at[ 0 ] - 0.385 ) < 1e-9 && std::abs( hinge.at[ 2 ] ) < 1e-9; }
+        std::printf( "    0463: 4590 %d, 4430 %d, 4720 %d, uchwyty 5100 %d\n", counted[ "4590-02" ], counted[ "4430-01" ], counted[ "4720-01" ], counted[ "5100-01" ] );
+        check( solved && clamp != result.parts.end() && counted[ "4590-02" ] == 1 && counted[ "4430-01" ] == 0 && counted[ "4720-01" ] == 3 && counted[ "5100-01" ] == 0 && hinges,
+            "kotwienie stale 0463 pod dzwigarem: uchwyt 4590-02, lancuchy z ucha na szaklach 4720, bez 4430 i uchwytow slupa" );
+    }
     // kotwienia stale 63-0403: liczby czesci jak w tabeli karty (bez uchwytow do slupa)
     {
         struct expect { char const *device; int type, contacts, messengers; std::map<std::string, int> parts; };

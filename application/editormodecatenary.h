@@ -370,6 +370,8 @@ struct catenary_editor
 	};
 	// the place stands by a switch: on one, or within kSwitchRange of a path of one
 	bool catenary_by_switch(glm::dvec3 const &Foot, TTrack const *Track) const;
+	static bool at_switch(catenary_spot const &Spot);
+	static double span_track_radius(catenary_spot const &A, catenary_spot const &B);
 	mutable std::vector<std::pair<TTrack const *, int>> m_switch_paths; // the paths of switches, gathered again when the number of tracks changes
 	mutable std::size_t m_switch_tracks{static_cast<std::size_t>(-1)};
 	mutable std::map<std::size_t, switch_check> m_switch_checks;

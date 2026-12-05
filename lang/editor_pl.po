@@ -18067,3 +18067,21 @@ msgstr "Leżąca lina bierze grunt scenerii co 4 m od słupa obok środkowego a�
 
 msgid "Mast %d"
 msgstr "Słup %d"
+
+msgid "Along the rope##jumper"
+msgstr "Wzdłuż liny##jumper"
+
+msgid "Moves the clamp of the connection 13-0885 along the rope, e.g. away from the earthing arm"
+msgstr "Przesuwa zacisk przyłącza 13-0885 wzdłuż liny, np. dalej od wysięgnika uszynienia"
+
+msgid "No limiter"
+msgstr "Bez zwiernika"
+
+msgid "Limiter to the nearer rail"
+msgstr "Zwiernik do bliższego toku"
+
+msgid "Limiter to the farther rail"
+msgstr "Zwiernik do dalszego toku"
+
+msgid "Low-voltage limiter on the pole of a section end with an anchoring, its cable down the pole to the rail (cards 23-0891 / 0892)"
+msgstr "Zwiernik (ogranicznik niskonapięciowy) na słupie końca sekcji z kotwieniem, przewód po słupie do szyny (karty 23-0891 / 0892)"
