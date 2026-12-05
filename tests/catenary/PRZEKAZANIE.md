@@ -9,6 +9,27 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 21:00 – zmiana temperatury bez zamrożenia (exe NIESPRAWDZONE)
+- Jan: zmiana temperatury zamrażała grę na 2-3 s (jedna stacja Turów). Pomiar na jego `l61_siec_nowa.scm` w testach: 700 ms, z czego
+  660 ms to przeskładanie 39 wysięgników łańcuchów z kotwieniem środkowym (skrypt składania parsowany od nowa, ~3500 modeli od nowa).
+- `turn_suspension`: wysięgnik obracany na miejscu - przy składaniu zapamiętane części obracane z zawiasem (`turn_parts`: model +
+  położenie w układzie wysięgnika), oś, promień, oś toru; przy zmianie temperatury nowy kąt jak w assemble, części `catenary_part_place`,
+  linki proceduralne (steel / copper / cord_lines), przyłącza odgromnika, wire_pair, net_b, siodło obrócone `turn_frame`, swing_wire /
+  swing_rope od nowa. Odciąg wielotorowy idący dalej (pull_from) - składany od nowa jak dotąd. Test: części jak przy wczytaniu od razu
+  w -20 °C (do 1,3 mm, 0,04° - głowica 4170 i 5440 liczone z przęseł), żadnej rury wysięgnika od nowa. Wynik: 700 -> 43 ms.
+- `catenary_scene_temperature_later` + `catenary_scene_frame( kamera )` (simulation.cpp co krok obok kołysania, editormode update):
+  zmiana tylko zaznacza (porównanie temperatury jak dotąd), klatka przelicza najbliższe kamery łańcuchy / kotwienia, ok. 2 ms na klatkę
+  (zawsze co najmniej jedno), dalej niż 2 km czeka (szukanie co 0,5 s). `catenary_scene_temperature()` nadal wszystko od razu (testy).
+  Suwak temperatury w edytorze też przez kolejkę (wcześniej przeliczał wszystko co klatkę przeciągania).
+- Składanie wysięgników: wyrażenia rozkładane raz (`expression_terms`, pamięć podręczna po napisie), `to_number` od razu odrzuca nazwy
+  (litera / _) bez strumienia. Wczytanie stacji 1451 -> 823 ms. Pełna kompilacja skryptów (nazwy -> indeksy) niezrobiona - za duża
+  przeróbka interpretera.
+- Atrapa w testach: każdy model to osobny TAnimModel (`mock_index`), `catenary_part_delete` / `_place` zapisują się w State.created
+  (alive, angles).
+- Nadal od nowa przy zmianie temperatury: kotwienia (ciężary) i przęsła łańcuchów z kotwieniem środkowym (u Jana ~2000 modeli
+  osprzętu przęseł) - teraz po kawałku, ale do przyspieszenia: przęsło mogłoby przesuwać swoje modele zamiast stawiać od nowa.
+- C120-2Cg wyrzucona z notatek (Jan: o istnieniu wiedział chyba tylko Głowacki).
+
 ## START TUTAJ – 2026-12-05 16:45 – rozbiórka kotwień: przegub prosto, rolki poza słupem, wózek pionowo; mostek 23-0419 (exe NIESPRAWDZONE)
 - Zrzuty Jana z 15:42 były z KOTWIENIA ŚRODKOWEGO (uchwyt 5560/5570, nie 5440) - to ten sam błąd co esowania, poprawiony w 31203ad
   (lina w otworze liny nośnej, dolny otwór pusty). 5440 przy wysięgniku bez zgłoszonego błędu.

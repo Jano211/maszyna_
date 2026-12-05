@@ -4,6 +4,7 @@
 #include "model/AnimModel.h"
 #include "world/Traction.h"
 #include "world/catenary_span.h"
+#include "simulation/simulation.h"
 #include <string>
 #include <vector>
 int mock_deleted_parts { 0 };
@@ -14,11 +15,20 @@ bool mock_span_types { false };   // przęsła z typem sieci liczone wg typu (ca
 void catenary_part_detach( TAnimModel * ) {}
 // osprzęt z modeli (world/catenary_fittings.cpp): w testach bez modeli - bryły zastępcze
 void catenary_fittings_register() {}
-void catenary_part_delete( TAnimModel * ) { ++mock_deleted_parts; }
+void catenary_part_delete( TAnimModel *Model ) {
+    ++mock_deleted_parts;
+    if( Model != nullptr && Model->mock_index < simulation::State.created.size() ) { simulation::State.created[ Model->mock_index ].alive = false; }
+}
 void catenary_part_rail( TAnimModel *, double ) {}
 int mock_placed_parts { 0 };
 int mock_creaks { 0 };
-void catenary_part_place( TAnimModel *, glm::dvec3 const &, glm::dvec3 const & ) { ++mock_placed_parts; }
+void catenary_part_place( TAnimModel *Model, glm::dvec3 const &Location, glm::dvec3 const &Angles ) {
+    ++mock_placed_parts;
+    if( Model != nullptr && Model->mock_index < simulation::State.created.size() ) {
+        simulation::State.created[ Model->mock_index ].position = Location;
+        simulation::State.created[ Model->mock_index ].angles = Angles;
+    }
+}
 void catenary_part_creak( int, glm::dvec3 const &, float ) { ++mock_creaks; }
 TTraction *catenary_span_create( std::string const &Name, double, double, std::string const &Body, bool ) {
     mock_span_bodies.push_back( Body );

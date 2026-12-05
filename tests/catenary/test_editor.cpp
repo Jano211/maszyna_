@@ -748,7 +748,68 @@ int main( int, char *argv[] ) {
             "kotwienie srodkowe: zapis w lancuchu, na obu slupach 4430 z uchwytami i izolatorem, lina z V w obu przeslach, 6410 na przewodzie 1 i 2" );
         // odległość kotwienia ciężarowego od środkowego: 60 + 23,8 m zamiast 700 - rolka bliżej tablicy +10 °C (bez zmian), przy mrozie mniej
         Global.AirTemperature = -20.f;
+        // zmiana temperatury obraca wysięgniki na miejscu (Jan 2026-12-05: składanie od nowa zamrażało grę): części tam, gdzie przy
+        // wczytaniu od razu w -20 °C, i nic nowego nie powstaje
+        auto const alive = []( std::size_t const From ) {
+            std::vector<std::pair<std::string, std::array<double, 6>>> list;
+            for( std::size_t index = From; index < simulation::State.created.size(); ++index ) {
+                auto const &made { simulation::State.created[ index ] };
+                if( false == made.alive ) { continue; }
+                auto const at { made.entry.find( " model 0 0 0 0 " ) };
+                auto const file { at == std::string::npos ? made.entry : made.entry.substr( at + 15, made.entry.find( ' ', at + 15 ) - at - 15 ) };
+                list.push_back( { file, { made.position.x, made.position.y, made.position.z, made.angles.x, made.angles.y, made.angles.z } } );
+            }
+            std::ranges::sort( list );
+            return list;
+        };
+        auto const madebefore { simulation::State.created.size() };
+        mock_span_types = true;
         catenary_scene_temperature();
+        mock_span_types = false;
+        auto const turned { alive( 0 ) };
+        auto const madeturn { simulation::State.created.size() - madebefore };
+        for( auto &made : simulation::State.created ) { made.alive = false; }
+        catenary_scene_clear();
+        auto const freshfrom { simulation::State.created.size() };
+        {
+            cParser fresh( "td_srodek_test.scm endcatenary" );
+            mock_span_types = true;
+            catenary_scene_load( fresh );
+            catenary_scene_resolve();
+            mock_span_types = false;
+        }
+        auto const assembled { alive( freshfrom ) };
+        double worst { turned.size() == assembled.size() ? 0.0 : 1e9 }, worstangle { 0.0 };
+        for( std::size_t k = 0; k < turned.size() && k < assembled.size(); ++k ) {
+            // części kotwienia środkowego w połowie przęseł (5560 / 5570 / 6410) składa przęsło - w atrapie przęseł inaczej przy
+            // wczytaniu i przy przebudowie, poza tym porównaniem
+            if( turned[ k ].first.find( "/5570-" ) != std::string::npos || turned[ k ].first.find( "/5560-" ) != std::string::npos || turned[ k ].first.find( "/6410-" ) != std::string::npos ) { continue; }
+            // najbliższa część z tym samym modelem
+            auto best { 1e9 };
+            auto bestangle { 0.0 };
+            for( auto const &other : assembled ) {
+                if( other.first != turned[ k ].first ) { continue; }
+                auto const d { std::hypot( other.second[ 0 ] - turned[ k ].second[ 0 ], other.second[ 1 ] - turned[ k ].second[ 1 ], other.second[ 2 ] - turned[ k ].second[ 2 ] ) };
+                if( d < best ) {
+                    best = d;
+                    bestangle = 0.0;
+                    for( int a = 3; a < 6; ++a ) {
+                        auto difference { std::fmod( std::abs( other.second[ a ] - turned[ k ].second[ a ] ), 360.0 ) };
+                        bestangle = std::max( bestangle, std::min( difference, 360.0 - difference ) );
+                    }
+                }
+            }
+            worst = std::max( worst, best );
+            worstangle = std::max( worstangle, bestangle );
+        }
+        std::printf( "  obrot na miejscu przy -20 C: czesci %zu / %zu, nowych %zu, najwieksza roznica %.4f m, %.3f st.\n", turned.size(), assembled.size(), madeturn, worst, worstangle );
+        // nowe modele to tylko kotwienia, przęsła i kotwienie środkowe, żadnej rury wysięgnika (60xx)
+        std::size_t tubes { 0 };
+        for( auto k = madebefore; k < madebefore + madeturn; ++k ) {
+            if( simulation::State.created[ k ].entry.find( "components/60" ) != std::string::npos ) { ++tubes; }
+        }
+        std::printf( "  nowe modele przy zmianie temperatury: %zu, w tym rur wysiegnikow %zu\n", madeturn, tubes );
+        check( tubes == 0 && worst < 0.002 && worstangle < 0.05, "temperatura: wysiegniki obrocone na miejscu jak zlozone od nowa, bez skladania od nowa" );
         auto const *cold { catenary_anchor_result( 0 ) };
         if( cold != nullptr ) { std::printf( "  przy -20 °C: b %.3f, uwagi %d\n", cold->b, static_cast<int>( cold->warnings.size() ) ); for( auto const &w : cold->warnings ) { std::printf( "    %s\n", w.c_str() ); } }
         check( cold != nullptr && cold->b > 1.75 && cold->b < 1.75 + 84.0 * 17e-6 * 30.0 + 0.01, "kotwienie ciezarowe liczy odleglosc od kotwienia srodkowego (84 m, nie 700)" );
@@ -792,6 +853,21 @@ int main( int, char *argv[] ) {
             std::printf( "  mroz z brakami m3 %.3f, po uzupelnieniu %.3f\n", frost, back );
             check( std::abs( s3cold ) < 1e-9 && shortening > 0.0 && false == grounded && std::abs( m1 ) < 1e-9 && m3 * frost > 0.0 && std::abs( back ) < 1e-9,
                 "obrot wysiegnikow od naciagu: brakujace ciezary skracaja siec po stronie kotwienia, wysiegnik w strone srodkowego, po uzupelnieniu zero" );
+        }
+        // w grze i w edytorze po kawałku (Jan 2026-12-05): kamera 10 km dalej - nic, przy sieci - przeliczone
+        {
+            Global.AirTemperature = -20.f;
+            catenary_scene_temperature_later();
+            mock_span_types = true;
+            auto const far { catenary_scene_frame( glm::dvec3 { 0.0, 5.0, 10000.0 } ) };
+            auto const before { catenary_scene_swing( 0 ) };
+            catenary_scene_temperature_later();
+            std::size_t near { 0 };
+            for( int frame = 0; frame < 20; ++frame ) { near += catenary_scene_frame( glm::dvec3 { 0.0, 5.0, 150.0 } ); }
+            mock_span_types = false;
+            auto const after { catenary_scene_swing( 0 ) };
+            std::printf( "  po kawalku: kamera daleko %zu, przy sieci %zu, obrot m1 %.3f -> %.3f st.\n", far, near, before, after );
+            check( far == 0 && near > 0 && std::abs( before ) < 1e-9 && std::abs( after ) > 0.3, "temperatura po kawalku: daleko od kamery czeka, przy kamerze przeliczona" );
         }
         Global.AirTemperature = 10.f;
     }

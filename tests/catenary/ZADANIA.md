@@ -176,7 +176,6 @@ Najpierw prowadnica i mocowania do słupów, bo od nich zależy reszta. Kolejne 
 - [ ] Zygzak przy słupach po różnych stronach toru (liczyć po stronie drutu, nie do/od słupa) – niski priorytet
 - [x] Wyciąganie liny nośnej na zewnątrz łuku (31.10: edytor przy stawianiu, tablica `curve_messenger` w traction_layout.txt – na oko 10/7/5/2/0 cm dla R 300/600/1000/2000/4000)
 - [ ] Typ wieszaka (pojedynczy / podwójny, karty 0570–0579) w pliku typu sieci
-- [ ] Sieć górska C120-2Cg (zmniejszone naciągi, Głowacki s. 360: tabela 11.46) – plik `traction_C120-2Cg.txt` z C120-2C po zmianie naciągów i `network … as` w kotwieniach; czeka na dokumentację z liczbami (OCR książki bez rezultatu, 31.10)
 - [x] Głowica 4170 obracana w kierunek liny w przęsłach naprężenia (31.10, przy złożeniu; do obejrzenia w grze)
 - [x] „Rozwieś druty”: kończy też Esc (24.10)
 

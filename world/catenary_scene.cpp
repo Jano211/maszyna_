@@ -9,6 +9,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include "stdafx.h"
 #include "world/catenary_scene.h"
+#include <chrono>
 #include <cstring>
 #include <cstdint>
 #include <numbers>
@@ -117,6 +118,24 @@ struct scene_suspension {
     double loose_angle { 0.0 };
     double loose_heading { 0.0 };
     glm::dvec3 loose_wire { 0.0 };
+    // obrót od temperatury bez składania od nowa (turn_suspension; Jan 2026-12-05: zmiana temperatury zamrażała grę na 2-3 s): części
+    // obracane z zawiasem z położeniem w układzie wysięgnika przy bieżącym obrocie, oś zawiasu (x, y układu wysięgnika), kierunek,
+    // zero układu w scenerii, promień od zawiasu do uchwytu liny, oś X wysięgnika w scenerii (x, z), wysokość liny nośnej, obrót od
+    // temperatury i ręczny [rad]; turnable - tak złożony, że można go tak obrócić
+    struct turn_part {
+        TAnimModel *model { nullptr };
+        catenary::cantilever_placement placement;
+    };
+    bool turnable { false };
+    std::vector<turn_part> turn_parts;
+    double turn_hinge[ 2 ] { 0.0, 0.0 };
+    double turn_heading { 0.0 };
+    glm::dvec3 turn_wire { 0.0 };
+    double turn_radius { 0.0 };
+    double turn_axis[ 2 ] { 0.0, 0.0 };
+    double turn_messenger { 0.0 };
+    double turn_by_temperature { 0.0 };
+    double turn_extra { 0.0 };
     double sway { 0.0 };            // wychylenie od spoczynku [stopnie]
     double sway_strength { 0.0 };   // siła kołysania 0..1, narasta i opada łagodnie za wiatrem
     double sway_previous { 0.0 };   // wychylenie krok wcześniej (zmiana kierunku ruchu - skrzypnięcie)
@@ -1782,6 +1801,33 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     glm::dvec3 shift;
     auto const *hinge { solved && pole != nullptr ? result.find( "strut_hinge" ) : nullptr };
     auto const bytemperature { hinge != nullptr && dismantled == 0 && swing_shift( Suspension, shift ) && glm::length( shift ) > 1e-4 };
+    // do obrotu od temperatury bez składania (turn_suspension): oś, promień i kąt jak niżej
+    if( Probe == nullptr ) {
+        Suspension.turnable = false;
+        Suspension.turn_parts.clear();
+        glm::dvec3 turnshift;
+        if( hinge != nullptr && dismantled == 0 && false == isloose && swing_shift( Suspension, turnshift ) ) {
+            catenary::cantilever_placement unit;
+            unit.position[ 0 ] = 1.0;
+            auto const axis { catenary::cantilever_to_scene( unit, heading ) };
+            auto const *clamp { result.find( "messenger_clamp" ) };
+            auto const radius { hinge->position[ 1 ] - ( clamp != nullptr ? clamp->position[ 1 ] : input.messenger.y ) };
+            if( radius > 0.3 ) {
+                auto const along { turnshift.x * axis.offset[ 0 ] + turnshift.z * axis.offset[ 2 ] };
+                Suspension.turnable = true;
+                Suspension.turn_hinge[ 0 ] = hinge->position[ 0 ];
+                Suspension.turn_hinge[ 1 ] = hinge->position[ 1 ];
+                Suspension.turn_heading = heading;
+                Suspension.turn_wire = glm::dvec3 { Wire.x, Wire.y, Wire.z };
+                Suspension.turn_radius = radius;
+                Suspension.turn_axis[ 0 ] = axis.offset[ 0 ];
+                Suspension.turn_axis[ 1 ] = axis.offset[ 2 ];
+                Suspension.turn_messenger = input.messenger.y;
+                Suspension.turn_by_temperature = glm::length( turnshift ) > 1e-4 ? std::asin( std::clamp( along / radius, -0.5, 0.5 ) ) : 0.0;
+                Suspension.turn_extra = data.turn_by_hand * std::numbers::pi / 180.0;
+            }
+        }
+    }
     // wysięgnik luźny: położenie części przed obrotem, do kołysania (te same części, które obraca zawias)
     std::vector<catenary::cantilever_placement> unswung;
     if( hinge != nullptr && isloose && Probe == nullptr ) { unswung = result.parts; }
@@ -2207,6 +2253,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             catenary_part_detach( model );
             part_rail_near( model, Suspension.file, position );
             Suspension.parts.push_back( model );
+            if( Suspension.turnable ) { Suspension.turn_parts.push_back( { model, fitting } ); }
             ++count;
         }
     }
@@ -2257,6 +2304,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             Suspension.parts.push_back( model );
             // część luźnego wysięgnika: kołysze się razem z nim
             if( index < unswung.size() && false == swing_fixed( placement.role ) ) { Suspension.loose_parts.push_back( { model, unswung[ index ] } ); }
+            if( Suspension.turnable && false == swing_fixed( placement.role ) ) { Suspension.turn_parts.push_back( { model, placement } ); }
             ++count;
         }
     }
@@ -2478,10 +2526,118 @@ void
 drop_parts( scene_suspension &Suspension ) {
     for( auto *part : Suspension.parts ) { catenary_part_delete( part ); }
     Suspension.parts.clear();
+    Suspension.turn_parts.clear();
+    Suspension.turnable = false;
     Suspension.copper.clear();
     Suspension.steel.clear();
     Suspension.guy_ends.clear();
     Suspension.cord_lines.clear();
+}
+
+// obrót wysięgnika o Angle [rad] wokół pionowej osi zawiasu: w układzie wysięgnika (położenie i obrót części) i w scenerii (punkty,
+// wektory - bryły linek, przyłącza)
+struct turn_frame {
+    double c { 1.0 }, s { 0.0 };
+    double hinge[ 2 ] { 0.0, 0.0 };
+    glm::dvec3 origin { 0.0 };     // zawias w scenerii
+    glm::dvec3 axes[ 3 ];          // osie układu wysięgnika w scenerii
+
+    turn_frame( scene_suspension const &Suspension, double const Angle ) : c { std::cos( Angle ) }, s { std::sin( Angle ) } {
+        hinge[ 0 ] = Suspension.turn_hinge[ 0 ];
+        hinge[ 1 ] = Suspension.turn_hinge[ 1 ];
+        for( int k = 0; k < 3; ++k ) {
+            catenary::cantilever_placement unit;
+            unit.position[ k ] = 1.0;
+            auto const scene { catenary::cantilever_to_scene( unit, Suspension.turn_heading ) };
+            axes[ k ] = glm::dvec3 { scene.offset[ 0 ], scene.offset[ 1 ], scene.offset[ 2 ] };
+        }
+        origin = Suspension.turn_wire + axes[ 0 ] * hinge[ 0 ] + axes[ 1 ] * hinge[ 1 ];
+    }
+    void placement( catenary::cantilever_placement &Placement ) const {
+        auto const dx { Placement.position[ 0 ] - hinge[ 0 ] }, dy { Placement.position[ 1 ] - hinge[ 1 ] };
+        Placement.position[ 0 ] = hinge[ 0 ] + c * dx - s * dy;
+        Placement.position[ 1 ] = hinge[ 1 ] + s * dx + c * dy;
+        auto &r { Placement.rotation };
+        for( int column = 0; column < 3; ++column ) {
+            auto const x { r[ 0 + column ] }, y { r[ 3 + column ] };
+            r[ 0 + column ] = c * x - s * y;
+            r[ 3 + column ] = s * x + c * y;
+        }
+    }
+    glm::dvec3 vector( glm::dvec3 const &V ) const {
+        auto const u { glm::dot( V, axes[ 0 ] ) }, v { glm::dot( V, axes[ 1 ] ) }, w { glm::dot( V, axes[ 2 ] ) };
+        return axes[ 0 ] * ( c * u - s * v ) + axes[ 1 ] * ( s * u + c * v ) + axes[ 2 ] * w;
+    }
+    glm::dvec3 point( glm::dvec3 const &P ) const { return origin + vector( P - origin ); }
+    void point( double *P ) const {
+        auto const turned { point( glm::dvec3 { P[ 0 ], P[ 1 ], P[ 2 ] } ) };
+        P[ 0 ] = turned.x; P[ 1 ] = turned.y; P[ 2 ] = turned.z;
+    }
+    void solid( std::vector<catenary::solid_vertex> &Vertices ) const {
+        for( auto &vertex : Vertices ) {
+            auto const p { point( glm::dvec3 { vertex.position.x, vertex.position.y, vertex.position.z } ) };
+            auto const n { vector( glm::dvec3 { vertex.normal.x, vertex.normal.y, vertex.normal.z } ) };
+            vertex.position = catenary::vec3 { p.x, p.y, p.z };
+            vertex.normal = catenary::vec3 { n.x, n.y, n.z };
+        }
+    }
+};
+
+// wysięgnik łańcucha z kotwieniem środkowym obrócony od temperatury bez składania od nowa (Jan 2026-12-05: składanie każdego od nowa
+// zamrażało grę na 2-3 s na jednej stacji): kąt jak w assemble, części obrócone na miejscu, linki, przyłącza i siodło za nimi,
+// przesunięcie końców przęseł od nowa. false - trzeba złożyć od nowa (reassemble)
+bool
+turn_suspension( scene_suspension &Suspension ) {
+    if( false == Suspension.turnable || Suspension.removed ) { return false; }
+    glm::dvec3 shift;
+    if( false == swing_shift( Suspension, shift ) ) { return false; }
+    auto const along { shift.x * Suspension.turn_axis[ 0 ] + shift.z * Suspension.turn_axis[ 1 ] };
+    auto const angle { glm::length( shift ) > 1e-4 ? std::asin( std::clamp( along / Suspension.turn_radius, -0.5, 0.5 ) ) : 0.0 };
+    turn_frame const turn { Suspension, angle - Suspension.turn_by_temperature };
+    Suspension.turn_by_temperature = angle;
+    for( auto &part : Suspension.turn_parts ) {
+        turn.placement( part.placement );
+        auto const scene { catenary::cantilever_to_scene( part.placement, Suspension.turn_heading ) };
+        catenary_part_place( part.model, Suspension.turn_wire + glm::dvec3 { scene.offset[ 0 ], scene.offset[ 1 ], scene.offset[ 2 ] },
+                             glm::dvec3 { scene.angles[ 0 ], scene.angles[ 1 ], scene.angles[ 2 ] } );
+    }
+    turn.solid( Suspension.steel );
+    turn.solid( Suspension.copper );
+    for( auto &line : Suspension.cord_lines ) {
+        auto const p { turn.point( glm::dvec3 { line.x, line.y, line.z } ) };
+        line = catenary::vec3 { p.x, p.y, p.z };
+    }
+    if( Suspension.has_arrester_earth ) {
+        for( auto &end : Suspension.arrester_earth ) { end = turn.point( end ); }
+    }
+    if( Suspension.has_wire_pair ) {
+        turn.point( Suspension.wire_pair[ 0 ] );
+        turn.point( Suspension.wire_pair[ 1 ] );
+    }
+    if( Suspension.has_net_b_wire ) { turn.point( Suspension.net_b_wire ); }
+    if( Suspension.has_net_b_rope ) { turn.point( Suspension.net_b_rope ); }
+    if( Suspension.has_saddle && false == swing_fixed( Suspension.saddle.role ) ) { turn.placement( Suspension.saddle ); }
+    // kąt całkowity (z ręcznym obrotem) - przesunięcie przewodu i liny nośnej do końców przęseł, jak w assemble
+    auto const total { angle + Suspension.turn_extra };
+    Suspension.swing = std::asin( std::sin( total ) ) * 180.0 / std::numbers::pi;
+    turn_frame const whole { Suspension, total };
+    auto const moved = [ &whole, &Suspension ]( double const Y, double *Target ) {
+        catenary::cantilever_placement at;
+        at.position[ 1 ] = Y;
+        whole.placement( at );
+        at.position[ 1 ] -= Y;
+        auto const part { catenary::cantilever_to_scene( at, Suspension.turn_heading ) };
+        std::copy( std::begin( part.offset ), std::end( part.offset ), Target );
+    };
+    if( total == 0.0 ) {
+        std::fill( std::begin( Suspension.swing_wire ), std::end( Suspension.swing_wire ), 0.0 );
+        std::fill( std::begin( Suspension.swing_rope ), std::end( Suspension.swing_rope ), 0.0 );
+    }
+    else {
+        moved( 0.0, Suspension.swing_wire );
+        moved( Suspension.turn_messenger, Suspension.swing_rope );
+    }
+    return true;
 }
 
 } // namespace
@@ -10401,6 +10557,75 @@ anchor_tension_changed( scene_anchor const &Before, scene_anchor const &After ) 
     return a.grounded != b.grounded || std::abs( a.tension - b.tension ) > 1e-6 || std::abs( a.nominal_tension - b.nominal_tension ) > 1e-6;
 }
 
+// wysięgnik od temperatury: obrót na miejscu, a gdy się nie da (odciąg wielotorowy idzie od niego dalej, złożony inaczej) - od nowa
+void
+temperature_turn( std::size_t const Index ) {
+    auto &suspension { Suspensions[ Index ] };
+    auto const pulled { false == suspension.data.name.empty() && std::ranges::any_of( Suspensions, [ &suspension ]( scene_suspension const &Other ) {
+        return false == Other.removed && Other.file == suspension.file && Other.data.pull_from == suspension.data.name; } ) };
+    if( pulled || false == turn_suspension( suspension ) ) { reassemble( Index ); }
+}
+
+// łańcuch z kotwieniem środkowym za temperaturą: wysięgniki obracają się, przęsła i kotwienia idą za nimi; false - nie było czego robić
+bool
+temperature_chain( scene_chain &Chain ) {
+    if( Chain.removed || Chain.data.middle.empty() || std::abs( Chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { return false; }
+    Chain.swing_temperature = Global.AirTemperature;
+    // kotwienia najpierw: ich skrócenie (brakujące ciężary) przesuwa wysięgniki
+    for( auto const *name : { &Chain.data.anchor_start, &Chain.data.anchor_end } ) {
+        if( auto *anchor { anchor_named( Chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
+    }
+    for( auto const &name : Chain.data.suspensions ) {
+        if( auto const index { suspension_named( Chain.file, name ) }; index < Suspensions.size() ) { temperature_turn( index ); }
+    }
+    rebuild_chain( Chain );
+    return true;
+}
+
+// kotwienie za temperaturą (ciężary w górę / w dół); false - nie było czego robić
+bool
+temperature_anchor( scene_anchor &Anchor ) {
+    if( Anchor.removed || std::abs( Anchor.temperature - Global.AirTemperature ) < 0.5 ) { return false; }
+    assemble_anchor( Anchor );
+    follow_anchor( Anchor );
+    return true;
+}
+
+// przeliczanie temperatury po kawałku (catenary_scene_frame)
+double constexpr kTemperatureBudget { 0.002 };  // s na klatkę (zawsze co najmniej jedno)
+double constexpr kTemperatureRange { 2000.0 };  // m od kamery; dalej czeka
+int constexpr kTemperatureRescan { 500 };       // ms - co ile szukać, gdy nic w zasięgu
+std::chrono::steady_clock::time_point TemperatureScan {};   // następne szukanie, gdy nic w zasięgu
+
+// najbliższy kamery łańcuch albo kotwienie czekające na nową temperaturę (distance - nieskończoność, gdy nic)
+struct temperature_item {
+    scene_chain *chain { nullptr };
+    scene_anchor *anchor { nullptr };
+    double distance { std::numeric_limits<double>::infinity() };
+};
+
+temperature_item
+temperature_nearest( glm::dvec3 const &Camera ) {
+    temperature_item nearest;
+    for( auto &chain : Chains ) {
+        if( chain.removed || chain.data.middle.empty() || std::abs( chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { continue; }
+        // odległość do najbliższego końca przęsła; łańcuch bez przęseł - od razu
+        auto distance { chain.spans.empty() ? 0.0 : std::numeric_limits<double>::infinity() };
+        for( auto const *span : chain.spans ) {
+            if( span == nullptr ) { continue; }
+            distance = std::min( { distance, glm::length( glm::dvec3 { span->pPoint1 } - Camera ), glm::length( glm::dvec3 { span->pPoint2 } - Camera ) } );
+        }
+        if( distance == std::numeric_limits<double>::infinity() ) { distance = 0.0; }
+        if( distance < nearest.distance ) { nearest = { &chain, nullptr, distance }; }
+    }
+    for( auto &anchor : Anchors ) {
+        if( anchor.removed || std::abs( anchor.temperature - Global.AirTemperature ) < 0.5 ) { continue; }
+        auto const distance { glm::length( glm::dvec3 { anchor.messenger[ 0 ], anchor.messenger[ 1 ], anchor.messenger[ 2 ] } - Camera ) };
+        if( distance < nearest.distance ) { nearest = { nullptr, &anchor, distance }; }
+    }
+    return nearest;
+}
+
 } // namespace
 
 std::size_t
@@ -10713,22 +10938,32 @@ catenary_scene_swing( std::size_t const Index ) {
 
 void
 catenary_scene_temperature() {
-    // łańcuchy z kotwieniem środkowym: wysięgniki obracają się od temperatury, przęsła i kotwienia idą za nimi
-    for( auto &chain : Chains ) {
-        if( chain.removed || chain.data.middle.empty() || std::abs( chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { continue; }
-        chain.swing_temperature = Global.AirTemperature;
-        // kotwienia najpierw: ich skrócenie (brakujące ciężary) przesuwa wysięgniki
-        for( auto const *name : { &chain.data.anchor_start, &chain.data.anchor_end } ) {
-            if( auto *anchor { anchor_named( chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
+    // wszystko od razu (testy, wczytanie); w grze i w edytorze catenary_scene_temperature_later + catenary_scene_frame
+    for( std::size_t index = 0; index < Chains.size(); ++index ) { temperature_chain( Chains[ index ] ); }
+    for( auto &anchor : Anchors ) { temperature_anchor( anchor ); }
+}
+
+void
+catenary_scene_temperature_later() {
+    TemperatureScan = {};
+}
+
+std::size_t
+catenary_scene_frame( glm::dvec3 const &Camera ) {
+    auto const start { std::chrono::steady_clock::now() };
+    if( start < TemperatureScan ) { return 0; }
+    std::size_t done { 0 };
+    while( true ) {
+        auto const next { temperature_nearest( Camera ) };
+        if( next.distance > kTemperatureRange ) {
+            // nic w zasięgu: następne szukanie za chwilę (kamera może podjechać)
+            TemperatureScan = start + std::chrono::milliseconds { kTemperatureRescan };
+            break;
         }
-        for( auto const &name : chain.data.suspensions ) {
-            if( auto const index { suspension_named( chain.file, name ) }; index < Suspensions.size() ) { reassemble( index ); }
-        }
-        rebuild_chain( chain );
+        if( next.chain != nullptr ) { temperature_chain( *next.chain ); }
+        else { temperature_anchor( *next.anchor ); }
+        ++done;
+        if( std::chrono::duration<double>( std::chrono::steady_clock::now() - start ).count() > kTemperatureBudget ) { break; }
     }
-    for( auto &anchor : Anchors ) {
-        if( anchor.removed || std::abs( anchor.temperature - Global.AirTemperature ) < 0.5 ) { continue; }
-        assemble_anchor( anchor );
-        follow_anchor( anchor );
-    }
+    return done;
 }
