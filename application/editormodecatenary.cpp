@@ -446,6 +446,7 @@ double const kNeighbourSpans{0.10};
 double const kSectionLength[2]{1450.0, 1400.0};
 double const kMiddleSpans{2.0};
 double const kZigzagEpsilon{0.05}; // m: a stagger this small counts as the wires over the track axis
+double const kStaggerSlack{0.015};  // m: how far a stagger measured back may go over its limit before it's a remark
 double const kMidspanInside{0.10}; // m: the wires inside the track axis of a curve in the middle of a span, more is too long a span
 double const kPlaceReach{15.0}; // m in the plan from the axis of a track: a click there puts a pole by that track
 
@@ -1967,6 +1968,18 @@ bool catenary_editor::track_curve(catenary_spot const &Spot)
 	return Spot.radius > 0.0 && Spot.radius < kCurveRadius;
 }
 
+bool catenary_editor::at_switch(catenary_spot const &Spot)
+{
+	return Spot.by_switch || (Spot.track != nullptr && Spot.track->eType == tt_Switch);
+}
+
+double catenary_editor::span_track_radius(catenary_spot const &A, catenary_spot const &B)
+{
+	if (false == track_curve(A) || false == track_curve(B))
+		return 0.0;
+	return std::max(A.radius, B.radius);
+}
+
 catenary_editor::panel_settings catenary_editor::panel_save() const
 {
 	auto const &tool{m_catenary};
@@ -3304,9 +3317,14 @@ catenary_editor::chain_report const &catenary_editor::catenary_chain_report(std:
 		report.staggers.emplace_back(member, offset);
 		if (false == tool.zigzag)
 			continue;
+		// at a turnout the staggers are tuned by hand (Jan 2026-12-05): no remarks there
+		if (at_switch(*spot))
+			continue;
 		auto const curve{track_curve(*spot) && spot->inward != 0};
 		auto const limit{zigzag_limit(curve)};
-		if (std::abs(offset) > limit + 0.005)
+		// the stagger measured back from the track can come out a centimetre over the set one (the axis found again by the wires, the
+		// cant): only past kStaggerSlack is it too much (Jan 2026-12-05: 0.30 showed as 0.31 and gave an error)
+		if (std::abs(offset) > limit + kStaggerSlack)
 			add(member, format(STR_C("%s: stagger %.2f m, more than the %.2f m allowed (Iet-107 %s)"), named(member).c_str(), std::abs(offset), limit, curve || tool.speed_class == 1 ? "7.4.2.1" : "3.4.4.3"), true);
 		if (curve && std::abs(offset) >= kZigzagEpsilon && (offset > 0.0) != (spot->side != spot->inward))
 			add(member, format(STR_C("%s: on a curve the wires go to its outside (Iet-107 3.3.4.4)"), named(member).c_str()), true);
@@ -3331,7 +3349,16 @@ catenary_editor::chain_report const &catenary_editor::catenary_chain_report(std:
 		report.longest = std::max(report.longest, length);
 		if (false == tool.zigzag || length < 1.0)
 			continue;
-		auto const radius{span_radius(*a, *b, length)};
+		auto const *sa{catenary_spot_view(members[k])};
+		auto const *sb{catenary_spot_view(members[k + 1])};
+		if (sa == nullptr || sb == nullptr)
+			continue;
+		// at a turnout no remarks on the span (Jan 2026-12-05)
+		if (at_switch(*sa) || at_switch(*sb))
+			continue;
+		// the radius of the track itself at both poles, not from the directions of the cantilevers (the poles aren't always radial); on a
+		// compound curve or a transition the larger one, one end on a straight - a straight (Jan 2026-12-05: false remarks on curves)
+		auto const radius{span_track_radius(*sa, *sb)};
 		auto const bent{radius > 0.0 && radius < kCurveRadius};
 		auto const kind{bent ? span_kind{} : span_kind_of(members[k], members[k + 1])};
 		if (auto const limit{span_limit_at(network, bent ? radius : 0.0)}; limit > 0.0)
@@ -3343,10 +3370,6 @@ catenary_editor::chain_report const &catenary_editor::catenary_chain_report(std:
 			else if (kind.b > 3.24 && length > limit + 0.05)
 				add(members[k + 1], format(STR_C("Span %s - %s: %.1f m, over the normal %.1f m - only as a span %s (Glowacki 15.2)"), named(members[k]).c_str(), named(members[k + 1]).c_str(), length, limit, kind.text), false);
 		}
-		auto const *sa{catenary_spot_view(members[k])};
-		auto const *sb{catenary_spot_view(members[k + 1])};
-		if (sa == nullptr || sb == nullptr)
-			continue;
 		auto const curve{(track_curve(*sa) && sa->inward != 0) || (track_curve(*sb) && sb->inward != 0)};
 		if (false == curve)
 		{
@@ -3380,7 +3403,7 @@ catenary_editor::chain_report const &catenary_editor::catenary_chain_report(std:
 		auto const lean{0.5 * (catenary_cant_shift(*sa, wa.y - (sa->axis.y + kRailTop)) + catenary_cant_shift(*sb, wb.y - (sb->axis.y + kRailTop)))};
 		auto const outward{right_of(bend->forward) * static_cast<double>(-bend->inward)};
 		auto const inside{-glm::dot(plan_of(middle) - plan_of(axis + lean), outward)};
-		if (inside > kMidspanInside)
+		if (inside > kMidspanInside + kStaggerSlack)
 			add(members[k + 1], format(STR_C("Span %s - %s: in its middle the wires are %.2f m inside the track axis of the curve, the span is too long for the stagger (Iet-107 3.3.4.4)"), named(members[k]).c_str(), named(members[k + 1]).c_str(), inside), true);
 	}
 	if (false == tool.zigzag)
@@ -11760,9 +11783,17 @@ void catenary_editor::draw_catenary_overlay() const
 		auto const chosen{span.chain >= 0 && (span.chain == tool.chain_selected || (is_intent(e.m_intent, intent_detail::chain) && e.m_intent.index == span.chain))};
 		if (false == CatenaryView.spans && false == chosen)
 			continue;
-		// on a straight the limit by the staggers at both ends (B, Glowacki 15.2)
+		// the radius of the track at both poles where they're known (as in the chain report), at a turnout no limit (Jan 2026-12-05)
 		auto limit{span.limit};
-		if (limit > 0.0 && tool.zigzag && (span.radius <= 0.0 || span.radius >= kCurveRadius))
+		auto radius{span.radius};
+		if (auto const *sa{catenary_spot_view(span.from)}, *sb{catenary_spot_view(span.to)}; sa != nullptr && sb != nullptr)
+		{
+			radius = span_track_radius(*sa, *sb);
+			auto const *data{span.chain >= 0 ? catenary_chain_get(static_cast<std::size_t>(span.chain)) : nullptr};
+			limit = (at_switch(*sa) || at_switch(*sb)) ? 0.0 : span_limit_at(data != nullptr && false == data->type.empty() ? data->type : network, radius);
+		}
+		// on a straight the limit by the staggers at both ends (B, Glowacki 15.2)
+		if (limit > 0.0 && tool.zigzag && (radius <= 0.0 || radius >= kCurveRadius))
 			limit *= std::sqrt(span_kind_of(span.from, span.to).b / 3.24);
 		auto const over{CatenaryView.span_colours && tool.checks && limit > 0.0 && span.length > limit + 0.05};
 		auto colour{over ? overlay_color::invalid : chosen ? overlay_color::selected : span.chain >= 0 ? IM_COL32(90, 230, 120, 200) : IM_COL32(90, 230, 120, 110)};

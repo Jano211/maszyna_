@@ -184,6 +184,10 @@ struct scene_chain {
     std::vector<std::array<std::vector<catenary::solid_vertex>, kAluStates>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN, wg stanu sekcji
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
+    // przeliczanie za temperaturą po kawałku (Jan 2026-12-05: cały łańcuch naraz dalej zamrażał l61 na chwilę): krok (0 - nic, 1 - przęsła,
+    // 2 - kotwienie środkowe, 3 - części przy przęsłach) i następne przęsło kroku
+    int temperature_step { 0 };
+    std::size_t temperature_span { 0 };
 };
 std::vector<scene_chain> Chains;
 void add_tube( std::vector<catenary::solid_vertex> &Triangles, std::vector<glm::dvec3> const &Points, double Radius );
@@ -11113,18 +11117,54 @@ temperature_turn( std::size_t const Index ) {
 }
 
 // łańcuch z kotwieniem środkowym za temperaturą: wysięgniki obracają się, przęsła i kotwienia idą za nimi; false - nie było czego robić
+// łańcuch za temperaturą, jeden kawałek: wysięgniki obrócone i kotwienia (pierwszy), potem po jednym przęśle wczytanym od nowa w miejscu,
+// kotwienie środkowe, po jednym przęśle części przy nim. false - nie było czego robić
+bool
+temperature_chain_step( scene_chain &Chain ) {
+    if( Chain.removed || Chain.data.middle.empty() ) { Chain.temperature_step = 0; return false; }
+    if( Chain.temperature_step == 0 ) {
+        if( std::abs( Chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { return false; }
+        Chain.swing_temperature = Global.AirTemperature;
+        // kotwienia najpierw: ich skrócenie (brakujące ciężary) przesuwa wysięgniki
+        for( auto const *name : { &Chain.data.anchor_start, &Chain.data.anchor_end, &Chain.data.anchor_start_contact, &Chain.data.anchor_end_contact } ) {
+            if( auto *anchor { anchor_named( Chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
+        }
+        for( auto const &name : Chain.data.suspensions ) {
+            if( auto const index { suspension_named( Chain.file, name ) }; index < Suspensions.size() ) { temperature_turn( index ); }
+        }
+        if( Initialized ) { for( auto const index : pulloff_ropes( Chain ) ) { reassemble( index ); } }
+        // przęsła nie ma kiedy wczytać w miejscu (przed powiązaniem scenerii) albo ich liczba inna - całość jak dotąd
+        if( false == Initialized || Chain.spans.size() + 1 != chain_points( Chain ) ) {
+            rebuild_chain( Chain );
+            return true;
+        }
+        Chain.temperature_step = 1;
+        Chain.temperature_span = 0;
+        return true;
+    }
+    if( Chain.temperature_step == 1 ) {
+        if( Chain.temperature_span < Chain.spans.size() ) { make_span( Chain, Chain.temperature_span++ ); return true; }
+        Chain.temperature_step = 2;
+    }
+    if( Chain.temperature_step == 2 ) {
+        assemble_middle( Chain );
+        Chain.temperature_step = 3;
+        Chain.temperature_span = 0;
+        return true;
+    }
+    if( Chain.temperature_span < Chain.spans.size() ) { span_extras( Chain, Chain.temperature_span++ ); return true; }
+    Chain.temperature_step = 0;
+    for( auto const &item : Disconnectors ) {
+        if( false == item.removed && item.file == Chain.file && item.data.to_chain == Chain.data.name && item.data.from_chain != Chain.data.name ) { refresh_disconnector( item ); }
+    }
+    return true;
+}
+
+// cały łańcuch za temperaturą naraz
 bool
 temperature_chain( scene_chain &Chain ) {
-    if( Chain.removed || Chain.data.middle.empty() || std::abs( Chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { return false; }
-    Chain.swing_temperature = Global.AirTemperature;
-    // kotwienia najpierw: ich skrócenie (brakujące ciężary) przesuwa wysięgniki
-    for( auto const *name : { &Chain.data.anchor_start, &Chain.data.anchor_end } ) {
-        if( auto *anchor { anchor_named( Chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
-    }
-    for( auto const &name : Chain.data.suspensions ) {
-        if( auto const index { suspension_named( Chain.file, name ) }; index < Suspensions.size() ) { temperature_turn( index ); }
-    }
-    rebuild_chain( Chain );
+    if( false == temperature_chain_step( Chain ) ) { return false; }
+    while( Chain.temperature_step != 0 ) { temperature_chain_step( Chain ); }
     return true;
 }
 
@@ -11154,7 +11194,10 @@ temperature_item
 temperature_nearest( glm::dvec3 const &Camera ) {
     temperature_item nearest;
     for( auto &chain : Chains ) {
-        if( chain.removed || chain.data.middle.empty() || std::abs( chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { continue; }
+        if( chain.removed || chain.data.middle.empty() ) { continue; }
+        // zaczęty łańcuch kończony przed innymi
+        if( chain.temperature_step != 0 ) { return { &chain, nullptr, 0.0 }; }
+        if( std::abs( chain.swing_temperature - Global.AirTemperature ) < 0.5 ) { continue; }
         // odległość do najbliższego końca przęsła; łańcuch bez przęseł - od razu
         auto distance { chain.spans.empty() ? 0.0 : std::numeric_limits<double>::infinity() };
         for( auto const *span : chain.spans ) {
@@ -11506,7 +11549,7 @@ catenary_scene_frame( glm::dvec3 const &Camera ) {
             TemperatureScan = start + std::chrono::milliseconds { kTemperatureRescan };
             break;
         }
-        if( next.chain != nullptr ) { temperature_chain( *next.chain ); }
+        if( next.chain != nullptr ) { temperature_chain_step( *next.chain ); }
         else { temperature_anchor( *next.anchor ); }
         ++done;
         if( std::chrono::duration<double>( std::chrono::steady_clock::now() - start ).count() > kTemperatureBudget ) { break; }
