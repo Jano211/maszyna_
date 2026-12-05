@@ -54,6 +54,18 @@ Po rodzinach części złożenia zgadzają się z kartami poza poniższym.
 | Tablice ostrzegawcze przy drodze | 2240 | |
 | Bramki: dźwigar 11,0 m, element 3060 | 3013, 3060 | Dźwigary środkowe 3011–3014 na liście „czego nie ma” |
 
+## Uszynienia i przewody wzmacniające – drobnica i przyłącza (stary Kolprojekt cz. 1 + nowy tom 2)
+
+| Co | Karty | Stan |
+| --- | --- | --- |
+| Połączenie przewodu wzmacniającego AFL 95–185 z siecią dwuprzewodową | stare 23-0621 (lina 95 / 120), 23-0622 (lina 70); kolprojekt1.pdf s. 216–217 | Kształt jak 0650 (wpis `connection … 0650 <sekcja AFL>`); od 5.12 zaciski wg kart: 5400-6 ×2, 5590-1 / -2, 5630-5 / -8 (+ 6306-9). **Modeli brak** – bryły zastępcze |
+| Przyłącze uszynienia do słupa | nowa 13-0885: 5630-8, 6160-8, linka 9822-7 | Sama linka, bez zakończeń – modele 5630-8, 6160-8 |
+| Podwieszenie liny uszynienia na uchwytach | nowe 0805 / 0806 / 0807: zacisk 5160-9, taśma Al 9915-1 0,70 m | W danych lina przez 5180-07 (zacisk odciągowy) – do decyzji |
+| Kotwienie przewodu wzmacniającego | stara 23-0419 | Taśma Al i końcówka 5630-5 / -8 bez modeli |
+| Uszynienia indywidualne słupów do szyny | nowe 0861–0868, stare 0821–0826 | Brak w kodzie; zaciski szynowe 5680, 5670, pręt Fe 5840, kabel YKY 5860 |
+
+Szczegóły i konwencja punktów modeli: MODELE.md I i J.
+
 ## Założenia i uproszczenia opisane w kodzie i danych (stan 5.12)
 
 Pełna lista: `grep -n -i "ZAŁOŻENIE\|ZALOZENIE\|na oko\|zastępcz"` w `world/catenary_*` i `tests/catenary/data/` (ok. 120 miejsc).

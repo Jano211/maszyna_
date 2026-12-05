@@ -5013,14 +5013,24 @@ connector_barrels( connector_cut &Cut ) {
 }
 
 // zacisk w tulei Barrel (Rope - na linie, inaczej na przewodzie jezdnym): do listy modeli, bez listy - bryła zastępcza
+// Part: inny zacisk niż 6601 / 6605 (połączenie przewodu wzmacniającego 23-0621 / 0622: 5400 / 5590 / 5630) - stawiany tylko, gdy jest
+// jego model (punkt "wire_1" jak w 6601 / 6605), inaczej bryła zastępcza
+bool
+clamp_model_exists( std::string const &Part ) {
+    auto const *catalog { cantilevers() };
+    glm::dvec3 point;
+    return catalog != nullptr && CatenaryFittings.point != nullptr && CatenaryFittings.point( catalog->models() + Part + ".t3d", "wire_1", point );
+}
+
 void
-connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex> &Solid, bool const Rope, glm::dvec3 const &Barrel, glm::dvec3 const &Along ) {
+connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex> &Solid, bool const Rope, glm::dvec3 const &Barrel, glm::dvec3 const &Along,
+    std::string const &Part = {} ) {
     auto const at { Barrel - glm::dvec3 { 0.0, Rope ? kRopeBarrel : kWireBarrel, 0.0 } };
-    if( Clamps == nullptr ) {
+    if( Clamps == nullptr || ( false == Part.empty() && false == clamp_model_exists( Part ) ) ) {
         add_box( Solid, at, Along, 0.08, Rope ? 0.04 : 0.035 );
         return;
     }
-    Clamps->push_back( { Rope ? "6605-01" : "6601-01", at, Along } );
+    Clamps->push_back( { Part.empty() ? ( Rope ? "6605-01" : "6601-01" ) : Part, at, Along } );
 }
 
 // linka połączenia prądowego przez tuleje zacisków 6601 / 6605 (Jan 2026-12-04): w każdej tulei płasko wzdłuż przewodu przez całe
@@ -5034,11 +5044,12 @@ struct connector_node {
     glm::dvec3 along { 0.0 };       // przewód / lina w tulei (zero - węzeł bez tulei)
     bool rope { false };            // 6605 na linie, inaczej 6601 na przewodzie jezdnym
     double lift { 0.0 };            // wygięcie łuku dochodzącego do węzła (w górę)
+    std::string part;               // inny zacisk (pusto: 6601 / 6605)
 };
 using connector_nodes = std::vector<connector_node>;
 
-connector_node barrel_node( glm::dvec3 const &At, glm::dvec3 const &Along, bool const Rope, double const Lift = 0.0 ) {
-    return { At, plan_direction( Along ), Rope, Lift };
+connector_node barrel_node( glm::dvec3 const &At, glm::dvec3 const &Along, bool const Rope, double const Lift = 0.0, std::string const &Part = {} ) {
+    return { At, plan_direction( Along ), Rope, Lift, Part };
 }
 
 // kierunek linki w tulei węzła Index: w stronę przesunięcia od poprzedniego węzła wzdłuż przewodu; tuleja prawie w poprzek
@@ -5081,7 +5092,7 @@ connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_verte
         }
         if( glm::length( heading ) > 0.5 ) {
             points.push_back( node.at + heading * kBarrelHalf );
-            connector_clamp_at( Clamps, Solid, node.rope, node.at, node.along );
+            connector_clamp_at( Clamps, Solid, node.rope, node.at, node.along, node.part );
         }
     }
     add_tube( Solid, points, kConnectorRadius );
@@ -5277,20 +5288,36 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
 
 // przewód rozdzielczy 3 kV (karta 0639; wpis uszynienia z przewodem "feeder", użytkownik 2026-11-22): punkt jego liny najbliżej
 // miejsca Place w planie (odcinki prosto między słupami, bez zwisu); false - nie ma takiego w pliku albo bez słupów
-bool line_point_near( std::string const &File, std::string const &Name, glm::dvec3 const &Place, glm::dvec3 &Point );
+bool line_point_near( std::string const &File, std::string const &Name, glm::dvec3 const &Place, glm::dvec3 &Point, std::string *Line = nullptr );
+
+// zaciski połączenia z linią nad siecią: przewody jezdne, lina nośna, linia (pusto - 6601 / 6605 jak w 0650 / 0652)
+struct line_clamps {
+    std::string wire, rope, line;
+};
+
+// zaciski połączenia przewodu wzmacniającego AFL z siecią wg starego Kolprojektu (kolprojekt1.pdf s. 216-217, karty 23-0621 - lina 95 / 120,
+// 23-0622 - lina 70; nowy katalog tego połączenia nie ma): na przewodach jezdnych 5400-6 (BN-65/9317-08), na linie nośnej 5590-2 / 5590-1
+// (BN-66/9317-38), na przewodzie AFL zacisk Cu-Al 5630-5 (AFL 70-120) / 5630-8 (AFL 150-185, z końcówką 6306-9 na linie L185).
+// Modeli jeszcze nie ma - bryły zastępcze
+line_clamps
+feeder_clamps( std::string_view const Line, double const Messenger ) {
+    auto const big { Line.find( "185" ) != std::string_view::npos || Line.find( "150" ) != std::string_view::npos };
+    return { "5400-06", Messenger > 0.0 && Messenger < 80.0 ? "5590-01" : "5590-02", big ? "5630-08" : "5630-05" };
+}
 
 // połączenie z przewodem rozdzielczym (33-0650 pośrednie, 33-0652 końcowe): "S" z przewodów jezdnych na linę, z liny łukiem w górę
-// do przewodu rozdzielczego (zacisk 6605-8, łącznik 9861-1 przy nim)
+// do przewodu rozdzielczego (zacisk 6605-8, łącznik 9861-1 przy nim); z przewodem wzmacniającym AFL ten sam kształt (karty 0621 / 0622)
+// z innymi zaciskami (Parts)
 void
-line_connection( connector_cut const &Here, glm::dvec3 const &Line, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps ) {
+line_connection( connector_cut const &Here, glm::dvec3 const &Line, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps, line_clamps const &Parts = {} ) {
     // przewody jezdne (od najdalszego od liny) - lina - łuk do przewodu rozdzielczego (6605-8 tuleją pod nim)
     auto const rope { Here.ropes.front() };
     auto wires { Here.wires };
     std::ranges::sort( wires, [ &rope ]( glm::dvec3 const &L, glm::dvec3 const &R ) { return glm::length( L - rope ) > glm::length( R - rope ); } );
     connector_nodes nodes;
-    for( auto const &wire : wires ) { nodes.push_back( barrel_node( wire, Here.along, false, nodes.empty() ? 0.0 : 0.05 ) ); }
-    nodes.push_back( barrel_node( rope, Here.along, true ) );
-    nodes.push_back( barrel_node( Line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 }, Here.along, true, 0.25 ) );
+    for( auto const &wire : wires ) { nodes.push_back( barrel_node( wire, Here.along, false, nodes.empty() ? 0.0 : 0.05, Parts.wire ) ); }
+    nodes.push_back( barrel_node( rope, Here.along, true, 0.0, Parts.rope ) );
+    nodes.push_back( barrel_node( Line + glm::dvec3 { 0.0, kRopeBarrel, 0.0 }, Here.along, true, 0.25, Parts.line ) );
     connector_cable( nodes, Solid, Clamps );
 }
 
@@ -5328,7 +5355,16 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
         connector_barrels( here );
         if( connection.card == "0650" || connection.card == "0652" ) {
             glm::dvec3 line;
-            if( here.valid() && line_point_near( Chain.file, connection.other, place, line ) ) { line_connection( here, line, Solid, Clamps ); }
+            std::string linetype;
+            if( here.valid() && line_point_near( Chain.file, connection.other, place, line, &linetype ) ) {
+                // przewód wzmacniający AFL: zaciski z kart 0621 / 0622
+                auto const *catalog { cantilevers() };
+                auto const *type { data.type.empty() ? nullptr : catenary::types().find( data.type ) };
+                auto const *kind { catalog != nullptr ? catalog->earthing_line( linetype ) : nullptr };
+                auto const feeder { kind != nullptr && kind->feeder && linetype.rfind( "AFL", 0 ) == 0 };
+                line_connection( here, line, Solid, Clamps,
+                    feeder ? feeder_clamps( linetype, type != nullptr ? type->messenger_wire.area * 1e6 : 0.0 ) : line_clamps {} );
+            }
             continue;
         }
         connector_cut there;
@@ -6974,9 +7010,10 @@ line_radius( catenary::earthing_line const *line ) {
 
 // lina z naciągu (parabola) od A do B
 bool
-line_point_near( std::string const &File, std::string const &Name, glm::dvec3 const &Place, glm::dvec3 &Point ) {
+line_point_near( std::string const &File, std::string const &Name, glm::dvec3 const &Place, glm::dvec3 &Point, std::string *Line ) {
     for( auto const &earthing : Earthings ) {
         if( earthing.removed || earthing.file != File || earthing.data.name != Name ) { continue; }
+        if( Line != nullptr ) { *Line = earthing.data.line; }
         std::vector<glm::dvec3> points;
         for( auto const pole : earthing.path ) {
             if( auto const anchored { earthing.anchored.find( pole ) }; anchored != earthing.anchored.end() ) { points.push_back( anchored->second ); continue; }

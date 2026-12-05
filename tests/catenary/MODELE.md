@@ -95,11 +95,26 @@ Są: 6120-01/02/04/07/08, 6130-00…05, 6131-01…05, 6132-01, 6840-01, 5180-04/
       6333-2 uchwyt (wyk. 1 beton) / wprost na stali (wyk. 2), 5680-1 zacisk szynowy; linkę 5850 (Cu 50 w izolacji) zrobi kod.
       Słupek 6351 – gdy iskiernik nie na słupie.
 - [ ] Stare uszynienie grupowe ESN 2130 (przykręcane do słupa, bez 6120 – osobna rodzina uchwytów), uchwyty na bednarkę – NA KONIEC.
+- [ ] (remanent 2026-12-05) Przyłącze 13-0885 uszynienia do słupa: 5630-8 zacisk / końcówka Cu-Al, 6160-8 końcówka do lin AL120 / AL150
+      (karta 16-6160, tom 5), linka 9822-7 – dziś sama linka AFL 95 bez zakończeń. Konwencja punktów jak 6601 / 6605: zero w osi przewodu,
+      „wire_1” = otwór / tuleja na linkę.
+- [ ] (remanent) Podwieszenie liny uszynienia na uchwytach 6120 / 6130 / 6840 (karty 0805 / 0806 / 0807): na kartach zacisk przelotowy
+      5160-9 i taśma Al 9915-1 0,70 m pod nim; w danych lina idzie przez model 5180-07 („guide” – zacisk odciągowy kotwienia) –
+      do decyzji, czy robić 5160-9, czy 5180 zostaje. Taśmę może owinąć kod.
+- [ ] (remanent) Uszynienia indywidualne słupów do szyny (nowe 0861–0868, stary Kolprojekt 0821–0826): zacisk szynowy 5680-1 / -2 / -7,
+      5670-1, pręt Fe 5840-1 / -2 albo kabel YKY 5860-1 / -2 – kodu jeszcze nie ma (INWENTARYZACJA.md).
 
 ## J. Przewód wzmacniający
 Są: 4910–4950, ESN-2141/2510/2635A, 0301-05…091.
 - [x] 5180-04 zacisk końcowy dla AFL95 (kotwienie 23-0419) – model 2026-11-28, w danych: AFL95 → 5180-04, AFL120/185 i L185 → 5180-07, AFL240 → 5180-10 (nowy model, ZAŁOŻENIE wg numeracji).
 - [ ] Końcówka 5630 i taśma (kotwienie 23-0419).
+- [ ] (remanent 2026-12-05) Połączenie przewodu wzmacniającego z siecią – stary Kolprojekt 23-0621 (lina 95 / 120) i 23-0622 (lina 70),
+      kolprojekt1.pdf s. 216–217; nowy katalog tego nie ma. Kod: wpis `connection … 0650 <sekcja AFL>` (ten sam kształt), od 5.12 z tymi
+      zaciskami – bez modeli bryły zastępcze, z modelem stawiane jak 6601 / 6605 (zero w osi przewodu / liny, „wire_1” = tuleja na linkę):
+      5400-06 zacisk na przewód jezdny (BN-65/9317-08, 2 szt.), 5590-01 (lina 70) / 5590-02 (lina 95 / 120) zacisk na linę nośną
+      (BN-66/9317-38), 5630-05 (AFL 70–120) / 5630-08 (AFL 150–185) zacisk Cu-Al na przewodzie AFL; przy AFL 150–185 końcówka rurowa
+      6306-09 (BN-73/9317-32) na linie L185 i blacha Cu-Al 9918-3 30 × 100 × 0,5 pod zaciskiem. Linki: L95 9812-6, przy wyk. 8 / 9 dodatkowo
+      L185 9812-9 z przewodu do liny nośnej (kod rysuje dziś jedną linkę L185).
 - [ ] Słupy 1601/1602/1604/1605/1711 (B).
 
 ## K. Zasilanie – odłączniki, odgromniki, połączenia (ZASILANIE.md)
