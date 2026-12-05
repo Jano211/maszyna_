@@ -4890,6 +4890,69 @@ middle_part( scene_chain &Chain, std::string const &Part, glm::dvec3 const &Orig
     }
 }
 
+// część kotwienia środkowego w Origin z osią X modelu wzdłuż Along (dowolny kierunek, nie tylko poziomo), Z możliwie w górę
+void
+middle_part_along( scene_chain &Chain, std::string const &Part, glm::dvec3 const &Origin, glm::dvec3 const &Along ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr || glm::length( Along ) < 1e-9 ) { return; }
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    auto const x { glm::normalize( Along ) };
+    auto y { glm::cross( up, x ) };
+    y = glm::length( y ) > 1e-6 ? glm::normalize( y ) : glm::dvec3 { 0.0, 0.0, 1.0 };
+    auto const z { glm::cross( x, y ) };
+    auto const &data { Chain.data };
+    auto const entry { scene_axes_entry( catalog->models() + Part, cord_fitting_skin( data.state ), data.range_max > 0.0 ? data.range_max : 1000.0, data.range_min, { x, y, z } ) };
+    if( auto *model3d { simulation::State.create_model( entry, "none", Origin ) }; model3d != nullptr ) {
+        catenary_part_detach( model3d );
+        part_rail_near( model3d, Chain.file, Origin );
+        Chain.middle_parts.push_back( model3d );
+    }
+}
+
+// kotwienie środkowe do dźwigara bramki (63-0416, zamocowanie 43-0466; Jan 2026-12-05: modele 4590-01 - dwa ucha, 4590-02 - jedno,
+// 4590-03 - bez ucha, na rozkradzionej sieci): uchwyt 4590 pod dźwigarem w Beam (zero modelu w spodzie dźwigara, ucha "eye" wzdłuż toru,
+// symetrycznie - w modelu oba ucha mają tę samą nazwę, czytane jedno), z ucha szakla 4720-1 i izolator 7150-1 w stronę zacisku na linie
+// nośnej Clamp; zwraca koniec izolatora - tam zaczyna się lina. Bez modelu 4590 - Beam (bryły zastępcze jak dotąd, beam_anchor_boxes)
+std::string const kBeamClamp { "4590-01" };
+bool
+beam_anchor_models() {
+    auto const *catalog { cantilevers() };
+    glm::dvec3 point;
+    return catalog != nullptr && CatenaryFittings.point != nullptr && CatenaryFittings.point( catalog->models() + kBeamClamp + ".t3d", "eye", point );
+}
+
+glm::dvec3
+beam_anchor_side( scene_chain &Chain, glm::dvec3 const &Beam, glm::dvec3 const &Clamp, bool const First ) {
+    if( false == beam_anchor_models() ) { return Beam; }
+    glm::dvec3 eye { 0.0 };
+    CatenaryFittings.point( cantilevers()->models() + kBeamClamp + ".t3d", "eye", eye );
+    // układ silnika (x = -X, y = Z, z = Y Blendera): ucho Y Blendera od środka, Z w górę
+    auto const reach { std::abs( eye.z ) };
+    auto const lift { eye.y };
+    auto track { Clamp - Beam };
+    track.y = 0.0;
+    if( glm::length( track ) < 1e-3 ) { return Beam; }
+    track = glm::normalize( track );
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    // uchwyt raz (przy pierwszej stronie): X wzdłuż dźwigara (w poprzek toru), Y w stronę tej strony
+    if( First ) { middle_part( Chain, kBeamClamp, Beam, glm::cross( track, up ) ); }
+    auto const pin { Beam + track * reach + up * lift };
+    auto const down { Clamp - pin };
+    if( glm::length( down ) < 1.0 ) { return Beam; }
+    auto const way { glm::normalize( down ) };
+    // szakla 4720 (zero w sworzniu, "hole_1" 0,10 m dalej) i izolator 7150 (zero w otworze, "hole_1" 0,83 m dalej): X modelu od końca
+    // łańcucha ku zeru, czyli przeciw kierunkowi liny
+    auto const hole = []( std::string const &Part, double const Fallback ) {
+        glm::dvec3 point { 0.0 };
+        if( CatenaryFittings.point == nullptr || false == CatenaryFittings.point( cantilevers()->models() + Part + ".t3d", "hole_1", point ) ) { return Fallback; }
+        return std::abs( point.x ) > 1e-3 ? std::abs( point.x ) : Fallback;
+    };
+    auto const shackle { hole( "4720-01", 0.10 ) }, insulator { hole( "7150-01", 0.8324 ) };
+    middle_part_along( Chain, "4720-01", pin, way * -1.0 );
+    middle_part_along( Chain, "7150-01", pin + way * shackle, way * -1.0 );
+    return pin + way * ( shackle + insulator );
+}
+
 // uchwyt równoległy Part na linie nośnej w punkcie At (środek uchwytu na osi liny nośnej), lina wzdłuż Along (w planie). Zwraca
 // końce otworu liny kotwienia ("wire_2_start" / "wire_2_end" modelu, 3 cm pod liną nośną): [ 0 ] od strony -Along, [ 1 ] +Along
 // (Jan 2026-12-05: esowania wchodziły w otwór liny nośnej)
@@ -5104,7 +5167,7 @@ assemble_middle( scene_chain &Chain ) {
         else if( spanlength > clampdistance && ( solved || drawn != nullptr ) ) { clamp = ropeat( clampdistance / spanlength ); }
         // koniec liny na słupie sąsiedniego podwieszenia: urządzenie kotwienia stałego tylko z liną
         auto const index { suspension_named( Chain.file, data.suspensions[ position + ( side == 0 ? -1 : 1 ) ] ) };
-        glm::dvec3 ropeend { tobeam ? beam : vec( ropes[ neighbour ] ) };
+        glm::dvec3 ropeend { tobeam ? beam_anchor_side( Chain, beam, clamp, side == 0 ) : vec( ropes[ neighbour ] ) };
         if( false == tobeam && index < Suspensions.size() && Suspensions[ index ].data.has_pole ) {
             auto const &suspension { Suspensions[ index ].data };
             auto const *pole { catalog->pole( suspension.pole_type ) };
@@ -5245,8 +5308,8 @@ assemble_middle( scene_chain &Chain ) {
         }
         auto rope { hanging( ropeend, hole[ 0 ], 0.5 * flat( ropeend, hole[ 0 ] ) / 60.0, 24 ) };
         if( false == tee ) { rope.push_back( hole[ 1 ] ); }
-        if( tobeam ) {
-            // od dźwigara: uchwyt 4590 i izolator 7150 (bryły zastępcze - wymiary izolatora jak model 7150-01, uchwyt ZAŁOŻENIE)
+        if( tobeam && false == beam_anchor_models() ) {
+            // od dźwigara bez modelu 4590: uchwyt i izolator 7150 jako bryły zastępcze (wymiary izolatora jak model 7150-01, uchwyt ZAŁOŻENIE)
             auto const down { clamp - beam };
             auto const along { glm::length( down ) > 1e-6 ? glm::normalize( down ) : glm::dvec3 { 0.0, -1.0, 0.0 } };
             add_box( solid, beam, towards, 0.25, 0.08 );
