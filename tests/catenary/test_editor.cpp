@@ -2068,6 +2068,38 @@ int main( int, char *argv[] ) {
         // 0416: z modeli tylko 6 uchwytów równoległych 5570 na linie nośnej (2 przy dźwigarze, 4 na końcach V)
         check( built && middleerrors == 0 && triangles > 200 && ( std::string( card ) == "0416" ? parts == 8 : parts >= 2 * 5 ),
             ( std::string( "kotwienie srodkowe " ) + card + ( std::string( card ) == "0416" ? ": liny od dzwigara, bez urzadzen na slupach" : ": urzadzenia na obu slupach (z izolatorem i ze sruba rzymska)" ) ).c_str() );
+        // 0416 z modeli (Jan 2026-12-05): uchwyt 4590-01 pod dźwigarem z dwoma uchami (ucho 0,385 m wzdłuż toru), z każdego szakla 4720
+        // i izolator 7150 w stronę zacisku
+        if( std::string( card ) == "0416" ) {
+            auto const hooked { CatenaryFittings.point };
+            CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+                static std::map<std::string, std::map<std::string, glm::dvec3>> const points {
+                    { "4590-01", { { "eye", { 0.0, 0.0, 0.385 } } } },
+                    { "4720-01", { { "hole_1", { 0.1, 0.0, 0.0 } } } },
+                    { "7150-01", { { "hole_1", { 0.83242, 0.0, 0.0 } } } } };
+                for( auto const &model : points ) {
+                    if( Model.find( model.first + ".t3d" ) == std::string::npos ) { continue; }
+                    auto const found { model.second.find( Name ) };
+                    Point = found != model.second.end() ? found->second : glm::dvec3 { 0.0 };
+                    return true;
+                }
+                return false;
+            };
+            auto const from { simulation::State.created.size() };
+            catenary_chain_update( 0, *catenary_chain_get( 0 ) );
+            CatenaryFittings.point = hooked;
+            std::map<std::string, std::vector<glm::dvec3>> placed;
+            for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                auto const &made { simulation::State.created[ item ] };
+                for( auto const *part : { "4590-01", "4720-01", "7150-01" } ) {
+                    if( made.alive && made.entry.find( std::string( part ) + ".t3d" ) != std::string::npos ) { placed[ part ].push_back( made.position ); }
+                }
+            }
+            auto const spread { placed[ "4720-01" ].size() == 2 ? glm::length( placed[ "4720-01" ][ 0 ] - placed[ "4720-01" ][ 1 ] ) : 0.0 };
+            std::printf( "  0416 z modeli: 4590 %zu, 4720 %zu (rozstaw %.3f m), 7150 %zu\n", placed[ "4590-01" ].size(), placed[ "4720-01" ].size(), spread, placed[ "7150-01" ].size() );
+            check( placed[ "4590-01" ].size() == 1 && placed[ "4720-01" ].size() == 2 && placed[ "7150-01" ].size() == 2 && std::abs( spread - 0.77 ) < 0.01,
+                "kotwienie srodkowe 0416 z modeli: 4590 pod dzwigarem, z obu uch szakla 4720 i izolator 7150" );
+        }
         // rozbiórka (Jan 2026-11-24): lina została (zwisa i leży), ucięta, same uchwyty, nic, w budowie; zapis i odczyt
         if( std::string( card ) == "0418" ) {
             auto stripped { *catenary_chain_get( 0 ) };

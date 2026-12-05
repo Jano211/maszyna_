@@ -9,6 +9,16 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 22:10 – 0416 z modeli 4590 / 4720 / 7150 (exe NIESPRAWDZONE)
+- Modele Jana: 4590-01 (dwa ucha "eye" ±0,385 m - ta sama nazwa obu, czytane jedno, drugie lustrzane), 4590-02 (jedno ucho), 4590-03
+  (bez ucha) - jedno wykonanie (Jan: dźwigary w jednym wymiarze); zero w spodzie dźwigara, model 0,85 x 0,98 m (obejmuje dźwigar).
+- 63-0416 (`beam_anchor_side`): 4590-01 w zerze zwisu, Y modelu wzdłuż toru; z każdego ucha szakla 4720-01 i izolator 7150-01 wzdłuż
+  liny (`middle_part_along`), lina od końca izolatora. Bez modelu 4590 - bryły jak dotąd.
+- Do zrobienia: 0463 (kotwienie stałe do dźwigara - 4590-02, jedna strona), 4590-03 na rozkradzionej sieci.
+- 6830-01/-02 (Jan: "mocowanie kabli do słupów"): z tabel kart 18-0891..0895 (tom 2 s. 113-117) - uszynienia indywidualne słupów:
+  6830-1 / -2 po 7 szt. (uchwyty kabla na słupie, -2 w wykonaniach 5/6), z 6810/6820, 6850-1, 7360-1, 6160-7/6161-7, 6621-1.
+  Uszynienia indywidualnego (kabel po słupie do szyny) jeszcze nie ma - osobna robota.
+
 ## START TUTAJ – 2026-12-05 22:00 – 13-0885 i 5640 z modeli, starsze zaciski Y (exe NIESPRAWDZONE)
 - Przyłącze 13-0885 (`earthing_rope` -> jumper): zacisk 5630-8 na linie (linka przez jego tuleję wzdłuż liny, wychodzi w stronę słupa),
   końcówka 6160-8 na wierzchu słupa (płasko, Y modelu od słupa do zacisku, linka w tuleję wire_start -> wire_end poziomo); modele idą
