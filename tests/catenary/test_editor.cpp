@@ -2257,6 +2257,39 @@ int main( int, char *argv[] ) {
             auto const *series { catenary_anchor_result( 0 ) };
             check( series != nullptr && false == series->fixed && series->weights > 0 && series->warnings.empty() && std::abs( series->b - 2.50 ) < 0.6,
                 "rolki szeregowe 0471 w scenerii: bez uwag" );
+            // rozbiórka 0471 (Jan 2026-12-05): przegub 4450 zostaje w uchwytach, rolki stałe nie wchodzą w słup, wózek wisi pionowo pod
+            // małą rolką stałą; kotwienie stałe 0403: przegub prosto, łańcuch od jego końca
+            auto const chainbefore { *catenary_chain_get( 0 ) };
+            {
+                auto stripped { chainbefore };
+                stripped.dismantled = 1;
+                catenary_chain_update( 0, stripped );
+            }
+            for( auto const wreck : { 1, 4 } ) {
+                auto wrecked { data };
+                wrecked.dismantled = wreck;
+                catenary_anchor_update( 0, wrecked );
+                auto const *hung { catenary_anchor_result( 0 ) };
+                auto const find = [ hung ]( char const *Role ) -> catenary::tensioner_placement const * {
+                    if( hung == nullptr ) { return nullptr; }
+                    auto const found { std::ranges::find( hung->parts, std::string( Role ), &catenary::tensioner_placement::role ) };
+                    return found != hung->parts.end() ? &*found : nullptr; };
+                auto const *bigpulley { catenary_scene_tensioners() != nullptr ? catenary_scene_tensioners()->pulley( "4460-03" ) : nullptr };
+                auto const bigradius { ( bigpulley != nullptr ? 0.5 * bigpulley->diameter : 1.0 ) + 0.03 };
+                auto const *hinge { find( "mount.1" ) }, *fixedbig { find( "pulley_fixed" ) }, *fixedsmall { find( "pulley_fixed_small" ) }, *moving { find( "pulley_moving" ) };
+                auto const good { hinge != nullptr && fixedbig != nullptr && fixedsmall != nullptr && moving != nullptr
+                    && std::abs( std::abs( hinge->rotation[ 0 ] ) - 1.0 ) < 1e-6 && fixedbig->position[ 0 ] - bigradius > 0.029
+                    && std::abs( moving->position[ 0 ] - fixedsmall->position[ 0 ] ) < 1e-6 && std::abs( moving->position[ 1 ] - fixedsmall->position[ 1 ] ) < 1e-6
+                    && moving->position[ 2 ] < fixedsmall->position[ 2 ] - 1.0 };
+                if( fixedbig != nullptr && fixedsmall != nullptr && moving != nullptr ) {
+std::printf( "  0471 rozebrane %d: rolka stala duza x %.3f z %.3f, mala x %.3f z %.3f, wozek x %.3f z %.3f\n", wreck, fixedbig->position[ 0 ], fixedbig->position[ 2 ],
+                        fixedsmall->position[ 0 ], fixedsmall->position[ 2 ], moving->position[ 0 ], moving->position[ 2 ] );
+                }
+                check( good, wreck == 1 ? "rozbiorka 0471 (uciete): przegub w uchwytach, rolki poza slupem, wozek pionowo pod mala rolka stala"
+                                        : "rozbiorka 0471 (w budowie): przegub w uchwytach, rolki poza slupem, wozek pionowo pod mala rolka stala" );
+            }
+            catenary_chain_update( 0, chainbefore );
+            catenary_anchor_update( 0, data );
             // rozdzielone 0482 nie ma sieci tego typu: bierze inne ciezarowe (0461), bez bledu
             data.device = "0482";
             catenary_anchor_update( 0, data );

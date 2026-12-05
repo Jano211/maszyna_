@@ -3114,33 +3114,143 @@ anchor_turn_after( std::array<double, 9> const &First, std::array<double, 9> con
     return turn;
 }
 
+glm::dvec3
+anchor_point_of( double const *P ) {
+    return glm::dvec3 { P[ 0 ], P[ 1 ], P[ 2 ] };
+}
+
+catenary::tensioner_placement const *
+anchor_part_of( catenary::tensioner_result const &Result, std::string const &Role ) {
+    auto const found { std::ranges::find( Result.parts, Role, &catenary::tensioner_placement::role ) };
+    return found != Result.parts.end() ? &*found : nullptr;
+}
+
+// przegub w uchwytach przy konstrukcji (pierwszy człon: 4430 / 4450 / uchwyt 5040) zostaje prosto w mocowaniu, grupa zwisa z jego
+// drugiego końca (Jan 2026-12-05: wyginało się o jeden człon za dużo). Pivot - przegub, wychodzi koniec członu; zwraca rolę członu
+// (pusta - grupa bez takiego członu, zwisa z przegubu jak dotąd)
+std::string
+anchor_hinge_link( catenary::tensioner_result const &Result, std::string const &Group, glm::dvec3 &Pivot ) {
+    static std::string const device { "contact_device." };
+    auto const separate { role_starts( Group, device ) };
+    auto const group { separate ? Group.substr( device.size() ) : Group };
+    auto const stem { ( separate ? device : std::string() ) + ( group == "*" ? std::string( "mount" ) : group ) };
+    auto const *first { anchor_part_of( Result, stem + ".1" ) };
+    auto const *second { anchor_part_of( Result, stem + ".2" ) };
+    if( first == nullptr || second == nullptr || glm::length( anchor_point_of( first->position ) - Pivot ) > 1e-3 ) { return {}; }
+    if( false == role_starts( first->part, "4430" ) && false == role_starts( first->part, "4450" ) && false == role_starts( first->part, "5040" ) ) { return {}; }
+    Pivot = anchor_point_of( second->position );
+    return first->role;
+}
+
+// rolki urządzenia ciężarowego (rola pulley_*): środek i promień zewnętrzny
+struct anchor_pulley {
+    std::string role;
+    glm::dvec3 center;
+    double radius { 0.0 };
+};
+double constexpr kPulleyFlange { 0.03 };    // od dna rowka do brzegu tarczy (ZAŁOŻENIE)
+double constexpr kPulleyClearance { 0.03 }; // luz tarczy od ściany konstrukcji (ZAŁOŻENIE)
+
+std::vector<anchor_pulley>
+anchor_pulleys( catenary::tensioner_result const &Result, std::string const &Prefix ) {
+    std::vector<anchor_pulley> list;
+    auto const *catalog { tensioners() };
+    for( auto const &part : Result.parts ) {
+        if( false == role_starts( part.role, Prefix + "pulley_" ) ) { continue; }
+        auto const *pulley { catalog != nullptr ? catalog->pulley( part.part ) : nullptr };
+        list.push_back( { part.role, anchor_point_of( part.position ), ( pulley != nullptr ? 0.5 * pulley->diameter : 0.11 ) + kPulleyFlange } );
+    }
+    return list;
+}
+
+// kąt zwisu od poziomu: jak najbliżej Angle, ale tak, żeby rolki nie weszły w konstrukcję (ściana x = 0 układu urządzenia, Jan
+// 2026-12-05: duża rolka przy słupie wbijała się w słup). Rolki szeregowe: wózek (rolki ruchome) wisi potem pionowo pod małą rolką
+// stałą (anchor_hang_carriage), więc i jego tarcze muszą się zmieścić pod nią. Co 1°, najwyżej do 30° od poziomu
+double
+anchor_clear_angle( std::vector<anchor_pulley> const &Pulleys, glm::dvec3 const &Pivot, glm::dvec3 const &From, glm::dvec3 const &Flat, double const Angle ) {
+    auto const carried { std::ranges::find( Pulleys, std::string( "pulley_fixed_small" ), &anchor_pulley::role ) };
+    auto const *carrier { carried != Pulleys.end() ? &*carried : nullptr };
+    auto const fits = [ &Pulleys, &Pivot, &From, &Flat, carrier ]( double const Degrees ) {
+        auto const angle { Degrees * std::numbers::pi / 180.0 };
+        anchor_hinge_turn const hang { Pivot, anchor_turn_down( From, Flat * std::cos( angle ) + glm::dvec3 { 0.0, 0.0, -std::sin( angle ) } ) };
+        for( auto const &pulley : Pulleys ) {
+            auto at { Pivot + hang.apply( pulley.center - Pivot ) };
+            if( carrier != nullptr && role_starts( pulley.role, "pulley_moving" ) ) { at = Pivot + hang.apply( carrier->center - Pivot ); }
+            if( at.x - pulley.radius < kPulleyClearance ) { return false; }
+        }
+        return true;
+    };
+    auto degrees { Angle };
+    while( degrees > 30.0 && false == fits( degrees ) ) { degrees -= 1.0; }
+    return degrees;
+}
+
+// rolki szeregowe (4 rolki): wózek z rolkami ruchomymi, dźwignią, zabezpieczeniem 4600 i łańcuchami do drutów wisi na linie pionowo
+// pod małą rolką stałą (Jan 2026-12-05: wisiał skośnie razem z resztą); część dalej od niej niż połowa odległości do małej rolki
+// ruchomej, zabezpieczenie całe (ramię przy rolce stałej obraca się wokół jej osi)
+void
+anchor_hang_carriage( catenary::tensioner_result &Result ) {
+    auto const *fixed { anchor_part_of( Result, "pulley_fixed_small" ) };
+    auto const *moving { anchor_part_of( Result, "pulley_moving" ) };
+    if( fixed == nullptr || moving == nullptr ) { return; }
+    auto const pivot { anchor_point_of( fixed->position ) };
+    auto const axis { anchor_point_of( moving->position ) - pivot };
+    auto const reach { glm::length( axis ) };
+    if( reach < 1e-3 ) { return; }
+    auto const way { axis / reach };
+    auto const beyond = [ & ]( glm::dvec3 const &P ) { return glm::dot( P - pivot, way ) > 0.5 * reach; };
+    anchor_hinge_turn const plumb { pivot, anchor_turn_down( axis, glm::dvec3 { 0.0, 0.0, -1.0 } ) };
+    for( auto &part : Result.parts ) {
+        if( false == anchor_swinging_part( part.role ) ) { continue; }
+        if( role_starts( part.role, "safety_" ) || beyond( anchor_point_of( part.position ) ) ) { plumb.part( part ); }
+    }
+    for( std::size_t k = 0; k + 1 < Result.rope.size(); ++k ) {
+        if( Result.rope[ k ].size() >= 3 && beyond( anchor_point_of( Result.rope[ k ].data() ) ) ) { plumb.point( Result.rope[ k ].data() ); }
+    }
+    auto const set = []( double const *P ) { return std::abs( P[ 0 ] ) + std::abs( P[ 1 ] ) + std::abs( P[ 2 ] ) > 1e-9; };
+    for( auto *end : { Result.messenger_end, Result.messenger2_end } ) {
+        if( set( end ) ) { plumb.point( end ); }
+    }
+    for( auto &item : Result.contact_ends ) {
+        if( item.size() >= 3 ) { plumb.point( item.data() ); }
+    }
+}
+
 // druty ucięte (Jan 2026-11-25): urządzenie bez naciągu zwisa z przegubu przy słupie w dół - części grupy, końce drutów i lina
 // urządzenia (bez ostatniego punktu - ten zostaje przy stosie). Angle - kąt od poziomu w stronę, w którą szły druty (90 - pionowo;
-// kotwienie środkowe 75-80, Jan: lina jeszcze trochę ciągnie)
+// kotwienie środkowe 75-80, Jan: lina jeszcze trochę ciągnie); z rolkami najwyżej tyle, żeby nie weszły w słup (anchor_clear_angle)
 // Skew (Jan 2026-12-03, kotwienia łańcuchów rozebranych): dźwignia nie wisi idealnie równo - dodatkowy obrót całości wokół pionu
 // [0] i wokół kierunku drutów [1], stopnie
 void
 anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0, std::array<double, 2> const &Skew = { 0.0, 0.0 } ) {
+    auto carriage { false };
     for( auto const &hinge : Result.hinges ) {
         glm::dvec3 end;
         if( false == anchor_hinge_end( Result, hinge.group, end ) ) { continue; }
-        glm::dvec3 const pivot { hinge.at[ 0 ], hinge.at[ 1 ], hinge.at[ 2 ] };
+        glm::dvec3 pivot { hinge.at[ 0 ], hinge.at[ 1 ], hinge.at[ 2 ] };
+        auto const straight { anchor_hinge_link( Result, hinge.group, pivot ) };
         auto const from { end - pivot };
         glm::dvec3 flat { from.x, from.y, 0.0 };
         flat = glm::length( flat ) > 1e-6 ? glm::normalize( flat ) : glm::dvec3 { 1.0, 0.0, 0.0 };
-        auto const angle { Angle * std::numbers::pi / 180.0 };
+        auto const separate { role_starts( hinge.group, "contact_device." ) };
+        auto const group { separate ? hinge.group.substr( 15 ) : hinge.group };
+        auto degrees { Angle };
+        if( group == "*" ) {
+            auto const pulleys { anchor_pulleys( Result, separate ? "contact_device." : "" ) };
+            degrees = anchor_clear_angle( pulleys, pivot, from, flat, Angle );
+            carriage = carriage || ( false == separate && std::ranges::any_of( pulleys, []( anchor_pulley const &P ) { return P.role == "pulley_fixed_small"; } ) );
+        }
+        auto const angle { degrees * std::numbers::pi / 180.0 };
         auto turn { anchor_turn_down( from, flat * std::cos( angle ) + glm::dvec3 { 0.0, 0.0, -std::sin( angle ) } ) };
         if( Skew[ 0 ] != 0.0 || Skew[ 1 ] != 0.0 ) {
-            auto const degrees { std::numbers::pi / 180.0 };
-            turn = anchor_turn_after( anchor_axis_turn( flat, Skew[ 1 ] * degrees ), turn );
-            turn = anchor_turn_after( anchor_axis_turn( glm::dvec3 { 0.0, 0.0, 1.0 }, Skew[ 0 ] * degrees ), turn );
+            auto const radians { std::numbers::pi / 180.0 };
+            turn = anchor_turn_after( anchor_axis_turn( flat, Skew[ 1 ] * radians ), turn );
+            turn = anchor_turn_after( anchor_axis_turn( glm::dvec3 { 0.0, 0.0, 1.0 }, Skew[ 0 ] * radians ), turn );
         }
         anchor_hinge_turn const hang { pivot, turn };
         for( auto &part : Result.parts ) {
-            if( anchor_hinge_member( hinge.group, part.role ) ) { hang.part( part ); }
+            if( part.role != straight && anchor_hinge_member( hinge.group, part.role ) ) { hang.part( part ); }
         }
-        auto const separate { role_starts( hinge.group, "contact_device." ) };
-        auto const group { separate ? hinge.group.substr( 15 ) : hinge.group };
         if( group == "*" ) {
             auto &rope { separate ? Result.rope2 : Result.rope };
             for( std::size_t k = 0; k + 1 < rope.size(); ++k ) {
@@ -3158,6 +3268,7 @@ anchor_hang( catenary::tensioner_result &Result, double const Angle = 90.0, std:
             }
         }
     }
+    if( carriage ) { anchor_hang_carriage( Result ); }
 }
 
 // łańcuchy od dźwigni (albo od przegubu kotwienia stałego) do drutów w zwisającym urządzeniu (Jan 2026-12-03): każdy wisi pionowo
@@ -3194,9 +3305,20 @@ struct anchor_plumb_chain {
         return list;
     }
     void apply() {
-        auto const first { std::ranges::find_if( result.parts, [ this ]( catenary::tensioner_placement const &Part ) { return Part.role == prefix + wire + ".1"; } ) };
+        auto first { std::ranges::find_if( result.parts, [ this ]( catenary::tensioner_placement const &Part ) { return Part.role == prefix + wire + ".1"; } ) };
         auto const points { ends() };
         if( first == result.parts.end() || points.empty() ) { return; }
+        // kotwienie stałe: pierwszy człon to przegub w uchwytach - zostaje prosto, łańcuch wisi od jego końca (Jan 2026-12-05)
+        std::string straight;
+        for( auto const &hinge : result.hinges ) {
+            glm::dvec3 pivot { hinge.at[ 0 ], hinge.at[ 1 ], hinge.at[ 2 ] };
+            if( glm::length( pivot - anchor_point_of( first->position ) ) > 1e-3 ) { continue; }
+            straight = anchor_hinge_link( result, hinge.group, pivot );
+        }
+        if( false == straight.empty() ) {
+            first = std::ranges::find_if( result.parts, [ this ]( catenary::tensioner_placement const &Part ) { return Part.role == prefix + wire + ".2"; } );
+            if( first == result.parts.end() ) { return; }
+        }
         glm::dvec3 const start { first->position[ 0 ], first->position[ 1 ], first->position[ 2 ] };
         glm::dvec3 end { 0.0 };
         for( auto const *point : points ) { end = end + glm::dvec3 { point[ 0 ], point[ 1 ], point[ 2 ] }; }
@@ -3204,7 +3326,7 @@ struct anchor_plumb_chain {
         if( glm::length( end - start ) < 1e-3 ) { return; }
         anchor_hinge_turn const plumb { start, anchor_turn_down( end - start, glm::dvec3 { 0.0, 0.0, -1.0 } ) };
         for( auto &part : result.parts ) {
-            if( member( part.role ) ) { plumb.part( part ); }
+            if( part.role != straight && member( part.role ) ) { plumb.part( part ); }
         }
         for( auto *point : points ) { plumb.point( point ); }
     }
@@ -6368,6 +6490,35 @@ earthing_chain( std::vector<catenary::earthing_link> const &Links, glm::dvec3 co
     return at;
 }
 
+// kotwienie przewodu wzmacniającego (stara karta 23-0419): koniec AFL z zacisku 5180 owinięty taśmą Al 9915-1 (0,70 m, 10 x 1 mm) i
+// wygięty łukiem w górę, w stronę słupa, z końcówką 5630-5 / -8 do połączenia elektrycznego. Jan 2026-12-05: bryły zastępcze do czasu
+// modeli 5630 - taśma jako cienka tuleja na zawinięciu w zacisku, łuk (promień ZAŁOŻENIE z rysunku na oko) i końcówka jako prostopadłościan
+double constexpr kFeederTape { 0.001 };          // grubość taśmy Al
+double constexpr kFeederTailRadius { 0.12 };     // promień łuku końca przewodu (na oko z karty)
+double constexpr kFeederLugLength { 0.07 };      // końcówka 5630 (bryła zastępcza)
+void
+feeder_anchor_tail( std::vector<glm::dvec3> const &Tail, double const Radius, std::vector<catenary::solid_vertex> &Solid ) {
+    add_tube( Solid, Tail, Radius + kFeederTape );
+    // kierunek od słupa w przęsło: zawinięcie w zacisku biegnie od zera części w przęsło
+    auto away { Tail.back() - Tail.front() };
+    away.y = 0.0;
+    if( glm::length( away ) < 1e-3 ) { return; }
+    away = glm::normalize( away );
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    // łuk od końca zawinięcia: do słupa i w górę, na górze końcówka poziomo od słupa
+    auto const center { Tail.back() + up * kFeederTailRadius };
+    std::vector<glm::dvec3> arc;
+    int const steps { 12 };
+    double const from { -0.5 * std::numbers::pi }, to { -1.5 * std::numbers::pi };
+    for( int k = 0; k <= steps; ++k ) {
+        auto const angle { from + ( to - from ) * k / steps };
+        arc.push_back( center + ( away * std::cos( angle ) + up * std::sin( angle ) ) * kFeederTailRadius );
+    }
+    add_tube( Solid, arc, Radius );
+    auto const tangent { glm::normalize( arc.back() - arc[ arc.size() - 2 ] ) };
+    add_box( Solid, arc.back() + tangent * ( 0.5 * kFeederLugLength ), tangent, kFeederLugLength, 2.0 * Radius + 0.01 );
+}
+
 // sekcja, która zaczyna się punktem izolującym na słupie Pole (pliku File), poza Except; Earthings.size() - żadna
 std::size_t
 earthing_split_partner( std::string const &File, std::size_t const Pole, scene_earthing const *Except ) {
@@ -7214,7 +7365,12 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
         auto const tails = [ & ]( std::size_t const Pole ) {
             auto const found { earthing.tails.find( Pole ) };
             if( found == earthing.tails.end() ) { return; }
-            for( auto const &tail : found->second ) { if( tail.size() >= 2 ) { add_tube( Solid, tail, line_radius( earthing_line_of( earthing ) ) ); } }
+            auto const *line { earthing_line_of( earthing ) };
+            for( auto const &tail : found->second ) {
+                if( tail.size() < 2 ) { continue; }
+                add_tube( Solid, tail, line_radius( line ) );
+                if( line != nullptr && line->feeder ) { feeder_anchor_tail( tail, line_radius( line ), Solid ); }
+            }
         };
         // przyłącze 13-0885 słupa Pole: od zacisku na linie (w stronę słupa Toward) do końcówki na konstrukcji
         auto const jumper = [ & ]( std::size_t const Pole, glm::dvec3 const &Rope, glm::dvec3 const &Toward ) {

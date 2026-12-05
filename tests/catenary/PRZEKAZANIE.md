@@ -9,6 +9,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 16:45 – rozbiórka kotwień: przegub prosto, rolki poza słupem, wózek pionowo; mostek 23-0419 (exe NIESPRAWDZONE)
+- Zrzuty Jana z 15:42 były z KOTWIENIA ŚRODKOWEGO (uchwyt 5560/5570, nie 5440) - to ten sam błąd co esowania, poprawiony w 31203ad
+  (lina w otworze liny nośnej, dolny otwór pusty). 5440 przy wysięgniku bez zgłoszonego błędu.
+- `anchor_hang`: pierwszy człon w uchwytach (4430 / 4450 / 5040, rola mount.1 albo <drut>.1) zostaje prosto, grupa zwisa z jego końca
+  (`anchor_hinge_link`; tak samo `anchor_plumb_chain` w kotwieniu stałym). Kąt zwisu urządzenia z rolkami: jak najbliżej losowego
+  80-85°, ale tarcze (promień dna rowka + 3 cm) 3 cm od ściany konstrukcji (`anchor_clear_angle`, co 1°). Rolki szeregowe (0471 / 0480):
+  wózek (rolki ruchome, dźwignia, zabezpieczenie 4600, łańcuchy, końce drutów) wisi pionowo pod małą rolką stałą (`anchor_hang_carriage`).
+  0471 w teście: kąt 75,6°, duża rolka stała 4 cm od ściany.
+- Kotwienie przewodu wzmacniającego 23-0419 (kolprojekt1.pdf s. 157, plik ko1/p-156.jpg): taśma Al jako tuleja na zawinięciu w 5180,
+  koniec AFL łukiem R 0,12 m do słupa i w górę, końcówka 5630 bryłą 7 cm (`feeder_anchor_tail`) - do podmiany na model 5630.
+
 ## START TUTAJ – 2026-12-05 16:30 – esowania kotwienia środkowego, śnieg z rzeźbą (exe NIESPRAWDZONE)
 - Kotwienie środkowe: `middle_clamp` zwraca końce otworu liny kotwienia (`wire_2_start/_end` 5560/5570, 3 cm pod liną nośną); ramiona V
   (esowania) przechodzą przez ten otwór i od końca bliżej 6410 schodzą łukiem; lina przy słupie środkowym też przez otwór (było: w osi
