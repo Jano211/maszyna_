@@ -26,6 +26,21 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Zasady Jana: mało małych commitów (przy drobnych poprawkach pytać przed zmianą i przed commitem), pytać zamiast zakładać, kolory hex,
   bez podglądów graficznych bez prośby.
 
+## START TUTAJ – 2026-12-05 13:20 – ZGŁOSZENIA JANA PO EXE (do zbadania, NIC NIE ZROBIONE)
+
+- Odciągi sieciowe (karty 0311-0326): 4270 nie trafia w łapki, kausze nie trafiają w nic; "pojebane konstrukcje" - zbadać od
+  zera, jak to jest składane (karty tom 3 / 5 vs kod odciągów), zanim cokolwiek poprawiać.
+- Śnieg: shader pyłu/śniegu na słupach nie działa zimą ("jest zima i nic się nie zmieniło") - sprawdzić, skąd shader bierze
+  porę roku / opad, czy ustawienie w eu07.ini włączone, czy działa pod GL 4.6.
+- Sieć w budowie (state budowa / wysięgniki bez drutów):
+  1. Linki tylko jako gl_lines, bez bryły proceduralnej - pewnie brak przęsła/drutów, więc brak materiału (bryły linek idą do
+     przęsła w attach_span_solids). Trzeba nosiciela albo własnej bryły.
+  2. Ucho 4210 potrafi wyjechać daleko poza rurę.
+  3. Kausza + 6311 dobrze obrócone, ale nie w osi wysięgnika.
+  4. Linka, która zwisa swobodnie w dół, ma być GOŁA - bez kauszy i złączki (Jan: zagnieciona byłaby już na docelowej pozycji).
+     W rzeczywistości: przy uchwycie liny nośnej albo luźno uwiązana, albo zagnieciona z kauszą na gotowo; do 4210 idzie luźna
+     linka, robi pętle / esy (może podwiązuje łapki drutu) i dopiero zwisa w dół bez żadnego zakończenia.
+
 ## START TUTAJ – 2026-12-04 23:25 – DO ZROBIENIA NAJPIERW (Jan, exe po dfb8f74)
 
 - BŁĄD: 5440 linki V wysięgnika nie obraca się w stronę kauszy i linki - ucho zawsze pionowo w dół (`vee_clamp`: up = pion
