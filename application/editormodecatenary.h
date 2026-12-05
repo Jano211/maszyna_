@@ -84,6 +84,8 @@ struct catenary_editor
 		std::vector<std::string> poles;
 		std::vector<std::string> networks;
 		int pole{0};
+		int earthing_join_index{-1}; // the earthing whose "join with" is shown, and the one picked there
+		int earthing_join_with{-1};
 		int network{0};
 		int zone{1};
 		int execution{1};
@@ -371,6 +373,8 @@ struct catenary_editor
 	// the place stands by a switch: on one, or within kSwitchRange of a path of one
 	bool catenary_by_switch(glm::dvec3 const &Foot, TTrack const *Track) const;
 	static bool at_switch(catenary_spot const &Spot);
+	bool earthing_join(std::size_t Index, std::size_t Other);
+	void render_earthing_join(std::size_t Index, catenary::earthing const &Earthing);
 	static double span_track_radius(catenary_spot const &A, catenary_spot const &B);
 	mutable std::vector<std::pair<TTrack const *, int>> m_switch_paths; // the paths of switches, gathered again when the number of tracks changes
 	mutable std::size_t m_switch_tracks{static_cast<std::size_t>(-1)};

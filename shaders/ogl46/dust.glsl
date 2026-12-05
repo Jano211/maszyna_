@@ -155,59 +155,23 @@ float snow_amount(vec3 view, vec3 normal, vec2 rail, float scale, float bend)
 	return clamp(smoothstep(0.2, 0.55, amount) * snow_color.w * scale, 0.0, 1.0);
 }
 
-// relief of the snow layer (Jan 2026-12-05: the snow looked painted on): lumps of about SNOW_DEPTH with a fine grain near the camera
-// (ZAŁOŻENIE, by eye). The normal is bent by the slope of the relief taken in the world along the surface (central differences), not
-// by screen derivatives: those are one per 2x2 pixels and took in the edge of the snow cover, which gave blocks and rims (Jan
-// 2026-12-05: artefacts). The grain fades by the size of a pixel on the surface, so it doesn't shimmer
-const float SNOW_DEPTH = 0.02;      // m, lumps from the lowest to the highest (Jan 2026-12-05: 0,012 too flat on the poles)
-const float SNOW_DRIFTS = 2.5;      // 1 / m
+// height of the snow layer over the surface in metres (for the bump of the normal in the fragment shader, Jan 2026-12-05: the snow
+// looked painted on): Snow from snow_amount, a lumpy layer of about SNOW_DEPTH with a fine grain near the camera (ZAŁOŻENIE, by eye)
+const float SNOW_DEPTH = 0.012;     // m
 const float SNOW_LUMPS = 7.0;       // 1 / m
 const float SNOW_GRAIN = 45.0;      // 1 / m
-const float SNOW_STEP = 0.004;      // m, step of the differences (a fifth of the grain)
-// relief 0..1 (drifts, lumps, grain); Grainweight 0..1 - how much of the grain is left at this distance
-float snow_relief(vec3 place, float grainweight)
-{
-	float drifts = dust_value_noise(place * SNOW_DRIFTS, DUST_PERIOD * SNOW_DRIFTS);
-	float lumps = dust_value_noise(place * SNOW_LUMPS, DUST_PERIOD * SNOW_LUMPS);
-	float grain = 0.5;
-	if (grainweight > 0.0)
-		grain = mix(0.5, dust_value_noise(place * SNOW_GRAIN, DUST_PERIOD * SNOW_GRAIN), grainweight);
-	return 0.35 * drifts + 0.45 * lumps + 0.2 * grain;
-}
-
-vec3 snow_place(vec3 view)
-{
-	return dust_origin.xyz + mat3(inv_view) * view + vec3(211.0, 0.0, 389.0);
-}
-
-// grain gone where a pixel covers two of its cells
-float snow_grain_weight(float footprint)
-{
-	return 1.0 - smoothstep(0.25 / SNOW_GRAIN, 0.5 / SNOW_GRAIN, footprint);
-}
-
-// relief at this fragment, 0..1: the thin places of the layer let a little of the surface through and are a touch greyer
-float snow_shade(vec3 view, float footprint)
-{
-	return snow_relief(snow_place(view), snow_grain_weight(footprint));
-}
-
-// normal bent by the snow relief: Normal - view space, Snow - cover (0..1, scales the relief), Footprint - size of a pixel on the
-// surface in metres
-vec3 snow_bump(vec3 view, vec3 normal, float snow, float footprint)
+const vec2 SNOW_GRAIN_FADE = vec2(4.0, 12.0);   // m from the camera
+float snow_height(vec3 view, float snow)
 {
 	if (snow <= 0.0)
-		return normal;
-	vec3 place = snow_place(view);
-	vec3 up = normalize(mat3(inv_view) * normal);
-	vec3 side = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 ahead = cross(side, up);
-	float grainweight = snow_grain_weight(footprint);
-	float step = max(SNOW_STEP, 0.5 * footprint);
-	float dside = snow_relief(place + side * step, grainweight) - snow_relief(place - side * step, grainweight);
-	float dahead = snow_relief(place + ahead * step, grainweight) - snow_relief(place - ahead * step, grainweight);
-	vec3 slope = (side * dside + ahead * dahead) * (SNOW_DEPTH * snow / (2.0 * step));
-	return normalize(transpose(mat3(inv_view)) * normalize(up - slope));
+		return 0.0;
+	vec3 place = dust_origin.xyz + mat3(inv_view) * view + vec3(211.0, 0.0, 389.0);
+	float lumps = dust_value_noise(place * SNOW_LUMPS, DUST_PERIOD * SNOW_LUMPS);
+	float grain = 0.5;
+	float range = length(view);
+	if (range < SNOW_GRAIN_FADE.y)
+		grain = mix(dust_value_noise(place * SNOW_GRAIN, DUST_PERIOD * SNOW_GRAIN), 0.5, smoothstep(SNOW_GRAIN_FADE.x, SNOW_GRAIN_FADE.y, range));
+	return SNOW_DEPTH * snow * (0.5 + 0.4 * lumps + 0.1 * grain);
 }
 
 #endif

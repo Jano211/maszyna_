@@ -5879,6 +5879,132 @@ void catenary_editor::catenary_earthing_make_manual()
 // group earthing (cards 0805-0807, Iet-106): the earthing rope over the tops of the poles in sections of about 3 km; a section
 // is its first and last pole, the poles between follow the chains (a pole put into a chain comes in by itself). Ends: anchoring
 // with insulation 13-0491, without 13-0492, insulating point in the span 13-0493 to the next section
+namespace
+{
+// the pole of a suspension of a file by its name (plan position of the pole), false: none
+bool earthing_pole_at(std::string const &File, std::string const &Name, glm::dvec3 &Point)
+{
+	for (std::size_t index = 0; index < catenary_scene_size(); ++index)
+		if (auto const *data{catenary_scene_get(index)}; data != nullptr && data->name == Name && catenary_scene_file_of(index) == File)
+		{
+			Point = pole_of(*data);
+			return true;
+		}
+	return false;
+}
+
+// how two runs of poles join: the ends that are nearest (A's end, B's start after turning), their gap in metres
+struct earthing_joint
+{
+	bool turn_a{false}; // A goes the other way (its first pole is the joint)
+	bool turn_b{false}; // B goes the other way (its last pole is the joint)
+	double gap{std::numeric_limits<double>::infinity()};
+};
+
+earthing_joint earthing_joint_of(std::string const &File, std::vector<std::string> const &A, std::vector<std::string> const &B)
+{
+	earthing_joint best;
+	if (A.empty() || B.empty())
+		return best;
+	for (auto const turna : {false, true})
+		for (auto const turnb : {false, true})
+		{
+			glm::dvec3 a;
+			glm::dvec3 b;
+			if (false == earthing_pole_at(File, turna ? A.front() : A.back(), a) || false == earthing_pole_at(File, turnb ? B.back() : B.front(), b))
+				continue;
+			if (auto const gap{glm::length(plan_of(a) - plan_of(b))}; gap < best.gap)
+				best = {turna, turnb, gap};
+		}
+	return best;
+}
+} // namespace
+
+// joining two sections of the same line (earthing, LPN, feeder) into one (Jan 2026-12-06: not everyone builds a whole run at once
+// or clicks pole by pole where no way is found): the nearest ends meet, the poles between them on the way through the chains when
+// there is one, otherwise straight; the result is a list of poles in the first one, the other one goes
+bool catenary_editor::earthing_join(std::size_t const Index, std::size_t const Other)
+{
+	auto const *one{catenary_earthing_get(Index)};
+	auto const *two{catenary_earthing_get(Other)};
+	auto const file{catenary_earthing_file(Index)};
+	if (one == nullptr || two == nullptr || Index == Other || catenary_earthing_file(Other) != file)
+		return false;
+	auto a{catenary_earthing_poles(Index)};
+	auto b{catenary_earthing_poles(Other)};
+	auto const joint{earthing_joint_of(file, a, b)};
+	if (false == std::isfinite(joint.gap))
+		return false;
+	if (joint.turn_a)
+		std::ranges::reverse(a);
+	if (joint.turn_b)
+		std::ranges::reverse(b);
+	auto joined{*one};
+	joined.start = joint.turn_a ? one->end : one->start;
+	joined.end = joint.turn_b ? two->start : two->end;
+	joined.from.clear();
+	joined.to.clear();
+	joined.poles = a;
+	if (a.back() != b.front())
+	{
+		std::vector<std::string> names;
+		std::vector<double> distances;
+		if (catenary_earthing_route(file, a.back(), b.front(), names, distances) && names.size() > 2)
+			joined.poles.insert(joined.poles.end(), names.begin() + 1, names.end() - 1);
+		joined.poles.insert(joined.poles.end(), b.begin(), b.end());
+	}
+	else
+		joined.poles.insert(joined.poles.end(), b.begin() + 1, b.end());
+	for (auto const &holder : two->holders)
+		joined.set_holder(holder);
+	catenary_earthing_remove(Other);
+	catenary_earthing_update(Index, joined);
+	return true;
+}
+
+void catenary_editor::render_earthing_join(std::size_t const Index, catenary::earthing const &Earthing)
+{
+	auto &tool{m_catenary};
+	auto const file{catenary_earthing_file(Index)};
+	auto const mine{catenary_earthing_poles(Index)};
+	// the others of the same line in this file, the nearest end first
+	std::vector<std::pair<double, std::size_t>> others;
+	for (std::size_t other = 0; other < catenary_earthing_size(); ++other)
+	{
+		auto const *data{catenary_earthing_get(other)};
+		if (other == Index || data == nullptr || data->line != Earthing.line || catenary_earthing_file(other) != file)
+			continue;
+		if (auto const joint{earthing_joint_of(file, mine, catenary_earthing_poles(other))}; std::isfinite(joint.gap))
+			others.emplace_back(joint.gap, other);
+	}
+	if (others.empty())
+		return;
+	std::ranges::sort(others);
+	if (tool.earthing_join_index != static_cast<int>(Index) || std::ranges::find(others, static_cast<std::size_t>(tool.earthing_join_with), &std::pair<double, std::size_t>::second) == others.end())
+	{
+		tool.earthing_join_index = static_cast<int>(Index);
+		tool.earthing_join_with = static_cast<int>(others.front().second);
+	}
+	std::string shown;
+	for (auto const &[gap, other] : others)
+		if (static_cast<int>(other) == tool.earthing_join_with)
+			shown = format("%s (%.0f m)", catenary_earthing_get(other)->name.c_str(), gap);
+	ImGui::SetNextItemWidth(170.0f);
+	if (ImGui::BeginCombo("##earthing_join", shown.c_str()))
+	{
+		for (auto const &[gap, other] : others)
+			if (ImGui::Selectable(format("%s (%.0f m)", catenary_earthing_get(other)->name.c_str(), gap).c_str(), static_cast<int>(other) == tool.earthing_join_with))
+				tool.earthing_join_with = static_cast<int>(other);
+		ImGui::EndCombo();
+	}
+	ImGui::SameLine();
+	if (ImGui::SmallButton(STR_C("Join with it")))
+		earthing_join(Index, static_cast<std::size_t>(tool.earthing_join_with));
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("Joins this one with the chosen run of the same line (earthing, LPN, feeder): the nearest ends meet, the poles between them on the way through the chains, otherwise straight"));
+	ImGui::SameLine();
+}
+
 void catenary_editor::render_catenary_earthing_ui()
 {
 	auto &tool{m_catenary};
@@ -6302,6 +6428,7 @@ void catenary_editor::render_catenary_earthing_ui()
 			}
 			ImGui::SameLine();
 		}
+		render_earthing_join(index, *earthing);
 		if (ImGui::SmallButton(STR_C("Remove")))
 			catenary_earthing_remove(index);
 		// the state of the ropes / cables of the whole section (the user 2026-11-29), coloured as the aluminium wires of the catenary

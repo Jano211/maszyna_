@@ -18027,3 +18027,9 @@ msgstr "Zwiernik do dalszego toku"
 
 msgid "Low-voltage limiter on the pole of a section end with an anchoring, its cable down the pole to the rail (cards 23-0891 / 0892)"
 msgstr "Zwiernik (ogranicznik niskonapięciowy) na słupie końca sekcji z kotwieniem, przewód po słupie do szyny (karty 23-0891 / 0892)"
+
+msgid "Join with it"
+msgstr "Scal z nim"
+
+msgid "Joins this one with the chosen run of the same line (earthing, LPN, feeder): the nearest ends meet, the poles between them on the way through the chains, otherwise straight"
+msgstr "Scala ten odcinek z wybranym odcinkiem tej samej linii (uszynienie, LPN, przewód wzmacniający): łączą się najbliższe końce, słupy między nimi po drodze przez łańcuchy, a bez niej wprost"
