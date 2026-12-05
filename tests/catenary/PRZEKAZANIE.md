@@ -9,6 +9,34 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – NOWY CZAT 2026-12-06 00:00 (zrzutka) – 0463, zwiernik, śnieg, uwagi edytora, temperatura po kawałku (exe NIESPRAWDZONE)
+- Gałęzie: praca na `siec-gl46`, zmergowane do `wszystko-gl46`, obie wypchnięte. Commity tej tury: dd282a4, 3269a62.
+- 4590-01 czyta ucha `eye_1` / `eye_2` (Jan przemianował), 4590-02 `eye`, 4590-03 bez ucha. Uchwyt 4590 bierze teksturę bramki:
+  `drop_beam_skin` (dawny wpis z teksturą bramki w `skin`, potem bramka zwisu, inaczej "none").
+- 43-0463 kotwienie stałe na zwisie: kotwienie `on <zwis>` z urządzeniem stałym (0403...) -> `tensioner_input::beam`: bez uchwytów
+  słupa, w zerze 4590-02 (`bracket_beam`, Y modelu w stronę drutów), oba łańcuchy z ucha na szaklach 4720 zamiast 4430; ucho z modelu
+  (`beam_reach`), domyślnie 0,385. Wpis urządzenia "beam <uchwyt> <ucho> <szakla> <długość>" opcjonalny. Rozkradzione - 4590-03.
+- V kotwienia środkowego: `catenary::vee_center` (solver) przesuwa środek tak, żeby 2 x 5570 i 6410 były >= 0,25 m od wieszaków;
+  luz liny przy słupie środkowym `kMiddleLoop` 0,10 m.
+- Zwiernik (karty 23-0891 / 0892): `holder <słup> limiter near|far` na słupie końca sekcji z kotwieniem (`earthing_limiter`): bryły
+  zwiernika 7360, wspornika 6810 i 6621 (modeli BRAK), 6830-01 co 1 m po czole słupa (ułożenie modelu - ZAŁOŻENIE: Z w pionie, X od
+  słupa, punkt "wire" na przewodzie), 6160-07 przy zwierniku, 6161-07 przy szyjce szyny; oś toru `track_axis_at` (średnia zygzaka).
+  0893 (do środka dławika) i 0895 - nie ma. W edytorze: lista przy uchwycie.
+- Przyłącze 13-0885: `jumper_shift <m>` (±1 m wzdłuż liny, suwak w edytorze); słupy 161x - końcówka 6161-08 na wierzchu w osi słupa.
+- Linki połączeń (`connector_cable`): przy zawracaniu wyjście z tulei min. 0,22 m, losowość stała dla miejsca (`cord_random`),
+  ramiona V też.
+- Śnieg (shadery ogl46 + vk14, wgrane na G:): `snow_bump` - relief różnicami w świecie (bez dFdx wysokości), SNOW_DEPTH 0,02, zaspy
+  2,5/m, odcień cieńszych miejsc; ilość i cienkie przekroje z `f_normal`, nie z normal mapy (znikał z bliska). Zwisy: szyna z nóg
+  bramki (`drop_rail` w `rail_near`), kotwienie na zwisie też.
+- Edytor: `kStaggerSlack` 1,5 cm na odsuw i środek przęsła na łuku; promień przęsła z toru (`span_track_radius`), `at_switch` - bez
+  uwag przy rozjazdach. Przyczyna 0,30 -> 0,31 NIEZNALEZIONA (podejrzenie: oś toru szukana od nowa po drutach albo przechyłka) -
+  zapytać Jana, czy też na prostej.
+- Temperatura: `temperature_chain_step` - łańcuch po kawałku (kotwienia + wysięgniki, przęsła po jednym `make_span` w miejscu,
+  `assemble_middle`, `span_extras` po jednym). Jan: w edytorze na l61 dalej przycina - sprawdzić po nowym exe; jeśli dalej, mierzyć
+  (`temperature_turn` całego łańcucha i kotwienia w jednym kroku).
+- 5440: ucho czytane z modelu (Jan przesunął je pod linę, przy krawędzi) - bez zmian w kodzie.
+- Pytania do Jana (otwarte): gdzie idą 6306 (01/04/06/09), 5320, 5350, 5360, 5450 (karta 0576), 5500-05/07, 5550-06; ułożenie 6830.
+
 ## START TUTAJ – 2026-12-05 22:10 – 0416 z modeli 4590 / 4720 / 7150 (exe NIESPRAWDZONE)
 - Modele Jana: 4590-01 (dwa ucha "eye" ±0,385 m - ta sama nazwa obu, czytane jedno, drugie lustrzane), 4590-02 (jedno ucho), 4590-03
   (bez ucha) - jedno wykonanie (Jan: dźwigary w jednym wymiarze); zero w spodzie dźwigara, model 0,85 x 0,98 m (obejmuje dźwigar).
