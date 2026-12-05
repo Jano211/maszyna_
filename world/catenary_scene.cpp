@@ -1561,6 +1561,18 @@ parallel_hole_lift( std::string const &Part ) {
     return ( ( s2 + e2 ) * 0.5 - first ).y;
 }
 
+// odciąg pośredni (wielotorowy, karty 0315 / 0316 / 0325 / 0326): lina idzie przez zacisk 5640-1 na linie nośnej dalej do odciągu na
+// sąsiednim torze (Jan 2026-12-05: model - zero w osi liny nośnej, lina nośna wzdłuż X, otwór liny odciągu "wire_1" nad nią, w poprzek).
+// Wysokość otworu nad osią liny nośnej; 0 - nie ma modelu (lina owinięta jak na odciągu końcowym)
+std::string const kPassClamp { "5640-01" };
+double
+pass_clamp_lift() {
+    if( false == parallel_model( kPassClamp ) ) { return 0.0; }
+    glm::dvec3 point { 0.0 };
+    CatenaryFittings.point( cantilevers()->models() + kPassClamp + ".t3d", "wire_1", point );
+    return point.y > 1e-3 ? point.y : 0.035;
+}
+
 // uchwyt równoległy linki odgromnika na linie nośnej wg przekroju liny (karta 93-0681, Jan 2026-12-05: modele 5500 / 5550): L70 - 5560-5,
 // L95 - 5500-6, L120 - 5570-6, L150 - 5550-5 (modele 5560-01, 5500-06, 5570-02, 5550-05). Bez typu sieci albo bez modelu - jak dotąd
 // wg numeru sieci (4 i 10 - 5560, inne 5570)
@@ -2202,6 +2214,11 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
     // odciąg sieci (karty 0311-0326, złożenia pulloff*)
     auto const *pulloffscheme { inchain ? Catalog.scheme( data.card, data.execution ) : nullptr };
     auto const pulloff { pulloffscheme != nullptr && pulloffscheme->assembly.rfind( "pulloff", 0 ) == 0 };
+    // odciąg pośredni: lina idzie dalej (inny odciąg ma "pull_from" na ten) - na linie nośnej zacisk 5640 zamiast owinięcia
+    auto const passlift { pulloff && false == data.name.empty() && std::ranges::any_of( Suspensions, [ &Suspension, &data ]( scene_suspension const &Other ) {
+        return false == Other.removed && Other.file == Suspension.file && Other.data.pull_from == data.name; } ) ? pass_clamp_lift() : 0.0 };
+    // odciąg dalszy: lina z otworu zacisku 5640 odciągu, od którego idzie - bez kauszy na początku
+    auto const passfrom { pulloff && false == data.pull_from.empty() && false == data.has_pole && pass_clamp_lift() > 0.0 };
     auto const inscene = [ & ]( glm::dvec3 const &At ) {
         catenary::cantilever_placement point;
         for( int row = 0; row < 3; ++row ) { point.position[ row ] = axis_of( At, row ); }
@@ -2239,7 +2256,11 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         // naddatek linki podwiązanego odciągu (w budowie) goły; sama linka podwiązania z kauszą tylko przy uchwycie liny - przy obejmie
         // 4210 owinięta luźno (Jan 2026-12-05)
         auto const dressed { ( false == catalogued->steel || style.steel ) && role != "rope_tie" && role != "cord_slack" && span > 2.0 * reserve + 0.05 };
-        auto const bare_start { dismantled == 4 && role == "cord" };
+        auto bare_start { dismantled == 4 && role == "cord" };
+        if( passfrom && ( role == "rope" || role == "rope_upper" ) ) {
+            glm::dvec3 const start { Suspension.has_pull_upper && role == "rope_upper" ? Suspension.pull_upper : glm::dvec3 { data.attach[ 0 ], data.attach[ 1 ], data.attach[ 2 ] } };
+            bare_start = bare_start || glm::length( inscene( from ) - start ) < 0.05;
+        }
         std::vector<glm::dvec3> path;
         auto const into { span > 1e-6 ? ( to - from ) / span : glm::dvec3 { 0.0, 0.0, -1.0 } };
         // lina odciągu sieci przy słupie: kausza i 2 x 5270-3 (karty 43-0361 / 0362 / 0371 / 0372)
@@ -2256,7 +2277,17 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         };
         if( dressed && false == bare_start && false == passes_on( from, into ) ) { path = thimble_at( from, into ); }
         else { path.push_back( from ); }
-        if( dressed && ( role == "rope_end" || role == "rope_upper" ) ) {
+        if( dressed && ( role == "rope_end" || role == "rope_upper" ) && passlift > 0.0 ) {
+            // odciąg pośredni: lina w otwór zacisku 5640 nad liną nośną, dalej idzie lina następnego odciągu
+            catenary::cantilever_placement clamp;
+            clamp.role = "cord_fitting";
+            clamp.part = kPassClamp;
+            for( int row = 0; row < 3; ++row ) { clamp.position[ row ] = axis_of( to, row ); }
+            clamp.rotation[ 0 ] = clamp.rotation[ 4 ] = clamp.rotation[ 8 ] = 1.0;
+            cordfittings.push_back( clamp );
+            path.push_back( to + glm::dvec3 { 0.0, 0.0, passlift } );
+        }
+        else if( dressed && ( role == "rope_end" || role == "rope_upper" ) ) {
             // lina odciągu na linie nośnej
             auto const tail { cord_on_messenger( to, from, rope, cordfittings ) };
             path.insert( path.end(), tail.begin(), tail.end() );
@@ -2426,7 +2457,8 @@ pull_start( scene_suspension const &Suspension, glm::dvec3 &Lower, glm::dvec3 &U
     auto const &previous { Suspensions[ index ].data };
     double rope[ 3 ];
     rope_of( previous, rope );
-    glm::dvec3 const messenger { rope[ 0 ], rope[ 1 ], rope[ 2 ] };
+    // lina wychodzi z otworu zacisku 5640 nad liną nośną tamtego odciągu
+    glm::dvec3 const messenger { rope[ 0 ], rope[ 1 ] + pass_clamp_lift(), rope[ 2 ] };
     Lower = messenger;
     auto const *catalog { cantilevers() };
     auto const *scheme { catalog != nullptr ? catalog->scheme( Suspension.data.card, Suspension.data.execution ) : nullptr };
@@ -6801,6 +6833,9 @@ add_tape( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &At, 
 // wygięty łukiem w górę, w stronę słupa, z końcówką 5630-5 / -8 do połączenia elektrycznego. Jan 2026-12-05: końcówka 5630 jako
 // prostopadłościan do czasu modelu; łuk - promień ZAŁOŻENIE z rysunku na oko. Tail - prowadzenie przewodu w zacisku (guide):
 // [ 0 ] wejście przewodu od przęsła, dalej zawinięcie, przedostatni punkt - wyjście końca z zacisku
+// przyłącze 13-0885: zacisk na linie i końcówka na słupie
+std::string const kJumperClamp { "5630-08" };
+std::string const kJumperLug { "6160-08" };
 double constexpr kFeederTailRadius { 0.12 };     // promień łuku końca przewodu (na oko z karty)
 double constexpr kFeederLugLength { 0.07 };      // końcówka 5630 (bryła zastępcza, bez modelu)
 
@@ -7703,7 +7738,7 @@ lpn_span( scene_earthing const &Earthing, std::size_t const A, std::size_t const
 // lina uszynienia w przęśle łańcucha: gdy słupy obu końców przęsła są kolejnymi słupami uszynienia (albo przęsło z punktem
 // izolującym do następnej sekcji). Zwis z naciągu liny (earthing_line), na końcu z kotwieniem lina dochodzi do łańcucha kotwienia
 void
-earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std::vector<catenary::solid_vertex>, kAluStates> &Buckets ) {
+earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std::vector<catenary::solid_vertex>, kAluStates> &Buckets, connector_clamps *Clamps = nullptr ) {
     if( Earthings.empty() ) { return; }
     auto const offset { Chain.data.anchor_start.empty() ? 0u : 1u };
     if( Span < offset || Span + 1 - offset >= Chain.data.suspensions.size() ) { return; }
@@ -7749,23 +7784,59 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             way.y = 0.0;
             if( glm::length( way ) < 0.1 ) { return; }
             auto const clamp { Rope + glm::normalize( way ) * line->jumper_along };
-            // łuk jak na zdjęciu: z zacisku w górę i lekko do słupa, nad wysięgnikiem, potem prawie pionowo w dół w wierzch słupa
-            // (krzywa Béziera trzeciego stopnia); "rise" - o ile wierzchołek łuku wychodzi nad zacisk
-            auto toward { place.lug - clamp };
+            // karta 13-0885 (Jan 2026-12-05: modele): na linie zacisk 5630-8, linka 9822-7 przez jego tuleję (nad liną, wzdłuż niej)
+            // wychodzi w stronę słupa; na wierzchu słupa końcówka 6160-8 (płasko, tuleja poziomo od strony zacisku). Bez modeli - jak dotąd:
+            // linka z osi liny do punktu na słupie
+            glm::dvec3 const up { 0.0, 1.0, 0.0 };
+            auto const along { glm::normalize( way ) };
+            auto start { clamp };
+            auto exit { glm::dvec3 { 0.0 } };       // kierunek wyjścia z tulei zacisku (zero - bez zacisku)
+            std::vector<glm::dvec3> points;
+            if( clamp_model_exists( kJumperClamp ) ) {
+                auto const shape { clamp_shape_of( kJumperClamp ) };
+                auto const barrel { clamp + up * clamp_lift( kJumperClamp, false ) };
+                points.push_back( barrel + along * shape.half );
+                start = barrel - along * shape.half;
+                exit = along * -1.0;
+                connector_clamp_at( Clamps, Solid, false, barrel, along, kJumperClamp );
+            }
+            auto end { place.lug };
+            auto entry { glm::dvec3 { 0.0 } };      // kierunek wejścia w tuleję końcówki (zero - bez końcówki)
+            auto toward { place.lug - start };
             toward.y = 0.0;
             auto const reach { glm::length( toward ) };
             auto const across { reach > 1e-3 ? toward * ( 1.0 / reach ) : glm::dvec3 { 0.0, 0.0, 0.0 } };
-            auto const above { std::max( clamp.y, place.lug.y ) + line->jumper_rise };
-            glm::dvec3 const control[ 4 ] {
-                clamp,
-                glm::dvec3 { clamp.x, above, clamp.z } + across * ( 0.15 * reach ),
-                glm::dvec3 { place.lug.x, above, place.lug.z } - across * ( 0.05 * reach ),
-                place.lug };
-            std::vector<glm::dvec3> points;
+            std::array<glm::dvec3, 2> lugbarrel {};
+            if( false == holder.bare && reach > 1e-3 && Clamps != nullptr && clamp_model_exists( kJumperLug ) ) {
+                // osie końcówki: Y od słupa w stronę zacisku, Z w górę; tuleja "wire_start" -> "wire_end" (układ silnika: x = -X, y = Z, z = Y)
+                auto const ylug { across * -1.0 };
+                auto const xlug { glm::cross( ylug, up ) };
+                auto const *catalog { cantilevers() };
+                auto const file { catalog->models() + kJumperLug + ".t3d" };
+                auto const read = [ &file, &xlug, &ylug, &up ]( char const *Name, glm::dvec3 const &At ) {
+                    glm::dvec3 point { 0.0 };
+                    CatenaryFittings.point( file, Name, point );
+                    return At + xlug * -point.x + ylug * point.z + up * point.y;
+                };
+                lugbarrel = { read( "wire_start", place.lug ), read( "wire_end", place.lug ) };
+                end = lugbarrel[ 0 ];
+                entry = lugbarrel[ 1 ] - lugbarrel[ 0 ];
+                Clamps->push_back( { kJumperLug, place.lug, xlug, false } );
+            }
+            // łuk jak na zdjęciu: z zacisku w górę i lekko do słupa, nad wysięgnikiem, potem prawie pionowo w dół w wierzch słupa
+            // (krzywa Béziera trzeciego stopnia); "rise" - o ile wierzchołek łuku wychodzi nad zacisk. Z tulei zacisku linka rusza wzdłuż
+            // liny, w tuleję końcówki wchodzi poziomo
+            auto const above { std::max( start.y, end.y ) + line->jumper_rise };
+            auto first { glm::dvec3 { start.x, above, start.z } + across * ( 0.15 * reach ) };
+            if( glm::length( exit ) > 0.5 ) { first = start + exit * 0.12 + up * ( above - start.y ); }
+            auto second { glm::dvec3 { end.x, above, end.z } - across * ( 0.05 * reach ) };
+            if( glm::length( entry ) > 1e-6 ) { second = end - glm::normalize( entry ) * 0.15 + up * ( 0.5 * ( above - end.y ) ); }
+            glm::dvec3 const control[ 4 ] { start, first, second, end };
             for( int step = 0; step <= 16; ++step ) {
                 auto const t { step / 16.0 }, u { 1.0 - t };
                 points.push_back( control[ 0 ] * ( u * u * u ) + control[ 1 ] * ( 3.0 * u * u * t ) + control[ 2 ] * ( 3.0 * u * t * t ) + control[ 3 ] * ( t * t * t ) );
             }
+            if( glm::length( entry ) > 1e-6 ) { points.push_back( lugbarrel[ 1 ] ); }
             add_tube( Solid, points, 0.5 * line->jumper_diameter );
         };
         // odgromnik na słupie (użytkownik 2026-11-21): linka z przyłącza wire_1 (najpierw w kierunku wire_1_end) łukiem do liny
@@ -8368,7 +8439,9 @@ span_extras( scene_chain &Chain, std::size_t const Span ) {
         }
         // lina uszynienia grupowego (przewód wzmacniający, kable LPN) między słupami przęsła - aluminium (AFL)
         std::array<std::vector<catenary::solid_vertex>, kAluStates> alu;
-        earthing_rope( Chain, Span, alu );
+        connector_clamps earthclamps;
+        earthing_rope( Chain, Span, alu, &earthclamps );
+        connector_clamp_models( Chain, Span, earthclamps );
         if( Chain.span_rope.size() < Chain.spans.size() ) { Chain.span_rope.resize( Chain.spans.size() ); }
         if( Chain.span_alu.size() < Chain.spans.size() ) { Chain.span_alu.resize( Chain.spans.size() ); }
         if( Chain.span_copper.size() < Chain.spans.size() ) { Chain.span_copper.resize( Chain.spans.size() ); }
@@ -9162,7 +9235,9 @@ catenary_scene_add( std::string const &File, catenary::suspension const &Data ) 
     // wpis dodany po wczytaniu scenerii nie przejdzie już przez catenary_scene_resolve()
     if( Resolved == index ) { ++Resolved; }
     mark_changed( File );
-    reassemble( index );
+    // odciąg dalszy: tamten odciąg staje się pośrednim (zacisk 5640 zamiast owinięcia liny) - składany od nowa, a z nim ten
+    if( auto const from { Data.pull_from.empty() ? Suspensions.size() : suspension_named( File, Data.pull_from ) }; from < Suspensions.size() ) { reassemble( from ); }
+    else { reassemble( index ); }
     return index;
 }
 
@@ -9199,6 +9274,10 @@ catenary_scene_remove( std::size_t const Index ) {
     mark_changed( suspension.file );
     // pozostałe wysięgniki słupa: od nowa (słup stawia teraz pierwszy z nich)
     for( auto const index : group ) { if( index != Index ) { reassemble( index ); break; } }
+    // odciąg, od którego szedł ten (pull_from): już nie pośredni - lina owinięta zamiast zacisku 5640
+    if( false == suspension.data.pull_from.empty() ) {
+        if( auto const from { suspension_named( suspension.file, suspension.data.pull_from ) }; from < Suspensions.size() ) { reassemble( from ); }
+    }
     // z łańcuchów wypada; łańcuch z jednym podwieszeniem przestaje istnieć
     if( false == suspension.data.name.empty() ) {
         for( auto &chain : Chains ) {
