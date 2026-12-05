@@ -1537,6 +1537,46 @@ parallel_clamp( std::string const &Part, glm::dvec3 const &At, glm::dvec3 const 
     return placement;
 }
 
+// uchwyt równoległy dwóch lin: druga lina nad (+) albo pod (-) liną nośną - środek "wire_2_start" - "wire_2_end" modelu względem
+// "wire_1_start" - "wire_1_end" (układ silnika: y w górę); bez modelu albo punktów - kParallelDrop pod nią
+bool
+parallel_model( std::string const &Part ) {
+    auto const *catalog { cantilevers() };
+    glm::dvec3 point;
+    return catalog != nullptr && CatenaryFittings.point != nullptr && CatenaryFittings.point( catalog->models() + Part + ".t3d", "wire_1_end", point );
+}
+
+double
+parallel_hole_lift( std::string const &Part ) {
+    if( false == parallel_model( Part ) ) { return -kParallelDrop; }
+    auto const file { cantilevers()->models() + Part + ".t3d" };
+    auto const read = [ &file ]( char const *Name ) {
+        glm::dvec3 point { 0.0 };
+        CatenaryFittings.point( file, Name, point );
+        return point;
+    };
+    auto const first { ( read( "wire_1_start" ) + read( "wire_1_end" ) ) * 0.5 };
+    auto const s2 { read( "wire_2_start" ) }, e2 { read( "wire_2_end" ) };
+    if( glm::length( e2 - s2 ) < 1e-6 ) { return -kParallelDrop; }
+    return ( ( s2 + e2 ) * 0.5 - first ).y;
+}
+
+// uchwyt równoległy linki odgromnika na linie nośnej wg przekroju liny (karta 93-0681, Jan 2026-12-05: modele 5500 / 5550): L70 - 5560-5,
+// L95 - 5500-6, L120 - 5570-6, L150 - 5550-5 (modele 5560-01, 5500-06, 5570-02, 5550-05). Bez typu sieci albo bez modelu - jak dotąd
+// wg numeru sieci (4 i 10 - 5560, inne 5570)
+std::string
+arrester_clamp_part( catenary::network_definition const *Type ) {
+    auto const fallback { Type != nullptr && ( Type->type.code == 4 || Type->type.code == 10 ) ? std::string( "5560-01" ) : std::string( "5570-02" ) };
+    if( Type == nullptr ) { return fallback; }
+    auto const area { Type->messenger_wire.area * 1e6 };
+    if( area <= 0.0 ) { return fallback; }
+    std::string part { "5550-05" };
+    if( area <= 75.0 ) { part = "5560-01"; }
+    else if( area <= 100.0 ) { part = "5500-06"; }
+    else if( area <= 130.0 ) { part = "5570-02"; }
+    return parallel_model( part ) ? part : fallback;
+}
+
 // Probe: tylko złożenie bez wstawiania części, wynik solvera trafia tam (zwraca 1, gdy się złożył)
 std::size_t
 assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Catalog, glm::dvec3 const &Wire, glm::dvec3 const *Rope, glm::dvec3 const &Attach,
@@ -2082,10 +2122,10 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
                     // linka sztywna (użytkownik 2026-11-21: ma się wyginać łukami, nie zwisać): z uchwytu równoległego wychodzi wzdłuż liny
                     // w stronę słupa, w przyłącze wchodzi w kierunku wire_2 -> wire_2_end
                     auto const *chaintype { carrying->data.type.empty() ? nullptr : catenary::types().find( carrying->data.type ) };
-                    auto const code { chaintype != nullptr ? chaintype->type.code : 0 };
-                    arresterfittings.push_back( parallel_clamp( ( code == 4 || code == 10 ) ? "5560-01" : "5570-02",
-                        glm::dvec3 { to.position[ 0 ], to.position[ 1 ], to.position[ 2 ] }, glm::dvec3 { -1.0, 0.0, 0.0 } ) );
-                    to.position[ 2 ] -= kParallelDrop;
+                    auto const clamppart { arrester_clamp_part( chaintype ) };
+                    arresterfittings.push_back( parallel_clamp( clamppart, glm::dvec3 { to.position[ 0 ], to.position[ 1 ], to.position[ 2 ] }, glm::dvec3 { -1.0, 0.0, 0.0 } ) );
+                    // linka w drugim otworze uchwytu: pod liną nośną (5560, 5500, 5570) albo nad nią (5550) - z modelu
+                    to.position[ 2 ] += parallel_hole_lift( clamppart );
                     auto towardpole { to };
                     towardpole.position[ 0 ] -= 1.0;
                     auto const rope { inscene( to ) }, lug { inscene( from ) };

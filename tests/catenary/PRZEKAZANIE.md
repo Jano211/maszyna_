@@ -9,6 +9,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 21:45 – hałda modeli Jana z 21:19, odgromnik wg przekroju liny (exe NIESPRAWDZONE)
+- Uchwyt równoległy linki odgromnika wg karty 93-0681 (przekrój liny nośnej): L70 5560-5, L95 5500-6, L120 5570-6, L150 5550-5 - modele
+  5560-01, 5500-06, 5570-02, 5550-05 (`arrester_clamp_part`); linka w drugim otworze z modelu (`parallel_hole_lift`: 5550 nad liną,
+  reszta pod). Bez typu albo modelu - jak dotąd (4 i 10 - 5560, inne 5570).
+- Nowe modele (G:, 21:19), jeszcze NIEUŻYTE, z kart (OCR tabel + stopki): 5350-1 - 43-0567 (dodatkowy przewód jezdny, niezrobiony);
+  5450-1 - 23-0576 (wieszak, typy 0570-0579 niezrobione); 5520-7 / -8 - 23-0587 / 0588 (linka Y, teraz KUCA 5520-16/17/18 - którą
+  wersję, do Jana); 6160-8 + 5630-8 - przyłącze 13-0885 (dziś sama linka); 6160-7 / 6161-7 / 6621-1 - uszynienia 18-0891..0895;
+  5640-1 - odciągi pośrednie 0315/0316/0325/0326 (zamiast końcówki 6303-7); 6306-1/4/6/9 - końcówki linek (6306-9 na L185 w 23-0621);
+  5320-01, 5360-01 - bez kart w OCR. Punkty: 5320 wire_1/wire_2 ±4 cm (Y), 5350 a/b ±4 / ±6 cm, 5360 wire_2/3 ±1,9 cm, 5450 eye,
+  5640 wire_1 3,5 cm nad, 6160/6161/6306 wire_start/wire_end wzdłuż Y modelu.
+
 ## START TUTAJ – 2026-12-05 21:30 – modele 5400 / 5590 / 5630 w połączeniu przewodu wzmacniającego i kotwieniu (exe NIESPRAWDZONE)
 - Nowe modele Jana na G: 5400-05/06/07, 5590-01/02, 5630-03/05/08, 5550-05/06. Punkty: "wire_1_start" - "wire_1_end" przewód przez
   zacisk, "wire_2_start" - "wire_2_end" tuleja linki. 5400: zero w wire_1_start, tuleja 3,89 cm nad przewodem; 5590: zero w śrubie,
