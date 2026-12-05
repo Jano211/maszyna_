@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_span.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <filesystem>
@@ -553,13 +554,16 @@ rope_clamp_model( catenary::wire_data const &Rope ) {
 }
 
 // zacisk linki Y na linie nośnej (KUCA 5520-16/17/18, CuNi2Si; Jan 2026-12-04): wykonanie wg liny nośnej - L25-95, L25-120, L25-150.
-// Model: lina nośna wzdłuż X modelu od zera do "wire_1", linka Y pod nią od "y_start" do "y_end" (+X - w stronę podwieszenia)
+// Model: lina nośna wzdłuż X modelu od zera do "wire_1", linka Y pod nią od "y_start" do "y_end" (+X - w stronę podwieszenia).
+// Starsza sieć (Old: przęsło czarne albo zaśniedziałe; Jan 2026-12-05): dawne zaciski 5520-6/7/8 z kart 23-0587 / 0588, linka Y w nich
+// od "wire_2_start" do "wire_2_end" (wykonania po liny jak w KUCA - ZAŁOŻENIE)
 std::string
-y_clamp_model( catenary::wire_data const &Rope ) {
+y_clamp_model( catenary::wire_data const &Rope, bool const Old ) {
     auto const area { Rope.area > 0.0 ? Rope.area * 1e6 : 120.0 };
-    if( area <= 95.0 + 1e-6 ) { return "siec_trakcyjna/components/5520-16.t3d"; }
-    if( area <= 120.0 + 1e-6 ) { return "siec_trakcyjna/components/5520-17.t3d"; }
-    return "siec_trakcyjna/components/5520-18.t3d";
+    auto const variant { area <= 95.0 + 1e-6 ? 0 : area <= 120.0 + 1e-6 ? 1 : 2 };
+    std::array<char const *, 3> const fresh { "5520-16", "5520-17", "5520-18" };
+    std::array<char const *, 3> const older { "5520-06", "5520-07", "5520-08" };
+    return std::string( "siec_trakcyjna/components/" ) + ( Old ? older : fresh )[ variant ] + ".t3d";
 }
 
 // uchwyt odległościowy przewodów jezdnych (5310 = BN-79/9317-21): przewody wzdłuż X modelu, "wire_1" / "wire_2" po bokach (rozstaw 8 cm
@@ -647,6 +651,7 @@ struct hanger_eye {
 struct clamp_taking {
     catenary::span_geometry &geometry;
     catenary::network_definition const &definition;
+    bool old { false };     // starsza sieć: dawne zaciski linki Y
     std::vector<fitting_batch> batches;
     std::map<std::string, glm::dvec3, std::less<>> points;
     std::vector<hanger_eye> eyes {};
@@ -818,10 +823,23 @@ struct clamp_taking {
     // kończy się w "y_end". Tylko przy jednej linie nośnej (przy dwóch linka Y przechodzi w dolną linę)
     bool y_clamp( catenary::span_fitting const &Fitting ) {
         if( definition.type.messenger_count > 1 ) { return false; }
-        auto const model { y_clamp_model( definition.messenger_wire ) };
+        auto model { y_clamp_model( definition.messenger_wire, old ) };
         glm::dvec3 yend, ystart;
-        if( false == point( model, "y_end", yend ) ) { return false; }
-        if( false == point( model, "y_start", ystart ) ) { ystart = yend; }
+        auto flip { false };
+        if( old ) {
+            // dawny zacisk: linka Y wychodzi z niższego końca otworu - ten w stronę podwieszenia (model obrócony, gdy leży przy zerze)
+            glm::dvec3 a, b;
+            if( point( model, "wire_2_start", a ) && point( model, "wire_2_end", b ) && glm::length( a - b ) > 1e-6 ) {
+                yend = a.y < b.y ? a : b;
+                ystart = a.y < b.y ? b : a;
+                flip = glm::dot( yend - ystart, glm::dvec3 { -1.0, 0.0, 0.0 } ) < 0.0;   // X modelu (silnik: -x)
+            }
+            else { model = y_clamp_model( definition.messenger_wire, false ); }
+        }
+        if( model == y_clamp_model( definition.messenger_wire, false ) ) {
+            if( false == point( model, "y_end", yend ) ) { return false; }
+            if( false == point( model, "y_start", ystart ) ) { ystart = yend; }
+        }
         glm::dvec3 const position { Fitting.position.x, Fitting.position.y, Fitting.position.z };
         glm::dvec3 const along { Fitting.along.x, 0.0, Fitting.along.z };
         // przy którym końcu przęsła: linka Y kończy się tu ("to") - przy początku, zaczyna ("from") - przy końcu
@@ -830,8 +848,9 @@ struct clamp_taking {
             if( element.kind == catenary::element_kind::y_rope && same_point( element.to, position ) ) { atstart = true; break; }
         }
         auto const toward { atstart ? along * -1.0 : along };
-        // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
-        auto const place { place_along_x( position, toward ) };
+        // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia; dawny zacisk z wyjściem linki
+        // przy zerze - X od podwieszenia
+        auto const place { place_along_x( position, flip ? toward * -1.0 : toward ) };
         add( model, place );
         auto const exit { fitting_point( place, yend ) };
         trim_y( position, toward, exit );
@@ -866,8 +885,8 @@ struct clamp_taking {
 // zaciski linki Y 5520 wg liny nośnej. Zdjęte z brył zastępczych przęsła; końce wieszaków i linek Y przeniesione do punktów części.
 // Część, której modelu nie ma, zostaje bryłą zastępczą
 std::vector<fitting_batch>
-take_clamps( catenary::span_geometry &Geometry, catenary::network_definition const &Definition ) {
-    clamp_taking taking { Geometry, Definition, {}, {}, {} };
+take_clamps( catenary::span_geometry &Geometry, catenary::network_definition const &Definition, bool const Old ) {
+    clamp_taking taking { Geometry, Definition, Old, {}, {}, {} };
     if( CatenaryFittings.point == nullptr ) { return {}; }
     std::vector<bool> taken( Geometry.fittings.size(), false );
     for( std::size_t k = 0; k < Geometry.fittings.size(); ++k ) {
@@ -961,7 +980,8 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     std::vector<catenary::solid_vertex> wires, fittings;
     // uchwyty wieszaków z modelu: z listy brył zastępczych, wieszak kończy się w uchu uchwytu (Jan 2026-12-04)
     std::vector<fitting_batch> clamps;
-    if( lod >= 0 ) { clamps = take_clamps( geometry, *definition( Traction ) ); }
+    // starsza sieć (czarna, zaśniedziała): dawne zaciski linki Y
+    if( lod >= 0 ) { clamps = take_clamps( geometry, *definition( Traction ), ( Traction.DamageFlag & ( 1 | 4 ) ) != 0 ); }
     catenary::contact_profile profile;
     profile.profiled = profiled;
     profile.wear = contact_wear( Traction );
