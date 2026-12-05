@@ -3198,7 +3198,7 @@ anchor_hang_carriage( catenary::tensioner_result &Result ) {
     auto const reach { glm::length( axis ) };
     if( reach < 1e-3 ) { return; }
     auto const way { axis / reach };
-    auto const beyond = [ & ]( glm::dvec3 const &P ) { return glm::dot( P - pivot, way ) > 0.5 * reach; };
+    auto const beyond = [ &pivot, &way, reach ]( glm::dvec3 const &P ) { return glm::dot( P - pivot, way ) > 0.5 * reach; };
     anchor_hinge_turn const plumb { pivot, anchor_turn_down( axis, glm::dvec3 { 0.0, 0.0, -1.0 } ) };
     for( auto &part : Result.parts ) {
         if( false == anchor_swinging_part( part.role ) ) { continue; }
@@ -6490,15 +6490,80 @@ earthing_chain( std::vector<catenary::earthing_link> const &Links, glm::dvec3 co
     return at;
 }
 
+// taśma aluminiowa 9915-1 (10 x 1 mm, odcinek 0,70 m) nawinięta śrubowo na przewód pod zaciskiem (Jan 2026-12-05: proceduralnie).
+// ZAŁOŻENIE (Jan nie wie, karta nie mówi): jedna warstwa w kierunku skrętu drutów, wystaje 15 mm z każdego końca zacisku; zwój przy
+// zwoju, a gdy 0,70 m na to nie starcza (grube AFL) - z odstępami, rozciągnięta na tę samą długość. Rysowane tylko to, co wystaje
+double constexpr kTapeWidth { 0.010 };
+double constexpr kTapeThickness { 0.001 };
+double constexpr kTapeLength { 0.70 };
+double constexpr kTapeBeyond { 0.015 };     // ile wystaje z zacisku
+
+// skok śruby taśmy na przewodzie o promieniu Radius, gdy ma przykryć Covered metrów
+double
+tape_pitch( double const Radius, double const Covered ) {
+    auto const around { 2.0 * std::numbers::pi * ( Radius + 0.5 * kTapeThickness ) };
+    if( kTapeLength * kTapeWidth / std::hypot( around, kTapeWidth ) >= Covered || Covered >= kTapeLength ) { return kTapeWidth; }
+    return Covered * around / std::sqrt( kTapeLength * kTapeLength - Covered * Covered );
+}
+
+void
+add_tape_quad( std::vector<catenary::solid_vertex> &Triangles, std::array<glm::dvec3, 4> const &Corner, glm::dvec3 const &Normal ) {
+    auto const facing { glm::dot( glm::cross( Corner[ 1 ] - Corner[ 0 ], Corner[ 2 ] - Corner[ 0 ] ), Normal ) >= 0.0 };
+    std::array<int, 6> const order { facing ? std::array<int, 6> { 0, 1, 2, 0, 2, 3 } : std::array<int, 6> { 0, 2, 1, 0, 3, 2 } };
+    for( auto const k : order ) {
+        catenary::solid_vertex vertex;
+        vertex.position = catenary::vec3 { Corner[ k ].x, Corner[ k ].y, Corner[ k ].z };
+        vertex.normal = catenary::vec3 { Normal.x, Normal.y, Normal.z };
+        Triangles.push_back( vertex );
+    }
+}
+
+// taśma na odcinku przewodu od At w kierunku Way, Length metrów (oś przewodu prosta); Phase - kąt startu zwoju. 12 podziałów na zwój:
+// wierzch i dwie krawędzie, bez spodu przy przewodzie
+void
+add_tape( std::vector<catenary::solid_vertex> &Triangles, glm::dvec3 const &At, glm::dvec3 Way, double const Length, double const Radius, double const Pitch, double const Phase ) {
+    if( glm::length( Way ) < 1e-9 || Length <= 0.0 ) { return; }
+    Way = glm::normalize( Way );
+    auto normal { glm::cross( Way, glm::dvec3 { 0.0, 1.0, 0.0 } ) };
+    if( glm::length( normal ) < 1e-6 ) { normal = glm::cross( Way, glm::dvec3 { 1.0, 0.0, 0.0 } ); }
+    normal = glm::normalize( normal );
+    auto const binormal { glm::cross( Way, normal ) };
+    auto const inner { Radius }, outer { Radius + kTapeThickness };
+    auto const step { Pitch / 12.0 };
+    auto const steps { std::max( 1, static_cast<int>( std::ceil( Length / step ) ) ) };
+    auto const radial = [ step, Length, Phase, Pitch, normal, binormal ]( int const K ) {
+        auto const angle { Phase + 2.0 * std::numbers::pi * std::min( K * step, Length ) / Pitch };
+        return normal * std::cos( angle ) + binormal * std::sin( angle ); };
+    auto const sample = [ step, Length, &At, Way, &radial ]( int const K, double const Edge, double const Distance ) {
+        return At + Way * ( std::min( K * step, Length ) + Edge ) + radial( K ) * Distance; };
+    auto const half { 0.5 * kTapeWidth };
+    for( int k = 0; k < steps; ++k ) {
+        auto const facing { glm::normalize( radial( k ) + radial( k + 1 ) ) };
+        add_tape_quad( Triangles, { sample( k, -half, outer ), sample( k, half, outer ), sample( k + 1, half, outer ), sample( k + 1, -half, outer ) }, facing );
+        add_tape_quad( Triangles, { sample( k, half, inner ), sample( k, half, outer ), sample( k + 1, half, outer ), sample( k + 1, half, inner ) }, Way );
+        add_tape_quad( Triangles, { sample( k, -half, inner ), sample( k, -half, outer ), sample( k + 1, -half, outer ), sample( k + 1, -half, inner ) }, -Way );
+    }
+}
+
 // kotwienie przewodu wzmacniającego (stara karta 23-0419): koniec AFL z zacisku 5180 owinięty taśmą Al 9915-1 (0,70 m, 10 x 1 mm) i
-// wygięty łukiem w górę, w stronę słupa, z końcówką 5630-5 / -8 do połączenia elektrycznego. Jan 2026-12-05: bryły zastępcze do czasu
-// modeli 5630 - taśma jako cienka tuleja na zawinięciu w zacisku, łuk (promień ZAŁOŻENIE z rysunku na oko) i końcówka jako prostopadłościan
-double constexpr kFeederTape { 0.001 };          // grubość taśmy Al
+// wygięty łukiem w górę, w stronę słupa, z końcówką 5630-5 / -8 do połączenia elektrycznego. Jan 2026-12-05: końcówka 5630 jako
+// prostopadłościan do czasu modelu; łuk - promień ZAŁOŻENIE z rysunku na oko. Tail - prowadzenie przewodu w zacisku (guide):
+// [ 0 ] wejście przewodu od przęsła, dalej zawinięcie, przedostatni punkt - wyjście końca z zacisku
 double constexpr kFeederTailRadius { 0.12 };     // promień łuku końca przewodu (na oko z karty)
 double constexpr kFeederLugLength { 0.07 };      // końcówka 5630 (bryła zastępcza)
 void
 feeder_anchor_tail( std::vector<glm::dvec3> const &Tail, double const Radius, std::vector<catenary::solid_vertex> &Solid ) {
-    add_tube( Solid, Tail, Radius + kFeederTape );
+    if( Tail.size() >= 3 ) {
+        // taśma: długość zacisku wzdłuż prowadzenia przewodu, wystaje przy wejściu przewodu od przęsła i przy wyjściu końca
+        auto clamped { 0.0 };
+        for( std::size_t k = 0; k + 2 < Tail.size(); ++k ) { clamped += glm::length( Tail[ k + 1 ] - Tail[ k ] ); }
+        auto const pitch { tape_pitch( Radius, clamped + 2.0 * kTapeBeyond ) };
+        auto entry { Tail[ 0 ] - Tail[ 1 ] };
+        entry.y = 0.0;
+        add_tape( Solid, Tail[ 0 ], entry, kTapeBeyond, Radius, pitch, 0.0 );
+        auto const out { Tail.size() - 2 };
+        add_tape( Solid, Tail[ out ], Tail[ out + 1 ] - Tail[ out ], kTapeBeyond, Radius, pitch, 1.3 );
+    }
     // kierunek od słupa w przęsło: zawinięcie w zacisku biegnie od zera części w przęsło
     auto away { Tail.back() - Tail.front() };
     away.y = 0.0;
