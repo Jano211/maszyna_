@@ -1232,6 +1232,35 @@ int main( int, char *argv[] ) {
             && made[ "5180-07" ] == 4 && made[ "4720-01" ] == 1 && made[ "5100-01" ] == 2 && made[ "5100-06" ] == 2
             && catenary_earthing_parts( 0 ) == 12 && catenary_earthing_parts( 1 ) == 11
             && std::abs( catenary_earthing_length( 0 ) - 120.0 ) < 0.01;
+        // przyłącze 13-0885 z modeli (Jan 2026-12-05): zacisk 5630-8 na linie i końcówka 6160-8 na słupie, po jednym na przyłącze
+        {
+            auto const hooked { CatenaryFittings.point };
+            CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+                static std::map<std::string, std::map<std::string, glm::dvec3>> const points {
+                    { "5630-08", { { "wire_1_end", { -0.06562, 0.0, 0.0 } }, { "wire_2_start", { 0.0, 0.01853, 0.0 } }, { "wire_2_end", { -0.06562, 0.01853, 0.0 } } } },
+                    { "6160-08", { { "wire_start", { 0.0, 0.00985, 0.09724 } }, { "wire_end", { 0.0, 0.00985, 0.03648 } } } } };
+                for( auto const &model : points ) {
+                    if( Model.find( model.first + ".t3d" ) == std::string::npos ) { continue; }
+                    auto const found { model.second.find( Name ) };
+                    Point = found != model.second.end() ? found->second : glm::dvec3 { 0.0 };
+                    return true;
+                }
+                return false;
+            };
+            auto const from { simulation::State.created.size() };
+            catenary_earthing_update( 1, *catenary_earthing_get( 1 ) );
+            catenary_earthing_update( 0, *catenary_earthing_get( 0 ) );
+            CatenaryFittings.point = hooked;
+            std::size_t clamps { 0 }, lugs { 0 };
+            for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                auto const &made { simulation::State.created[ item ] };
+                if( false == made.alive ) { continue; }
+                if( made.entry.find( "5630-08.t3d" ) != std::string::npos ) { ++clamps; }
+                if( made.entry.find( "6160-08.t3d" ) != std::string::npos ) { ++lugs; }
+            }
+            std::printf( "    przylacza 13-0885 z modeli: zaciskow 5630-8 %zu, koncowek 6160-8 %zu\n", clamps, lugs );
+            good = good && clamps > 0 && clamps == lugs;
+        }
         // lina: przęsła g1-g2, g2-g3, g3-g4 (z izolatorem), g4-g5, g5-g6 mają bryłę liny
         good = good && catenary_earthing_holder_text( 0, "g1" ) == "13-0492" && catenary_earthing_holder_text( 1, "g6" ) == "13-0491";
         // następna sekcja z grafu słupów (lista sekcji w edytorze): us2 za us1, za us2 nic; słupy jako indeksy wpisów
@@ -2668,6 +2697,26 @@ std::printf( "  0471 rozebrane %d: rolka stala duza x %.3f z %.3f, mala x %.3f z
             std::printf( "  odciag wielotorowy %d: czesci %d, poczatek liny %.3f m wzgledem liny nosnej poprzedniego\n", card, static_cast<int>( parts ), start );
             check( parts == ( card == 312 ? 5u : 8u ) && written.find( " pull_from s0002" ) != std::string::npos && ( card == 312 ? std::abs( start ) < 1e-6 : start < -0.1 ),
                 ( "odciag wielotorowy " + std::to_string( card ) + ": bez slupa, lina od odciagu sasiedniego toru, zapis \"pull_from\"" ).c_str() );
+            // zacisk 5640 z modelu (Jan 2026-12-05): na linie nośnej odciągu pośredniego, lina dalszego z jego otworu (3,5 cm nad liną)
+            if( card == 312 ) {
+                auto const hooked { CatenaryFittings.point };
+                CatenaryFittings.point = []( std::string const &Model, std::string const &Name, glm::dvec3 &Point ) {
+                    if( Model.find( "5640-01.t3d" ) == std::string::npos ) { return false; }
+                    Point = Name == "wire_1" ? glm::dvec3 { 0.0, 0.035, 0.0 } : glm::dvec3 { 0.0 };
+                    return true;
+                };
+                auto const from { simulation::State.created.size() };
+                catenary_scene_update( in, *catenary_scene_get( in ) );
+                catenary_scene_update( ib, *catenary_scene_get( ib ) );
+                std::size_t clamps { 0 };
+                for( auto item { from }; item < simulation::State.created.size(); ++item ) {
+                    if( simulation::State.created[ item ].alive && simulation::State.created[ item ].entry.find( "5640-01.t3d" ) != std::string::npos ) { ++clamps; }
+                }
+                auto const raised { catenary_scene_get( in )->attach[ 1 ] - catenary_scene_get( ib )->rope[ 1 ] };
+                CatenaryFittings.point = hooked;
+                std::printf( "  odciag posredni: zaciskow 5640 %zu, poczatek liny dalszego %.3f m nad lina nosna\n", clamps, raised );
+                check( clamps == 1 && std::abs( raised - 0.035 ) < 1e-6, "odciag posredni: zacisk 5640 na linie nosnej, lina dalszego z jego otworu" );
+            }
             catenary_scene_remove( in );
         }
         std::remove( "tests/catenary/td_odciag_test.scm" );

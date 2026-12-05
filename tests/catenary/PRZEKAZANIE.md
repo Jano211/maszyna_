@@ -9,6 +9,15 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-05 22:00 – 13-0885 i 5640 z modeli, starsze zaciski Y (exe NIESPRAWDZONE)
+- Przyłącze 13-0885 (`earthing_rope` -> jumper): zacisk 5630-8 na linie (linka przez jego tuleję wzdłuż liny, wychodzi w stronę słupa),
+  końcówka 6160-8 na wierzchu słupa (płasko, Y modelu od słupa do zacisku, linka w tuleję wire_start -> wire_end poziomo); modele idą
+  przez connector_clamp_models przęsła (earthclamps). Słup bez uchwytu (bare, końcówka na ścianie) - bez 6160. Bez modeli jak dotąd.
+- Odciąg pośredni (ktoś ma pull_from na niego): na linie nośnej 5640-01 (zero w osi liny, otwór "wire_1" 3,5 cm nad nią) zamiast
+  owinięcia; lina dalszego odciągu startuje z otworu (pull_start + 3,5 cm) bez kauszy. Dodanie / usunięcie dalszego składa od nowa
+  tamten.
+- Linka Y: sieć czarna / zaśniedziała - dawne 5520-06/07/08 (karty 0587/0588), linka wg wire_2, wychodzi niższym końcem do podwieszenia.
+
 ## START TUTAJ – 2026-12-05 21:45 – hałda modeli Jana z 21:19, odgromnik wg przekroju liny (exe NIESPRAWDZONE)
 - Uchwyt równoległy linki odgromnika wg karty 93-0681 (przekrój liny nośnej): L70 5560-5, L95 5500-6, L120 5570-6, L150 5550-5 - modele
   5560-01, 5500-06, 5570-02, 5550-05 (`arrester_clamp_part`); linka w drugim otworze z modelu (`parallel_hole_lift`: 5550 nad liną,
