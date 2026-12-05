@@ -98,9 +98,9 @@ Są: 6120-01/02/04/07/08, 6130-00…05, 6131-01…05, 6132-01, 6840-01, 5180-04/
 - [ ] (remanent 2026-12-05) Przyłącze 13-0885 uszynienia do słupa: 5630-8 zacisk / końcówka Cu-Al, 6160-8 końcówka do lin AL120 / AL150
       (karta 16-6160, tom 5), linka 9822-7 – dziś sama linka AFL 95 bez zakończeń. Konwencja punktów jak 6601 / 6605: zero w osi przewodu,
       „wire_1” = otwór / tuleja na linkę.
-- [ ] (remanent) Podwieszenie liny uszynienia na uchwytach 6120 / 6130 / 6840 (karty 0805 / 0806 / 0807): na kartach zacisk przelotowy
-      5160-9 i taśma Al 9915-1 0,70 m pod nim; w danych lina idzie przez model 5180-07 („guide” – zacisk odciągowy kotwienia) –
-      do decyzji, czy robić 5160-9, czy 5180 zostaje. Taśmę może owinąć kod.
+- [x] (remanent, sprawdzone 2026-12-05) Podwieszenie liny uszynienia na uchwytach 6120 / 6130 / 6840 (karty 0805 / 0806 / 0807): zacisk
+      przelotowy 5160-9 siedzi w modelach uchwytów (geometria wokół punktu "wire" / "line"); 5180 (zacisk końcowy) tylko na końcach sekcji
+      (0491–0493, kotwienie 0419). Brakuje tylko taśmy Al 9915-1 0,70 m pod zaciskiem – może ją owinąć kod.
 - [ ] (remanent) Uszynienia indywidualne słupów do szyny (nowe 0861–0868, stary Kolprojekt 0821–0826): zacisk szynowy 5680-1 / -2 / -7,
       5670-1, pręt Fe 5840-1 / -2 albo kabel YKY 5860-1 / -2 – kodu jeszcze nie ma (INWENTARYZACJA.md).
 

@@ -60,7 +60,7 @@ Po rodzinach części złożenia zgadzają się z kartami poza poniższym.
 | --- | --- | --- |
 | Połączenie przewodu wzmacniającego AFL 95–185 z siecią dwuprzewodową | stare 23-0621 (lina 95 / 120), 23-0622 (lina 70); kolprojekt1.pdf s. 216–217 | Kształt jak 0650 (wpis `connection … 0650 <sekcja AFL>`); od 5.12 zaciski wg kart: 5400-6 ×2, 5590-1 / -2, 5630-5 / -8 (+ 6306-9). **Modeli brak** – bryły zastępcze |
 | Przyłącze uszynienia do słupa | nowa 13-0885: 5630-8, 6160-8, linka 9822-7 | Sama linka, bez zakończeń – modele 5630-8, 6160-8 |
-| Podwieszenie liny uszynienia na uchwytach | nowe 0805 / 0806 / 0807: zacisk 5160-9, taśma Al 9915-1 0,70 m | W danych lina przez 5180-07 (zacisk odciągowy) – do decyzji |
+| Podwieszenie liny uszynienia na uchwytach | nowe 0805 / 0806 / 0807: zacisk przelotowy 5160-9, taśma Al 9915-1 0,70 m | Zgodnie: 5160 jest w modelach uchwytów 6120 / 6130 / 6840, 5180 (końcowy) tylko na końcach sekcji. Brak taśmy Al |
 | Kotwienie przewodu wzmacniającego | stara 23-0419 | Taśma Al i końcówka 5630-5 / -8 bez modeli |
 | Uszynienia indywidualne słupów do szyny | nowe 0861–0868, stare 0821–0826 | Brak w kodzie; zaciski szynowe 5680, 5670, pręt Fe 5840, kabel YKY 5860 |
 
