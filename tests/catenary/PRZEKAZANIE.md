@@ -17,7 +17,11 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   80-85°, ale tarcze (promień dna rowka + 3 cm) 3 cm od ściany konstrukcji (`anchor_clear_angle`, co 1°). Rolki szeregowe (0471 / 0480):
   wózek (rolki ruchome, dźwignia, zabezpieczenie 4600, łańcuchy, końce drutów) wisi pionowo pod małą rolką stałą (`anchor_hang_carriage`).
   0471 w teście: kąt 75,6°, duża rolka stała 4 cm od ściany.
-- Kotwienie przewodu wzmacniającego 23-0419 (kolprojekt1.pdf s. 157, plik ko1/p-156.jpg): taśma Al jako tuleja na zawinięciu w 5180,
+- Taśma Al 9915-1 proceduralnie (`add_tape`, 19:40): śruba 10 x 1 mm, 12 podziałów na zwój, wierzch + krawędzie, tylko 15 mm wystające
+  z zacisku (przy wejściu przewodu od przęsła i przy wyjściu końca). ZAŁOŻENIE (Jan nie wie): jedna warstwa, zwój przy zwoju; gdy
+  0,70 m nie starcza na zacisk + 2 x 15 mm (AFL150/185) - z odstępami (`tape_pitch`). AFL70 przy 5180: skok 10 mm, ok. 216 trójkątów.
+  Ogonki taśmy na wietrze (stan 3-4, rozbiórka) - pomysł, niezrobione.
+- Kotwienie przewodu wzmacniającego 23-0419 (kolprojekt1.pdf s. 157, plik ko1/p-156.jpg): taśma Al (teraz śruba, wyżej) na zawinięciu w 5180,
   koniec AFL łukiem R 0,12 m do słupa i w górę, końcówka 5630 bryłą 7 cm (`feeder_anchor_tail`) - do podmiany na model 5630.
 
 ## START TUTAJ – 2026-12-05 16:30 – esowania kotwienia środkowego, śnieg z rzeźbą (exe NIESPRAWDZONE)
