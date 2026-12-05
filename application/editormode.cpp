@@ -1438,6 +1438,9 @@ bool editor_mode::update()
 
     simulation::State.update_clocks();
     simulation::Environment.update();
+    // the catenary follows a change of the air temperature a piece at a time, the nearest to the camera first
+    if (simulation::is_ready)
+        catenary_scene_frame(Global.pCamera.Pos);
     // bindings are matched with the objects by their locations, before anything gets moved
     if (false == m_bindings_loaded && simulation::is_ready)
         infra_load();
@@ -4642,7 +4645,7 @@ void editor_mode::render_environment_window()
         {
             Global.AirTemperature = std::clamp(temperature, -35.0f, 40.0f);
             simulation::Environment.compute_weather();
-            catenary_scene_temperature(); // ciężary kotwień idą za temperaturą
+            catenary_scene_temperature_later(); // ciężary kotwień i wysięgniki idą za temperaturą po kawałku (catenary_scene_frame)
         }
         // the layers of clouds, the fog and a weather report, as the weather section of a scenery describes them
         if (ImGui::CollapsingHeader(STR_C("Clouds, fog and weather report")))

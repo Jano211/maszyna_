@@ -13,6 +13,7 @@ Nowa sieć trakcyjna w exe MaSzyny działa od drutów po zasilanie: przęsła li
 - **Gałęzie:** praca na `siec-gl46` w Jano211/maszyna_, merge do `wszystko-gl46` (to kompiluje Jan). Baza: renderer GL 4.6 kolegi (feat/gl46-migration); stary GL 3.3 nie jest rozwijany.
 - **Pliki:** sieć w osobnych plikach dołączanych wpisem `catenary <plik> endcatenary`; dane w `data/traction_*.txt`; notatki w `tests/catenary/*.md`.
 - **Stan exe:** dużo rzeczy z ostatnich tygodni jest w kodzie, ale niesprawdzone w symulatorze (lista niżej).
+- **5.12 noc:** zmiana temperatury: wysięgniki obracane na miejscu (bez składania od nowa), przeliczanie po kawałku od kamery, dalej niż 2 km czeka; składanie wysięgników ok. 40% szybsze.
 - **5.12 wieczór:** rozbiórka kotwień: przegub zostaje w uchwytach, rolki nie wchodzą w słup, wózek rolek szeregowych pionowo; mostek kotwienia przewodu wzmacniającego (taśma Al, łuk, końcówka 5630 - bryły zastępcze).
 - **5.12 popołudnie:** esowania kotwienia środkowego przez dolny otwór 5560/5570 (wchodziły w otwór liny nośnej), lina przy słupie środkowym też; śnieg: mniej wysoko i na cienkich przekrojach, matowy (specular), własna rzeźba (wysokość warstwy ~1,2 cm, bump normalnej z pochodnych ekranu).
 - **Ostatnie (5.12):** poprawki po exe: 5440 obrócone uchem do linki; kotwienie środkowe liczone na narysowanych przęsłach (5560/5570 na linie, 6410 na przewodzie 1 / 2); sieć w budowie (bryły linek na nosicielu, 4210 na rurze, goły naddatek owinięty wokół rury); odciągi sieci wg kart (ucho 4270 w ramionach, jedna lina, 5270-3 przy słupie, owinięcie na 6303-7); śnieg - na G: brakowało nowych shaderów.
@@ -48,7 +49,7 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 
 **Remanent względem katalogu (5.12, `INWENTARYZACJA.md`):** korki 6531 na końcach rur (rury 6001 otwarte), 4140-2 i 7010-2 tylko jako -01, uszynienia indywidualne słupów do szyny 0861–0868, połączenia elektryczne szyn 0841–0851, sieć nad rozjazdem krzyżowym 0081–0089, głowice ze studzienką 1361–1365, fundamenty 1421–1499, słupy kratowe trójkątne 1603/1607/1608, karty do weryfikacji (6002/6003 w 071x/079x/100x/101x, 4400 w 108x/111x).
 
-**Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie; C120-2Cg.
+**Czego nie ma:** łuki i opalanie pantografu; dodatkowy przewód jezdny 0565 (5340); złączka 5210; połączenia starej normy (0601: linka przez oczko + zacisk mostkowy); ograniczniki 0331 / 0333, iskiernik J-250, 7510; dźwigary środkowe 3011–3014, bramki > 34,9 m, stare bramki; nietypowe z terenu; ręczne składanie wysięgników; tereny górnicze; dobowa temperatura, zerwanie kotwienia, awarie w obwodzie.
 
 ## Co będzie (kolejność prac)
 

@@ -155,6 +155,8 @@ state_manager::update( double const Deltatime, int Iterationcount ) {
         }
         catenary_scene_sway( totaltime, Global.pCamera.Pos, surface + glm::dvec3 { simulation::Environment.wind() } );
     }
+    // sieć za zmianą temperatury: po kawałku, najbliższa kamery najpierw
+    catenary_scene_frame( Global.pCamera.Pos );
     // odłączniki przełączone eventem albo kliknięciem: kołyska / nóż i wajcha dochodzą do nowego położenia
     catenary_disconnector_animate( totaltime );
     Timer::subsystem.sim_powergrid.stop();
@@ -412,7 +414,7 @@ void state_manager::process_commands() {
 			Global.AirTemperature = commanddata.param1;
 			Global.Overcast = commanddata.param2;
 			simulation::Environment.compute_weather();
-			catenary_scene_temperature(); // ciężary kotwień idą za temperaturą
+			catenary_scene_temperature_later(); // ciężary kotwień i wysięgniki idą za temperaturą po kawałku (catenary_scene_frame)
 		}
 
 		if (commanddata.command == user_command::insertmodel) {

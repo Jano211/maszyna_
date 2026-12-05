@@ -291,6 +291,11 @@ void catenary_anchor_remove( std::size_t Index );
 std::string catenary_scene_new_anchor_name( std::string const &File );
 // po zmianie temperatury powietrza: kotwienia złożone przy innej (różnica od 0,5 °C) składa od nowa, z przęsłami do nich
 void catenary_scene_temperature();
+// zmiana temperatury w grze i w edytorze (Jan 2026-12-05: wszystko naraz zamrażało grę): tylko zaznacza, przelicza catenary_scene_frame
+void catenary_scene_temperature_later();
+// co klatkę: łańcuchy i kotwienia czekające na nową temperaturę, najbliższe kamery najpierw, ok. 2 ms na klatkę; dalej niż 2 km od kamery
+// czekają, aż podjedzie. Zwraca, ile przeliczono
+std::size_t catenary_scene_frame( glm::dvec3 const &Camera );
 // obrót wysięgnika podwieszenia na zawiasach od temperatury [stopnie, ze znakiem]; 0 poza łańcuchem z kotwieniem środkowym
 double catenary_scene_swing( std::size_t Index );
 // trójkąty łączników 33-0640, które rysuje łańcuch (przęsła naprężenia zwarte; do testów)

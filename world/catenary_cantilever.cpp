@@ -1,4 +1,5 @@
 #include "world/catenary_cantilever.h"
+#include <unordered_map>
 
 #include <algorithm>
 #include <cctype>
@@ -27,6 +28,8 @@ double cantilever_rules::pulloff_drop_at( double const A ) const {
 namespace {
 
 bool to_number( std::string const &Text, double &Value ) {
+    // nazwa (litera albo _ na początku) to nie liczba - strumień i tak by jej nie wczytał, a jego założenie kosztuje (Jan 2026-12-05)
+    if( false == Text.empty() && ( std::isalpha( static_cast<unsigned char>( Text[ 0 ] ) ) || Text[ 0 ] == '_' ) ) { return false; }
     std::istringstream stream { Text };
     stream.imbue( std::locale::classic() );
     stream >> Value;
@@ -1039,6 +1042,17 @@ bool split_expression( std::string const &Text, std::vector<term> &Terms ) {
     return false == Terms.empty();
 }
 
+// wyrażenie rozłożone raz na składniki (Jan 2026-12-05: składanie wysięgników rozkładało te same napisy setki tysięcy razy - zmiana
+// temperatury i wczytanie stały na tym); pusta lista - błędne wyrażenie
+std::vector<term> const &
+expression_terms( std::string const &Text ) {
+    static std::unordered_map<std::string, std::vector<term>> cache;
+    if( auto const found { cache.find( Text ) }; found != cache.end() ) { return found->second; }
+    std::vector<term> terms;
+    if( false == split_expression( Text, terms ) ) { terms.clear(); }
+    return cache.emplace( Text, std::move( terms ) ).first->second;
+}
+
 bool is_name( std::string const &Text ) {
     if( Text.empty() ) { return false; }
     for( auto const c : Text ) {
@@ -1264,8 +1278,8 @@ private:
         fail( "unknown value \"" + Text + "\"" );
     }
     double number( std::string const &Text ) {
-        std::vector<term> terms;
-        if( false == split_expression( Text, terms ) ) { fail( "bad expression \"" + Text + "\"" ); }
+        auto const &terms { expression_terms( Text ) };
+        if( terms.empty() ) { fail( "bad expression \"" + Text + "\"" ); }
         double result { 0.0 };
         auto first { true };
         for( auto const &item : terms ) {
