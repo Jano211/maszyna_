@@ -436,8 +436,8 @@ int main( int argc, char *argv[] ) {
 
     // --- wskaźnik We (karta 13-2100): tablica pionowo, dolny otwór 0,041 m nad osią wysięgu pomocniczego (ucho 4210-02), górny 0,762 m
     // wyżej, 0,0462 m pod osią ukośnika (ucho 4760-01); lico w +X albo -X. Gdy się nie mieści - wysięgnik bez wskaźnika
-    {
-        int tried { 0 }, fitted { 0 };
+    for( auto const above : { false, true } ) {
+        int tried { 0 }, fitted { 0 }, hooked { 0 };
         double worst { 0.0 };
         auto good { true };
         std::map<std::string, int> missed;
@@ -448,12 +448,13 @@ int main( int argc, char *argv[] ) {
             catenary::cantilever_result plain;
             if( false == catenary::solve_cantilever( catalog, scheme, input, plain ) || plain.find( "strut" ) == nullptr || plain.find( "steady" ) == nullptr ) { continue; }
             auto const back { ( tried % 2 ) == 1 };
-            input.overrides = { { "#sign", back ? "-1" : "1" }, { "#sign_height", "0.762" }, { "#sign_model", "pkp/wskazniki/we4a" } };
+            input.overrides = { { "#sign", back ? "-1" : "1" }, { "#sign_height", "0.762" }, { "#sign_model", "pkp/wskazniki/we4a" }, { "#sign_above", above ? "1" : "0" } };
             catenary::cantilever_result signed_;
             ++tried;
             if( false == catenary::solve_cantilever( catalog, scheme, input, signed_ ) ) { good = false; continue; }
-            auto const *plate { signed_.find( "sign" ) }, *top { signed_.find( "sign_clamp" ) }, *foot { signed_.find( "sign_cord_clamp" ) };
-            if( plate == nullptr || top == nullptr || foot == nullptr ) {
+            auto const *plate { signed_.find( "sign" ) }, *top { signed_.find( "sign_clamp" ) }, *foot { signed_.find( "sign_cord_clamp" ) }, *bar { signed_.find( "sign_bar" ) };
+            auto const hook { bar != nullptr && bar->scale[ 0 ] > 0.0 };
+            if( plate == nullptr || foot == nullptr || bar == nullptr || ( top == nullptr && !hook ) ) {
                 good = good && signed_.parts.size() == plain.parts.size() && nullptr == plate && nullptr == top && nullptr == foot;
                 auto reason { signed_.warnings.empty() ? std::string( "?" ) : signed_.warnings.back() };
                 reason = reason.substr( reason.find( "(" ) == std::string::npos ? 0 : reason.find( "(" ) );
@@ -461,15 +462,24 @@ int main( int argc, char *argv[] ) {
                 continue;
             }
             ++fitted;
-            good = good && signed_.parts.size() == plain.parts.size() + 3 && plate->model == "pkp/wskazniki/we4a";
+            good = good && signed_.parts.size() == plain.parts.size() + ( hook ? 3 : 4 ) && plate->model == "pkp/wskazniki/we4a";
             // lico (-Y części) w stronę +X albo -X, pion części wzdłuż Z
             good = good && std::abs( -plate->rotation[ 1 ] - ( back ? -1.0 : 1.0 ) ) < 1e-9 && std::abs( plate->rotation[ 8 ] - 1.0 ) < 1e-9;
-            auto const miss { std::max( std::abs( std::hypot( plate->position[ 1 ] - foot->position[ 1 ], plate->position[ 2 ] - foot->position[ 2 ] ) - 0.041 ),
-                std::abs( std::hypot( plate->position[ 1 ] - top->position[ 1 ], plate->position[ 2 ] + 0.762 - top->position[ 2 ] ) - 0.0462 ) ) };
+            // końce płaskownika 15 mm za uszami uchwytów (hak: góra na osi pręta), tablica na jego długości
+            auto const lowz { bar->position[ 2 ] + 0.015 }, highz { bar->position[ 2 ] + bar->scale[ 2 ] - ( hook ? 0.0 : 0.015 ) };
+            auto miss { std::abs( std::hypot( bar->position[ 1 ] - foot->position[ 1 ], lowz - foot->position[ 2 ] ) - ( above ? 0.0462 : 0.041 ) ) };
+            if( hook ) {
+                auto const *rod { signed_.find( "stay" ) };
+                auto const dy { bar->position[ 1 ] - rod->position[ 1 ] }, dz { highz - rod->position[ 2 ] };
+                miss = std::max( miss, std::abs( dy * -rod->rotation[ 7 ] - dz * -rod->rotation[ 4 ] ) );     // pręt biegnie w -Y części
+                ++hooked;
+            }
+            else { miss = std::max( miss, std::abs( std::hypot( bar->position[ 1 ] - top->position[ 1 ], highz - top->position[ 2 ] ) - 0.0462 ) ); }
+            good = good && plate->position[ 2 ] >= lowz - 1e-6 && plate->position[ 2 ] + 0.762 <= highz + 1e-6;
             worst = std::max( worst, miss );
             good = good && miss < 0.005;
         }
-        std::printf( "wskaznik We na wysiegnikach rurowych: kart %d, wskaznik wszedl %d; otwory najdalej %.4f m od uszu\n", tried, fitted, worst );
+        std::printf( "wskaznik We na wysiegnikach rurowych: kart %d, wskaznik wszedl %d (%s, na haku %d); plaskownik najdalej %.4f m od uszu\n", tried, fitted, above ? "nad ukosnikiem" : "pod ukosnikiem", hooked, worst );
         for( auto const &miss : missed ) { std::printf( "    %3d x %s\n", miss.second, miss.first.c_str() ); }
         good = good && fitted > 0;
         std::printf( "wskaznik We jako opcja: %s\n", good ? "OK" : "BLAD" );

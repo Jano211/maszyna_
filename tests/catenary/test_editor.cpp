@@ -950,8 +950,8 @@ int main( int, char *argv[] ) {
         auto changed { *catenary_chain_get( 1 ) };
         changed.power = "pwr01";
         auto const createdfrom { simulation::State.created.size() };
-        // przęsła liczone wg typu (C120-2C: lina i dwa przewody): przy każdym słupie krzyżowym dwie linki przewód - liny - przewód i jedna
-        // lina - lina, czyli 4 x 6601 i 6 x 6605 na łącznik
+        // przęsła liczone wg typu (C120-2C: lina i dwa przewody): przy każdym słupie krzyżowym jedna linka lina - lina z "S" do obu przewodów
+        // łańcucha przelotowego (karta 33-0640), czyli 2 x 6601 i 2 x 6605 na łącznik
         mock_span_types = true;
         catenary_chain_update( 0, *catenary_chain_get( 0 ) );
         auto const createdfrom2 { simulation::State.created.size() };
@@ -976,7 +976,7 @@ int main( int, char *argv[] ) {
         // jedno wspólne przęsło (czterosłupowe): łączniki przy obu słupach krzyżowych, rysuje łańcuch o wyższym numerze
         auto const connectors { catenary_chain_connectors( 1 ) }, connectorsother { catenary_chain_connectors( 0 ) };
         std::printf( "  laczniki 0640 przy jednym wspolnym przesle: %zu trojkatow (drugi lancuch %zu)\n", connectors, connectorsother );
-        good = good && connectors > 0 && connectorsother == 0 && wireclamps == 2 * 4 && ropeclamps == 2 * 6;
+        good = good && connectors > 0 && connectorsother == 0 && wireclamps == 2 * 2 && ropeclamps == 2 * 2;
         // sieć 10 (C95-C): jeden łącznik w połowie przęsła zamiast dwóch przy słupach krzyżowych (użytkownik 2026-11-22)
         {
             auto single { *catenary_chain_get( 1 ) };

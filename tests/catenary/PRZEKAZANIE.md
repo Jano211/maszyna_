@@ -9,6 +9,31 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-06 19:15 – We na płaskowniku i nad ukośnikiem, linka V przy samej linie, uwagi Iet-107, numery słupów (exe NIESPRAWDZONE)
+(Uwaga: godziny wpisów niżej z 6.12 po 19:00 są zawyżone - zegar tamtego czatu.)
+- Wskaźnik We: płaskownik 20 x 2 mm (część solvera "sign_bar" bez modelu, bryła `sign_bar_solid` w stali przęsła) od ucha dolnego do
+  górnego uchwytu, tablica na jego licu. Lewitował, bo modele we1-we4 mają 0,693 m, a liczone było 0,762 (wysokości w `kSigns`); tabliczki
+  b / c mieszczą się teraz pod górnym członem, a gdzie nie - po staremu 4 cm obok. Mocowanie nad ukośnikiem, do odciągu (Jan: katalogowego
+  w terenie prawie nie ma): `sign ... above`, w edytorze „Wskaźnik nad ukośnikiem”; rura odciągu - 4760-01, pręt 6007 - hak z płaskownika.
+  Wchodzi: pod 508, nad 494 z 574 kart (185 na haku). Wydanie nie czyta `above`.
+- Linka V przy „samej linie” (l61_siec_nowa_l13, s0153, karta 1204): przęsło-nosiciel leży 10 m niżej i punkt liny odpadał z kontroli
+  odległości, więc uchwyty szły w osi X wysięgnika; od strony kotwy lina skręca 7 st. i było widać (`vee_rope_point`).
+- Uwagi edytora: rozdział 7 Iet-107 dotyczy tylko V >= 160, a szedł do wszystkiego. Do 160: odsuw na łuku do 0,40 (karta 0008), z niego
+  największe przęsło (R 673: 46,4 m, było 40,2 z suwaka 0,30); środek przęsła na łuku do 0,30 m do środka (Jan: 0,20 / 0,16 jest idealnie;
+  od 160 dalej 0,10); różnica sąsiednich przęseł 10 % (4.6.1.2) tylko od 160. Suwak nowych słupów domyślnie dalej 0,30.
+- Kotwienie środkowe: lina między uchwytami 5560/5570 przy słupie środkowym jedną parabolą (była z dwóch połówek, załamana przy wysięgniku).
+- Zwory 0640 wg karty (Jan 19:17): sieci 3 / 4 / 26 / 30 jedna linka przy każdym słupie krzyżowym (lina - lina, „S” do obu przewodów
+  łańcucha przelotowego; ten, który się tam zaczyna / kończy, ma tylko linę nośną), 32 / 35 / 36 / 37 tak samo po dwie linki. Sieć 20
+  (YC120-2C150) jedna zwora na środku, 3 linki. Prawdziwa lk61 to prawdopodobnie YwsC120-2C (albo -M); łańcuchy w pliku są jako YC120-2C150.
+- Numer słupa przy najechaniu / zaznaczeniu; na stronie Kotwienia numer zaznaczonego słupa i guzik „Kotwienie środkowe na tym słupie”.
+- Suwaki kotwienia środkowego: od nowa tylko ono i dwa przęsła (`middle_device_changed`), wcześniej cały łańcuch ze wszystkimi wysięgnikami
+  przy każdym ruchu; inne zmiany łańcucha z kotwieniem środkowym nie składają już wysięgników, gdy słup, lista i typ te same.
+- Odciągi słupa do ziemi (z posadowieniem i fundamentem) przeniesione z „Regulacji” do „Słup i karta” (`render_catenary_ground_ui`); nowy
+  staje wzdłuż toru (na końcu łańcucha za ostatnim słupem), drugi po przeciwnej stronie, guzik „Na drugą stronę” zamiast „Od drutów”; na
+  nogach bramek też wzdłuż toru (Jan 19:39: bocznych odciągów nie ma). Strefa wiatrowa na stronie Druty.
+- editor_pl.po: brak pustej linii przed czterema wpisami (m.in. „Wires”) - parser ich nie czytał; przy scalaniu .po pilnować pustych linii.
+- Uszynienie na betonach: Jan - nie teraz. Dalej czekają: pół pętli linki podwiązania (screen).
+
 ## START TUTAJ – 2026-12-06 21:15 – koniec czatu, przejście na nowy
 - Wszystko wypchnięte (siec-gl46 ade366c, wszystko-gl46 0be9492); editor_pl.po na G: aktualny (kopia .bak-2026-12-06f).
 - NOWE ZLECENIE (niezrobione): wskaźnik We na wysięgniku (`place_sign` w catenary_cantilever.cpp - tablica między uchem 4210-02 na

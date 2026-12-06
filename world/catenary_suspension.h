@@ -151,11 +151,14 @@ struct suspension {
     double dismantled_tilt { 30.0 };
     // wskaźnik sieci trakcyjnej We (Ie-1) na wysięgniku (użytkownik 2026-11-30, karta 13-2100 BPKiUI Łódź): tablica w płaszczyźnie
     // wysięgnika, dolny róg w obejmie 4210-2 na wysięgu pomocniczym, górny w uchwycie 4760-1 na ukośniku, tam gdzie odstęp między nimi
-    // pasuje. Wpis "sign <wskaźnik> [<wariant tekstury od 1>] [back]": wskaźnik z kSigns, back - lico w drugą stronę (-X wysięgnika
+    // pasuje. Wpis "sign <wskaźnik> [<wariant tekstury od 1>] [back] [above]": wskaźnik z kSigns, back - lico w drugą stronę (-X wysięgnika
     // zamiast +X); bez wpisu - bez wskaźnika
     std::string sign;
     int    sign_skin { 1 };
     bool   sign_back { false };
+    // nad ukośnikiem, do odciągu ukośnika (dopisek "above"; Jan 2026-12-06: katalogowego, pod ukośnikiem, w terenie prawie nie ma):
+    // dół w uchwycie 4760-01 na ukośniku, góra na rurze odciągu w drugim, na pręcie odciągu płaskownik zagięty w hak
+    bool   sign_above { false };
     // słup wyżej (+) albo niżej (−) względem główki szyny, m (Jan 2026-12-01; słup na nasypie / w wykopie): model słupa i fundamentu,
     // wierzch i najwyższe mocowanie idą o tyle, wysięgnik dalej na wysokości przewodów. Wpis "pole_lift <m>" (do ±kPoleLiftMax);
     // tylko wpis, który stawia słup
@@ -172,22 +175,23 @@ struct sign_kind {
     char const *name;
     char const *model;
     std::array<char const *, 3> skins;
+    double romb;        // m, wysokość rombu z modelu (zero modelu w dolnym rogu): we1 - we4 0,693, we8 - we9 0,762
+    double height;      // m, wysokość całej tablicy - z tabliczką nad rombem (b, c)
+    double back;        // m, tył tablicy za zerem modelu (lico w drugą stronę)
 };
 inline constexpr std::array<sign_kind, 11> kSigns { {
-    { "we1", "pkp/wskazniki/we1", { "pkp/wskazniki/we1", nullptr, nullptr } },
-    { "we2a", "pkp/wskazniki/we2a", { "pkp/wskazniki/we2", nullptr, nullptr } },
-    { "we3a", "pkp/wskazniki/we3a", { "pkp/wskazniki/we3", nullptr, nullptr } },
-    { "we4a", "pkp/wskazniki/we4a", { "pkp/wskazniki/we4", nullptr, nullptr } },
-    { "we4b", "pkp/wskazniki/we4b", { "pkp/wskazniki/we4", nullptr, nullptr } },
-    { "we4c", "pkp/wskazniki/we4c", { "pkp/wskazniki/we4", nullptr, nullptr } },
-    { "we8a", "pkp/wskazniki/we8a", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
-    { "we8b", "pkp/wskazniki/we8b", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
-    { "we8c", "pkp/wskazniki/we8c", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr } },
-    { "we9a", "pkp/wskazniki/we9a", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3" } },
-    { "we9b", "pkp/wskazniki/we9b", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3" } },
+    { "we1", "pkp/wskazniki/we1", { "pkp/wskazniki/we1", nullptr, nullptr  }, 0.693, 0.693, 0.0065 },
+    { "we2a", "pkp/wskazniki/we2a", { "pkp/wskazniki/we2", nullptr, nullptr  }, 0.693, 0.693, 0.0065 },
+    { "we3a", "pkp/wskazniki/we3a", { "pkp/wskazniki/we3", nullptr, nullptr  }, 0.693, 0.693, 0.0065 },
+    { "we4a", "pkp/wskazniki/we4a", { "pkp/wskazniki/we4", nullptr, nullptr  }, 0.693, 0.693, 0.0065 },
+    { "we4b", "pkp/wskazniki/we4b", { "pkp/wskazniki/we4", nullptr, nullptr  }, 0.693, 0.942, 0.0065 },
+    { "we4c", "pkp/wskazniki/we4c", { "pkp/wskazniki/we4", nullptr, nullptr  }, 0.693, 0.942, 0.0065 },
+    { "we8a", "pkp/wskazniki/we8a", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr  }, 0.762, 0.762, 0.0 },
+    { "we8b", "pkp/wskazniki/we8b", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr  }, 0.762, 0.916, 0.0 },
+    { "we8c", "pkp/wskazniki/we8c", { "pkp/wskazniki/we8_1", "pkp/wskazniki/we8_2", nullptr  }, 0.762, 0.916, 0.0 },
+    { "we9a", "pkp/wskazniki/we9a", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3"  }, 0.762, 0.762, 0.0 },
+    { "we9b", "pkp/wskazniki/we9b", { "pkp/wskazniki/we9_1", "pkp/wskazniki/we9_2", "pkp/wskazniki/we9_3"  }, 0.762, 0.916, 0.0 },
 } };
-// odstęp otworów tablicy (przekątna rombu 762 mm, zero modelu w dolnym rogu)
-double constexpr kSignHeight { 0.762 };
 inline sign_kind const *sign_named( std::string_view const Name ) {
     for( auto const &kind : kSigns ) { if( Name == kind.name ) { return &kind; } }
     return nullptr;
