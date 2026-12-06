@@ -15,7 +15,7 @@ catenary_tension: 1428
 // podwieszenie Y; naciag w daN
 y_wire: L25
 y_tension: 196
-y_length: 36 14                 // pary: od rozpietosci [m], dlugosc Y [m]; krotsze przesla bez Y (karta 13-0014: Ly = 14,0 m od 36 m)
+y_length: 36 14  0 7                 // pary: od rozpietosci [m], dlugosc Y [m]; krotsze: Y 7 m (Jan 2026-12-06, ponizej katalogu) (karta 13-0014: Ly = 14,0 m od 36 m)
 // wieszaki
 hanger_table: 11                // tablica rozstawu z pliku traction_tables.txt
 hanger_mass: 0.1                // kg, z uchwytami

@@ -2533,6 +2533,9 @@ void catenary_editor::catenary_compose(catenary_spot &Spot, double const Clearan
 		data.rope[0] += outward.x * shift;
 		data.rope[2] += outward.y * shift;
 	}
+	// the brace 6506 on a new tubular cantilever by the panel (Jan 2026-12-06: on by default, fewer go without it); 102x has its own
+	if ((data.card / 100 == 7 || data.card / 100 == 10 || data.card / 100 == 11 || data.card / 100 == 12) && data.card / 10 != 102)
+		set_brace(data, tool.brace);
 }
 
 // where the suspension stands by the track: the place it was put at in this session, or the nearest path to its wires
@@ -4558,9 +4561,11 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 			powera = chain->power;
 			typea = chain->type;
 		}
-	if (chainindex[0] >= catenary_chain_size() && members[0].size() >= 2)
+	// one pole is enough where the card anchors that network (four-pole overlaps: the anchor is the second point)
+	auto const enough = [&](int const Net) { return members[Net].size() >= 2 || (false == members[Net].empty() && anchorpole[Net] >= 0); };
+	if (chainindex[0] >= catenary_chain_size() && enough(0))
 		chainindex[0] = newchain(members[0], second[0], powera, typea, false);
-	if (members[1].size() >= 2)
+	if (enough(1))
 		chainindex[1] = newchain(members[1], second[1], tool.overlap_isolated ? powera + "_2" : powera, typea, true);
 	// the anchors on the anchor poles of the card: A at its end, B at its start
 	for (int net = 0; net < 2; ++net)
@@ -7481,6 +7486,22 @@ void catenary_editor::render_catenary_chain_ui()
 	}
 	if (chain != nullptr)
 	{
+		// recomputing (Jan 2026-12-06: some parts don't always land on their points)
+		if (ImGui::Button(STR_C("Recompute the chain")))
+		{
+			catenary_chain_refresh(static_cast<std::size_t>(tool.chain_selected));
+			tool.status = STR("The chain recomputed");
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("Cantilevers of its poles, anchors, spans and parts at them, earthings of the file - all from scratch"));
+		ImGui::SameLine();
+		if (ImGui::Button(STR_C("Recompute the whole catenary")))
+		{
+			catenary_scene_refresh();
+			tool.status = STR("The whole catenary recomputed");
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("Every cantilever, gantry, chain, anchor and earthing of the scenery from scratch; on a long line it can take a while (the editor stands still meanwhile)"));
 		if (ImGui::Button(STR_C("Continue the chain from its end")))
 		{
 			tool.chain = tool.chain_selected;
@@ -8841,6 +8862,10 @@ void catenary_editor::render_catenary_zigzag_ui()
 	ImGui::Checkbox(STR_C("Pantograph"), &CatenaryView.pantograph);
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("Over the tracks around the camera the pantograph head as it goes: at the height of the contact wire above it, tilted with the cant. The working range of the head in blue, the whole head (with the horns) grey; where the wire runs out of the working range red"));
+	ImGui::SameLine();
+	ImGui::Checkbox(STR_C("Brace 6506"), &tool.brace);
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("New tubular cantilevers (07xx, 10xx-12xx) get the flat bar 6506 from the steady arm up to the strut, as on 102x; it goes where it fits"));
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("Zigzag by Iet-107 (PKP PLK)"), &tool.zigzag);
 	if (ImGui::IsItemHovered())
@@ -10416,6 +10441,11 @@ void catenary_editor::render_catenary_cantilever_ui()
 					for (auto const &extra : catenary_skins(data->pole_type.substr(0, 4)))
 						if (std::find(choices.begin(), choices.end(), extra) == choices.end())
 							choices.push_back(extra);
+					// and those of its default texture (Jan 2026-12-06: 1901 as a pole - all of the gantries' bramki_*)
+					if (auto const slash{own->skin.find_last_of('/')}, under{own->skin.find('_', slash == std::string::npos ? 0 : slash + 1)}; false == own->skin.empty() && under != std::string::npos)
+						for (auto const &extra : catenary_skins(own->skin.substr(slash == std::string::npos ? 0 : slash + 1, under - (slash == std::string::npos ? 0 : slash + 1))))
+							if (std::find(choices.begin(), choices.end(), extra) == choices.end())
+								choices.push_back(extra);
 					if (skin_combo(STR_C("Pole skin"), data->pole_skin, own->skin.empty() ? std::string("none") : own->skin, choices, chosen))
 					{
 						auto changed{*data};

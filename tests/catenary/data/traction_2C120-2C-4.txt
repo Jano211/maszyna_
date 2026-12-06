@@ -17,7 +17,7 @@ catenary_stack: 0.04            // m, odstep pionowy lin (dopasowany do tablic d
 // dolna lina nosna w strefie przy podwieszeniu liczona jak linka Y: naciag jednej liny
 y_wire: L120
 y_tension: 1430
-y_length: 45 14                 // pary: od rozpietosci [m], dlugosc Y [m]; krotsze przesla bez Y
+y_length: 45 14  0 7                 // pary: od rozpietosci [m], dlugosc Y [m]; krotsze: Y 7 m (Jan 2026-12-06, ponizej katalogu)
 y_junction_drop: 0.04           // m, dolna lina w zacisku lezy pod gorna (zgodne z tablicami dlugosci wieszakow)
 
 // wieszaki

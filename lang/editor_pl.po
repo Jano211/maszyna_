@@ -18091,3 +18091,27 @@ msgstr "Scal z nim"
 
 msgid "Joins this one with the chosen run of the same line (earthing, LPN, feeder): the nearest ends meet, the poles between them on the way through the chains, otherwise straight"
 msgstr "Scala ten odcinek z wybranym odcinkiem tej samej linii (uszynienie, LPN, przewód wzmacniający): łączą się najbliższe końce, słupy między nimi po drodze przez łańcuchy, a bez niej wprost"
+
+msgid "Recompute the chain"
+msgstr "Przelicz łańcuch"
+
+msgid "The chain recomputed"
+msgstr "Łańcuch przeliczony"
+
+msgid "Cantilevers of its poles, anchors, spans and parts at them, earthings of the file - all from scratch"
+msgstr "Wysięgniki jego słupów, kotwienia, przęsła z częściami, uszynienia pliku - wszystko od nowa"
+
+msgid "Recompute the whole catenary"
+msgstr "Przelicz całą sieć"
+
+msgid "The whole catenary recomputed"
+msgstr "Cała sieć przeliczona"
+
+msgid "Every cantilever, gantry, chain, anchor and earthing of the scenery from scratch; on a long line it can take a while (the editor stands still meanwhile)"
+msgstr "Wszystkie wysięgniki, bramki, łańcuchy, kotwienia i uszynienia scenerii od nowa; na długiej linii może to chwilę potrwać (edytor w tym czasie stoi)"
+
+msgid "Brace 6506"
+msgstr "Zastrzał 6506"
+
+msgid "New tubular cantilevers (07xx, 10xx-12xx) get the flat bar 6506 from the steady arm up to the strut, as on 102x; it goes where it fits"
+msgstr "Nowe wysięgniki rurowe (07xx, 10xx-12xx) dostają płaskownik 6506 od ramienia do ukośnika, jak w 102x; stawiany tam, gdzie się mieści"

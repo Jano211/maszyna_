@@ -140,6 +140,9 @@ std::vector<std::size_t> catenary_chain_members( std::size_t Index );
 // przęsło łańcucha między jego podwieszeniami Member i Member+1 (numeracja catenary_chain_members, bez kotwień); nullptr - nie ma
 TTraction const *catenary_chain_member_span( std::size_t Index, std::size_t Member );
 // dodaje łańcuch (podwieszenia muszą mieć nazwy i być w tym samym pliku) i od razu robi jego przęsła. zwraca numer
+// łańcuch od nowa (wysięgniki, kotwienia, przęsła); cała sieć od nowa - długo przy dużej scenerii
+void catenary_chain_refresh( std::size_t Index );
+void catenary_scene_refresh();
 std::size_t catenary_chain_add( std::string const &File, catenary::chain const &Data );
 // zmienia łańcuch i robi jego przęsła od nowa (mniej niż dwa podwieszenia = łańcuch usunięty)
 bool catenary_chain_update( std::size_t Index, catenary::chain const &Data );

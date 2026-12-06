@@ -197,7 +197,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
             }
             if( false == closed ) { report( line.name, "missing \"endchain\"" ); good = false; }
             if( line.power.empty() ) { report( line.name, "the chain has no \"power\"" ); good = false; }
-            if( line.suspensions.size() < 2 ) { report( line.name, "a chain needs at least two suspensions" ); good = false; }
+            if( line.too_short() ) { report( line.name, "a chain needs at least two suspensions" ); good = false; }
             if( good ) { Output.chains.push_back( line ); }
             continue;
         }

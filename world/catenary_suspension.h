@@ -285,6 +285,9 @@ struct chain {
     // "suspensions"; słup może mieć swój wyjątek
     int dismantled { 0 };
     std::vector<std::string> suspensions;   // nazwy podwieszeń z tego samego pliku, po kolei
+    // za krótki na przęsło: bez podwieszeń albo jedno bez kotwienia (Jan 2026-12-06: przęsło naprężenia czterosłupowe - sieć
+    // wychodząca ma na początku tylko kotwienie i jeden słup krzyżowy)
+    bool too_short() const { return suspensions.empty() || ( suspensions.size() < 2 && anchor_start.empty() && anchor_end.empty() ); }
 };
 
 // podwieszenie, które trzyma linę nośną łańcucha w punkcie Listed (samo Listed, gdy nie ma wpisu messenger_from)
