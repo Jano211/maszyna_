@@ -10,6 +10,7 @@ contact_tension: 953            // daN (karta 13-0002)
 // liny nosne; naciag laczny wszystkich lin w daN
 catenary_wire_num: 1
 catenary_wire: LB70             // 70 CuSi (braz krzemowy)
+catenary_wire_metal: bronze     // krzemobraz: kolor liny (traction_materials.txt)
 catenary_tension: 1165
 // wieszaki
 hanger_table: 5                 // tablica rozstawu z pliku traction_tables.txt

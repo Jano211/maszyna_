@@ -39,7 +39,7 @@ type Fe70-2C Lina stalowa 70 mm², dwa przewody jezdne. Dawna
 type C70-C Lina miedziana 70 mm², jeden przewód jezdny. Dawna
 type CR2 Sieć sztywna (szynoprzewód) w tunelu Łódź Fabryczna. Nie ma jej w exe
 type CR3HS Sieć sztywna (szynoprzewód) w tunelu Łódź Fabryczna. Nie ma jej w exe
-type GSST Nie ma jej w exe
+type GSST Sieć sztywna (szynoprzewód Electren) w tunelu na linii 8 Kozłów – Tunel. Nie ma jej w exe
 
 line 1 WARSZAWA ZACHODNIA - KATOWICE
 span N 2.405 30.684 YC150-2CS150 200

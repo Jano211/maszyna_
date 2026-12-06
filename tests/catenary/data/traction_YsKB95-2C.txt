@@ -11,6 +11,7 @@ contact_wire_spacing: 0.08      // m; jak w innych sieciach dwudrutowych
 // liny nosne; naciag laczny wszystkich lin w daN
 catenary_wire_num: 1
 catenary_wire: LB95
+catenary_wire_metal: bronze     // krzemobraz: kolor liny (traction_materials.txt)
 catenary_tension: 1267
 // podwieszenie Y; naciag w daN
 y_wire: L25

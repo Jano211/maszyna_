@@ -5656,7 +5656,46 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()};
 	if (tool.undo.empty() || false == last.chain || last.index != index || false == last.chain_before.has_value())
 		tool.undo.push_back({++tool.group, true, index, std::nullopt, *chain, false});
+	auto const group{tool.undo.back().group};
 	catenary_chain_update(index, changed);
+	if ((Fields & kChainNetwork) != 0)
+		catenary_chain_anchors_network(index, group);
+}
+
+// the anchors of a chain go with its network type (Jan 2026-12-06): the weights and the count of the wires come from it
+void catenary_editor::catenary_chain_anchors_network(std::size_t const Chain, int const Group)
+{
+	auto &tool{m_catenary};
+	auto const *found{catenary_chain_get(Chain)};
+	if (found == nullptr)
+		return;
+	auto const chain{*found};
+	auto const file{catenary_chain_file(Chain)};
+	std::string lost; // the cards which can't be put together for this network
+	for (auto const start : {true, false})
+	{
+		for (auto const contact : {false, true})
+		{
+			auto const index{catenary_anchor_of(chain, file, start, contact)};
+			auto const *anchor{index < catenary_anchor_size() ? catenary_anchor_get(index) : nullptr};
+			if (anchor == nullptr || anchor->network == chain.type)
+				continue;
+			auto changed{*anchor};
+			catenary_change before;
+			before.group = Group;
+			before.anchor = true;
+			before.index = index;
+			before.anchor_before = changed;
+			tool.undo.push_back(before);
+			auto const worked{catenary_anchor_result(index) != nullptr};
+			changed.network = chain.type;
+			catenary_anchor_update(index, changed);
+			if (worked && catenary_anchor_result(index) == nullptr)
+				lost += (lost.empty() ? "" : ", ") + changed.name + " (" + changed.device + ")";
+		}
+	}
+	if (false == lost.empty())
+		tool.status = format(STR_C("Anchors without data for the network %s, pick another card: %s"), chain.type.c_str(), lost.c_str());
 }
 
 // the whole chain selected (Jan 2026-12-06: "usuń cały łańcuch"): its anchors, its poles which no other chain has, then the chain;

@@ -346,6 +346,7 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
         release( Span.solid.fittings );
         release( Span.solid.rope );
         release( Span.solid.copper );
+        release( Span.solid.bronze );
         release( Span.solid.textured );
         for( auto &alu : Span.solid.alu ) { release( alu ); }
     }
@@ -356,16 +357,19 @@ give_back_solid( catenary_span &Span, bool const Keep ) {
     Span.solidbank = {};
 }
 
-// wygląd metalu: [ metal: miedź, aluminium ][ przewód, osprzęt ][ stan: nowa, przejściowa, czarna, zaśniedziała ]
+// wygląd metalu: [ metal: miedź, aluminium, krzemobrąz (tylko liny nośne) ][ przewód, osprzęt ][ stan: nowa, przejściowa, czarna, zaśniedziała ]
 // osprzęt sieci miedzianej jest z brązu albo mosiądzu. Czarna (Jan 2026-11-01): matowa, prawie bez połysku - wartości na oko
-catenary_metal Metals[ 2 ][ 2 ][ 4 ] {
+catenary_metal Metals[ 3 ][ 2 ][ 4 ] {
     { { { { 0.89f, 0.59f, 0.50f }, 0.9f, 0.65f, 0.60f }, { { 0.50f, 0.30f, 0.16f }, 0.8f, 0.18f, 0.15f }, { { 0.11f, 0.09f, 0.08f }, 0.5f, 0.08f, 0.05f }, { { 0.30f, 0.52f, 0.46f }, 0.3f, 0.10f, 0.10f } },
       { { { 0.94f, 0.66f, 0.50f }, 0.85f, 0.55f, 0.50f }, { { 0.52f, 0.40f, 0.20f }, 0.8f, 0.15f, 0.15f }, { { 0.14f, 0.12f, 0.10f }, 0.5f, 0.08f, 0.05f }, { { 0.36f, 0.46f, 0.38f }, 0.4f, 0.10f, 0.10f } } },
     { { { { 0.80f, 0.81f, 0.83f }, 0.9f, 0.45f, 0.30f }, { { 0.55f, 0.55f, 0.56f }, 0.8f, 0.25f, 0.15f }, { { 0.16f, 0.16f, 0.16f }, 0.6f, 0.08f, 0.05f }, { { 0.30f, 0.30f, 0.31f }, 0.6f, 0.15f, 0.10f } },
-      { { { 0.70f, 0.71f, 0.73f }, 0.9f, 0.35f, 0.30f }, { { 0.48f, 0.48f, 0.49f }, 0.8f, 0.20f, 0.15f }, { { 0.18f, 0.18f, 0.18f }, 0.6f, 0.08f, 0.05f }, { { 0.32f, 0.32f, 0.33f }, 0.6f, 0.15f, 0.10f } } } };
+      { { { 0.70f, 0.71f, 0.73f }, 0.9f, 0.35f, 0.30f }, { { 0.48f, 0.48f, 0.49f }, 0.8f, 0.20f, 0.15f }, { { 0.18f, 0.18f, 0.18f }, 0.6f, 0.08f, 0.05f }, { { 0.32f, 0.32f, 0.33f }, 0.6f, 0.15f, 0.10f } } },
+    // krzemobrąz (Jan 2026-12-06): nowy prawie jak mosiądz, ściemniały żółto-pomarańczowy; osprzęt jak miedziany
+    { { { { 0.88f, 0.72f, 0.38f }, 0.9f, 0.65f, 0.60f }, { { 0.62f, 0.41f, 0.15f }, 0.8f, 0.18f, 0.15f }, { { 0.13f, 0.10f, 0.06f }, 0.5f, 0.08f, 0.05f }, { { 0.40f, 0.44f, 0.30f }, 0.3f, 0.10f, 0.10f } },
+      { { { 0.94f, 0.66f, 0.50f }, 0.85f, 0.55f, 0.50f }, { { 0.52f, 0.40f, 0.20f }, 0.8f, 0.15f, 0.15f }, { { 0.14f, 0.12f, 0.10f }, 0.5f, 0.08f, 0.05f }, { { 0.36f, 0.46f, 0.38f }, 0.4f, 0.10f, 0.10f } } } };
 bool MetalsLoaded { false };
 
-// czyta data/traction_materials.txt, o ile jest. wiersz: <copper|aluminium> <wire|fitting> <new|worn|black|tarnished> r g b metaliczność połysk odbicie
+// czyta data/traction_materials.txt, o ile jest. wiersz: <copper|aluminium|bronze> <wire|fitting> <new|worn|black|tarnished> r g b metaliczność połysk odbicie
 void
 load_metals() {
 
@@ -384,11 +388,13 @@ load_metals() {
         if( !( stream >> metal ) ) { continue; } // pusty wiersz
         catenary_metal value {};
         stream >> part >> state >> value.color[ 0 ] >> value.color[ 1 ] >> value.color[ 2 ] >> value.metalness >> value.gloss >> value.reflection;
-        auto const metalindex { metal == "copper" ? 0 : metal == "aluminium" ? 1 : -1 };
+        static std::map<std::string, int> const metalindices { { "copper", 0 }, { "aluminium", 1 }, { "bronze", 2 } };
+        auto const metallookup { metalindices.find( metal ) };
+        auto const metalindex { metallookup != metalindices.end() ? metallookup->second : -1 };
         auto const partindex { part == "wire" ? 0 : part == "fitting" ? 1 : -1 };
         auto const stateindex { state == "new" ? 0 : state == "worn" ? 1 : state == "black" ? 2 : state == "tarnished" ? 3 : -1 };
         if( stream.fail() || metalindex < 0 || partindex < 0 || stateindex < 0 ) {
-            ErrorLog( "Bad file \"data/traction_materials.txt\" (line " + std::to_string( linenumber ) + "): expected <copper|aluminium> <wire|fitting> <new|worn|black|tarnished> and six numbers" );
+            ErrorLog( "Bad file \"data/traction_materials.txt\" (line " + std::to_string( linenumber ) + "): expected <copper|aluminium|bronze> <wire|fitting> <new|worn|black|tarnished> and six numbers" );
             continue;
         }
         for( auto *number : { &value.color[ 0 ], &value.color[ 1 ], &value.color[ 2 ], &value.metalness, &value.gloss, &value.reflection } ) {
@@ -400,14 +406,32 @@ load_metals() {
 
 } // namespace
 
+namespace {
+
+// stan z wpisu przęsła (nowa, przejściowa, czarna, zaśniedziała): bit 0 zaśniedziała, bit 1 przejściowa, bit 2 czarna; zaśniedziała ma
+// pierwszeństwo, potem czarna
+int
+metal_state( TTraction const &Traction ) {
+    if( ( Traction.DamageFlag & 1 ) != 0 ) { return 3; }
+    if( ( Traction.DamageFlag & 4 ) != 0 ) { return 2; }
+    return ( Traction.DamageFlag & 2 ) != 0 ? 1 : 0;
+}
+
+} // namespace
+
+catenary_metal const &
+catenary_bronze_metal( TTraction const &Traction ) {
+
+    if( false == MetalsLoaded ) { load_metals(); }
+    return Metals[ 2 ][ 0 ][ metal_state( Traction ) ];
+}
+
 // wygląd przewodów albo osprzętu przęsła o podanym materiale i stanie z wpisu scenerii
 catenary_metal const &
 catenary_span_metal( TTraction const &Traction, bool const Fitting ) {
 
     if( false == MetalsLoaded ) { load_metals(); }
-    // stan z wpisu przęsła: bit 0 zaśniedziała, bit 1 przejściowa, bit 2 czarna; zaśniedziała ma pierwszeństwo, potem czarna
-    auto const state { ( Traction.DamageFlag & 1 ) != 0 ? 3 : ( Traction.DamageFlag & 4 ) != 0 ? 2 : ( Traction.DamageFlag & 2 ) != 0 ? 1 : 0 };
-    return Metals[ Traction.Material == 2 ? 1 : 0 ][ Fitting ? 1 : 0 ][ state ];
+    return Metals[ Traction.Material == 2 ? 1 : 0 ][ Fitting ? 1 : 0 ][ metal_state( Traction ) ];
 }
 
 // przypisuje przęsłu typ sieci z dopisku "type" i dobiera rozstaw wieszaków
@@ -971,6 +995,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         release( span.solid.fittings );
         release( span.solid.rope );
         release( span.solid.copper );
+        release( span.solid.bronze );
         release( span.solid.textured );
         for( auto &alu : span.solid.alu ) { release( alu ); }
         span.solid = {};
@@ -989,22 +1014,23 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     catenary::contact_profile profile;
     profile.profiled = profiled;
     profile.wear = contact_wear( Traction );
-    // lina nośna stalowa: osobno, w grupie lin stalowych (bryły dołączone)
+    // lina nośna stalowa: osobno, w grupie lin stalowych (bryły dołączone); krzemobrązowa w swojej
     auto steel { span.attached };
-    if( definition( Traction )->messenger_steel ) {
+    std::vector<catenary::solid_vertex> bronze;
+    if( auto const metal { definition( Traction )->messenger_metal }; metal != catenary::rope_metal::copper ) {
         auto const is_messenger = []( auto const &Element ) { return Element.kind == catenary::element_kind::messenger; };
         catenary::span_geometry messenger;
         std::ranges::copy_if( geometry.elements, std::back_inserter( messenger.elements ), is_messenger );
         std::erase_if( geometry.elements, is_messenger );
         std::vector<catenary::solid_vertex> none;
-        catenary::build_solid( *definition( Traction ), messenger, steel, none, profile );
+        catenary::build_solid( *definition( Traction ), messenger, metal == catenary::rope_metal::steel ? steel : bronze, none, profile );
     }
     catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
     span.solidprofiled = profiled;
     span.solidlod = lod;
     // bez drutów (sieć rozebrana albo w budowie - nosiciel z przewodami w przerwie) zostają bryły dołączone: linki wysięgników z kauszami,
     // uszynienia, przewody wzmacniające (Jan 2026-12-06: w sieci w budowie linek z chomątami nie było wcale)
-    auto const attachments { false == steel.empty() || false == span.attached_copper.empty()
+    auto const attachments { false == steel.empty() || false == bronze.empty() || false == span.attached_copper.empty()
                           || std::ranges::any_of( span.attached_alu, []( auto const &Bucket ) { return false == Bucket.empty(); } ) };
     if( wires.empty() && false == attachments ) { return {}; }
     // ogranicznik na skrzyżowaniu nad rozjazdem (33-0561): przewody dwóch łańcuchów krzyżują się w planie bliżej niż 3 cm w pionie.
@@ -1137,6 +1163,10 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
         auto data { vertices( Traction, steel ) };
         span.solid.rope = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
+    if( false == bronze.empty() ) {
+        auto data { vertices( Traction, bronze ) };
+        span.solid.bronze = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
+    }
     if( false == span.attached_copper.empty() ) {
         auto data { vertices( Traction, span.attached_copper ) };
         span.solid.copper = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
@@ -1149,7 +1179,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     // przęsło bez drutów (nosiciel sieci w budowie / rozebranej - całe w przerwie): same bryły dołączone (linki wysięgników, liny
     // uszynienia); bez tego linki były tylko liniami (Jan 2026-12-05)
     span.solidloaded = ( span.solid.wires != null_handle || span.solid.fittings != null_handle || span.solid.textured != null_handle
-                      || span.solid.rope != null_handle || span.solid.copper != null_handle
+                      || span.solid.rope != null_handle || span.solid.copper != null_handle || span.solid.bronze != null_handle
                       || std::ranges::any_of( span.solid.alu, []( gfx::geometry_handle const &Alu ) { return Alu != null_handle; } ) );
     return ( span.solidloaded ? span.solid : catenary_solid() );
 }
@@ -1166,6 +1196,7 @@ drop_solid( TTraction &Traction ) {
     release( span.solid.fittings );
     release( span.solid.rope );
     release( span.solid.copper );
+    release( span.solid.bronze );
     release( span.solid.textured );
     for( auto &alu : span.solid.alu ) { release( alu ); }
     span.solid = {};

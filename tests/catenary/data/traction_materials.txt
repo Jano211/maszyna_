@@ -2,7 +2,7 @@
 // Plik opcjonalny: bez niego obowiazuja te same wartosci, wpisane w symulator. Czytany raz, przy starcie.
 //
 // <metal> <czesc> <stan>   r g b   metalicznosc polysk odbicie      (wszystkie liczby 0-1, kolor w sRGB)
-//   metal:  copper | aluminium
+//   metal:  copper | aluminium | bronze (krzemobraz: liny nosne sieci KB, tylko "wire")
 //   czesc:  wire (przewody, liny, wieszaki) | fitting (uchwyty, zaciski; w sieci miedzianej braz albo mosiadz)
 //   stan:   new (stan 0 we wpisie przesla) | worn (stan 2, przejsciowy) | black (stan 4, czarna matowa) | tarnished (stan 1, zasniedziala)
 //   metalicznosc: 1 = kolor tylko w odblasku, jak polerowany metal; mniej = wiecej koloru w swietle rozproszonym, jasniej
@@ -27,3 +27,9 @@ aluminium fitting new        0.70 0.71 0.73   0.9 0.35 0.30
 aluminium fitting worn       0.48 0.48 0.49   0.8 0.20 0.15
 aluminium fitting black      0.18 0.18 0.18   0.6 0.08 0.05
 aluminium fitting tarnished  0.32 0.32 0.33   0.6 0.15 0.10
+
+// krzemobraz (Jan 2026-12-06): nowy prawie jak mosiadz #E0B861, sciemnialy zolto-pomaranczowy #9E6926
+bronze    wire    new        0.88 0.72 0.38   0.9 0.65 0.60
+bronze    wire    worn       0.62 0.41 0.15   0.8 0.18 0.15
+bronze    wire    black      0.13 0.10 0.06   0.5 0.08 0.05
+bronze    wire    tarnished  0.40 0.44 0.30   0.3 0.10 0.10
