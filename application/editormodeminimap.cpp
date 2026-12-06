@@ -308,9 +308,9 @@ void minimap_tool::render_map(float const Height)
 	auto const &io{ImGui::GetIO()};
 	glm::vec2 const mouse{io.MousePos.x, io.MousePos.y};
 	glm::dvec2 const middle{origin.x + size.x * 0.5, origin.y + size.y * 0.5};
-	// x to the right, z down: as the top view looking north along -z. Under a map turned half round, north up: x grows to the west
-	// and z to the north
-	auto const turn{m_underlaid ? -1.0 : 1.0};
+	// north up, east to the right, with the map under it or without (the user 2026-12-06: without the map north was at the bottom):
+	// in the scenery x grows to the west and z to the north, so both are turned round
+	auto const turn{-1.0};
 	auto const to_world = [&](glm::vec2 const &Screen) { return glm::dvec2{m_centre.x + turn * (Screen.x - middle.x) * m_scale, m_centre.y + turn * (Screen.y - middle.y) * m_scale}; };
 	auto const to_screen = [&](glm::dvec2 const &World) { return ImVec2(static_cast<float>(middle.x + turn * (World.x - m_centre.x) / m_scale), static_cast<float>(middle.y + turn * (World.y - m_centre.y) / m_scale)); };
 	if (hovered && io.MouseWheel != 0.0f)
