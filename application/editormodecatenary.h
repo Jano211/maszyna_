@@ -118,7 +118,6 @@ struct catenary_editor
 		// nested cantilevers: the check of the pair (two probes) made again only when one of them changes, not every frame
 		std::string nested_key;
 		std::string nested_text;
-		bool nested_drag{false};
 		// power page (6): placing a new substation / section cabin (power_cabin) where it stands, moving one (substation_moving: its
 		// index) to the next click
 		bool power_placing{false};
@@ -210,6 +209,16 @@ struct catenary_editor
 		char gantry_skin[128]{}; // the replaceable texture of the masts, the beam and the drops
 		int dragging{0}; // 1: the selected pole along the track, 2: the selected gantry along the track, 3: the selected anchor along the track
 		std::vector<std::size_t> drag_pole; // the entries of the pole dragged, taken when it's grabbed (one pole: an umbrella, spread cantilevers)
+		// a drop dragged along its beam: what hangs on it, where it was grabbed
+		struct drop_hold
+		{
+			std::vector<std::pair<std::size_t, catenary_spot>> places; // empty: not started
+			glm::dvec3 from{0.0};
+			glm::dvec3 to{0.0};
+			glm::dvec2 cursor{0.0};
+			bool moved{false};
+		};
+		drop_hold drag_hang;
 		glm::vec2 pressed{0.f};
 		glm::dvec3 drag_start{0.0}; // the point of the ground the drag started at
 		std::vector<std::pair<std::size_t, catenary::gantry>> drag_group; // the spans of the dragged gantry as they were when the drag started
@@ -338,6 +347,8 @@ struct catenary_editor
 	bool catenary_drop_beam(std::size_t const Index, glm::dvec3 &From, glm::dvec3 &To) const;
 	// the suspension on its drop moved to Along of the beam (0 its start, 1 its end), the wires staying by the track; false: no card
 	bool catenary_drop_spot(std::size_t const Index, double const Along, catenary_spot &Spot);
+	bool catenary_drop_reach(catenary_spot const &Place, glm::dvec3 const &Pole, catenary_spot &Spot) const;
+	bool catenary_drop_drag();
 	// the poles of the chain from position From on get the zigzag of Iet-107: the first of them keeps its side (or goes the other
 	// way with Flip), the next ones in turn on a straight, outwards on a curve
 	void catenary_zigzag_chain(std::size_t const Chain, std::size_t const From, bool const Flip);
