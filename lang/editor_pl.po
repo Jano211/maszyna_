@@ -18236,3 +18236,6 @@ msgstr "Włączone: na postawioną albo zaznaczoną bramkę idą zwisy z wysięg
 
 msgid "Gantry %s with beam %s placed"
 msgstr "Bramka %s z dźwigarem %s postawiona"
+
+msgid "A = %.2f m, card %04d"
+msgstr "A = %.2f m, karta %04d"
