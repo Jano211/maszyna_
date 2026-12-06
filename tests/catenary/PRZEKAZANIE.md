@@ -10,6 +10,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
 ## START TUTAJ – 2026-12-06 21:00 – suwak A wysięgnika na zwisie (exe NIESPRAWDZONE)
+- Przeciąganie zwisu po dźwigarze (`catenary_drop_spot`): tor szukany od nowa przy przewodzie (bez zapamiętanego miejsca) - Jan:
+  na półbramce A się nie zmieniało, a odsuw skakał na -1,5 m (zapamiętane miejsce przy innym torze - ZAŁOŻENIE przyczyny).
 - Zaznaczona bramka / półbramka, „Na zwisach”: suwak „A wysięgnika na zwisie” (tool.clearance, 0,50–4,50) w „Słup i karta”; dotąd
   na stronach bramek suwak lica był ukryty i A brało się z ostatniego lica (Jan: 2,83 m, „nie ma takiego” bez możliwości zmiany).
 
