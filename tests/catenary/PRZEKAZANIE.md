@@ -32,6 +32,12 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   staje wzdłuż toru (na końcu łańcucha za ostatnim słupem), drugi po przeciwnej stronie, guzik „Na drugą stronę” zamiast „Od drutów”; na
   nogach bramek też wzdłuż toru (Jan 19:39: bocznych odciągów nie ma). Strefa wiatrowa na stronie Druty.
 - editor_pl.po: brak pustej linii przed czterema wpisami (m.in. „Wires”) - parser ich nie czytał; przy scalaniu .po pilnować pustych linii.
+- Nowe typy sieci (20:15): z dokumentow YzC120-2C (DTR), CuCd70-2C, Fe70-2C, CuCd70-C, Fe70-C, C70-C, KB70-C, 2C95-2C (tabela CTK, trakcja.one.pl);
+  na oko SKB70-2C, KB95-2C, YsKB95-2C, YsKB95-C, C150-C150, YC150-C150, 2C120-2C-2. KB = krzemobraz, s/S = skompensowana. Stalowa lina:
+  `catenary_wire_metal: steel`. CR2 = sztywna siec (szynoprzewod) w tunelu Lodz Fabryczna, linia 17 km -0,142 do 2,250 - nie ma.
+- PLAN (Jan sie zgodzil, czeka na PDF zal. 2.12 Regulaminu sieci 2025/2026): tabela linia / tor / km / typ w `data/`, na stronie Druty
+  podpowiedz z `kilometrage::line_at` / `km_at` i guzik „Uzyj”, obok sciaga wg numeru linii z opisami typow. lk61: YwsC120-2C od km 69,350,
+  -M na 65,248-69,350 (wykaz 2017) - 9 lancuchow l61_siec_nowa do przestawienia z YC120-2C150 (czeka na zamkniecie edytora).
 - Uszynienie na betonach: Jan - nie teraz. Dalej czekają: pół pętli linki podwiązania (screen).
 
 ## START TUTAJ – 2026-12-06 21:15 – koniec czatu, przejście na nowy

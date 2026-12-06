@@ -1,0 +1,23 @@
+{
+traction_code: 15
+symbol: YzC120-2C
+// DTR sieci YzC120-2C (PKP PLK 2025, zal. 8), metryka p. 3.1: lina 1587, jezdne 2x689,5, Y 14 m / 350 daN od 42 m, do 140 km/h
+// wieszaki - ZALOZENIE jak w innych uelastycznionych dwudrutowych (tablica 11)
+// przewody jezdne (nazwa przewodu z pliku traction_tables.txt)
+contact_wire_num: 2
+contact_wire: Djp100
+contact_tension: 1379           // daN, lacznie wszystkie przewody jezdne
+contact_wire_spacing: 0.08      // m; jak w innych sieciach dwudrutowych
+// liny nosne; naciag laczny wszystkich lin w daN
+catenary_wire_num: 1
+catenary_wire: L120
+catenary_tension: 1587
+// podwieszenie Y; naciag w daN
+y_wire: L25
+y_tension: 350
+y_length: 42 14  0 7                 // pary: od rozpietosci [m], dlugosc Y [m]
+// wieszaki
+hanger_table: 11
+hanger_mass: 0.1                // kg, z uchwytami
+height: 1.70                    // m, wysokosc konstrukcyjna; w scenerii decyduja punkty przesla
+}

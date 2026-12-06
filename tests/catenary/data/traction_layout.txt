@@ -37,3 +37,22 @@ span YpC95-2C       66 66
 span YC120-2C       72 72
 span YC95-2C        72 72
 span SKB70-C        80 80
+
+// DTR YzC120-2C (PKP PLK 2025): do 70 m
+span YzC120-2C      70 70
+// na oko (2026-12-06): dawne szlakowe do 72 m, uelastycznione i jednodrutowe 150 jak podobne; 2C120-2C-2 jak 2C120-2C-1
+span CuCd70-2C      72 72
+span Fe70-2C        72 72
+span SKB70-2C       72 66
+span KB95-2C        72 66
+span YsKB95-2C      72 72
+span YsKB95-C       72 72
+span C150-C150      70 70
+span YC150-C150     70 70
+span 2C120-2C-2     65 65
+// tabela CTK Bydgoszcz (trakcja.one.pl); CuCd70-2C i Fe70-2C wyzej tez
+span CuCd70-C       72 72
+span Fe70-C         72 72
+span C70-C          68 68
+span KB70-C         68 68
+span 2C95-2C        70 70

@@ -11,6 +11,12 @@ wire L35    0.316  0      35   119
 wire L95    0.859  0      95   118
 # LB70: lina brazowa 70 CuSi (siec SKB70-C); masa 625-635 kg/km wg uzytkownika, zgodna z ~8,9 g/m na mm2 lin Cu
 wire LB70   0.630  0      70   118
+# LB95: krzemobraz 95 (93,8 mm2), LCd70: miedz kadmowa 70 (66 mm2), LFe70: stal 70 (66 mm2); przekroje rzeczywiste z FAQ kolej.eu07.pl,
+# masy z przekroju i gestosci (+2 % na skret), srednice i moduly - ZALOZENIE
+wire LB95   0.850  12.5   95   118
+wire L70    0.600  10.5   70   118
+wire LCd70  0.600  10.5   70   118
+wire LFe70  0.530  10.5   70   180
 wire L120   1.060  14.0   120  118
 wire L150   1.345  15.8   150  117
 wire Djp100 0.890  12.0   100  120
