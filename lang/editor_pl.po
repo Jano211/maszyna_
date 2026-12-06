@@ -18127,3 +18127,9 @@ msgstr "Linka odgromnika do liny uszynienia"
 
 msgid "A lead from the arrester to the group earthing rope, clamped on the rope. Not on the catalogue cards, an option for poles whose construction may allow it"
 msgstr "Linka od odgromnika do liny uszynienia grupowego, zaciśnięta na linie. Nie ma jej na kartach katalogowych, opcja dla słupów, których konstrukcja może ją przewidywać"
+
+msgid "Renderer settings"
+msgstr "Ustawienia renderera"
+
+msgid "The windows of the renderer settings that used to open together with the headlight configuration, each on its own"
+msgstr "Okna ustawień renderera, które kiedyś otwierały się razem z konfiguracją reflektorów, każde osobno"
