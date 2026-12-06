@@ -1,0 +1,23 @@
+{
+traction_code: 0
+symbol: YsKB95-2C
+// lina krzemobrazowa 95 mm2, dwa przewody jezdne, uelastyczniona
+// NA OKO (uzytkownik 2026-12-06): dokumentow z naciagami brak: jak YC95-2C
+// przewody jezdne (nazwa przewodu z pliku traction_tables.txt)
+contact_wire_num: 2
+contact_wire: Djp100
+contact_tension: 1274           // daN, lacznie wszystkie przewody jezdne
+contact_wire_spacing: 0.08      // m; jak w innych sieciach dwudrutowych
+// liny nosne; naciag laczny wszystkich lin w daN
+catenary_wire_num: 1
+catenary_wire: LB95
+catenary_tension: 1267
+// podwieszenie Y; naciag w daN
+y_wire: L25
+y_tension: 245
+y_length: 50 10  0 7                 // pary: od rozpietosci [m], dlugosc Y [m]
+// wieszaki
+hanger_table: 11
+hanger_mass: 0.1                // kg, z uchwytami
+height: 1.70                    // m, wysokosc konstrukcyjna; w scenerii decyduja punkty przesla
+}

@@ -173,6 +173,10 @@ std::unique_ptr<network_definition> type_registry::load_type( std::string const 
     if( number( "catenary_wire_num", value, true ) ) { type.messenger_count = static_cast<int>( value ); }
     if( wire( "contact_wire", definition->contact_wire, true ) ) { type.contact_mass = definition->contact_wire.mass; }
     if( wire( "catenary_wire", definition->messenger_wire, true ) ) { type.messenger_mass = definition->messenger_wire.mass; }
+    if( auto const metal { values.find( "catenary_wire_metal" ) }; metal != values.end() ) {
+        definition->messenger_steel = metal->second == "steel";
+        if( false == definition->messenger_steel && metal->second != "copper" ) { fail( "entry \"catenary_wire_metal\" has to be copper or steel" ); }
+    }
     if( number( "catenary_tension", value, true ) ) { type.messenger_tension = value * dan; }
     number( "contact_wire_spacing", definition->contact_spacing, false );
     number( "catenary_stack", type.messenger_stack, false );

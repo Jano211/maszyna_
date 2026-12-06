@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_span.h"
 
 #include <algorithm>
+#include <iterator>
 #include <array>
 #include <cstddef>
 #include <functional>
@@ -988,12 +989,22 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     catenary::contact_profile profile;
     profile.profiled = profiled;
     profile.wear = contact_wear( Traction );
+    // lina nośna stalowa: osobno, w grupie lin stalowych (bryły dołączone)
+    auto steel { span.attached };
+    if( definition( Traction )->messenger_steel ) {
+        auto const is_messenger = []( auto const &Element ) { return Element.kind == catenary::element_kind::messenger; };
+        catenary::span_geometry messenger;
+        std::ranges::copy_if( geometry.elements, std::back_inserter( messenger.elements ), is_messenger );
+        std::erase_if( geometry.elements, is_messenger );
+        std::vector<catenary::solid_vertex> none;
+        catenary::build_solid( *definition( Traction ), messenger, steel, none, profile );
+    }
     catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
     span.solidprofiled = profiled;
     span.solidlod = lod;
     // bez drutów (sieć rozebrana albo w budowie - nosiciel z przewodami w przerwie) zostają bryły dołączone: linki wysięgników z kauszami,
     // uszynienia, przewody wzmacniające (Jan 2026-12-06: w sieci w budowie linek z chomątami nie było wcale)
-    auto const attachments { false == span.attached.empty() || false == span.attached_copper.empty()
+    auto const attachments { false == steel.empty() || false == span.attached_copper.empty()
                           || std::ranges::any_of( span.attached_alu, []( auto const &Bucket ) { return false == Bucket.empty(); } ) };
     if( wires.empty() && false == attachments ) { return {}; }
     // ogranicznik na skrzyżowaniu nad rozjazdem (33-0561): przewody dwóch łańcuchów krzyżują się w planie bliżej niż 3 cm w pionie.
@@ -1122,8 +1133,8 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
             span.solid.textured_material = CatenaryFittings.material( Traction.DamageFlag );
         }
     }
-    if( false == span.attached.empty() ) {
-        auto data { vertices( Traction, span.attached ) };
+    if( false == steel.empty() ) {
+        auto data { vertices( Traction, steel ) };
         span.solid.rope = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }
     if( false == span.attached_copper.empty() ) {

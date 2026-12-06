@@ -27,6 +27,7 @@ struct network_definition {
     double       contact_spacing { 0.0 };   // m, rozstaw dwóch przewodów jezdnych; 0 = wziąć ze scenerii
     wire_data    contact_wire;
     wire_data    messenger_wire;
+    bool         messenger_steel { false }; // lina nośna stalowa (wpis "catenary_wire_metal: steel", Fe70-2C): rysowana jak liny stalowe
     wire_data    y_wire;
     wire_data    hanger_wire;               // linka wieszaków
     double       y_plan_offset { 0.5 };     // przebieg linki Y w planie na łuku: 0 = przez oś podwieszenia, 1 = prosto od zacisku do zacisku

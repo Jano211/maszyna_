@@ -1,0 +1,19 @@
+{
+traction_code: 0
+symbol: CuCd70-C
+// siec polskompensowana, jeden przewod jezdny, do 90 km/h; od 1936
+// Centrum Techniki Kolejowej w Bydgoszczy, "Dane techniczne sieci stosowanych na PKP" (trakcja.one.pl): naciagi, hk
+// naciag liny z tabeli, w symulatorze staly (bez zmian od temperatury) - ZALOZENIE; wieszaki jak C95-C
+// przewody jezdne (nazwa przewodu z pliku traction_tables.txt)
+contact_wire_num: 1
+contact_wire: Djp100
+contact_tension: 953           // daN, lacznie wszystkie przewody jezdne
+// liny nosne; naciag laczny wszystkich lin w daN
+catenary_wire_num: 1
+catenary_wire: LCd70
+catenary_tension: 1363
+// wieszaki
+hanger_table: 5
+hanger_mass: 0.3                // kg, z uchwytami
+height: 1.40                    // m, wysokosc konstrukcyjna; w scenerii decyduja punkty przesla
+}

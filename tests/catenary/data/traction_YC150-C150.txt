@@ -1,0 +1,22 @@
+{
+traction_code: 0
+symbol: YC150-C150
+// jak C150-C150, uelastyczniona
+// NA OKO (uzytkownik 2026-12-06): dokumentow z naciagami brak: Y jak YC120-2C150
+// przewody jezdne (nazwa przewodu z pliku traction_tables.txt)
+contact_wire_num: 1
+contact_wire: Djp150
+contact_tension: 1324           // daN, lacznie wszystkie przewody jezdne
+// liny nosne; naciag laczny wszystkich lin w daN
+catenary_wire_num: 1
+catenary_wire: L150
+catenary_tension: 1588
+// podwieszenie Y; naciag w daN
+y_wire: L25
+y_tension: 200
+y_length: 50 10  0 7                 // pary: od rozpietosci [m], dlugosc Y [m]
+// wieszaki
+hanger_table: 5
+hanger_mass: 0.3                // kg, z uchwytami
+height: 1.70                    // m, wysokosc konstrukcyjna; w scenerii decyduja punkty przesla
+}

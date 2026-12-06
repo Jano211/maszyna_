@@ -8,7 +8,7 @@ symbol: 2C120-2C
 // przewody jezdne (nazwa przewodu z pliku traction_tables.txt)
 contact_wire_num: 2
 contact_wire: Djp100
-contact_tension: 1906           // daN, lacznie (2x953)
+contact_tension: 1905           // daN, lacznie (2x952,5; DTR 2C120-2C, PKP PLK 2025, zal. 9)
 contact_wire_spacing: 0.08      // m; jak w 2C120-2C-3/-4
 
 // liny nosne; naciag laczny obu lin w daN (2x1588)
@@ -17,10 +17,10 @@ catenary_wire: L120
 catenary_tension: 3176
 catenary_stack: 0.04            // m - jak w 2C120-2C-3
 
-// dolna lina nosna przy podwieszeniu w Y - ZALOZENIE jak w 2C120-2C-3 (ta sama siec przed modernizacja; artykul Y nie podaje)
+// dolna lina nosna przy podwieszeniu w Y: 22 m w przeslach od 42 m (DTR 2025, p. 3.1 poz. 2 i 5), krotsze 14 m - ZALOZENIE
 y_wire: L120
 y_tension: 1588
-y_length: 51 22  0 14           // pary: od rozpietosci [m], dlugosc Y [m]
+y_length: 42 22  0 14           // pary: od rozpietosci [m], dlugosc Y [m]
 
 // wieszaki - ZALOZENIE jak w 2C120-2C-3
 hanger_table: 11
