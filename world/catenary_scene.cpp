@@ -7624,9 +7624,9 @@ struct earthing_limiter_input {
     glm::dvec3 rope_end;
     bool distant;
 };
-// linka z tulei zacisku na linie / przewodzie i z końcówek 6160 / 6161 wychodzi prosto tyle m, zanim zacznie się łuk (Jan 2026-12-06: łukowała się zaraz
-// za zaciskiem, a jest sztywna; na oko - ZAŁOŻENIE)
-double constexpr kCordStraight { 0.15 };
+// linka z tulei zacisku na linie / przewodzie i z końcówek 6160 / 6161 wychodzi prosto tyle m, zanim zacznie się łuk (Jan 2026-12-06:
+// łukowała się zaraz za zaciskiem, a jest sztywna; 0,15 było za dużo - 2-3 cm)
+double constexpr kCordStraight { 0.03 };
 double constexpr kLimiterBelow { 1.00 };
 double constexpr kLimiterOut { 0.12 };
 double constexpr kLimiterCable { 0.006 };
@@ -8224,9 +8224,12 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             // liny, w tuleję końcówki wchodzi poziomo
             auto const above { std::max( start.y, end.y ) + line->jumper_rise };
             auto first { glm::dvec3 { start.x, above, start.z } + across * ( 0.15 * reach ) };
-            if( glm::length( exit ) > 0.5 ) { first = start + exit * 0.12 + up * ( above - start.y ); }
             auto second { glm::dvec3 { end.x, above, end.z } - across * ( 0.05 * reach ) };
-            if( glm::length( entry ) > 1e-6 ) { second = end - glm::normalize( entry ) * 0.15 + up * ( 0.5 * ( above - end.y ) ); }
+            // z tulei zacisku i do tulei końcówki łagodnie (Jan 2026-12-06: szło od razu ok. 60 stopni w górę): ramię wzdłuż osi tulei
+            // 30% odległości, w górę tylko 30% wzniosu - łuk płytszy
+            auto const handle { 0.3 * glm::length( end - start ) };     // krócej niż odległość - bez pętli
+            if( glm::length( exit ) > 0.5 ) { first = start + exit * handle + up * ( 0.3 * ( above - start.y ) ); }
+            if( glm::length( entry ) > 1e-6 ) { second = end - glm::normalize( entry ) * handle + up * ( 0.3 * ( above - end.y ) ); }
             glm::dvec3 const control[ 4 ] { start, first, second, end };
             for( int step = 0; step <= 16; ++step ) {
                 auto const t { step / 16.0 }, u { 1.0 - t };

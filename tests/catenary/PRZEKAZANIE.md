@@ -16,7 +16,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   `kSwitchArcLift` -0,50 (0642 / 0648) - na oko; łącznik 9861-1 (0642) w najniższym miejscu zwisu. Linka zawracająca wychodzi
   z tulei na stałe `kTurnHandle` (wcześniej do 0,5 m - wielkie pętle), łuk w górę maleje o tyle, o ile linka schodzi.
 - Linki sztywne: z końcówek 6160 / 6161 (przyłącze 13-0885 na wierzchu słupa, zwiernik) i z tulei zacisków na linach (5630 przyłącza,
-  uchwyt odgromnika) najpierw prosto `kCordStraight` 0,15 m, potem łuk. Lina uszynienia z uchwytów 6120 / 6130 - bez zmian (Jan 13:56:
+  uchwyt odgromnika) najpierw prosto `kCordStraight` 0,03 m (Jan 14:07: 0,15 dużo za dużo, robiły się pętle), potem łuk; przyłącze
+  13-0885: ramiona Béziera wzdłuż osi tulei 30% odległości, w górę 30% wzniosu (szło od razu ok. 60 stopni w górę). Lina uszynienia z uchwytów 6120 / 6130 - bez zmian (Jan 13:56:
   chodziło o końcówki, nie o uchwyty; `earthing_rope_points` umie prosty odcinek wzdłuż osi, wołana bez osi). Przyłącze 13-0885 i linka
   odgromnika siadają na łamanej liny tak, jak ją rysuje przęsło (`rope_point_at`).
 - 6830 przy zwierniku: zero modelu na rogu tylnej ściany (model obejmuje róg; strona - od liny), przewód w punkcie "wire".
