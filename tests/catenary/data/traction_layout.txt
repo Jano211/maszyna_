@@ -45,6 +45,8 @@ span CuCd70-2C      72 72
 span Fe70-2C        72 72
 span SKB70-2C       72 66
 span KB95-2C        72 66
+span SKB95-2C       72 66
+span C120-C         72 66
 span YsKB95-2C      72 72
 span YsKB95-C       72 72
 span C150-C150      70 70

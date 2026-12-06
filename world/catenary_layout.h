@@ -56,4 +56,36 @@ struct suspension_family {
 // numer dziesiątki (np. 1110, 1120, 1230) dla rodziny wysięgników rurowych z tomu 3 nowego katalogu
 int family_decade( suspension_family const &Family );
 
+// typy sieci na liniach kolejowych wg PKP PLK (plik data/traction_lines.txt, robi go tests/catenary/plk_lines.py)
+struct line_span {
+    char track { 'N' };      // tor: N nieparzysty, P parzysty
+    double from { 0.0 };     // km
+    double to { 0.0 };
+    std::string network;     // symbol sieci; pusty = odcinek niezelektryfikowany
+    int speed { 0 };         // największa prędkość sieci, km/h; 0 = nie podano
+};
+struct line_entry {
+    std::string number;
+    std::string name;
+    std::vector<line_span> spans;
+};
+class line_tables {
+public:
+    // wczytuje plik; zwraca false, gdy pliku nie da się otworzyć. błędy w treści trafiają do Errors
+    bool load( std::string const &Filename, std::vector<std::string> &Errors );
+    bool empty() const { return m_lines.empty(); }
+    // linia o podanym numerze; nullptr gdy jej nie ma
+    line_entry const *line( std::string const &Number ) const;
+    // odcinek toru Track linii Number w kilometrze Km; nullptr gdy go nie ma
+    line_span const *find( std::string const &Number, char Track, double Km ) const;
+    // opis typu sieci; pusty gdy go nie ma
+    std::string description( std::string const &Symbol ) const;
+
+private:
+    bool parse_row( std::string const &Row );
+    std::map<std::string, line_entry> m_lines;
+    std::map<std::string, std::string> m_types;
+    std::string m_current;   // linia, do której idą odcinki
+};
+
 } // namespace catenary

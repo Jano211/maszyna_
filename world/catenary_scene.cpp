@@ -9847,6 +9847,19 @@ catenary_scene_layout() {
     return layout();
 }
 
+catenary::line_tables const &
+catenary_scene_lines() {
+    static catenary::line_tables const lines { [] {
+        catenary::line_tables loaded;
+        std::vector<std::string> errors;
+        // plik jest tylko podpowiedzią, bez niego edytor po prostu jej nie ma
+        loaded.load( Datadirectory + "traction_lines.txt", errors );
+        for( auto const &error : errors ) { ErrorLog( error ); }
+        return loaded;
+    }() };
+    return lines;
+}
+
 // szablony przęseł naprężenia (traction_overlaps.txt); czytane przy pierwszym użyciu, brak pliku = pusta lista
 std::vector<catenary::overlap_card> const &
 catenary_scene_overlaps() {

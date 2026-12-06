@@ -35,9 +35,14 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Nowe typy sieci (20:15): z dokumentow YzC120-2C (DTR), CuCd70-2C, Fe70-2C, CuCd70-C, Fe70-C, C70-C, KB70-C, 2C95-2C (tabela CTK, trakcja.one.pl);
   na oko SKB70-2C, KB95-2C, YsKB95-2C, YsKB95-C, C150-C150, YC150-C150, 2C120-2C-2. KB = krzemobraz, s/S = skompensowana. Stalowa lina:
   `catenary_wire_metal: steel`. CR2 = sztywna siec (szynoprzewod) w tunelu Lodz Fabryczna, linia 17 km -0,142 do 2,250 - nie ma.
-- PLAN (Jan sie zgodzil, czeka na PDF zal. 2.12 Regulaminu sieci 2025/2026): tabela linia / tor / km / typ w `data/`, na stronie Druty
-  podpowiedz z `kilometrage::line_at` / `km_at` i guzik „Uzyj”, obok sciaga wg numeru linii z opisami typow. lk61: YwsC120-2C od km 69,350,
-  -M na 65,248-69,350 (wykaz 2017) - 9 lancuchow l61_siec_nowa do przestawienia z YC120-2C150 (czeka na zamkniecie edytora).
+- Typy sieci wg PKP PLK (Jan 19:55, wykaz 2025/2026 stan 19.11.2026): `data/traction_lines.txt` (robi go `tests/catenary/plk_lines.py` z
+  xlsx-a; opisy typow `type` recznie), `catenary::line_tables`. Na stronie Druty podpowiedz dla srodkowego slupa zaznaczonego lancucha (bez
+  niego - ostatniego slupa): linia i km z kilometrazu edytora, typ toru N i P, guzik "Uzyj" (nic samo sie nie przestawia); pod tym lista
+  odcinkow wg numeru linii; opisy w dymkach "Typ sieci". Bez kilometrazu tylko lista, bez pliku nic. Doszly na oko SKB95-2C i C120-C.
+  CR2 / CR3HS / GSST nie ma.
+- lk61 na G: przestawiona 2026-12-06: tor N (l4 l5 l7 l9 l11 l13 l14 l16) YwsC120-2C, tor P (l1 l2 l3) YwsC120-2C-M, razem z `network`
+  kotwien; l1 s0021-s0025 ma 4 przesla 62,1-65,1 m (-M do 62). Stacyjne C95-C bez zmian.
+- Do decyzji: zmiana typu lancucha w edytorze nie zmienia `network` jego kotwien (ciezary zostaja po starej sieci).
 - Uszynienie na betonach: Jan - nie teraz. Dalej czekają: pół pętli linki podwiązania (screen).
 
 ## START TUTAJ – 2026-12-06 21:15 – koniec czatu, przejście na nowy

@@ -17,6 +17,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_suspension.h"
 #include "world/catenary_cantilever.h"
 
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -88,6 +89,12 @@ struct catenary_editor
 		int earthing_join_index{-1}; // the earthing whose "join with" is shown, and the one picked there
 		int earthing_join_with{-1};
 		int network{0};
+		// the railway line and its km the hint of the network type is for, found again when the point or the kilometrage changes
+		std::optional<glm::dvec3> line_point;
+		std::size_t line_revision{0};
+		std::string line_number; // none: empty
+		double line_km{0.0};
+		std::array<char, 16> line_typed{}; // the line of the list
 		int zone{1};
 		int execution{1};
 		bool swinging{true};
@@ -499,6 +506,9 @@ struct catenary_editor
 	void render_catenary_ui();
 	bool render_catenary_catalog_ui();
 	void render_catenary_chain_ui();
+	// the network the PKP PLK papers have at the selected chain (else at the last pole), and the list of a line; true: a network taken
+	bool render_catenary_lines_ui();
+	void catenary_line_find();
 	// the anchors at both ends of the selected chain: add, settings, remove
 	void render_catenary_anchor_ui(std::size_t Chain);
 	// the anchor of the chain at its start (Start) or end; catenary_anchor_size() when none

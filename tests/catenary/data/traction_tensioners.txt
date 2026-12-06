@@ -15,6 +15,8 @@ network SKB70-C as 10
 // 2026-12-06, na oko: najblizsze naciagi
 network YzC120-2C as 3
 network SKB70-2C as 4
+network SKB95-2C as 4
+network C120-C as 10
 network KB95-2C as 4
 network YsKB95-2C as 4
 network CuCd70-2C as 4

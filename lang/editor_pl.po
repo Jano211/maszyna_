@@ -14578,6 +14578,33 @@ msgstr "Łańcuch %s: słupy %zu, przęsła %zu; zmiany od razu na całym łańc
 msgid "Network type"
 msgstr "Typ sieci"
 
+msgid "Line %s, km %s, by PKP PLK:"
+msgstr "Linia %s, km %s, wg PKP PLK:"
+
+msgid "odd track (1)"
+msgstr "tor nieparzysty (1)"
+
+msgid "even track (2)"
+msgstr "tor parzysty (2)"
+
+msgid "not electrified"
+msgstr "bez sieci"
+
+msgid "(set)"
+msgstr "(ustawiony)"
+
+msgid "Use##network"
+msgstr "Użyj##network"
+
+msgid "not on the list"
+msgstr "nie ma w wykazie"
+
+msgid "Network types of the lines (PKP PLK)"
+msgstr "Typy sieci na liniach (PKP PLK)"
+
+msgid "Line number##plk"
+msgstr "Numer linii##plk"
+
 msgid "Grade lines: %zu fitted, %zu track left"
 msgid_plural "Grade lines: %zu fitted, %zu tracks left"
 msgstr[0] "Niwelety: dopasowano %zu, został %zu tor"
