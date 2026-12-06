@@ -249,6 +249,23 @@ struct catenary_editor
 		int span_step{0};
 		float span_length{60.0f};
 		std::optional<int> bend_user; // "cards for" as the user had it before a pole was selected (the pole's own while it is)
+		// the group, the family and the card as the user had them before a pole was selected: the pole's own only while it is
+		struct pick_choice
+		{
+			std::string group;
+			std::string family;
+			int card{0};
+		};
+		std::optional<pick_choice> pick_user;
+		// the family and the card of the user again; in another group than he had, by the track and A
+		void pick_by_user()
+		{
+			if (false == pick_user.has_value())
+				return;
+			auto const same{pick_user->group == catalog_group};
+			catalog_family = same ? pick_user->family : std::string{};
+			catalog_card = same ? pick_user->card : 0;
+		}
 		bool file_own{false}; // the catenary file was given by the user: it doesn't follow the active layer
 	};
 	catenary_tool m_catenary;
@@ -316,6 +333,7 @@ struct catenary_editor
 	double span_step_length(double const Radius) const;
 	// the place of the next pole moved along the track (this one or one joined to it) to the span wanted from the last pole;
 	// false: no step, or no such place near the cursor
+	std::optional<std::size_t> catenary_beam_over(TTrack *&Track, int &Path, double &Parameter) const;
 	bool catenary_snap_span(TTrack *&Track, int &Path, double &Parameter) const;
 	// the last pole, if it's close enough to go on from (a span of a chain)
 	catenary::suspension const *last_pole_near(glm::dvec3 const &Point) const;
