@@ -20,6 +20,7 @@ http://mozilla.org/MPL/2.0/.
 #include "editor/editorGeometry.hpp"
 #include "editor/editorKilometrage.hpp"
 #include "editor/editorSettings.hpp"
+#include "editor/editorForeign.hpp"
 #include "model/AnimModel.h"
 #include "utilities/Globals.h"
 #include "simulation/simulation.h"
@@ -1345,12 +1346,23 @@ void editor_mode::nmt_update()
 		m_streamer.end_change();
 	}
 	int made{0};
+	// the region of the scenery reaches 250 km from its point (0,0,0) each way: there's no place for terrain beyond it
+	double constexpr reach{scene::EU07_REGIONSIDESECTIONCOUNT * scene::EU07_SECTIONSIZE * 0.5 - heightmap::chunk_size};
+	std::size_t outside{0};
+	double farthest{0.0};
 	std::vector<heightmap::chunk_key> changed;
 	for (auto it{state.pending.begin()}; it != state.pending.end() && made < 4;)
 	{
 		auto const refilled{state.refill.contains(*it)};
 		if (false == refilled && m_streamer.exists(*it))
 		{
+			it = state.pending.erase(it);
+			continue;
+		}
+		if (auto const centre{heightmap::chunk_corner(*it) + glm::dvec2{heightmap::chunk_size * 0.5}}; std::abs(centre.x) >= reach || std::abs(centre.y) >= reach)
+		{
+			farthest = std::max(farthest, std::max(std::abs(centre.x), std::abs(centre.y)));
+			++outside;
 			it = state.pending.erase(it);
 			continue;
 		}
@@ -1380,6 +1392,11 @@ void editor_mode::nmt_update()
 			++state.made;
 		else
 			++state.empty;
+	}
+	if (outside > 0)
+	{
+		state.error = format(STR_C("The terrain there is %.0f km from the point (0,0,0) of the scenery, it can be at most %.0f km: set the origin of the scenery nearer (orthophoto window, PUWG 1992)"), farthest / 1000.0, reach / 1000.0);
+		WriteLog("Editor: NMT - " + state.error, logtype::generic);
 	}
 	// the last ones may have got here as chunks the streamer has read in meanwhile, nothing made: all waited for is there all the same,
 	// the formations of the tracks led into it
@@ -2732,6 +2749,9 @@ void editor_mode::render_nmt_ui()
 			item_tooltip("The squares of the model the service didn't give are asked for again; it happens by itself every 15 s too");
 	}
 	ImGui::TextDisabled("%s", STR_C("Terrain model: GUGiK, geoportal.gov.pl"));
+	// outside Poland: the sources of editor/foreign_sources.txt the model came from
+	if (auto const credits{editor_foreign::credits(editor_foreign::kind::terrain)}; false == credits.empty())
+		ImGui::TextDisabled("%s %s", STR_C("Outside Poland:"), credits.c_str());
 }
 
 void editor_mode::nmt_place_scenery(glm::dvec2 const &Point)
