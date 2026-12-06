@@ -826,8 +826,11 @@ struct clamp_taking {
         auto model { y_clamp_model( definition.messenger_wire, old ) };
         glm::dvec3 yend, ystart;
         auto flip { false };
-        if( old ) {
-            // dawny zacisk: linka Y wychodzi z niższego końca otworu - ten w stronę podwieszenia (model obrócony, gdy leży przy zerze)
+        // dawny zacisk opisany jak nowe ("y_start" / "y_end", Jan 2026-12-06 przerabia modele) - jak nowe
+        auto const described { old && point( model, "y_end", yend ) };
+        if( old && false == described ) {
+            // dawny zacisk z punktami "wire_2_start" / "wire_2_end" (model obrócony o 180° względem nowych): linka Y wychodzi z niższego
+            // końca otworu - ten w stronę podwieszenia (model obrócony, gdy leży przy zerze)
             glm::dvec3 a, b;
             if( point( model, "wire_2_start", a ) && point( model, "wire_2_end", b ) && glm::length( a - b ) > 1e-6 ) {
                 yend = a.y < b.y ? a : b;
@@ -836,7 +839,7 @@ struct clamp_taking {
             }
             else { model = y_clamp_model( definition.messenger_wire, false ); }
         }
-        if( model == y_clamp_model( definition.messenger_wire, false ) ) {
+        if( described || model == y_clamp_model( definition.messenger_wire, false ) ) {
             if( false == point( model, "y_end", yend ) ) { return false; }
             if( false == point( model, "y_start", ystart ) ) { ystart = yend; }
         }
@@ -848,8 +851,8 @@ struct clamp_taking {
             if( element.kind == catenary::element_kind::y_rope && same_point( element.to, position ) ) { atstart = true; break; }
         }
         auto const toward { atstart ? along * -1.0 : along };
-        // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia; dawny zacisk z wyjściem linki
-        // przy zerze - X od podwieszenia
+        // X modelu (silnik: -x) w stronę podwieszenia: "wzdłuż" części = góra × kierunek do podwieszenia
+        // dawny zacisk z wyjściem linki przy zerze - X od podwieszenia
         auto const place { place_along_x( position, flip ? toward * -1.0 : toward ) };
         add( model, place );
         auto const exit { fitting_point( place, yend ) };
