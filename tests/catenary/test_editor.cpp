@@ -52,6 +52,14 @@ int main( int, char *argv[] ) {
     check( std::abs( catenary::span_limit( tables, "YwsC120-2C", 1, 600.0, 0.40 ) - 2.0 * std::sqrt( 480.0 ) ) < 1e-9, "luk R 600: z wykresu 0008" );
     check( std::abs( tables.messenger_outward( 600.0 ) - 0.07 ) < 1e-9 && std::abs( tables.messenger_outward( 800.0 ) - 0.06 ) < 1e-9 && tables.messenger_outward( 0.0 ) == 0.0
         && tables.messenger_outward( 5000.0 ) == 0.0 && std::abs( tables.messenger_outward( 200.0 ) - 0.10 ) < 1e-9, "lina nosna na zewnatrz luku: tablica curve_messenger (R 600 - 7 cm, R 800 - 6 cm, prosta 0)" );
+    // typy sieci na liniach (traction_lines.txt): odcinki po torze i km, opisy, i kazdy typ ma plik albo jest znanym wyjatkiem
+    auto const &lines { catenary_scene_lines() };
+    auto const *odd { lines.find( "61", 'N', 100.0 ) };
+    auto const *even { lines.find( "61", 'P', 100.0 ) };
+    check( odd != nullptr && odd->network == "YwsC120-2C" && odd->speed == 160 && even != nullptr && even->network == "YwsC120-2C-M", "linia 61 km 100: N YwsC120-2C, P YwsC120-2C-M" );
+    check( lines.find( "61", 'N', 500.0 ) == nullptr && lines.find( "99999", 'N', 1.0 ) == nullptr && lines.find( "17", 'N', -0.1 ) != nullptr, "linie: poza odcinkami nic, ujemny km" );
+    check( false == lines.description( "C120-2C" ).empty() && lines.description( "nie ma" ).empty() && lines.line( "1" ) != nullptr && lines.line( "1" )->name == "WARSZAWA ZACHODNIA - KATOWICE", "linie: opisy typow i nazwy" );
+    check( tables.nominal_span( "SKB95-2C", 1 ) > 0.0 && tables.nominal_span( "C120-C", 1 ) > 0.0, "SKB95-2C i C120-C w tablicy" );
     double a[ 2 ] { 0.0, 0.0 }, b[ 2 ] { 100.0, 0.0 }, c[ 2 ] { 200.0, 0.0 }, d[ 2 ] { 500.0, 500.0 }, e[ 2 ] { 0.0, 1000.0 };
     check( catenary::plan_radius( a, b, c ) == 0.0 && std::abs( catenary::plan_radius( a, d, e ) - 500.0 ) < 1e-6, "promien przez trzy punkty (prosta = 0)" );
     check( catenary::reach_digit( 1.50 ) == 0 && catenary::reach_digit( 2.50 ) == 3 && catenary::reach_digit( 4.20 ) == 9 && catenary::reach_digit( 1.40 ) == -1, "pasmo A -> ostatnia cyfra karty" );

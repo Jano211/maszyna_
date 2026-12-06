@@ -5,6 +5,7 @@
 #include <fstream>
 #include <locale>
 #include <sstream>
+#include <utility>
 
 namespace catenary {
 
@@ -78,6 +79,76 @@ void layout_tables::parse( std::vector<std::string> const &Tokens, std::string c
             Errors.push_back( "Bad layout file \"" + Source + "\": unexpected token \"" + key + "\"" );
         }
     }
+}
+
+bool line_tables::load( std::string const &Filename, std::vector<std::string> &Errors ) {
+
+    std::ifstream file { Filename };
+    if( false == file.is_open() ) { return false; }
+    std::string row;
+    int number { 0 };
+    while( std::getline( file, row ) ) {
+        ++number;
+        if( false == row.empty() && row.back() == '\r' ) { row.pop_back(); }
+        if( row.empty() || row.compare( 0, 2, "//" ) == 0 ) { continue; }
+        if( false == parse_row( row ) ) {
+            Errors.push_back( "Bad file of the lines \"" + Filename + "\", row " + std::to_string( number ) + ": \"" + row + "\"" );
+        }
+    }
+    return true;
+}
+
+bool line_tables::parse_row( std::string const &Row ) {
+
+    std::istringstream words { Row };
+    words.imbue( std::locale::classic() );
+    std::string key;
+    words >> key;
+    if( key == "span" ) {
+        line_span span;
+        std::string track;
+        words >> track >> span.from >> span.to >> span.network >> span.speed;
+        if( words.fail() || m_current.empty() || ( track != "N" && track != "P" ) ) { return false; }
+        span.track = track.front();
+        if( span.network == "none" ) { span.network.clear(); }
+        if( span.from > span.to ) { std::swap( span.from, span.to ); }
+        m_lines[ m_current ].spans.push_back( span );
+        return true;
+    }
+    if( key != "line" && key != "type" ) { return false; }
+    // numer linii albo symbol sieci, a dalej tekst do końca wiersza
+    std::string name, text;
+    words >> name;
+    if( words.fail() ) { return false; }
+    std::getline( words >> std::ws, text );
+    if( key == "type" ) { m_types[ name ] = text; }
+    else {
+        m_current = name;
+        m_lines[ name ].number = name;
+        m_lines[ name ].name = text;
+    }
+    return true;
+}
+
+line_entry const *line_tables::line( std::string const &Number ) const {
+
+    auto const lookup { m_lines.find( Number ) };
+    return lookup != m_lines.end() ? &lookup->second : nullptr;
+}
+
+line_span const *line_tables::find( std::string const &Number, char const Track, double const Km ) const {
+
+    auto const *entry { line( Number ) };
+    if( entry == nullptr ) { return nullptr; }
+    auto const lookup { std::find_if( entry->spans.begin(), entry->spans.end(), [Track, Km]( line_span const &Span ) {
+        return Span.track == Track && Km >= Span.from && Km <= Span.to; } ) };
+    return lookup != entry->spans.end() ? &*lookup : nullptr;
+}
+
+std::string line_tables::description( std::string const &Symbol ) const {
+
+    auto const lookup { m_types.find( Symbol ) };
+    return lookup != m_types.end() ? lookup->second : std::string {};
 }
 
 double layout_tables::messenger_outward( double const Radius ) const {

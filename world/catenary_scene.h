@@ -52,6 +52,8 @@ void catenary_scene_data( std::string const &Directory );
 catenary::cantilever_catalog const *catenary_scene_catalog();
 // zasady rozstawiania konstrukcji (data/traction_layout.txt); pusta tablica, gdy pliku nie ma
 catenary::layout_tables const &catenary_scene_layout();
+// typy sieci na liniach wg PKP PLK (data/traction_lines.txt) do podpowiedzi w edytorze; puste, gdy pliku nie ma
+catenary::line_tables const &catenary_scene_lines();
 // szablony przęseł naprężenia dla edytora (data/traction_overlaps.txt)
 namespace catenary { struct overlap_card; }
 std::vector<catenary::overlap_card> const &catenary_scene_overlaps();

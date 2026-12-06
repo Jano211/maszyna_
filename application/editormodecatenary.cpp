@@ -18,6 +18,7 @@ http://mozilla.org/MPL/2.0/.
 #include "application/editorprojection.h"
 #include "editor/editorFormat.hpp"
 #include "editor/editorGeometry.hpp"
+#include "editor/editorKilometrage.hpp"
 #include "editor/editorPreviews.hpp"
 
 #include "simulation/simulation.h"
@@ -7566,6 +7567,134 @@ void catenary_editor::render_catenary_dismantled_ui(std::size_t const Index, cat
 	ImGui::Unindent();
 }
 
+// the line and the km at the middle pole of the selected chain, else at the last pole placed
+void catenary_editor::catenary_line_find()
+{
+	auto &tool{m_catenary};
+	auto pole{tool.last};
+	if (tool.chain_selected >= 0)
+	{
+		auto const members{catenary_chain_members(static_cast<std::size_t>(tool.chain_selected))};
+		pole = members.empty() ? -1 : static_cast<int>(members[members.size() / 2]);
+	}
+	auto const *data{pole >= 0 ? catenary_scene_get(static_cast<std::size_t>(pole)) : nullptr};
+	if (data == nullptr || false == data->has_at)
+	{
+		tool.line_point.reset();
+		tool.line_number.clear();
+		return;
+	}
+	glm::dvec3 const point{data->at[0], data->at[1], data->at[2]};
+	if (tool.line_point.has_value() && *tool.line_point == point && tool.line_revision == kilometrage::revision())
+		return;
+	tool.line_point = point;
+	auto line{kilometrage::line_at(point)};
+	if (false == line.empty() && false == kilometrage::km_at(line, point, tool.line_km))
+		line.clear();
+	if (false == line.empty() && line != tool.line_number)
+	{
+		// the list shows the line too
+		tool.line_typed.fill('\0');
+		line.copy(tool.line_typed.data(), tool.line_typed.size() - 1);
+	}
+	tool.line_number = line;
+	tool.line_revision = kilometrage::revision();
+}
+
+namespace
+{
+
+// the description of a network type under the cursor
+void network_tooltip(std::string const &Symbol)
+{
+	if (false == ImGui::IsItemHovered())
+		return;
+	if (auto const text{catenary_scene_lines().description(Symbol)}; false == text.empty())
+		ImGui::SetTooltip("%s", text.c_str());
+}
+
+// the stretches of a line with their networks
+void line_table(catenary::line_entry const &Line)
+{
+	ImGui::TextDisabled("%s", Line.name.c_str());
+	if (false == ImGui::BeginTable("##plkline", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit))
+		return;
+	ImGui::TableSetupColumn(STR_C("Track"));
+	ImGui::TableSetupColumn("km");
+	ImGui::TableSetupColumn(STR_C("Network type"));
+	ImGui::TableSetupColumn("km/h");
+	ImGui::TableHeadersRow();
+	for (auto const &span : Line.spans)
+	{
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn();
+		ImGui::TextUnformatted(span.track == 'N' ? "N (1)" : "P (2)");
+		ImGui::TableNextColumn();
+		ImGui::Text("%.3f - %.3f", span.from, span.to);
+		ImGui::TableNextColumn();
+		ImGui::TextUnformatted(span.network.empty() ? STR_C("not electrified") : span.network.c_str());
+		network_tooltip(span.network);
+		ImGui::TableNextColumn();
+		if (span.speed > 0)
+			ImGui::Text("%d", span.speed);
+	}
+	ImGui::EndTable();
+}
+
+} // namespace
+
+bool catenary_editor::render_catenary_lines_ui()
+{
+	auto &tool{m_catenary};
+	auto const &lines{catenary_scene_lines()};
+	if (lines.empty())
+		return false;
+	catenary_line_find();
+	auto taken{false};
+	if (false == tool.line_number.empty())
+	{
+		ImGui::TextDisabled("%s", format(STR_C("Line %s, km %s, by PKP PLK:"), tool.line_number.c_str(), kilometrage::text(tool.line_km).c_str()).c_str());
+		auto found{false};
+		for (auto const track : {'N', 'P'})
+		{
+			auto const *span{lines.find(tool.line_number, track, tool.line_km)};
+			if (span == nullptr)
+				continue;
+			found = true;
+			ImGui::PushID(track);
+			ImGui::Text("%s: %s", track == 'N' ? STR_C("odd track (1)") : STR_C("even track (2)"), span->network.empty() ? STR_C("not electrified") : span->network.c_str());
+			network_tooltip(span->network);
+			// only the networks there are files of
+			if (auto const known{std::ranges::find(tool.networks, span->network)}; known != tool.networks.end())
+			{
+				ImGui::SameLine();
+				if (auto const index{static_cast<int>(known - tool.networks.begin())}; index == tool.network)
+					ImGui::TextDisabled("%s", STR_C("(set)"));
+				else if (ImGui::SmallButton(STR_C("Use##network")))
+				{
+					tool.network = index;
+					taken = true;
+				}
+			}
+			ImGui::PopID();
+		}
+		if (false == found)
+			ImGui::TextDisabled("%s", STR_C("not on the list"));
+	}
+	if (ImGui::TreeNode(STR_C("Network types of the lines (PKP PLK)")))
+	{
+		ImGui::PushItemWidth(80.0f);
+		ImGui::InputText(STR_C("Line number##plk"), tool.line_typed.data(), tool.line_typed.size());
+		ImGui::PopItemWidth();
+		if (auto const *line{lines.line(tool.line_typed.data())}; line != nullptr)
+			line_table(*line);
+		else if (tool.line_typed[0] != '\0')
+			ImGui::TextDisabled("%s", STR_C("not on the list"));
+		ImGui::TreePop();
+	}
+	return taken;
+}
+
 void catenary_editor::render_catenary_chain_ui()
 {
 	auto &tool{m_catenary};
@@ -7594,13 +7723,18 @@ void catenary_editor::render_catenary_chain_ui()
 	if (false == tool.networks.empty() && ImGui::BeginCombo(STR_C("Network type"), tool.networks[std::clamp(tool.network, 0, static_cast<int>(tool.networks.size()) - 1)].c_str()))
 	{
 		for (int i = 0; i < static_cast<int>(tool.networks.size()); ++i)
+		{
 			if (ImGui::Selectable(tool.networks[i].c_str(), i == tool.network))
 			{
 				tool.network = i;
 				changed |= kChainNetwork;
 			}
+			network_tooltip(tool.networks[i]);
+		}
 		ImGui::EndCombo();
 	}
+	if (render_catenary_lines_ui())
+		changed |= kChainNetwork;
 	// the wind zone needs the papers of the line (where which zone is): the expert mode only
 	if (tool.expert)
 	{
