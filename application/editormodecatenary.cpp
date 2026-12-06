@@ -3145,7 +3145,8 @@ bool catenary_editor::catenary_drop_spot(std::size_t const Index, double const A
 	auto const wire{wire_of(*current)};
 	auto const f{Spot.forward};
 	// the wires across the track axis (+ on the right of its direction), as they are now
-	auto const lateral{glm::dot(plan_of(wire) - plan_of(Spot.axis), right_of(f))};
+	// from the leaning axis of a superelevated track: catenary_compose() adds the lean
+	auto const lateral{glm::dot(plan_of(wire) - plan_of(Spot.axis + catenary_cant_shift(Spot, wire.y - (Spot.axis.y + kRailTop))), right_of(f))};
 	// the place of the track square to the drop
 	auto const s{glm::dot(pole - plan_of(Spot.axis), f)};
 	Spot.axis.x += f.x * s;
@@ -5270,7 +5271,7 @@ void catenary_editor::catenary_press(track_intent const &Intent)
 		// same type would count it as its own (the same place) and drag it along
 		tool.dragging = tool.selected >= 0 ? 1 : 0;
 		tool.drag_pole.clear();
-		tool.nested_drag = false;
+		tool.drag_hang = catenary_tool::drop_hold{};
 		if (auto const *own{tool.selected >= 0 ? catenary_scene_get(static_cast<std::size_t>(tool.selected)) : nullptr}; own != nullptr)
 		{
 			// only what is put together on one pole (an umbrella, spread cantilevers, a cantilever sharing the pole): two poles which
@@ -12619,6 +12620,9 @@ void catenary_editor::catenary_drag_update()
 		return;
 	if (tool.dragging == 1)
 	{
+		// a drop only along the beam of its gantry, whatever track the cursor is over
+		if (catenary_drop_drag())
+			return;
 		// the pole along the track: the place under the cursor, the side and the stagger it has
 		auto const *found{tool.selected >= 0 ? catenary_spot_of(static_cast<std::size_t>(tool.selected)) : nullptr};
 		auto const *current{tool.selected >= 0 ? catenary_scene_get(static_cast<std::size_t>(tool.selected)) : nullptr};
@@ -12646,73 +12650,9 @@ void catenary_editor::catenary_drag_update()
 		}
 		auto const *catalog{catenary_scene_catalog()};
 		auto const *own{catalog != nullptr ? catalog->pole(current->pole_type) : nullptr};
-		auto const drop{own != nullptr && false == own->drop.empty()};
 		auto const shared{tool.drag_pole.size() > 1};
-		if (drop && false == shared)
-		{
-			// a drop along the beam of its gantry, to where the cursor is over it; the wires stay by the track
-			glm::dvec3 from, to;
-			if (false == catenary_drop_beam(static_cast<std::size_t>(tool.selected), from, to))
-				return;
-			auto const cursor{plan_of(e.cursor_level(from.y))};
-			auto const u{plan_of(to) - plan_of(from)};
-			auto const along{glm::dot(cursor - plan_of(from), u) / std::max(glm::dot(u, u), 1e-9)};
-			catenary_spot moved;
-			if (catenary_drop_spot(static_cast<std::size_t>(tool.selected), along, moved))
-				catenary_apply(moved);
-			else
-				tool.status = format(STR_C("No card for A = %.2f m here: the drop stays where it was"), moved.reach);
-			return;
-		}
-		// several cantilevers on a drop (the user 2026-11-18): all of them go along the beam together, on one drop, each by its own
-		// wires; nested ones fitted again
-		if (drop && shared)
-		{
-			auto const members{tool.drag_pole};
-			glm::dvec3 from, to;
-			if (false == catenary_drop_beam(members.front(), from, to))
-				return;
-			auto const cursor{plan_of(e.cursor_level(from.y))};
-			auto const u{plan_of(to) - plan_of(from)};
-			auto const along{glm::dot(cursor - plan_of(from), u) / std::max(glm::dot(u, u), 1e-9)};
-			std::vector<catenary_spot> spots(members.size());
-			for (std::size_t k = 0; k < members.size(); ++k)
-				if (false == catenary_drop_spot(members[k], along, spots[k]))
-				{
-					tool.status = format(STR_C("No card for A = %.2f m here: the drop stays where it was"), spots[k].reach);
-					return;
-				}
-			// one drop: the others hang on the drop of the first one
-			for (std::size_t k = 1; k < members.size(); ++k)
-			{
-				spots[k].data.pole_type = spots[0].data.pole_type;
-				std::copy(std::begin(spots[0].data.pole), std::end(spots[0].data.pole), spots[k].data.pole);
-			}
-			// spread ones keep their place on the console against the drop
-			for (std::size_t k = 0; k < members.size(); ++k)
-				if (auto const *before{catenary_scene_get(members[k])}; before != nullptr && before->has_spread)
-				{
-					spots[k].data.has_spread = true;
-					for (int c : {0, 2})
-						spots[k].data.spread[c] = before->spread[c] + (spots[k].data.pole[c] - before->pole[c]);
-					spots[k].data.spread[1] = spots[k].data.pole[1];
-				}
-			// one step of the undo for the whole drag
-			if (false == tool.nested_drag)
-			{
-				tool.nested_drag = true;
-				++tool.group;
-				for (auto const index : members)
-					tool.undo.push_back({tool.group, false, index, *catenary_scene_get(index), std::nullopt, false});
-			}
-			for (std::size_t k = 0; k < members.size(); ++k)
-				catenary_apply_to(members[k], spots[k]);
-			for (auto const index : members)
-				catenary_nested_fit(index, true);
-			return;
-		}
-		if (drop || (own != nullptr && own->gantry))
-			return; // an umbrella on a drop, or a cantilever on a mast, goes with its gantry
+		if (own != nullptr && own->gantry)
+			return; // a cantilever on a mast goes with its gantry
 		spot.curve = tool.bend == 2 || (tool.bend == 0 && spot.radius > 0.0 && spot.radius < kCurveRadius);
 		catenary_compose(spot, tool.clearance, tool.stagger, tool.toward);
 		// two poles can't stand in one place: the dragged one stops 0.5 m before another one
@@ -12794,6 +12734,135 @@ void catenary_editor::catenary_drag_update()
 	}
 }
 
+// the suspension Place.data as it was when its drop was grabbed, the drop moved to Pole on the beam: only A changes, and the card of its
+// family with it. The wires keep their place across the track and their height, the cantilever its side of them; on a beam askew they
+// go along the track with the drop. false: no card for that A (Spot.reach)
+bool catenary_editor::catenary_drop_reach(catenary_spot const &Place, glm::dvec3 const &Pole, catenary_spot &Spot) const
+{
+	auto const &before{Place.data};
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *own{catalog != nullptr ? catalog->pole(before.pole_type) : nullptr};
+	if (own == nullptr)
+		return false;
+	auto const wire{wire_of(before)};
+	auto const shift{glm::dvec2{Pole.x, Pole.z} - plan_of(pole_of(before))};
+	auto right{right_of(Place.forward)};
+	if (glm::dot(plan_of(pole_of(before)) - plan_of(wire), right) < 0.0)
+		right = -right;
+	auto const along{Place.forward * glm::dot(shift, Place.forward)};
+	Spot = Place;
+	Spot.reach = glm::dot(glm::dvec2{Pole.x, Pole.z} - plan_of(wire), right) - 0.5 * own->depth(wire.y - (Place.axis.y + kRailTop));
+	catenary::cantilever_scheme const *scheme{nullptr};
+	auto const &structures{catenary_scene_structures()};
+	if (auto const *family{structures.family_of(before.card)}; family != nullptr)
+	{
+		for (auto const card : family->cards)
+		{
+			// a family with the short and the long cantilevers by the number of the card: the kind stays
+			if (scheme != nullptr || (family->toward == 2 && (card - before.card) % 2 != 0))
+				continue;
+			auto const pick{catenary::pick_card(structures, *catalog, family->group, family->id, card, Spot.curve, Spot.toward, before.execution, Spot.reach, compose_contacts())};
+			if (false == pick.execution_changed)
+				scheme = pick.scheme;
+		}
+	}
+	else
+		scheme = catalog->scheme_for_reach(before.card, before.execution, Spot.reach);
+	if (scheme == nullptr)
+		return false;
+	Spot.card = scheme->card;
+	Spot.axis.x += along.x;
+	Spot.axis.z += along.y;
+	auto &data{Spot.data};
+	data.card = scheme->card;
+	data.execution = scheme->execution;
+	for (auto *point : {data.at, data.rope})
+	{
+		point[0] += along.x;
+		point[2] += along.y;
+	}
+	// the drop, and what is at its place: the point of the attachment, the place of a spread cantilever on the console
+	for (auto *point : {data.attach, data.spread})
+	{
+		point[0] += shift.x;
+		point[2] += shift.y;
+	}
+	data.spread[1] += Pole.y - before.pole[1];
+	data.pole[0] = Pole.x;
+	data.pole[1] = Pole.y;
+	data.pole[2] = Pole.z;
+	return true;
+}
+
+// the selected pole is a drop, dragged: along the beam of its gantry with all the cantilevers on it, as far as their cards reach. Counted
+// from where it was grabbed, not from the step before, so nothing adds up (Jan 2026-12-06: the drop ran off to the next track)
+bool catenary_editor::catenary_drop_drag()
+{
+	auto &tool{m_catenary};
+	auto const selected{static_cast<std::size_t>(std::max(tool.selected, 0))};
+	auto const *current{tool.selected >= 0 ? catenary_scene_get(selected) : nullptr};
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *own{current != nullptr && catalog != nullptr ? catalog->pole(current->pole_type) : nullptr};
+	if (own == nullptr || own->drop.empty())
+		return false;
+	auto &hang{tool.drag_hang};
+	if (hang.places.empty())
+	{
+		if (false == catenary_drop_beam(selected, hang.from, hang.to))
+			return true;
+		auto members{tool.drag_pole};
+		if (members.empty())
+			members.push_back(selected);
+		for (auto const index : members)
+		{
+			// the track by its wires found anew: the remembered one could be another (Jan 2026-12-06)
+			tool.spots.erase(index);
+			if (auto const *found{catenary_spot_of(index)}; found != nullptr)
+				hang.places.emplace_back(index, *found);
+		}
+		if (hang.places.size() != members.size())
+		{
+			hang.places.clear();
+			return true;
+		}
+		hang.cursor = plan_of(e.cursor_level(hang.from.y));
+		hang.moved = false;
+		return true;
+	}
+	auto const u{plan_of(hang.to) - plan_of(hang.from)};
+	auto const length{std::max(glm::dot(u, u), 1e-9)};
+	auto const start{glm::dot(plan_of(pole_of(hang.places.front().second.data)) - plan_of(hang.from), u) / length};
+	auto const along{std::clamp(start + glm::dot(plan_of(e.cursor_level(hang.from.y)) - hang.cursor, u) / length, 0.0, 1.0)};
+	auto const pole{hang.from + (hang.to - hang.from) * along};
+	std::vector<catenary_spot> spots(hang.places.size());
+	for (std::size_t k = 0; k < spots.size(); ++k)
+		if (false == catenary_drop_reach(hang.places[k].second, pole, spots[k]))
+		{
+			tool.status = format(STR_C("No card for A = %.2f m here: the drop stays where it was"), spots[k].reach);
+			return true;
+		}
+	// one step of the undo for the whole drag
+	if (false == hang.moved)
+	{
+		hang.moved = true;
+		++tool.group;
+		for (auto const &[index, place] : hang.places)
+			tool.undo.push_back({tool.group, false, index, place.data, std::nullopt, false});
+	}
+	for (std::size_t k = 0; k < spots.size(); ++k)
+	{
+		auto const index{hang.places[k].first};
+		catenary_scene_update(index, spots[k].data);
+		tool.spots[index] = spots[k];
+	}
+	if (spots.size() > 1)
+		for (auto const &place : hang.places)
+			catenary_nested_fit(place.first, true);
+	tool.status = format(STR_C("A = %.2f m, card %04d"), spots.front().reach, spots.front().card);
+	tool.probed = false;
+	return true;
+}
+
 void catenary_editor::catenary_anchor_drag()
 {
 	auto &tool{m_catenary};
@@ -12839,6 +12908,10 @@ void catenary_editor::catenary_release()
 {
 	auto &tool{m_catenary};
 	tool.dragging = 0;
+	// the panel takes the A the drop was dragged to, so its next change doesn't put the drop back
+	if (tool.drag_hang.moved && tool.selected >= 0)
+		catenary_take_settings(static_cast<std::size_t>(tool.selected));
+	tool.drag_hang = catenary_tool::drop_hold{};
 	tool.drag_group.clear();
 	tool.drag_undo = 0;
 	tool.drag_drops.clear();
