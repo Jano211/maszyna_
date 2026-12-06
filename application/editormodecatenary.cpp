@@ -13437,6 +13437,15 @@ bool catenary_editor::catenary_on_key(int const Key, int const Action, int const
 			catenary_earthing_finish();
 			return true;
 		}
+		if (tool.gantry_placing)
+		{
+			// the first mast taken back first, then no more gantries
+			tool.gantry_placing = tool.gantry_first.has_value();
+			tool.gantry_single = tool.gantry_single && tool.gantry_placing;
+			tool.gantry_first.reset();
+			tool.status.clear();
+			return true;
+		}
 		if (tool.overlap_placing)
 		{
 			tool.overlap_placing = false;
