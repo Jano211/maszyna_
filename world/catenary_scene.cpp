@@ -1071,8 +1071,6 @@ double constexpr kTiedCord { 0.20 };   // m - linka podwiązanego odciągu pomoc
                                         // zmieściła się kausza przy uchwycie liny; było 0,06)
 double constexpr kTiedWrapAside { 0.06 };   // m - owinięcie naddatku obok obejmy 4210, w stronę słupa (na oko)
 double constexpr kTiedTail { 0.35 };        // m - najkrótszy zwisający koniec naddatku (Jan: kilkadziesiąt cm, na oko)
-double constexpr kTiedArmsAt { 0.12 };      // m - pętla na ramionach tyle od punktu przewodu w stronę ich zawiasu (na oko)
-double constexpr kTiedArmsRadius { 0.015 }; // m - promień pętli wokół ramion (rurka ramion, na oko)
 double constexpr kTiedClampMargin { 0.10 };   // m - obejma 4210 podwiązanego odciągu najdalej tyle od końca rury (ZAŁOŻENIE)
 
 // punkt części (Y, Z w jej układzie) w układzie wysięgnika, w płaszczyźnie Y-Z
@@ -1202,8 +1200,8 @@ tie_steady( catenary::cantilever_result &Result ) {
     line = find( "cord" );
     stretch_between( *line, beside, tied, cordpart->length );
     // naddatek (Jan 2026-12-05 / 2026-12-06): przy uchwycie liny linka zagnieciona na gotowo z kauszą, dalej luźno: pętla wokół rury
-    // odciągu pomocniczego obok obejmy 4210 (od strony słupa, w osi obejmy chowała się w niej), w dół do ramion (łapek) przy przewodzie,
-    // pętla wokół nich i koniec zwisa pionowo kilkadziesiąt cm. Owinięcia po 1,5 zwoju (ZAŁOŻENIE na oko)
+    // odciągu pomocniczego obok obejmy 4210 (od strony słupa, w osi obejmy chowała się w niej) i koniec zwisa pionowo kilkadziesiąt cm.
+    // Owinięcie 1,5 zwoju (ZAŁOŻENIE na oko). Ramion (łapek) w budowie nie ma (Jan 2026-12-06), więc bez obwiązki na nich
     glm::dvec3 const across { 1.0, 0.0, 0.0 };
     // pętla wokół pręta o osi Axis i promieniu Radius (zwoje przesuwają się o Pitch wzdłuż osi), od strony From
     auto const loop = [ &across ]( std::vector<glm::dvec3> &Path, glm::dvec3 const &Centre, glm::dvec3 const &Axis, glm::dvec3 const &From, double const Radius, double const Pitch ) {
@@ -1219,23 +1217,6 @@ tie_steady( catenary::cantilever_result &Result ) {
     auto const wrap { ( steadypart != nullptr ? steadypart->radius : 0.03 ) + cordpart->solid };
     std::vector<glm::dvec3> path { beside };
     loop( path, glm::dvec3 { start.x, lift.foot.x, lift.foot.y } - axis * kTiedWrapAside, axis, beside, wrap, -0.02 );
-    // ramiona obrócone razem z odciągiem: ich punkt przewodu (zero układu wysięgnika) tak samo wokół zaczepu; zawias - głowica ramion
-    // na odciągu (Jan 2026-12-06: pętli na łapkach nie było - zero modelu ramion leży przy przewodzie, więc „zawias” wypadał w nim)
-    auto const *arms { find( "arms" ) };
-    auto const *armshead { find( "arms_head" ) != nullptr ? find( "arms_head" ) : find( "arms_bracket" ) };
-    if( arms != nullptr && armshead != nullptr ) {
-        auto const angle { lift.angle - std::atan2( along.y, along.x ) };
-        auto const c { std::cos( angle ) };
-        auto const s { std::sin( angle ) };
-        glm::dvec2 const wire { pivot.x + c * ( -pivot.x ) - s * ( -pivot.y ), pivot.y + s * ( -pivot.x ) + c * ( -pivot.y ) };
-        glm::dvec2 const hinge { armshead->position[ 1 ], armshead->position[ 2 ] };
-        if( auto const reach { glm::length( wire - hinge ) }; reach > 0.10 ) {
-            auto const toward { ( hinge - wire ) / reach };
-            glm::dvec3 const armsaxis { 0.0, toward.x, toward.y };
-            glm::dvec3 const centre { start.x, wire.x + toward.x * std::min( kTiedArmsAt, 0.5 * reach ), wire.y + toward.y * std::min( kTiedArmsAt, 0.5 * reach ) };
-            loop( path, centre, armsaxis, path.back(), kTiedArmsRadius + cordpart->solid, 0.02 );
-        }
-    }
     // koniec zwisa pionowo (Jan 2026-12-06: kutasika nie było widać)
     path.push_back( path.back() + glm::dvec3 { 0.0, 0.0, -std::max( kTiedTail, length - glm::length( tied - start ) - 3.0 * std::numbers::pi * wrap ) } );
     for( std::size_t k = 1; k < path.size(); ++k ) {
@@ -1252,7 +1233,19 @@ tie_steady( catenary::cantilever_result &Result ) {
 // linką (tie_steady); złożenia bez linki z uchwytem 4210 - po staremu: linki zdjęte, odciąg z ramionami obrócony wokół zaczepu
 // równolegle do ukośnika, 6 cm pod nim
 void
+construct_tied( catenary::cantilever_result &Result );
+
+// w budowie i przy samej linie nośnej ramion (łapek do drutu) na odciągu pomocniczym jeszcze nie ma (Jan 2026-12-06); uchwyt ramion na rurze
+// zostaje
+void
 construct( catenary::cantilever_result &Result ) {
+    construct_tied( Result );
+    std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) {
+        return role_starts( Placement.role, "arms" ) && Placement.role != "arms_bracket"; } );
+}
+
+void
+construct_tied( catenary::cantilever_result &Result ) {
     // dalsze linki (opaska, łączniki) precz; zostaje linka odciągu pomocniczego (z V) i jej uchwyty na uchwycie liny
     auto const tied = []( std::string const &Role ) { return Role == "cord" || Role == "cord_2" || Role == "cord_clamp" || role_starts( Role, "cord_holder" ); };
     std::erase_if( Result.parts, [ &tied ]( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && false == tied( Placement.role ); } );
@@ -3697,6 +3690,7 @@ anchor_rope_unloaded( std::vector<std::vector<double>> &Rope ) {
 // zmienia złożone urządzenie wg stanu rozbiórki; zwraca bryły końcówek drutów (układ urządzenia)
 struct anchor_wreck_input {
     int wreck { wreck_none };
+    bool messenger_only { false };  // łańcuch z samą liną nośną: lina naciągnięta, urządzenie nie zwisa
     int weights { 0 };
     double ground { -0.5 };
     std::string key;
@@ -3709,7 +3703,8 @@ anchor_apply_wreck( anchor_wreck_input const &Wreck, catenary::tensioner_input c
     // druty ucięte: bez naciągu urządzenie zwisa z przegubu przy słupie (Jan 2026-11-25); użytkownik 2026-11-28: nie pionowo, 80-85
     // stopni od poziomu w stronę przęsła (losowo na kotwieniu), urządzenie wyprostowane (tensioner_input::slack)
     // Jan 2026-12-03: dźwignia lekko skręcona i przekrzywiona (losowo), łańcuchy z izolatorami pionowo ze swoich zaczepów
-    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || Wreck.wreck == wreck_construction ) {
+    // sama lina nośna (Jan 2026-12-06): urządzenie w budowie naciągnięte liną - w jej kierunku, nie zwisa
+    if( Wreck.wreck == wreck_intact || Wreck.wreck == wreck_cut || ( Wreck.wreck == wreck_construction && false == Wreck.messenger_only ) ) {
         std::array<double, 2> const skew { 24.0 * ( dismantle_random( Wreck.key, 13 ) - 0.5 ), 12.0 * ( dismantle_random( Wreck.key, 14 ) - 0.5 ) };
         anchor_hang( Result, 80.0 + 5.0 * dismantle_random( Wreck.key, 12 ), skew );
         for( auto const *prefix : { "", "contact_device." } ) {
@@ -4060,7 +4055,8 @@ assemble_anchor( scene_anchor &Anchor ) {
     }
     auto &result { Anchor.result };
     // bez naciągu drutów (całe, ucięte, w budowie): urządzenie zwisa wyprostowane (2026-11-28)
-    input.slack = ( wreck == wreck_intact || wreck == wreck_cut || wreck == wreck_construction );
+    input.slack = ( wreck == wreck_intact || wreck == wreck_cut || ( wreck == wreck_construction && chaindismantled != 5 ) );
+    input.messenger_only = ( chaindismantled == 5 );
     if( false == catenary::solve_tensioner( *devices, *device, input, result ) ) {
         for( auto const &warning : result.warnings ) { ErrorLog( label + "can't be assembled: " + warning ); }
         return 0;
@@ -4071,7 +4067,7 @@ assemble_anchor( scene_anchor &Anchor ) {
     // rozebrana sieć: końce drutów do końcówek zapamiętane przed zmianami (przęsło do kotwienia ich nie używa - nie ma drutów)
     std::vector<catenary::tensioner_vertex> stubs;
     if( wreck != wreck_none ) {
-        anchor_apply_wreck( anchor_wreck_input { wreck, data.dismantled_weights, input.ground, anchor_wreck_key( data ), wiresizes, data.dismantled_lift }, input, result, stubs );
+        anchor_apply_wreck( anchor_wreck_input { wreck, chaindismantled == 5, data.dismantled_weights, input.ground, anchor_wreck_key( data ), wiresizes, data.dismantled_lift }, input, result, stubs );
     }
     // lina: ucha jako części, reszta jedną bryłą proceduralną (bez łączeń na łukach rolek), przeliczoną na scenerię;
     // rysuje ją z bliska przęsło dochodzące do kotwienia (rebuild_span)
@@ -8862,10 +8858,55 @@ void span_extras( scene_chain &Chain, std::size_t const Span );
 // (bryły dołączone do przęsła). Leży 10 m pod przewodem, czyli pod szynami - pantograf szuka drutu nad sobą, więc go nie złapie; przewody
 // i lina w całości w przerwie (nie rysują się), bez zasilacza. Puste - łańcuch bez typu sieci (bez brył) albo bez punktów
 
+std::string span_body( scene_chain const &Chain, std::size_t const Span );
+
 std::string
 carrier_body( scene_chain const &Chain, std::size_t const Span ) {
     auto const &data { Chain.data };
     if( data.type.empty() || Span + 1 >= chain_points( Chain ) ) { return {}; }
+    // sama lina nośna (Jan 2026-12-06: lina nie trafiała w uchwyty, wieszaków nie było): przęsło dokładnie jak całe (wieszaki, naciąg,
+    // rozstaw, odciągi), tylko bez zasilania, przesunięte w dół i w całości w przerwie - lina z wieszakami bierze z niego kształt
+    if( data.dismantled == 5 ) {
+        auto const full { span_body( Chain, Span ) };
+        std::istringstream lines { full };
+        std::string header, rest;
+        std::array<std::string, 4> points;
+        if( false == static_cast<bool>( std::getline( lines, header ) ) ) { return {}; }
+        for( auto &point : points ) {
+            std::string line;
+            if( false == static_cast<bool>( std::getline( lines, line ) ) ) { return {}; }
+            std::istringstream values { line };
+            double xyz[ 3 ];
+            if( false == static_cast<bool>( values >> xyz[ 0 ] >> xyz[ 1 ] >> xyz[ 2 ] ) ) { return {}; }
+            xyz[ 1 ] -= kCarrierDrop;
+            point = point_text( xyz );
+        }
+        std::getline( lines, rest );
+        // bez bieżni wspólnej z prawdziwymi przęsłami; dolna lina kotwienia ("rope2") też w dół
+        {
+            std::istringstream words { rest };
+            std::string kept;
+            for( std::string word; words >> word; ) {
+                if( word == "parallel" ) { words >> word; continue; }
+                kept += ( kept.empty() ? "" : " " ) + word;
+                if( word != "rope2" ) { continue; }
+                std::string end;
+                double xyz[ 3 ];
+                if( false == static_cast<bool>( words >> end >> xyz[ 0 ] >> xyz[ 1 ] >> xyz[ 2 ] ) ) { return {}; }
+                xyz[ 1 ] -= kCarrierDrop;
+                kept += " " + end + " " + point_text( xyz );
+            }
+            rest = kept;
+        }
+        double wirea[ 3 ], wireb[ 3 ], ropea[ 3 ], ropeb[ 3 ];
+        bool anchoreda, anchoredb;
+        if( false == chain_point( Chain, Span, wirea, ropea, anchoreda ) || false == chain_point( Chain, Span + 1, wireb, ropeb, anchoredb ) ) { return {}; }
+        auto const plan { std::hypot( wireb[ 0 ] - wirea[ 0 ], wireb[ 2 ] - wirea[ 2 ] ) + 1.0 };
+        std::string body { "none 0 0 " + text_number( data.resistivity, 4 ) + " " + data.material + " " + text_number( data.thickness, 2 ) + " " + std::to_string( data.state ) + "\n" };
+        for( auto const &point : points ) { body += point + "\n"; }
+        body += rest + " gap contact -1 " + text_number( plan, 3 ) + " gap messenger -1 " + text_number( plan, 3 );
+        return body;
+    }
     double wirea[ 3 ], wireb[ 3 ], ropea[ 3 ], ropeb[ 3 ];
     bool anchoreda, anchoredb;
     if( false == chain_point( Chain, Span, wirea, ropea, anchoreda ) || false == chain_point( Chain, Span + 1, wireb, ropeb, anchoredb ) ) { return {}; }

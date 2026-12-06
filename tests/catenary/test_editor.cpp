@@ -285,7 +285,7 @@ int main( int, char *argv[] ) {
             catenary::cantilever_result r, normal;
             auto const solved { catenary_scene_probe( built, r ) && catenary_scene_probe( entry, normal ) };
             auto const *steady { r.find( "steady" ) }, *steady0 { normal.find( "steady" ) }, *cord { r.find( "cord" ) }, *cord0 { normal.find( "cord" ) };
-            auto const *slack { r.find( "cord_slack" ) }, *clamp { r.find( "messenger_clamp" ) }, *strut { r.find( "strut" ) }, *arms { r.find( "arms" ) };
+            auto const *slack { r.find( "cord_slack" ) }, *clamp { r.find( "messenger_clamp" ) }, *strut { r.find( "strut" ) }, *arms { r.find( "arms_bracket" ) };
             auto eye { false }, shortcord { false }, sameend { false }, lifted { false };
             if( steady != nullptr && steady0 != nullptr && cord != nullptr && cord0 != nullptr && arms != nullptr ) {
                 eye = std::abs( steady->position[ 1 ] - steady0->position[ 1 ] ) < 1e-6 && std::abs( steady->position[ 2 ] - steady0->position[ 2 ] ) < 1e-6;
@@ -295,7 +295,8 @@ int main( int, char *argv[] ) {
                 auto const e1 { end( *cord ) }, e0 { end( *cord0 ) };
                 // uchwyt liny bez liny wychyla sie w strone linki (2026-11-28) - mocowanie przesuwa sie o centymetr, dwa
                 sameend = std::hypot( e1[ 0 ] - e0[ 0 ], e1[ 1 ] - e0[ 1 ] ) < 0.03;
-                lifted = arms->position[ 2 ] > normal.find( "arms" )->position[ 2 ] + 0.5;
+                // ramion (łapek) w budowie nie ma (Jan 2026-12-06) - podciągnięcie po uchwycie ramion na rurze
+                lifted = arms->position[ 2 ] > normal.find( "arms_bracket" )->position[ 2 ] + 0.5 && r.find( "arms" ) == nullptr;
             }
             auto const text3 { catenary::write_suspension( built ) };
             std::printf( "  w budowie: ucho na miejscu %d, linka krotka %d, ten sam koniec linki %d, podciagniety %d, naddatek %d\n", eye ? 1 : 0, shortcord ? 1 : 0, sameend ? 1 : 0, lifted ? 1 : 0, slack != nullptr ? 1 : 0 );
