@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 13:30)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 17:00)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,21 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 17:00 – zwiernik od liny, kausze płasko, półbramka, „usuń cały łańcuch” (exe NIESPRAWDZONE)
+- Zwiernik: na bocznej ścianie słupa PRZECIWNEJ do tej, z której przychodzi lina uszynienia (Jan: uszynienie z lewej - zwiernik
+  z prawej, przód do toru); końcówka 6160-07 normalną od ściany, 6830 na tylnym rogu po stronie zwiernika; linka zwiernika z ostatniego
+  punktu liny (`tails[standing].back().back()`).
+- Kausze (chomątówki) odciągów drutu przy izolatorze obrócone o 90° wokół osi linki - leżą płasko (`thimble_at(..., Flat)`).
+- Półbramka: zaznaczona ma suwak „Lico od osi toru” (przesuwa całą półbramkę w poprzek toru, jak przy bramkach,
+  `catenary_mast_face` / `catenary_gantry_shift`); zmiana wysokości półbramki przesuwa w pionie zwisy wiszące na dźwigarze
+  (podniesienie interpolowane wzdłuż dźwigara, w tej samej grupie undo).
+- Przęsło czteroslupowe: kotwa jednej sieci może stanąć na słupie drugiej sieci (wcześniej wykluczone słupy obu sieci - kotwy nie
+  kleiły się do istniejących słupów). OTWARTE: „słupy zerowe wstawiają się jakby zamienione miejscami” - czekam na kartę / screen.
+- Panel łańcucha: przycisk „Usuń cały łańcuch” - kotwienia końców i przewodu, słupy łańcucha (te, których nie ma żaden inny
+  łańcuch), sam łańcuch; jeden krok Ctrl+Z.
+- OTWARTE dalej: przeciąganie zwisów wzdłuż dźwigara; sieć w budowie bez linek z chomątami i uchwyty Z na rurze w powietrzu;
+  uszynienie przy przęśle naprężenia; uszynienie grupowe na betonach; śnieg bez rzeźby; temperatura przycina.
 
 ## START TUTAJ – 2026-12-06 15:00 – po przeglądzie Jana (24 punkty): poprawki i pytania (exe NIESPRAWDZONE)
 - Przyłącze 13-0885: dwie krzywe Béziera - z tulei zacisku i do tulei końcówki płasko wzdłuż ich osi (30% odległości), garb pośrodku

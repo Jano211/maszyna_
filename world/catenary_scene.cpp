@@ -2254,8 +2254,13 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         auto const into { span > 1e-6 ? ( to - from ) / span : glm::dvec3 { 0.0, 0.0, -1.0 } };
         // lina odciągu sieci przy słupie: kausza i 2 x 5270-3 (karty 43-0361 / 0362 / 0371 / 0372)
         auto const pulloffrope { pulloff && ( role == "rope" || role == "rope_upper" ) };
-        auto const thimble_at = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into ) {
+        auto const thimble_at = [ & ]( glm::dvec3 const &Eye, glm::dvec3 const &Into, bool const Flat = false ) {
             auto frame { cord_end_at( Eye, Into ) };
+            // na płasko: wkładka obrócona o 90 stopni wokół linki (Jan 2026-12-06: kausza liny odciągu przy uchu izolatora)
+            if( Flat ) {
+                auto const turned { glm::cross( frame.into, frame.side ) };
+                if( glm::length( turned ) > 1e-6 ) { frame.side = glm::normalize( turned ); }
+            }
             // drugie ucho w tym samym miejscu: przesunięte wzdłuż sworznia o grubość wkładki
             auto const pin { glm::cross( frame.into, frame.side ) };
             auto const taken { std::ranges::count_if( thimbles, [ &Eye ]( glm::dvec3 const &Other ) { return glm::length( Other - Eye ) < 0.01; } ) };
@@ -2282,7 +2287,8 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
             path.insert( path.end(), tail.begin(), tail.end() );
         }
         else if( dressed && false == passes_on( to, into * -1.0 ) ) {
-            auto end { thimble_at( to, into * -1.0 ) };
+            // lina odciągu sieci: koniec przy izolatorze (od słupa - "from") kausza na płasko
+            auto end { thimble_at( to, into * -1.0, pulloffrope ) };
             path.insert( path.end(), end.rbegin(), end.rend() );
         }
         else { path.push_back( to ); }
@@ -7691,35 +7697,35 @@ earthing_limiter( earthing_limiter_input const &Input, std::vector<catenary::can
     auto const reach { glm::length( toward ) };
     if( reach < kHalfGauge + 0.5 ) { return; }
     toward = toward * ( 1.0 / reach );
-    // ściana słupa ze zwiernikiem i przewodem: tylna, od toru (Jan 2026-12-06)
-    auto const out { toward * -1.0 };
-    auto const thick = [ pole ]( double const Height ) { return pole->width > 0.0 ? pole->width : pole->depth( Height ); };
+    // osie słupa z jego kierunku (wzdłuż toru = X układu słupa), w poprzek - w stronę toru
+    glm::dvec3 alongtrack { -std::cos( place.heading ), 0.0, std::sin( place.heading ) };
+    glm::dvec3 totrack { std::sin( place.heading ), 0.0, std::cos( place.heading ) };
+    if( glm::dot( totrack, toward ) < 0.0 ) { totrack = -totrack; }
+    // Jan 2026-12-06: zwiernik na bocznej ścianie słupa, po przeciwnej stronie niż wchodzi lina uszynienia (lina z lewej - zwiernik
+    // z prawej), przodem do toru
+    auto const out { glm::dot( Input.rope_end - place.origin, alongtrack ) > 0.0 ? -alongtrack : alongtrack };
+    auto const across = [ pole ]( double const Height ) { return pole->depth( Height ) > 0.0 ? pole->depth( Height ) : pole->width; };
+    auto const along = [ pole ]( double const Height ) { return pole->width > 0.0 ? pole->width : pole->depth( Height ); };
     auto &solid { Input.earthing.limiters[ Input.standing ] };
     auto const height { Input.rope_end.y - place.origin.y - kLimiterBelow };
-    auto const center { place.origin + out * ( 0.5 * thick( height ) + kLimiterOut ) + up * height };
-    // wspornik 6810 od tylnej ściany słupa i zwiernik 7360 (bryły)
-    add_box( solid, place.origin + out * ( 0.5 * thick( height ) + 0.5 * kLimiterOut ) + up * ( height + 0.10 ), out, kLimiterOut, 0.04 );
+    auto const center { place.origin + out * ( 0.5 * along( height ) + kLimiterOut ) + up * height };
+    // wspornik 6810 od bocznej ściany słupa i zwiernik 7360 (bryły)
+    add_box( solid, place.origin + out * ( 0.5 * along( height ) + 0.5 * kLimiterOut ) + up * ( height + 0.10 ), out, kLimiterOut, 0.04 );
     add_box( solid, center, up, 0.20, 0.10 );
     // przyłącze od zacisku końcowego liny do góry zwiernika
     auto const top { center + up * 0.10 };
     add_tube( solid, std::vector<glm::dvec3> { Input.rope_end, Input.rope_end + ( top - Input.rope_end ) * 0.5 - up * 0.15, top }, kLimiterCable );
-    // z dołu: końcówka 6160-7 na zacisku zwiernika, przewód w dół po czole słupa
+    // z dołu: końcówka 6160-7 na zacisku zwiernika, przewód w dół po ścianie słupa
     auto const bottom { center - up * 0.10 };
-    auto const cable { limiter_lug( "6160-07", bottom, toward, up * -1.0, place, Parts ) };
-    // przewód i uchwyty 6830 na rogu tylnej ściany (Jan 2026-12-06: były w osi słupa), od strony, z której przychodzi lina
-    auto side { glm::cross( up, out ) };
-    side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : glm::dvec3 { 1.0, 0.0, 0.0 };
-    if( glm::dot( Input.rope_end - place.origin, side ) < 0.0 ) { side = -side; }
-    auto const across = [ pole ]( double const Height ) { return pole->depth( Height ) > 0.0 ? pole->depth( Height ) : pole->width; };
-    auto const along = [ pole ]( double const Height ) { return pole->width > 0.0 ? pole->width : pole->depth( Height ); };
-    // uchwyty 6830 co 1 m od 0,5 m pod zwiernikiem w dół, nie niżej niż 0,3 m nad główką: zero modelu na rogu słupa (model obejmuje
-    // róg, -Y od słupa; Jan 2026-12-06: obrócony o 90 stopni w lewo patrząc z góry - X modelu wzdłuż ściany), przewód w punkcie "wire"
+    auto const cable { limiter_lug( "6160-07", bottom, out * -1.0, up * -1.0, place, Parts ) };
+    // uchwyty 6830 co 1 m od 0,5 m pod zwiernikiem w dół, nie niżej niż 0,3 m nad główką: zero modelu na tylnym rogu tej ściany (model
+    // obejmuje róg, -Y od ściany, X wzdłuż niej - ułożenie, które Jan uznał na ścianie od toru), przewód w punkcie "wire"
     glm::dvec3 wire { -0.0128, -0.0734, 0.0 };
     fitting_point( "6830-01", "wire", wire );
     auto const z { up };
     auto const x { glm::cross( z, out ) }, y { out * -1.0 };
     auto const corner = [ & ]( double const Height ) {
-        return place.origin + out * ( 0.5 * across( Height ) ) + side * ( 0.5 * along( Height ) ) + up * Height; };
+        return place.origin + out * ( 0.5 * along( Height ) ) - totrack * ( 0.5 * across( Height ) ) + up * Height; };
     auto const lane = [ & ]( double const Height ) { return corner( Height ) + x * wire.x + y * wire.y; };
     std::vector<glm::dvec3> path { cable, cable - up * kCordStraight, lane( height - 0.35 ) };
     for( int k = 0; k < kLimiterClips; ++k ) {
