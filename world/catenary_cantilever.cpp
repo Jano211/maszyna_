@@ -2466,49 +2466,99 @@ public:
         return true;
     }
     bool role_given( std::string const &Role ) const { return has_role( Role ); }
-    // wskaźnik We na wysięgniku (karta 13-2100, użytkownik 2026-11-30): tablica pionowo, dolny otwór w uchu obejmy Foot na wysięgu
-    // pomocniczym, górny (Height wyżej) w uchu uchwytu Top na ukośniku; położenie wynika z odstępu między nimi. Facing: +1 - lico
-    // w +X wysięgnika, -1 - w -X. Części: "sign" (model Model spoza katalogu części, względem katalogu modeli), "sign_clamp", "sign_cord_clamp"
-    bool place_sign( double const Facing, double const Height, std::string const &Model, std::string const &Foot, std::string const &Top, std::string &Reason ) {
-        auto const strutline { m_lines.find( "strut" ) }, steadyline { m_lines.find( "steady" ) };
-        auto const *strut { m_result.find( "strut" ) }, *steady { m_result.find( "steady" ) };
-        auto const *footpart { m_catalog.part( Foot ) }, *toppart { m_catalog.part( Top ) };
-        if( strutline == m_lines.end() || steadyline == m_lines.end() || strut == nullptr || steady == nullptr ) { Reason = "it needs a strut and a steady arm"; return false; }
-        if( footpart == nullptr || toppart == nullptr ) { Reason = "parts " + Foot + " / " + Top + " missing from the catalogue"; return false; }
-        auto const &S { strutline->second };
-        auto const &T { steadyline->second };
-        // S.o - S.n*e2 + S.d*s = T.o + T.n*e1 + (0, H) + T.d*t
-        auto const R { T.origin + T.normal * footpart->eye + vec2 { 0.0, Height } - S.origin + S.normal * toppart->eye };
+    // wskaźnik We na wysięgniku (karta 13-2100, użytkownik 2026-11-30): tablica pionowo między dwoma członami, na płaskowniku 20 x 2 mm
+    // od ucha dolnego uchwytu do ucha górnego (Jan 2026-12-06: tablica nie ma z tyłu mocowań i lewitowała); położenie wynika z odstępu
+    // członów. Pod ukośnikiem: obejma Foot na wysięgu pomocniczym i uchwyt Top na ukośniku; Above - nad nim: uchwyt Top na ukośniku,
+    // u góry drugi na rurze odciągu, a na pręcie (6007) płaskownik zagięty w hak. Facing: +1 - lico w +X wysięgnika, -1 - w -X.
+    // Części: "sign" (model Model spoza katalogu części, względem katalogu modeli), "sign_clamp", "sign_cord_clamp", "sign_bar" (bez
+    // modelu: zero w dolnym końcu, X - szerokość, -Y - lico, scale: promień osi haka albo 0, wznios pręta na metr X, długość)
+    struct sign_input {
+        double facing { 1.0 };
+        bool above { false };
+        double romb { 0.762 };          // wysokość rombu i całej tablicy (z tabliczką nad rombem), tył tablicy za zerem modelu
+        double height { 0.762 };
+        double back { 0.0 };
+        std::string model, foot, top;
+    };
+    bool place_sign( sign_input const &Sign, std::string &Reason ) {
+        // cała tablica z zapasem na uszy uchwytów; bez zapasu; z tabliczką nad rombem obok górnego członu (4 cm od osi rur)
+        if( place_sign_at( Sign, Sign.height + 2.0 * kSignMargin, kSignMargin, 0.0, Reason ) ) { return true; }
+        if( place_sign_at( Sign, Sign.height, 0.0, 0.0, Reason ) ) { return true; }
+        return Sign.romb < Sign.height && place_sign_at( Sign, Sign.romb, 0.0, 0.039, Reason );
+    }
+
+private:
+    static constexpr double kSignMargin { 0.03 };       // m od ucha uchwytu do rogu tablicy
+    static constexpr double kSignBarEnd { 0.015 };      // m płaskownika za osią ucha
+    static constexpr double kSignBarHalf { 0.001 };     // m, pół grubości płaskownika
+    static constexpr double kSignRod { 0.0069 };        // m, promień pręta odciągu 6007 (z modelu)
+
+    // uchwyty w odstępie Gap (ucho - ucho), dolny róg tablicy Low nad dolnym uchem, płaskownik Aside od osi rur w stronę lica
+    bool place_sign_at( sign_input const &Sign, double const Gap, double const Low, double const Aside, std::string &Reason ) {
+        std::string const lowerrole { Sign.above ? "strut" : "steady" };
+        std::string const upperrole { Sign.above ? "stay" : "strut" };
+        auto const lowerline { m_lines.find( lowerrole ) };
+        auto const upperline { m_lines.find( upperrole ) };
+        auto const *lowertube { m_result.find( lowerrole ) };
+        auto const *uppertube { m_result.find( upperrole ) };
+        auto const *footpart { m_catalog.part( Sign.above ? Sign.top : Sign.foot ) };
+        auto const *toppart { m_catalog.part( Sign.top ) };
+        if( lowerline == m_lines.end() || upperline == m_lines.end() || lowertube == nullptr || uppertube == nullptr ) {
+            Reason = Sign.above ? "it needs a strut and a stay" : "it needs a strut and a steady arm";
+            return false;
+        }
+        if( footpart == nullptr || toppart == nullptr ) { Reason = "parts " + Sign.foot + " / " + Sign.top + " missing from the catalogue"; return false; }
+        auto const *upperpart { m_catalog.part( uppertube->part ) };
+        auto const hook { Sign.above && ( upperpart == nullptr || upperpart->radius < 0.025 ) };     // pręt, nie rura 60 mm
+        auto const &S { upperline->second };
+        auto const &T { lowerline->second };
+        auto const eye { hook ? 0.0 : toppart->eye };
+        // S.o - S.n*e2 + S.d*s = T.o + T.n*e1 + (0, Gap) + T.d*t
+        auto const R { T.origin + T.normal * footpart->eye + vec2 { 0.0, Gap } - S.origin + S.normal * eye };
         auto const determinant { T.direction.y * S.direction.z - S.direction.y * T.direction.z };
-        if( std::abs( determinant ) < 1e-6 ) { Reason = "the strut and the steady arm are parallel"; return false; }
+        if( std::abs( determinant ) < 1e-6 ) { Reason = "the " + lowerrole + " and the " + upperrole + " are parallel"; return false; }
         auto const s { ( T.direction.y * R.z - R.y * T.direction.z ) / determinant };
         auto const t { ( S.direction.y * R.z - S.direction.z * R.y ) / determinant };
-        auto const top { S.at( s ) }, foot { T.at( t ) };
-        // na samych rurach (położenie względem początku części)
-        auto const on = [ this ]( cantilever_placement const &Tube, line const &Line, vec2 const &Point ) {
-            auto const along { dot( Point - vec2 { Tube.position[ 1 ], Tube.position[ 2 ] }, Line.direction ) };
-            auto const *tube { m_catalog.part( Tube.part ) };
-            return tube != nullptr && along >= 0.0 && along <= tube->length;
-        };
-        if( false == on( *steady, T, foot ) ) { Reason = "the gap between the strut and the steady arm never fits the plate on the steady arm"; return false; }
-        if( false == on( *strut, S, top ) ) { Reason = "the clamp would be off the strut"; return false; }
-        put( place( "sign_cord_clamp", footpart->name, foot, T.normal, rest_axis( "+z" ) ) );
-        put( place( "sign_clamp", toppart->name, top, S.normal * -1.0, rest_axis( "-z" ) ) );
+        auto const top { S.at( s ) };
+        auto const foot { T.at( t ) };
+        if( false == on_tube( *lowertube, T, foot ) ) { Reason = "the gap between the " + lowerrole + " and the " + upperrole + " never fits the plate on the " + lowerrole; return false; }
+        if( false == on_tube( *uppertube, S, top ) ) { Reason = "the clamp would be off the " + upperrole; return false; }
+        put( place( "sign_cord_clamp", footpart->name, foot, T.normal, rest_axis( Sign.above ? "-z" : "+z" ) ) );
+        if( false == hook ) { put( place( "sign_clamp", toppart->name, top, S.normal * -1.0, rest_axis( "-z" ) ) ); }
+        auto const low { foot + T.normal * footpart->eye };
+        // hak: płaskownik przechodzi obok pręta, od strony lica
+        auto const aside { hook ? std::max( Aside, kSignRod + kSignBarHalf ) : Aside };
+        double const turned[ 9 ] { 0.0, -Sign.facing, 0.0, Sign.facing, 0.0, 0.0, 0.0, 0.0, 1.0 };
+        cantilever_placement bar;
+        bar.role = "sign_bar";
+        bar.part = "sign_bar";
+        bar.position[ 0 ] = Sign.facing * aside;
+        bar.position[ 1 ] = low.y;
+        bar.position[ 2 ] = low.z - kSignBarEnd;
+        std::copy( std::begin( turned ), std::end( turned ), std::begin( bar.rotation ) );
+        bar.scale[ 0 ] = hook ? aside : 0.0;
+        bar.scale[ 1 ] = hook && std::abs( S.direction.y ) > 1e-6 ? Sign.facing * S.direction.z / S.direction.y : 0.0;
+        bar.scale[ 2 ] = Gap + kSignBarEnd + ( hook ? 0.0 : kSignBarEnd );
+        m_result.parts.push_back( bar );
         cantilever_placement plate;
         plate.role = "sign";
         plate.part = "sign";
-        plate.model = Model;
-        auto const eye { foot + T.normal * footpart->eye };
-        // tablica przed uszami uchwytów, po stronie lica; 4 cm od osi rur (Jan 2026-11-30: tabliczka nad rombem wersji b/c wchodziła
-        // w ukośnik, rura 6001 ma promień 3 cm)
-        plate.position[ 0 ] = Facing * 0.04;
-        plate.position[ 1 ] = eye.y;
-        plate.position[ 2 ] = eye.z;
-        double const turned[ 9 ] { 0.0, -Facing, 0.0, Facing, 0.0, 0.0, 0.0, 0.0, 1.0 };
+        plate.model = Sign.model;
+        plate.position[ 0 ] = Sign.facing * ( aside + kSignBarHalf + Sign.back );
+        plate.position[ 1 ] = low.y;
+        plate.position[ 2 ] = low.z + Low;
         std::copy( std::begin( turned ), std::end( turned ), std::begin( plate.rotation ) );
         m_result.parts.push_back( plate );
         return true;
     }
+    // punkt członu na samej rurze / pręcie (położenie względem początku części)
+    bool on_tube( cantilever_placement const &Tube, line const &Line, vec2 const &Point ) const {
+        auto const along { dot( Point - vec2 { Tube.position[ 1 ], Tube.position[ 2 ] }, Line.direction ) };
+        auto const *tube { m_catalog.part( Tube.part ) };
+        return tube != nullptr && along >= 0.0 && along <= tube->length;
+    }
+
+public:
     // kroki dokładane do gotowego wysięgnika: gdy się nie złożą, wysięgnik zostaje bez nich (części i uwagi sprzed),
     // z jedną uwagą Reason i przyczyną
     bool run_optional( std::vector<cantilever_step> const &Steps, std::string const &Reason ) {
@@ -2593,7 +2643,16 @@ bool solve_cantilever_once( cantilever_catalog const &Catalog, cantilever_scheme
         };
         std::string reason;
         auto const parts { Result.parts };
-        if( false == builder.place_sign( sign->second == "-1" ? -1.0 : 1.0, std::stod( given( "#sign_height", "0.762" ) ), given( "#sign_model", "" ), given( "sign_cord_clamp", "4210-02" ), given( "sign_clamp", "4760-01" ), reason ) ) {
+        assembler::sign_input plate;
+        plate.facing = sign->second == "-1" ? -1.0 : 1.0;
+        plate.above = given( "#sign_above", "0" ) == "1";
+        plate.height = std::stod( given( "#sign_height", "0.762" ) );
+        plate.romb = std::stod( given( "#sign_romb", std::to_string( plate.height ) ) );
+        plate.back = std::stod( given( "#sign_bulge", "0" ) );
+        plate.model = given( "#sign_model", "" );
+        plate.foot = given( "sign_cord_clamp", "4210-02" );
+        plate.top = given( "sign_clamp", "4760-01" );
+        if( false == builder.place_sign( plate, reason ) ) {
             Result.parts = parts;
             Result.warnings.push_back( "cantilever " + label + ": the indicator doesn't fit, left out (" + reason + ")" );
         }

@@ -522,6 +522,8 @@ struct catenary_editor
 	void render_catenary_gantry_placing();
 	void render_catenary_gantry_selected(bool Semi);
 	void render_catenary_semi_placing();
+	void render_catenary_ground_ui();
+	void render_catenary_middle_button(std::size_t Chain);
 	void render_catenary_anchors_page();
 	// the ground under the middle anchor rope left lying, from the ground of the scenery (entry middle_ground); false - none found
 	bool middle_rope_ground(std::size_t Chain, catenary::chain &Data);

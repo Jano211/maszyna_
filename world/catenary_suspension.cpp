@@ -600,16 +600,18 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
             }
             else if( key == "sign" ) {
                 auto const *kind { list.empty() ? nullptr : sign_named( list[ 0 ] ) };
-                auto good_sign { kind != nullptr && list.size() <= 3 };
+                auto good_sign { kind != nullptr && list.size() <= 4 };
                 entry.sign_skin = 1;
                 entry.sign_back = false;
+                entry.sign_above = false;
                 for( std::size_t k = 1; good_sign && k < list.size(); ++k ) {
                     if( list[ k ] == "back" && false == entry.sign_back ) { entry.sign_back = true; }
+                    else if( list[ k ] == "above" && false == entry.sign_above ) { entry.sign_above = true; }
                     else if( k == 1 && list[ k ].size() == 1 && list[ k ][ 0 ] >= '1' && list[ k ][ 0 ] - '0' <= sign_skins( *kind ) ) { entry.sign_skin = list[ k ][ 0 ] - '0'; }
                     else { good_sign = false; }
                 }
                 if( good_sign ) { entry.sign = list[ 0 ]; }
-                else { report( entry.name, "\"sign\" needs an indicator (we1, we2a, we3a, we4a-c, we8a-c, we9a-b), then optionally the texture variant and \"back\"" ); entry.sign.clear(); good = false; }
+                else { report( entry.name, "\"sign\" needs an indicator (we1, we2a, we3a, we4a-c, we8a-c, we9a-b), then optionally the texture variant, \"back\" and \"above\"" ); entry.sign.clear(); good = false; }
             }
             else if( key == "arrester_lead_at" ) {
                 if( list.size() != 1 || false == to_number( list[ 0 ], entry.arrester_lead_at ) || std::abs( entry.arrester_lead_at ) < 0.3 || std::abs( entry.arrester_lead_at ) > 10.0 ) {
@@ -792,7 +794,7 @@ std::string write_suspension( suspension const &Entry ) {
     if( Entry.stay_hole != 0 ) { text += " stay_hole " + std::to_string( Entry.stay_hole ); }
     if( false == Entry.cord_band.empty() ) { text += " cord_band " + Entry.cord_band + " " + number( Entry.cord_band_at, 3 ); }
     if( false == Entry.pull_from.empty() ) { text += " pull_from " + Entry.pull_from; }
-    if( false == Entry.sign.empty() ) { text += " sign " + Entry.sign + ( Entry.sign_skin > 1 ? " " + std::to_string( Entry.sign_skin ) : std::string() ) + ( Entry.sign_back ? " back" : "" ); }
+    if( false == Entry.sign.empty() ) { text += " sign " + Entry.sign + ( Entry.sign_skin > 1 ? " " + std::to_string( Entry.sign_skin ) : std::string() ) + ( Entry.sign_back ? " back" : "" ) + ( Entry.sign_above ? " above" : "" ); }
     return text + " endsuspension";
 }
 

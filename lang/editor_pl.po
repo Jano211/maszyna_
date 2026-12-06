@@ -14388,6 +14388,7 @@ msgstr "Rysuje zdjęcia jako część sceny, więc tory, modele i teren przed ni
 
 msgid "Poles and gantries"
 msgstr "Słupy i bramki"
+
 msgid "No pole: the catalogue (data/traction_cantilevers.txt, data/traction_supports.txt) isn't loaded or has no poles"
 msgstr "Brak słupa: katalog (data/traction_cantilevers.txt, data/traction_supports.txt) nie jest wczytany albo nie ma w nim słupów"
 
@@ -14531,6 +14532,7 @@ msgstr "5 - sieć jednodrutowa, ramiona lekkie, hk 1,70"
 
 msgid "Angle the textures of the chosen material are turned by, on every chunk painted with it.\nCtrl+click to type it. To have the material turned in one place only, fill it there with an angle of its own."
 msgstr "Kąt obrotu tekstur wybranego materiału na każdym kaflu nim malowanym.\nCtrl+klik, żeby wpisać. Żeby obrócić materiał tylko w jednym miejscu, wypełnij je materiałem z własnym kątem."
+
 msgid "Poles with cantilevers by the track, the card chosen from the catalogue by the distance of the pole; the spans checked against the catalogue"
 msgstr "Słupy z wysięgnikami przy torze, karta z katalogu dobierana z odległości słupa; przęsła sprawdzane z tablicami katalogu"
 
@@ -14581,6 +14583,7 @@ msgid_plural "Grade lines: %zu fitted, %zu tracks left"
 msgstr[0] "Niwelety: dopasowano %zu, został %zu tor"
 msgstr[1] "Niwelety: dopasowano %zu, zostały %zu tory"
 msgstr[2] "Niwelety: dopasowano %zu, zostało %zu torów"
+
 msgid "Wires"
 msgstr "Druty"
 
@@ -14832,6 +14835,7 @@ msgstr "zmieniony, niezapisany"
 
 msgid "Pick a memory cell from the list to set what's in it"
 msgstr "Wybierz komórkę pamięci z listy, aby ustawić jej zawartość"
+
 msgid "worn"
 msgstr "przejściowe"
 
@@ -15761,8 +15765,8 @@ msgstr "Od osi toru, na przemian w obie strony: do 0,30 m, ponad 160 km/h do 0,2
 msgid "Stagger on a curve, outwards (m)"
 msgstr "Odsuw na łuku, na zewnątrz (m)"
 
-msgid "To the outside of the curve at every pole, up to 0.30 m (Iet-107 7.4.2.1); the span on the curve no longer than lets the wires be tangent to the track axis in its middle: 2 sqrt(2 R z)"
-msgstr "Na zewnątrz łuku przy każdym słupie, do 0,30 m (Iet-107 7.4.2.1); przęsło na łuku nie dłuższe, niż pozwala na przebieg przewodów po stycznej do osi toru w jego środku: 2 √(2 R z)"
+msgid "To the outside of the curve at every pole, up to 0.40 m (card 0008), over 160 km/h up to 0.30 m (Iet-107 7.4.2.1); the longest span on the curve goes by the largest stagger: 2 sqrt(2 R z)"
+msgstr "Na zewnątrz łuku przy każdym słupie, do 0,40 m (karta 0008), powyżej 160 km/h do 0,30 m (Iet-107 7.4.2.1); najdłuższe przęsło na łuku wynika z największego odsuwu: 2 √(2 R z)"
 
 msgid "Next pole: the wires on the other side of the track than at %s"
 msgstr "Następny słup: przewody po drugiej stronie toru niż przy %s"
@@ -15812,8 +15816,8 @@ msgstr "Wpisane cyfry: przęsło następnego słupa (np. 62, potem LPM przy torz
 msgid "type the span from the last pole, LMB by the track places the pole there"
 msgstr "wpisz przęsło od ostatniego słupa, LPM przy torze stawia tam słup"
 
-msgid "Iet-107 allows up to %.2f m here"
-msgstr "Iet-107 dopuszcza tu najwyżej %.2f m"
+msgid "Up to %.2f m is allowed here"
+msgstr "Dopuszczalne jest tu najwyżej %.2f m"
 
 msgid "Towards the pole: a short cantilever; away from it: a long one. On a straight the wires zigzag, on a curve they go to its outside"
 msgstr "Do słupa: wysięgnik krótki; od słupa: długi. Na prostej przewody idą zygzakiem, na łuku na zewnątrz łuku"
@@ -15884,8 +15888,8 @@ msgstr "Bez uwag"
 msgid "Click: select the pole and fly to it"
 msgstr "Kliknij: zaznacz słup i przeleć do niego"
 
-msgid "%s: stagger %.2f m, more than the %.2f m allowed (Iet-107 %s)"
-msgstr "%s: odsuw %.2f m, więcej niż dopuszczalne %.2f m (Iet-107 %s)"
+msgid "%s: stagger %.2f m, more than the %.2f m allowed (%s)"
+msgstr "%s: odsuw %.2f m, więcej niż dopuszczalne %.2f m (%s)"
 
 msgid "%s: on a curve the wires go to its outside (Iet-107 3.3.4.4)"
 msgstr "%s: na łuku przewody idą na zewnątrz łuku (Iet-107 3.3.4.4)"
@@ -17815,6 +17819,12 @@ msgstr "Wariant tekstury tablicy: 1 to nowa, kolejne starsze"
 msgid "Indicator facing the other way"
 msgstr "Wskaźnik licem w drugą stronę"
 
+msgid "Indicator above the strut"
+msgstr "Wskaźnik nad ukośnikiem"
+
+msgid "Between the strut and its stay: in a clamp on a tube stay, hooked over a rod stay. Off: as on the card, between the steady arm and the strut"
+msgstr "Między ukośnikiem a jego odciągiem: na rurze w uchwycie, na pręcie płaskownik zagięty w hak. Wyłączone: jak na karcie, między wysięgiem pomocniczym a ukośnikiem"
+
 msgid "%s (old power source)"
 msgstr "%s (stary zasilacz)"
 
@@ -18114,3 +18124,21 @@ msgstr "A wysięgnika na zwisie (m)"
 
 msgid "From the face of the drop to the track axis: the drop is moved along the beam to it and the card goes by it. Ctrl+click types a value"
 msgstr "Od lica zwisu do osi toru: zwis staje na dźwigarze w tej odległości i według niej idzie karta. Ctrl+klik - wpisanie wartości"
+
+msgid "No pole selected"
+msgstr "Żaden słup nie jest zaznaczony"
+
+msgid "Selected pole: %s"
+msgstr "Zaznaczony słup: %s"
+
+msgid "Remove the middle anchor"
+msgstr "Usuń kotwienie środkowe"
+
+msgid "Middle anchor on this pole"
+msgstr "Kotwienie środkowe na tym słupie"
+
+msgid "The other way"
+msgstr "Na drugą stronę"
+
+msgid "The guy on the opposite side of the pole"
+msgstr "Odciąg po przeciwnej stronie słupa"

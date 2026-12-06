@@ -179,10 +179,11 @@ int main() {
         catenary::suspension_file file; std::vector<std::string> errors;
         catenary::parse_suspensions( words(
             "node 1000 0 s1 suspension support slup_1 contact p1 sign we9b 3 back endsuspension "
-            "node 1000 0 s2 suspension support slup_2 contact p1 sign we4a endsuspension "
+            "node 1000 0 s2 suspension support slup_2 contact p1 sign we4a above endsuspension "
             "node 1000 0 s3 suspension support slup_3 contact p1 endsuspension" ), "we.scm", file, errors );
         auto good { errors.empty() && file.entries.size() == 3 && file.entries[ 0 ].sign == "we9b" && file.entries[ 0 ].sign_skin == 3 && file.entries[ 0 ].sign_back
-            && file.entries[ 1 ].sign == "we4a" && file.entries[ 1 ].sign_skin == 1 && false == file.entries[ 1 ].sign_back && file.entries[ 2 ].sign.empty()
+            && file.entries[ 1 ].sign == "we4a" && file.entries[ 1 ].sign_skin == 1 && false == file.entries[ 1 ].sign_back && file.entries[ 1 ].sign_above && false == file.entries[ 0 ].sign_above
+            && catenary::write_suspension( file.entries[ 1 ] ).find( " sign we4a above" ) != std::string::npos && file.entries[ 2 ].sign.empty()
             && catenary::write_suspension( file.entries[ 2 ] ).find( "sign" ) == std::string::npos };
         std::string written;
         for( auto const &entry : file.entries ) { written += catenary::write_suspension( entry ) + " "; }
