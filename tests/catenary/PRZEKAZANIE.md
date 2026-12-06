@@ -16,6 +16,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   wskaźnika i górne mocowanie: na nieprzechylnych z rurą u góry - ta sama obejma co ukośnika, na przechylnych - „coś wymyśl, może
   linką obwiąż”. Pytania wysłane (bez odpowiedzi): gdzie lewituje (karty), czy brak obejmy 4760 czy tablica nie sięga ucha, skąd dokąd
   linka, czego chwyta się tablica na przechylnych.
+  DECYZJA JANA (2026-12-06 18:27): nie linka - wskaźniki nie mają z tyłu mocowań, więc między górnym a dolnym mocowaniem wskaźnika
+  proceduralny płaskownik 20 x 2 mm (od ucha dolnej obejmy do ucha górnej), a tablica We dosunięta do jego czoła (lico tablicy
+  przed płaskownikiem, zamiast dzisiejszych 4 cm od osi rur). Górne mocowanie: na nieprzechylnych ta sama obejma co ukośnika
+  (4760-01), na przechylnych - do ustalenia (Jan: „może linką obwiąż”).
 - Czekają odpowiedzi Jana: pół pętli linki podwiązania (screen, stan łańcucha), linka V na słupie zerowym od strony kotwy (który
   łańcuch, karta), mocowanie uszynienia na betonach (ESN-2141 / 2510 / 2635A?), odległość słupów od miejsca kotwy z karty.
 
