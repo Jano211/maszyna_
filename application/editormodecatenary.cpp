@@ -4362,8 +4362,13 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 		forward = -forward;
 	auto const side{first.side};
 	auto const file{catenary_continue_file()};
-	// the network A towards the pole on the crossing poles, B away from it (swapped: the other way round)
+	// the network A towards the pole on the crossing poles, B away from it (swapped: the other way round); only where both work
+	// (the middle pole of 13-0062-35)
 	bool const towardnet[2]{false == tool.overlap_swap, tool.overlap_swap};
+	// elsewhere by the role: the wire going on to its anchor (lifted) on the side of the pole, as the anchors stand there, the working one
+	// on the side of the track (Jan 2026-12-06, 13-0062-30: on K1 they were swapped - A worked by the pole, B came from its anchor
+	// across it); swapped: the other way round
+	auto const toward_of = [&tool](catenary::overlap_role const Role) { return (Role == catenary::overlap_role::lift) != tool.overlap_swap; };
 	// the settings of the panel stay as they were after the overlap (nothing of the template leaks into the next poles)
 	auto const saved_panel{panel_save()};
 	auto const saved_own{tool.stagger_own};
@@ -4427,8 +4432,9 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 		else
 			group("t_tube_swing");
 		tool.stagger_own = true;
-		catenary_compose(place.spot, tool.clearance, card.stagger, towardnet[working]);
-		if (both && a == catenary::overlap_role::work && b == catenary::overlap_role::work)
+		auto const bothwork{both && a == catenary::overlap_role::work && b == catenary::overlap_role::work};
+		catenary_compose(place.spot, tool.clearance, card.stagger, bothwork ? towardnet[working] : toward_of(pole.net[working]));
+		if (bothwork)
 		{
 			place.upper = place.spot;
 			catenary_compose(place.upper, tool.clearance, card.stagger, towardnet[1]);
@@ -4746,7 +4752,7 @@ void catenary_editor::render_catenary_overlap_template()
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("swap the networks"), &tool.overlap_swap);
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("Off: the incoming network towards the pole on the crossing poles, the outgoing one away from it; on: the other way round"));
+		ImGui::SetTooltip("%s", STR_C("Off: on the crossing poles the wire going on to its anchor by the pole, the working one by the track (on the middle pole with both working the incoming network by the pole); on: the other way round"));
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("the other way"), &tool.overlap_reverse);
 	if (ImGui::IsItemHovered())

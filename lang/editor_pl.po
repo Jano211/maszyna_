@@ -16675,8 +16675,8 @@ msgstr "Izolatory w przewodach i linie schodzących do kotwień przy słupach kr
 msgid "swap the networks"
 msgstr "zamień sieci"
 
-msgid "Off: the incoming network towards the pole on the crossing poles, the outgoing one away from it; on: the other way round"
-msgstr "Wyłączone: na słupach krzyżowych sieć dochodząca od strony słupa, wychodząca od toru; włączone: na odwrót"
+msgid "Off: on the crossing poles the wire going on to its anchor by the pole, the working one by the track (on the middle pole with both working the incoming network by the pole); on: the other way round"
+msgstr "Wyłączone: na słupach krzyżowych przewód idący dalej do swojego kotwienia od strony słupa, pracujący od strony toru (na słupie środkowym, gdzie pracują oba, sieć dochodząca od strony słupa); włączone: na odwrót"
 
 msgid "the other way"
 msgstr "w drugą stronę"
