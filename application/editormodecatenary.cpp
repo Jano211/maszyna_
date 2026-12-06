@@ -9489,6 +9489,15 @@ void catenary_editor::render_catenary_cantilever_ui()
 					ImGui::SetTooltip("%s", STR_C("A new pole by a switch (by the track of a switch or close to it) gets the face 4.00 m from the track axis whatever is set above; elsewhere the face set above"));
 			}
 		}
+		// on drops of a gantry / semi-gantry (Jan 2026-12-06): A of the next cantilever - the drop goes along the beam to it; before only
+		// after placing ("No card for A = 2.83" with nothing to change it)
+		else if (tool.gantry_selected >= 0 && tool.gantry_hang == 0)
+		{
+			changed |= ImGui::SliderFloat(STR_C("A of the cantilever on the drop (m)"), &tool.clearance, 0.50f, 4.50f, "%.2f");
+			tool.clearance = snapped(tool.clearance, 0.01f);
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", STR_C("From the face of the drop to the track axis: the drop is moved along the beam to it and the card goes by it. Ctrl+click types a value"));
+		}
 		std::string const bendnames[] = {STR("by the track"), STR("straight"), STR("arc")};
 		char const *const bends[] = {bendnames[0].c_str(), bendnames[1].c_str(), bendnames[2].c_str()};
 		if (ImGui::Combo(STR_C("Cards for"), &tool.bend, bends, 3))

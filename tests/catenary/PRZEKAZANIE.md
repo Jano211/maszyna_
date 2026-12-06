@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 20:45)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 21:00)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 21:00 – suwak A wysięgnika na zwisie (exe NIESPRAWDZONE)
+- Zaznaczona bramka / półbramka, „Na zwisach”: suwak „A wysięgnika na zwisie” (tool.clearance, 0,50–4,50) w „Słup i karta”; dotąd
+  na stronach bramek suwak lica był ukryty i A brało się z ostatniego lica (Jan: 2,83 m, „nie ma takiego” bez możliwości zmiany).
 
 ## START TUTAJ – 2026-12-06 20:45 – sama lina: przęsło z pełnego opisu, kotwienia; w budowie bez łapek (exe NIESPRAWDZONE)
 - Sama lina nośna: nosiciel z `span_body` (wieszaki, naciąg, rozstaw, odciągi jak w całej sieci; bez `parallel`, `rope2` w dół), bo
