@@ -18075,3 +18075,6 @@ msgstr "Ustawienia renderera"
 
 msgid "The windows of the renderer settings that used to open together with the headlight configuration, each on its own"
 msgstr "Okna ustawień renderera, które kiedyś otwierały się razem z konfiguracją reflektorów, każde osobno"
+
+msgid "Gantry removed"
+msgstr "Bramka usunięta"

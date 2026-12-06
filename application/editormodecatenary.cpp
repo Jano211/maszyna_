@@ -5643,6 +5643,23 @@ bool catenary_editor::catenary_delete_selected()
 		tool.status = STR("Anchor removed");
 		return true;
 	}
+	// the gantry / semi-gantry selected on its page (Jan 2026-12-06: Delete didn't take it, only the button did)
+	if (tool.selected < 0 && (tool.page == 1 || tool.page == 4) && tool.gantry_selected >= 0)
+	{
+		auto const *gantry{catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected))};
+		if (gantry == nullptr)
+			return false;
+		catenary_change change;
+		change.group = ++tool.group;
+		change.gantry = true;
+		change.index = static_cast<std::size_t>(tool.gantry_selected);
+		change.gantry_before = *gantry;
+		tool.undo.push_back(change);
+		catenary_gantry_remove(static_cast<std::size_t>(tool.gantry_selected));
+		tool.gantry_selected = -1;
+		tool.status = STR("Gantry removed");
+		return true;
+	}
 	if (tool.selected < 0)
 		return false;
 	auto const index{static_cast<std::size_t>(tool.selected)};
