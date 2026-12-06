@@ -18108,3 +18108,9 @@ msgstr "Odciągu pomocniczego jeszcze nie ma"
 
 msgid "working, with the weights"
 msgstr "pracujące, z ciężarami"
+
+msgid "A of the cantilever on the drop (m)"
+msgstr "A wysięgnika na zwisie (m)"
+
+msgid "From the face of the drop to the track axis: the drop is moved along the beam to it and the card goes by it. Ctrl+click types a value"
+msgstr "Od lica zwisu do osi toru: zwis staje na dźwigarze w tej odległości i według niej idzie karta. Ctrl+klik - wpisanie wartości"
