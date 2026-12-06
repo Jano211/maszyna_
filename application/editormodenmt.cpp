@@ -2413,10 +2413,7 @@ void editor_mode::render_outside_area_hint()
 			if (orthophoto_settings_open())
 				area_start();
 			else
-			{
-				ui()->show_layers();
 				m_orthophoto_window = true;
-			}
 		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("The range is the download area in Map > Orthophoto settings...; drawn again it can take this place in"));
