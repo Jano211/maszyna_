@@ -245,7 +245,7 @@ struct catenary_editor
 	// texture of the image of the pole, mast or beam of the catalogue by that name; 0 while it's read or when there's none
 	std::uint64_t catenary_preview(std::string const &Name);
 	// the image, or a note that there's none
-	void catenary_preview_image(std::string const &Name, float Side);
+	void catenary_preview_image(std::string const &Name, float Side, bool Inpanel = false);
 	void catenary_scan();
 	// the catenary file of the new poles follows the active layer of the scenery
 	void catenary_file_follow();
