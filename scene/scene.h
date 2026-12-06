@@ -25,6 +25,7 @@ http://mozilla.org/MPL/2.0/.
 #include "audio/sound.h"
 #include "input/command.h"
 #include "utilities/utilities.h"
+#include "utilities/detachedcache.h"
 
 class opengl46_renderer;
 
@@ -72,7 +73,9 @@ struct scratch_data {
         bool is_open { false };
         bool reversed { false };
         std::unordered_map<std::string, std::string> assignment;
+        int skipped { 0 }; // the road vehicles of the trainset left out (test.roadtraffic)
     } trainset;
+    std::size_t skipped_road_vehicles { 0 }; // the road vehicles of the scenery left out (test.roadtraffic)
 
     std::string name;
     std::string terrain_name;
@@ -107,6 +110,10 @@ public:
     // legacy method, finds and assigns traction piece to specified pantograph of provided vehicle
     void
         update_traction( TDynamicObject *Vehicle, int const Pantographindex );
+    // checks whether a wire, not broken, is within reach of a pantograph at specified point: the plane of the pantograph's
+    // movement, normal to Front, crosses it over the slide of half width Halfwidth, between Minheight and Maxheight along Up
+    bool
+        wire_over( glm::dvec3 const &Point, glm::dvec3 const &Front, glm::dvec3 const &Up, glm::dvec3 const &Left, double const Halfwidth, double const Minheight, double const Maxheight ) const;
     // legacy method, polls event launchers within radius around specified point
     void
         update_events();
@@ -132,6 +139,9 @@ public:
     // restores content of the class from provided stream
     void
         deserialize( std::istream &Input );
+    // takes over the content restored from a file into another cell, as deserialize() would have added it to this one
+    void
+        merge( basic_cell &&Other );
     // sends content of the class in legacy (text) format to provided stream
     void
         export_as_text( std::ostream &Output ) const;
@@ -265,30 +275,38 @@ public:
     enum instance_record_flags : std::uint32_t {
         instance_visible = 1 << 0,
         instance_instanceable = 1 << 1, // false once an event gave the instance animations or a skin of its own
-        instance_keep_small = 1 << 2, // not left out for its small size on screen: a part of the catenary, which has lod ranges of its own
+        instance_lightpoints = 1 << 2, // the model has light points seen from afar (TModel3d::HasLightPoints())
+        instance_keep_small = 1 << 3, // not left out for its small size on screen: a part of the catenary, which has lod ranges of its own
     };
-    struct instance_bucket {
-        std::vector<TAnimModel *> instances;
-        // caches owned by the renderer; emptied whenever the content of the bucket changes
-        mutable std::vector<instance_record> records; // copies for the instances, in the same order
-        mutable glm::dvec3 recordorigin { 0.0 }; // the records hold locations relative to it
-        mutable float lodrangesquared { 0.f }; // past it no submodel of the model of the bucket is drawn
-        mutable float rangesquared { std::numeric_limits<float>::max() }; // past it no instance of the bucket is drawn: the largest range of its instances, within lodrangesquared
+    // caches of a bucket owned by the renderer; emptied whenever the content of the bucket changes
+    struct instance_bucket_cache {
+        std::vector<instance_record> records; // copies for the instances, in the same order
+        glm::dvec3 recordorigin { 0.0 }; // the records hold locations relative to it
+        float lodrangesquared { 0.f }; // past it no submodel of the model of the bucket is drawn
+        float rangesquared { std::numeric_limits<float>::max() }; // past it no instance of the bucket is drawn: the largest range of its instances, within lodrangesquared
         // bounds of the visible instances of the records, for the tests of a whole bucket: a sphere around their locations
         // (recordcenter, recordlocationradius), the radius of the sphere which holds the instances whole (negative when none
         // of them is visible), and the largest radius of an instance
-        mutable glm::dvec3 recordcenter { 0.0 };
-        mutable float recordlocationradius { 0.f };
-        mutable float recordradius { -1.f };
-        mutable float recordradiusmax { 0.f };
-        mutable bool recordkeepsmall { false }; // a visible record has instance_keep_small: the bucket isn't left out for its size
-        mutable unsigned int recordsversion { 0 };
+        glm::dvec3 recordcenter { 0.0 };
+        float recordlocationradius { 0.f };
+        float recordradius { -1.f };
+        float recordradiusmax { 0.f };
+        bool recordlightpoints { false }; // the model of the bucket has light points seen from afar
+        bool recordkeepsmall { false }; // a visible record has instance_keep_small: the bucket isn't left out for its size
+        unsigned int recordsversion { 0 };
         // place of the records in the record buffer of the gpu culling: first record, room, and the generation of
         // the buffer it is good for. gpustale: the records changed since they were sent
-        mutable std::uint32_t gpufirst { 0 };
-        mutable std::uint32_t gpucapacity { 0 };
-        mutable unsigned int gpugeneration { 0 };
-        mutable bool gpustale { true };
+        std::uint32_t gpufirst { 0 };
+        std::uint32_t gpucapacity { 0 };
+        unsigned int gpugeneration { 0 };
+        bool gpustale { true };
+    };
+    struct instance_bucket {
+        std::vector<TAnimModel *> instances;
+        // the walks of the renderer (gfx::scene_walk, gfx::instance_cull) change the caches through a const bucket. with the
+        // walks run in parallel they change them only under the walk lock held exclusive (gfx::walk_sync::change), and the
+        // walks which read them hold it shared; otherwise only the thread of the renderer gets to them
+        detached_cache<instance_bucket_cache> cache;
     };
     using instance_bucketdata_map = std::unordered_map< instance_bucket_key, instance_bucket, instance_bucket_key_hash >;
     using sound_sequence = std::vector<sound_source *>;
@@ -310,9 +328,13 @@ public:
     // the instances of m_instancesopaque drawn each on its own (TAnimModel::m_instanceable false), in the same order: the walks
     // go through these instead of reading every instance of the cell in each pass. made by the walks for the version of the
     // instance records they go by and the count of the instances they were made from (gfx::scene_walk::Single_Instances())
-    mutable instance_sequence m_instancessingle;
-    mutable unsigned int m_instancessingleversion { 0 };
-    mutable std::size_t m_instancessinglesource { 0 };
+    struct single_instances {
+        instance_sequence instances;
+        unsigned int version { 0 };
+        std::size_t source { 0 };
+    };
+    // the walks make the list through a const cell, under the walk lock held exclusive (gfx::walk_sync::change)
+    detached_cache<single_instances> m_instancessingle;
     instance_sequence m_instancetranslucent;
     // batched instance buckets keyed by shared TModel3d*; populated alongside
     // m_instancesopaque for nodes whose TAnimModel::m_instanceable == true.
@@ -349,6 +371,10 @@ public:
     // legacy method, finds and assigns traction piece to specified pantograph of provided vehicle
     void
         update_traction( TDynamicObject *Vehicle, int const Pantographindex );
+    // checks whether a wire, not broken, is within reach of a pantograph at specified point: the plane of the pantograph's
+    // movement, normal to Front, crosses it over the slide of half width Halfwidth, between Minheight and Maxheight along Up
+    bool
+        wire_over( glm::dvec3 const &Point, glm::dvec3 const &Front, glm::dvec3 const &Up, glm::dvec3 const &Left, double const Halfwidth, double const Minheight, double const Maxheight ) const;
     // legacy method, updates sounds and polls event launchers within radius around specified point
     void
         update_events( glm::dvec3 const &Location, float const Radius );
@@ -364,6 +390,9 @@ public:
     // restores content of the class from provided stream
     void
         deserialize( std::istream &Input );
+    // takes over the content restored from a file into another section, as deserialize() would have added it to this one
+    void
+        merge( basic_section &&Other );
     // sends content of the class in legacy (text) format to provided stream
     void
         export_as_text( std::ostream &Output ) const;
@@ -478,6 +507,11 @@ public:
     // legacy method, finds and assigns traction piece to specified pantograph of provided vehicle
     void
         update_traction( TDynamicObject *Vehicle, int const Pantographindex );
+    // checks whether there's a contact wire, not broken, over specified point of a track with heading Front, within reach of
+    // a pantograph there: over its slide of half width Halfwidth, between Minheight and Maxheight above the point. the
+    // geometry is the one the pantographs find their wire with (ai_wire::span_contact), with the vertical up
+    bool
+        wire_over( glm::dvec3 const &Point, glm::dvec3 const &Front, double const Halfwidth, double const Minheight, double const Maxheight ) const;
     // legacy method, polls event launchers around camera
     void
         update_events();
@@ -493,6 +527,9 @@ public:
     // restores content of the class from file with specified name. returns: true on success, false otherwise
     bool
         deserialize( std::string const &Scenariofile );
+    // removes the region file of specified scenario file, which turned out to be damaged, so the next start writes it anew
+    void
+        discard_scene( std::string const &Scenariofile ) const;
     // sends content of the class in legacy (text) format to provided stream
     void
         export_as_text( std::ostream &Output ) const;

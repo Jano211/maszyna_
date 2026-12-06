@@ -12,6 +12,7 @@ http://mozilla.org/MPL/2.0/.
 #include "utilities/Globals.h"
 #include "rendering/renderer.h"
 #include "utilities/translation.h"
+#include "application/uifonts.h"
 #include <nlohmann/json.hpp>
 #include "utilities/Logs.h"
 #include <sstream>
@@ -89,7 +90,7 @@ std::vector<std::string> scenarioloader_ui::get_random_trivia()
 	json triviaData = json::parse(fileContent);
 
 	// select random
-	int i = Random(0, static_cast<int>(triviaData.size()) - 1);
+	int i = RandomInt(0, static_cast<int>(triviaData.size()) - 1);
 	std::string triviaStr = triviaData[i]["text"];
 	std::string background = triviaData[i]["background"];
 	if (triviaData[i].contains("scenery"))
@@ -98,7 +99,7 @@ std::vector<std::string> scenarioloader_ui::get_random_trivia()
 	// divide trivia into multiple lines - UTF-8 safe implementation
 	// Different languages need different character limits due to character width differences
 	int max_line_length = 100;  // Default for Latin languages
-	if (Global.asLang == "zh")
+	if (ui_fonts::language_uses_cjk(Global.asLang))
 	{
 		max_line_length = 60;  // Reduced for Chinese
 	}
@@ -287,13 +288,34 @@ void scenarioloader_ui::render_()
 		ImVec2 text_pos = ImVec2(screen_size.x - 16 * scale - text_size.x, 16 * scale);
 		draw_list->AddText(text_pos, IM_COL32_WHITE, sceneryName.c_str());
 	}
-	
+
+	render_notice(draw_list, scale, font_scale_mult);
+
 	// Progress bar at the bottom of the screen
 	const auto p1 = ImVec2(0, Global.window_size.y - 2);
 	const auto p2 = ImVec2(Global.window_size.x * m_progress, Global.window_size.y);
 	draw_list->AddRectFilled(p1, p2, ImColor(40, 210, 60, 255));
 	ImGui::PopFont();
 	ImGui::End();
+}
+
+// the notice centred at the top of the screen on a dark plate, so it reads on any background. the bottom of the screen
+// is taken by the trivia and by the texts some backgrounds carry
+void scenarioloader_ui::render_notice( ImDrawList *Drawlist, float const Scale, float const Fontscale ) const
+{
+	if (m_notice.empty())
+		return;
+
+	ImGui::SetWindowFontScale(Fontscale * 0.6f);
+	auto const text_size{ImGui::CalcTextSize(m_notice.c_str())};
+	auto const padding{16.f * Scale};
+	auto const top{48.f * Scale};
+	ImVec2 const text_pos{(static_cast<float>(Global.window_size.x) - text_size.x) * 0.5f, top + padding};
+	Drawlist->AddRectFilled(
+		ImVec2{text_pos.x - padding, top},
+		ImVec2{text_pos.x + text_size.x + padding, text_pos.y + text_size.y + padding},
+		IM_COL32(0, 0, 0, 170), 8.f * Scale);
+	Drawlist->AddText(text_pos, IM_COL32_WHITE, m_notice.c_str());
 }
 
 void scenarioloader_ui::generate_gradient_tex()

@@ -143,10 +143,19 @@ public:
 	// so that a new view needs no change here
 	std::string const &catenary_view() const { return m_catenary_view; }
 	void catenary_view(std::string const &Views) { m_catenary_view = Views; }
+	// the free camera: its speed, how many times faster Ctrl makes it, and in the top view as fast as the view is zoomed
+	struct camera_settings
+	{
+		double speed{1.0};
+		double fast{30.0};
+		bool zoomed{false}; // off as the editor was before: "As it was" means it
+	};
+	camera_settings &camera() { return m_camera; }
 
 private:
 	movement_scheme m_movement{movement_scheme::wsad};
 	orthophoto_settings m_orthophoto;
+	camera_settings m_camera;
 	std::map<std::string, std::pair<double, double>> m_orthophoto_origins;
 	std::map<std::string, nmt_sheets> m_sheets;
 	std::map<std::string, std::string> m_catenary_files;

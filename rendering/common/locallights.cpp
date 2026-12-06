@@ -10,6 +10,7 @@ http://mozilla.org/MPL/2.0/.
 #include "stdafx.h"
 
 #include "rendering/common/locallights.h"
+#include "rendering/common/moths.h"
 
 #include <algorithm>
 #include <array>
@@ -195,15 +196,27 @@ void gfx::local_lights::gather(glm::dvec3 const &Camera, scene::basic_region &Re
 	m_scenerycount = m_vehiclecount = m_compartmentcount = 0;
 	m_walkgeometry = &Geometry;
 
-	// the editor adds, moves and removes instances in the cells. it can also do it in the frame it is turned off in
+	// the editor adds, moves and removes instances in the cells. it can also do it in the frame it is turned off in. the cells not
+	// visited in such a frame (in the daylight, or out of range) are made anew too when they are visited next: an instance replaced in
+	// the place of another leaves the size and the address of the list of the cell as they were
 	auto const rebuild{EditorModeFlag || m_editorseen};
 	m_editorseen = EditorModeFlag;
+	if (rebuild)
+	{
+		m_cells.clear();
+	}
 
 	if (Global.gfx_lights_clustered)
 	{
 		if (Global.gfx_lights_cab)
 		{
 			gather_cab_lights(Geometry);
+		}
+
+		// the flashlight of the player, by day as well. the lights are put in order below, so it may be added before the others
+		if (Global.flashlight)
+		{
+			add_flashlight();
 		}
 
 		// lamps are lost in the daylight; this also spares the work of gathering them in the middle of the day
@@ -285,8 +298,40 @@ void gfx::local_lights::gather(glm::dvec3 const &Camera, scene::basic_region &Re
 		});
 	}
 
+	// the moths fly about the lamps of the scenery which shine
+	Moths.update(m_lights, Camera, Framestamp);
+
 	auto const elapsed{std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()};
 	m_gathertime = (m_gathertime == 0.0 ? elapsed : m_gathertime * 0.95 + elapsed * 0.05);
+}
+
+// the flashlight of the player (Global.flashlight): a cone of neutral white light where the camera looks, from the right hand, by
+// day as well. it casts shadows as the lamps of the scenery do (a cube map, made anew as it moves), so it doesn't
+// light the snow or the ground through the walls of the vehicles and the houses; Global.flashlight names it to the shadow maps
+void gfx::local_lights::add_flashlight()
+{
+	auto const &camera{Global.pCamera};
+	glm::dmat4 view{1.0};
+	camera.SetMatrix(view);
+	// the line of sight: the -z axis of the view, in the world
+	auto const forward{glm::normalize(-glm::dvec3{view[0][2], view[1][2], view[2][2]})};
+	auto const up{glm::normalize(glm::dvec3{view[0][1], view[1][1], view[2][1]})};
+	auto const right{glm::normalize(glm::dvec3{view[0][0], view[1][0], view[2][0]})};
+	light flashlight;
+	// held in the right hand, low by the hip: off the eye, so the shadows of what it lights are seen beside the things (a light
+	// at the eye hides every shadow right behind the thing which casts it)
+	flashlight.position = camera.Pos - up * 0.35 + right * 0.25;
+	flashlight.direction = glm::vec3{forward};
+	flashlight.color = to_linear(glm::vec3{1.f, 0.98f, 0.95f}) * 4.f;
+	flashlight.cos_outer = std::cos(glm::radians(16.f));
+	flashlight.cos_inner = std::cos(glm::radians(8.f));
+	flashlight.range = light_range(flashlight.color);
+	flashlight.radius = 0.02f;
+	flashlight.cast_shadows = true;
+	flashlight.shade_self = true;
+	flashlight.owner = &Global.flashlight;
+	flashlight.part = &Global.flashlight;
+	m_lights.emplace_back(flashlight);
 }
 
 void gfx::local_lights::reset()
@@ -299,6 +344,12 @@ void gfx::local_lights::reset()
 	m_sections.clear();
 	m_models.clear();
 	m_scenerycount = m_vehiclecount = m_compartmentcount = m_placed = m_dropped = 0;
+	Moths.reset();
+}
+
+void gfx::local_lights::forget(scene::basic_node const *)
+{
+	m_cells.clear();
 }
 
 void gfx::local_lights::gather_instance(TAnimModel *Instance, glm::dvec3 const &Camera, float const Brightness, unsigned int const Framestamp)
@@ -346,8 +397,7 @@ void gfx::local_lights::gather_vehicle(TDynamicObject *Vehicle, glm::dvec3 const
 	}
 	// light points: the models with any are gone through after the setup the render makes before it draws the vehicle
 	std::array<TModel3d *, 2> models{Vehicle->mdModel, Vehicle->mdLowPolyInt};
-	auto const haslightpoints = [this](TModel3d *Model) { return (Model != nullptr) && has_light_points(Model); };
-	if (std::any_of(std::begin(models), std::end(models), haslightpoints) || std::any_of(std::begin(Vehicle->mdAttachments), std::end(Vehicle->mdAttachments), haslightpoints))
+	if (auto const haslightpoints = [this](TModel3d *Model) { return (Model != nullptr) && has_light_points(Model); }; std::any_of(std::begin(models), std::end(models), haslightpoints) || std::any_of(std::begin(Vehicle->mdAttachments), std::end(Vehicle->mdAttachments), haslightpoints))
 	{
 		TSubModel::iInstance = reinterpret_cast<std::uintptr_t>(Vehicle);
 		TSubModel::iVariantSeed = Vehicle->variant_seed();
@@ -387,7 +437,7 @@ void gfx::local_lights::gather_vehicle(TDynamicObject *Vehicle, glm::dvec3 const
 		{
 			auto const &name{section.compartment->pName};
 			cabsection &= (name.size() >= 4) && name.starts_with("cab");
-			auto const level{section.light_level * (cabsection ? 1.f : Vehicle->MoverParameters->CompartmentLights.intensity)};
+			auto const level{section.light_level * (cabsection ? 1.f : Vehicle->CompartmentLightIntensity())};
 			if ((level <= 0.f) || (Global.fLuminance > section.compartment->fLight) || (section.compartment->iVisible == 0))
 			{
 				continue;
@@ -467,8 +517,7 @@ void gfx::local_lights::gather_cab_lights(gfx::geometrybank_manager const &Geome
 
 	// the lamp of a cab model without light points of its own: under the ceiling, in the middle of the cab, at the level of its
 	// switch (off, dimmed, with or without the 110 V)
-	auto const cablevel{std::max(vehicle->InteriorLightLevel, 0.f) * daylight};
-	if ((false == lightpoints) && (cablevel > 0.f))
+	if (auto const cablevel{std::max(vehicle->InteriorLightLevel, 0.f) * daylight}; (false == lightpoints) && (cablevel > 0.f))
 	{
 		auto const lamp{glm::vec3{bounds.center.x, std::max(bounds.center.y, bounds.center.y + bounds.extent.y - 0.25f), bounds.center.z}};
 		cab_light cablight;
@@ -632,8 +681,7 @@ void gfx::local_lights::add_lamp_points(TSubModel const &Submodel, glm::mat4 con
 
 bool gfx::local_lights::has_light_points(TModel3d *Model)
 {
-	auto lookup{m_modellights.find(Model)};
-	if (lookup != m_modellights.end())
+	if (auto lookup{m_modellights.find(Model)}; lookup != m_modellights.end())
 	{
 		return lookup->second;
 	}
@@ -693,16 +741,14 @@ gfx::local_lights::cell_data const &gfx::local_lights::cell_instances(scene::bas
 	return data;
 }
 
-gfx::local_lights::section_data const &gfx::local_lights::section(TModel3d *Model, TSubModel *Section, gfx::geometrybank_manager const &Geometry)
+gfx::local_lights::section_data const &gfx::local_lights::section(TModel3d const *Model, TSubModel *Section, gfx::geometrybank_manager const &Geometry)
 {
-	auto lookup{m_sections.find(Section)};
-	if (lookup != m_sections.end())
+	if (auto lookup{m_sections.find(Section)}; lookup != m_sections.end())
 	{
 		return lookup->second;
 	}
 	section_data data;
-	glm::mat4 transform{1.f};
-	if (find_parent_transform(Model->Root, Section, glm::mat4{1.f}, transform))
+	if (glm::mat4 transform{1.f}; find_parent_transform(Model->Root, Section, glm::mat4{1.f}, transform))
 	{
 		glm::vec3 min{std::numeric_limits<float>::max()};
 		glm::vec3 max{std::numeric_limits<float>::lowest()};
@@ -718,8 +764,7 @@ gfx::local_lights::section_data const &gfx::local_lights::section(TModel3d *Mode
 
 gfx::local_lights::section_data const &gfx::local_lights::model_bounds(TModel3d *Model, gfx::geometrybank_manager const &Geometry)
 {
-	auto lookup{m_models.find(Model)};
-	if (lookup != m_models.end())
+	if (auto lookup{m_models.find(Model)}; lookup != m_models.end())
 	{
 		return lookup->second;
 	}
@@ -751,10 +796,10 @@ std::string gfx::local_lights::info() const
 {
 	return "local lights: " + std::to_string(m_lights.size()) + " (scenery " + std::to_string(m_scenerycount) + ", vehicles " + std::to_string(m_vehiclecount) + ", compartments " +
 	       std::to_string(m_compartmentcount) + ")" + (m_cablampon ? " + cab lights " + std::to_string(m_cablights.size()) : "") + ", placed " + std::to_string(m_placed) + ", over capacity " + std::to_string(m_dropped) +
-	       ", gather " + to_string(m_gathertime, 2) + " ms";
+	       ", gather " + to_string(m_gathertime, 2) + " ms, moth swarms " + std::to_string(Moths.shown()) + "/" + std::to_string(Moths.count());
 }
 
-void gfx::local_lights::draw_debug_ui()
+void gfx::local_lights::draw_debug_ui() const
 {
 	ImGui::TextUnformatted("local lights (need clustered lights)");
 	ImGui::Checkbox("light points of scenery models", &Global.gfx_lights_scenery);
@@ -765,6 +810,10 @@ void gfx::local_lights::draw_debug_ui()
 	ImGui::SliderFloat("cab lamp brightness", &Global.gfx_lights_cab_intensity, 0.f, 10.f);
 	ImGui::SliderFloat("cab ambient kept", &Global.gfx_lights_cab_bounce, 0.f, 1.f);
 	ImGui::SliderFloat("range, m", &Global.gfx_lights_range, 0.f, 1000.f);
+	ImGui::Checkbox("moths at the lamps of the scenery", &Global.moths);
+	ImGui::SliderFloat("moths: part of the lamps", &Global.moths_share, 0.f, 1.f);
+	ImGui::SliderFloat("moths: range, m", &Global.moths_range, 0.f, 300.f);
+	ImGui::Text("moth swarms shown %u, made %u", static_cast<unsigned>(Moths.shown()), static_cast<unsigned>(Moths.count()));
 	ImGui::Text("gathered %u: scenery %u, vehicles %u, compartments %u, cab %u", static_cast<unsigned>(m_lights.size()), m_scenerycount, m_vehiclecount, m_compartmentcount,
 	            static_cast<unsigned>(m_cablights.size()));
 	ImGui::Text("in the light buffer %u, over capacity %u", m_placed, m_dropped);

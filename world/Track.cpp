@@ -16,6 +16,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include "world/Track.h"
 #include "world/TrackRails.h"
+#include "world/TrackCheck.h"
 #include "simulation/simulation.h"
 #include "scene/scene.h"
 #include "utilities/Globals.h"
@@ -30,6 +31,7 @@ http://mozilla.org/MPL/2.0/.
 #include "utilities/Timer.h"
 #include "utilities/Logs.h"
 #include "rendering/renderer.h"
+#include "physics/vehicle.h"
 
 #include <format>
 
@@ -773,6 +775,25 @@ void TTrack::Load(cParser *parser, glm::dvec3 const &pOrigin)
                 m_uneven = track_uneven::read_attribute( values, eType == tt_Switch );
             }
         }
+        else if( str == "buckle" ) {
+            // buckle <mm>;<m>;<m>[;<side>]: the track buckled by the heat, see TrackBuckle.h
+            auto const values { parser->getToken<std::string>( false, "\n\r\t " ) };
+            if( eType == tt_Normal && iCategoryFlag == 1 ) {
+                m_buckledeclared = track_buckle::read_buckle( values );
+            }
+        }
+        else if( str == "cwr" ) {
+            // cwr <C>;<grade>[;<worked>]: the welded rail, for the buckling by the temperature
+            auto const values { parser->getToken<std::string>( false, "\n\r\t " ) };
+            if( eType == tt_Normal && iCategoryFlag == 1 ) {
+                m_cwr = track_buckle::read_cwr( values );
+            }
+        }
+        else if( str == "bufferstop1" || str == "bufferstop2" ) {
+            // bufferstop<n> <kind>[;<a>[;<b>[;<setback>]]]: a buffer stop at the end n of the track, see physics/bufferstop.h.
+            // checked once the tracks are joined (path_table::InitBufferStops()); the semicolons stay in the token
+            m_bufferstopattributes[ str.back() - '1' ] = parser->getToken<std::string>( false, "\n\r\t " );
+        }
         else if( str == "friction" ) {
             // memory cell holding friction value modifiers
             m_friction.first = parser->getToken<std::string>();
@@ -835,8 +856,15 @@ void TTrack::Load(cParser *parser, glm::dvec3 const &pOrigin)
     // from the scenery is put back after it
     auto const velocity { fVelocity };
     init_segments( true );
+    // the buckle goes along the path made
+    if( Global.track_buckling != global_settings::track_buckling_mode::off && track_buckle::given( m_buckledeclared ) ) {
+        m_buckle = resolve_buckle( m_buckledeclared, 0 );
+        if( false == is_buckled() ) {
+            ErrorLog( "Bad track: \"" + m_name + "\" too short for its buckle" );
+        }
+    }
     // made with no unevenness, which is read with the attributes and goes onto them by making them again
-    if( is_uneven() ) {
+    if( is_uneven() || is_buckled() ) {
         init_segments( false );
     }
     if( SwitchExtension ) {
@@ -892,6 +920,7 @@ void TTrack::init_segments( bool const Initial ) {
     }
     else if( Segment ) {
         Segment->set_uneven( is_uneven() );
+        Segment->set_buckled( is_buckled() );
     }
 
     switch (eType) {
@@ -1283,6 +1312,10 @@ bool TTrack::AddDynamicObject(TDynamicObject *Dynamic)
             }
         }
     }
+    if( Dynamics.empty() ) {
+        // a train comes onto the track, which can buckle under it in the heat
+        buckle_pass_enter( *Dynamic );
+    }
     Dynamics.emplace_back( Dynamic );
     Dynamic->MyTrack = this; // ABu: na ktorym torze jesteśmy
     if( Dynamic->iOverheadMask ) {
@@ -1329,6 +1362,10 @@ bool TTrack::RemoveDynamicObject(TDynamicObject *Dynamic)
                 ++idx;
             }
         }
+    }
+    if( result ) {
+        // the head of a train leaving the track the pass was drawn to buckle
+        buckle_pass_leave();
     }
     if( Global.iMultiplayer ) {
         // jeśli multiplayer
@@ -2289,12 +2326,45 @@ double TTrack::nose_throw() const {
 
 namespace {
 
+// the vehicle (o) ran through the switch, its blades pushed over already: the switch is damaged, the log and the scenery
+// told, and a vehicle that did it too fast derails (physics.derailment new)
+void mark_run_through( TTrack &Track, TDynamicObject &o ) {
+
+    auto const speed { o.GetVelocity() };
+    Track.SwitchExtension->m_runthrough = true;
+    WriteLog( switch_fork::run_through_text( Track.name(), o.name(), speed ) );
+    simulation::State.report_run_through( Track, o, speed );
+    if( false == switch_fork::run_through_derails( speed )
+     || o.physics->DamageFlag.HasAll( VehicleDamage::derailed )
+     || DebugModeFlag ) {
+        return;
+    }
+    auto const rules { switch_fork::configured_rules() };
+    auto const why { std::format(
+        "running through switch \"{}\" set the other way at {:.0f} km/h, more than the {:.0f} km/h its blades and lock are taken to stand",
+        Track.name(), speed, switch_fork::run_through_speed ) };
+    if( rules.derails ) {
+        o.physics->derail_at_switch( 0, derailment::reason::run_through, why );
+    }
+    else if( rules.tells_derail ) {
+        WriteLog( "derailment monitor: " + o.name() + " derailed " + why );
+    }
+}
+
 // the switch run through against the way it's set: the event of that queued, the blades pushed over, a vehicle derailed at a movable nose
-void trail_switch( TTrack &Track, int const i, TDynamicObject const *o ) {
+void trail_switch( TTrack &Track, int const i, TDynamicObject *o ) {
 
     if( i == Track.SwitchExtension->CurrentIndex ) {
         return;
     }
+    // a vehicle running on the rails of the scenery: not one laid onto the tracks as the scenery loads, nor one at a stand
+    auto const runsthrough {
+        o != nullptr
+     && simulation::is_ready
+     && ( Track.iCategoryFlag & 1 ) != 0
+     && TestFlag( o->physics->CategoryFlag, 1 )
+     && o->GetVelocity() > 0.01
+     && switch_fork::runs_through( i, Track.SwitchExtension->CurrentIndex ) };
     switch (i)
     {
     case 0:
@@ -2312,11 +2382,39 @@ void trail_switch( TTrack &Track, int const i, TDynamicObject const *o ) {
     Track.Switch(i); // jeśli się tu nie przełączy, to każdy pojazd powtórzy event rozrprucia
     if( Track.SwitchExtension->m_movablenose && o != nullptr ) {
         // the wheels can't push the nose of the frog over, the vehicle runs off the rails at it
-        o->MoverParameters->Derail( TRAILED_SWITCH );
+        o->physics->Derail( TRAILED_SWITCH );
+    }
+    if( runsthrough ) {
+        mark_run_through( Track, *o );
     }
 }
 
 } // namespace
+
+bool TTrack::run_through() const {
+
+    return eType == tt_Switch && SwitchExtension != nullptr && SwitchExtension->m_runthrough;
+}
+
+bool TTrack::throw_refused( int const State ) {
+
+    if( false == run_through()
+     || ( State & 1 ) == SwitchExtension->CurrentIndex ) {
+        return false;
+    }
+    auto const rules { switch_fork::configured_rules() };
+    if( false == SwitchExtension->m_throwrefusaltold ) {
+        if( rules.refuses_throws ) {
+            SwitchExtension->m_throwrefusaltold = true;
+            WriteLog( "switch " + name() + " was run through: out of use until checked, its throws refused" );
+        }
+        else if( rules.tells_damage ) {
+            SwitchExtension->m_throwrefusaltold = true;
+            WriteLog( "derailment monitor: switch " + name() + " was run through, physics.derailment new refuses its throws" );
+        }
+    }
+    return rules.refuses_throws;
+}
 
 bool TTrack::SwitchForced(int i, TDynamicObject *o)
 { // rozprucie rozjazdu
@@ -2918,6 +3016,14 @@ TTrack::export_as_text_( std::ostream &Output ) const {
         Output << "railprofile " << m_profile1.first << ' ';
     }
     Output << track_uneven::write_attribute( m_uneven, eType == tt_Switch );
+    if( eType == tt_Normal && iCategoryFlag == 1 ) {
+        Output << track_buckle::write_buckle( m_buckledeclared ) << track_buckle::write_cwr( m_cwr );
+    }
+    for( std::size_t end = 0; end < m_bufferstopattributes.size(); ++end ) {
+        if( false == m_bufferstopattributes[ end ].empty() ) {
+            Output << "bufferstop" << end + 1 << ' ' << m_bufferstopattributes[ end ] << ' ';
+        }
+    }
     if( false == m_friction.first.empty() ) {
         Output << "friction " << m_friction.first << ' ';
     }
@@ -4221,6 +4327,68 @@ path_table::InitTracks() {
     }
 
     TTrack::fetch_default_profiles();
+}
+
+namespace {
+
+// the tightest radius of the curve of a path in the plan [m], from the circles through its design points about 5 m apart
+// (without the unevenness, whose short waves would bend it): the curve the axles of a vehicle follow, whether the track
+// gives the radius or only its control points. 0 for a straight one; a radius over 15 km is taken for one, as
+// TDynamicObject::Update() takes it
+double tightest_radius(TSegment const &Segment) {
+
+    auto const length { Segment.GetLength() };
+    if( length < 0.5 ) {
+        return 0.0;
+    }
+    auto const intervals { std::max( 2, static_cast<int>( std::ceil( length / 5.0 ) ) ) };
+    auto const flat = [&]( int const Index ) {
+        auto const point { Segment.FastGetPoint( static_cast<double>( Index ) / intervals ) };
+        return glm::dvec2 { point.x, point.z }; };
+    auto tightest { 0.0 };
+    for( int index = 1; index < intervals; ++index ) {
+        auto const a { flat( index - 1 ) };
+        auto const b { flat( index ) };
+        auto const c { flat( index + 1 ) };
+        auto const ab { b - a };
+        auto const ac { c - a };
+        auto const area2 { std::abs( ab.x * ac.y - ab.y * ac.x ) };
+        if( area2 < 1e-9 ) {
+            continue;
+        }
+        auto const radius { glm::length( ab ) * glm::length( c - b ) * glm::length( ac ) / ( 2.0 * area2 ) };
+        if( radius < 15000.0 && ( tightest == 0.0 || radius < tightest ) ) {
+            tightest = radius;
+        }
+    }
+    return tightest;
+}
+
+} // namespace
+
+void
+path_table::CheckTracks() const {
+
+    std::vector<track_check::track> tracks;
+    for( auto *path : sequence() ) {
+        if( path == nullptr || ( path->iCategoryFlag & 1 ) == 0 || path->Segment == nullptr ) {
+            continue;
+        }
+        track_check::track track;
+        track.name = path->name();
+        track.velocity = path->VelocityGet();
+        track.plain = ( path->eType == tt_Normal );
+        track.radius = track.plain ? tightest_radius( *path->Segment ) : 0.0;
+        float roll1 { 0.f }, roll2 { 0.f };
+        path->Segment->GetRolls( roll1, roll2 );
+        track.gauge = path->fTrackWidth;
+        auto const spacing { 1000.0 * derailment::contact_spacing( track.gauge ) };
+        track.cant = { spacing * std::sin( roll1 ), spacing * std::sin( roll2 ) };
+        track.damage = path->iDamageFlag;
+        track.uneven = path->m_uneven;
+        tracks.emplace_back( std::move( track ) );
+    }
+    track_check::scan( tracks, []( std::string const &Line ) { WriteLog( Line ); } );
 }
 
 // legacy method, sends list of occupied paths over network

@@ -10,7 +10,9 @@ http://mozilla.org/MPL/2.0/.
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include "rendering/geometrybank.h"
 #include "interfaces/IMaterial.h"
@@ -60,7 +62,9 @@ struct grass_chunk
 	std::uint64_t version{0}; // changes with every change of what the grass is made of
 	glm::dvec2 corner{0.0}; // x, z
 	float size{0.f}; // metres along a side
-	float low{0.f}, high{0.f}; // the lowest and the highest point
+	// the lowest and the highest point
+	float low{0.f};
+	float high{0.f};
 	int cells{0}; // quads of the grid along a side
 	float const *heights{nullptr}; // (cells + 1)^2, rows of growing z
 	int samples{0}; // grass samples along a side less one
@@ -84,6 +88,11 @@ public:
     virtual void Shutdown() = 0;
     // main draw call. returns false on error
     virtual auto Render() -> bool = 0;
+    // after the scenery is loaded, while the loading screen is shown: the programs of the materials drawn with once each, for
+    // about Milliseconds, so the driver compiles them now and not in the first frame of the simulation (a black window that
+    // doesn't answer for half a minute at the first start of a new version). returns how many are done and how many there are;
+    // a renderer which needs none of it says it's all done
+    virtual std::pair<std::size_t, std::size_t> Prewarm_Shaders( double const Milliseconds ) { return { 0, 0 }; }
     virtual void SwapBuffers() = 0;
     virtual auto Framerate() -> float = 0;
     // geometry methods

@@ -9,9 +9,11 @@ http://mozilla.org/MPL/2.0/.
 
 #pragma once
 
+#include <atomic>
 #include <istream>
 #include <chrono>
 #include <limits>
+#include <mutex>
 #include <optional>
 #include "winheaders.h"
 #include "utilities/memorystats.h"
@@ -29,11 +31,19 @@ http://mozilla.org/MPL/2.0/.
 #ifndef GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM
 #define GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM 0x8E8D
 #endif
+// BC6H, of the same extension: data_format of BC6H ktx2 files
+#ifndef GL_COMPRESSED_RGB_BPTC_SIGNED_FLOAT
+#define GL_COMPRESSED_RGB_BPTC_SIGNED_FLOAT 0x8E8E
+#endif
+#ifndef GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT
+#define GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT 0x8E8F
+#endif
 
 struct texture_request; // texture data read by a worker thread, with gfx.textures.streaming
 
-// a texture as its file gives it, whichever api draws it: read and decoded (dds, tga, png, bmp, jpg, ktx, tex), with the mipmaps
-// the file has, kept within maxtexturesize; with gfx.textures.streaming the data of a dds file is read by worker threads. the
+// a texture as its file gives it, whichever api draws it: read and decoded (dds, ktx2, tga, png, bmp, jpg, ktx, tex), with the
+// mipmaps the file has, kept within maxtexturesize; with gfx.textures.streaming the data of a dds or ktx2 file is read (and the
+// levels of a ktx2 file packed with zstd unpacked) by worker threads. the
 // data is laid out as opengl takes it (the bottom row first) and its formats are the values of opengl (GL_RGBA,
 // GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ...), which the renderers take as they are. a renderer makes its own object of the texture
 // from the data (create())
@@ -118,6 +128,7 @@ public:
     void load_PNG();
     void load_DDS();
     void load_KTX();
+    void load_KTX2();
     void load_TEX();
     void load_STBI();
     void load_TGA();
@@ -149,10 +160,6 @@ public:
     GLint data_format{ 0 },
         data_components{ 0 };
     GLint data_type = GL_UNSIGNED_BYTE;
-/*
-    std::atomic<bool> is_loaded{ false }; // indicates the texture data was loaded and can be processed
-    std::atomic<bool> is_good{ false }; // indicates the texture data was retrieved without errors
-*/
     // the compressed formats the files give, with the bytes of their blocks of 4x4 texels
     static std::unordered_map<GLint, int> precompressed_formats;
 
@@ -160,6 +167,14 @@ protected:
     // the data of the texture couldn't be read (load(), complete_data())
     virtual void
         on_failed() {}
+};
+
+// an image uploaded by another thread into a texture of its own, waiting for the drawing thread to put it in place
+struct texture_thread_upload {
+    GLuint id { 0 };
+    GLsync fence { nullptr }; // set after the upload in the uploading context; none where the driver has no sync objects
+    size_t width { 0 };
+    size_t height { 0 };
 };
 
 // a texture of the opengl renderer
@@ -180,6 +195,13 @@ struct opengl_texture : public texture_source {
         alloc_rendertarget( GLint format, GLint components, int width, int height, int layers = 1, int samples = 1, GLint wrap = GL_CLAMP_TO_EDGE );
     static void
         reset_unit_cache();
+    // marks the unit cache as not to be trusted. safe to call from any thread: the cache itself is
+    // cleared by the thread drawing with it, the next time it binds textures (sync_unit_cache)
+    static void
+        invalidate_unit_cache();
+    // clears the unit cache if a thread marked it as not to be trusted since. called before the cache is read
+    static void
+        sync_unit_cache();
     // with gfx.resource.move, copies the gl texture back into the data before it's released. requires the texture bound
     bool read_back_compressed();
     void read_back_uncompressed();
@@ -188,6 +210,10 @@ struct opengl_texture : public texture_source {
         get_id() const override {
             return id; }
 	virtual void update_from_memory(size_t width, size_t height, const uint8_t *data) override;
+	// the image goes into a texture of its own, and the drawing thread swaps it in after the gpu has it (commit_thread_upload).
+	// the texture drawn from is never written by the uploading thread
+	void upload_from_thread(size_t width, size_t height, const uint8_t *data) override;
+	bool commit_thread_upload() override;
     bool
         resident() const override {
             return id != invalid_id; }
@@ -203,6 +229,11 @@ struct opengl_texture : public texture_source {
     GLenum target = GL_TEXTURE_2D;
     static std::array<GLuint, gl::MAX_TEXTURES + gl::HELPER_TEXTURES> units;
     static GLint m_activeunit;
+    // set by invalidate_unit_cache(), from the python upload thread too; the units themselves are touched only by the drawing thread
+    static std::atomic<bool> m_unitcachestale;
+
+    std::mutex m_threaduploadmutex;
+    std::optional<texture_thread_upload> m_threadupload; // guarded by m_threaduploadmutex
 
 public:
 // methods
@@ -353,22 +384,10 @@ downsample( std::size_t const Width, std::size_t const Height, unsigned char *Im
     Colortype_ *sampler = reinterpret_cast<Colortype_*>( Imagedata );
 
     Colortype_ accumulator, color;
-/*
-    _Colortype color;
-    float component;
-*/
     for( std::size_t row = 0; row < Height; row += 2, sampler += Width ) { // column movement advances us down another row
         for( std::size_t column = 0; column < Width; column += 2, sampler += 2 ) {
-/*
-            // straightforward, but won't work with byte data
-            auto color = (
-                *sampler
-                + *( sampler + 1 )
-                + *( sampler + Width )
-                + *( sampler + Width + 1 ) );
-            color /= 4;
-*/
-            // manual version of the above, but drops colour resolution to 6 bits
+            // summing the four texels before the division won't work with byte data, so each one is divided by 4 first;
+            // this drops colour resolution to 6 bits, a per-component sum would keep the full 8 bits
             accumulator = *sampler;
             accumulator /= 4;
             color = accumulator;
@@ -383,20 +402,6 @@ downsample( std::size_t const Width, std::size_t const Height, unsigned char *Im
             color += accumulator;
 
             *destination++ = color;
-/*
-            // "full" 8bit resolution
-            color = Colortype_(); component = 0;
-            for( int idx = 0; idx < sizeof( Colortype_ ); ++idx ) {
-
-                component = (
-                    (*sampler)[idx]
-                    + ( *( sampler + 1 ) )[idx]
-                    + ( *( sampler + Width ) )[idx]
-                    + ( *( sampler + Width + 1 ))[idx] );
-                color[ idx ] = component /= 4;
-            }
-            *destination++ = color;
-*/
         }
     }
 }

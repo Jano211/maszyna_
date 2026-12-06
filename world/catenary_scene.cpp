@@ -10530,7 +10530,18 @@ catenary_scene_move( std::size_t const Index, std::string const &File, bool cons
 bool
 catenary_scene_save( std::string &Message ) {
 
-    std::vector<std::string> written;
+    // najpierw wszystkie pliki pod nazwami tymczasowymi, dopiero gdy wszystkie się zapisały, w miejsce dotychczasowych:
+    // nieudany zapis nie zostawia na dysku części plików sieci nowych, a części starych
+    struct pending {
+        scene_file *file;
+        std::string path;
+        std::size_t count;
+    };
+    std::vector<pending> aside;
+    auto const drop_aside = [ &aside ]() {
+        std::error_code error;
+        for( auto const &item : aside ) { std::filesystem::remove( item.path + ".tmp", error ); }
+    };
     for( auto &file : Files ) {
         // wpisy w pliku scenerii zapisuje zapis scenerii
         if( false == file.changed || InlineFiles.count( file.name ) != 0 ) { continue; }
@@ -10577,19 +10588,30 @@ catenary_scene_save( std::string &Message ) {
             text += catenary::write_substation( relative( item.data, &catenary::suspension_file::substations ) ) + "\r\n";
         }
         auto const path { Global.asCurrentSceneryPath + file.name };
-        std::ofstream output { path, std::ios::binary | std::ios::trunc };
-        if( false == output.is_open() ) {
-            Message = "catenary file \"" + file.name + "\" can't be written";
-            return false;
-        }
+        aside.push_back( { &file, path, count } );
+        std::ofstream output { path + ".tmp", std::ios::binary | std::ios::trunc };
         output << text;
         output.close();
         if( output.fail() ) {
-            Message = "catenary file \"" + file.name + "\" wasn't written completely";
+            drop_aside();
+            Message = "catenary file \"" + file.name + "\" can't be written";
             return false;
         }
-        file.changed = false;
-        written.push_back( file.name + " (" + std::to_string( count ) + ")" );
+    }
+    std::vector<std::string> written;
+    for( std::size_t index = 0; index < aside.size(); ++index ) {
+        auto const &item { aside[ index ] };
+        std::error_code error;
+        std::filesystem::rename( item.path + ".tmp", item.path, error );
+        if( error ) {
+            // te przed nim są już na miejscu (i zapisane), ten i dalsze zostają zmienione do następnego zapisu
+            Message = "catenary file \"" + item.file->name + "\" can't be written";
+            aside.erase( aside.begin(), aside.begin() + static_cast<std::ptrdiff_t>( index ) );
+            drop_aside();
+            return false;
+        }
+        item.file->changed = false;
+        written.push_back( item.file->name + " (" + std::to_string( item.count ) + ")" );
     }
     Message.clear();
     for( auto const &name : written ) { Message += ( Message.empty() ? "" : ", " ) + name; }

@@ -85,6 +85,7 @@ void structure_catalog::parse( std::vector<std::string> const &Lines, std::strin
         std::istringstream stream { head };
         std::vector<std::string> words;
         for( std::string word; stream >> word; ) { words.push_back( word ); }
+        if( words.empty() ) { continue; } // same \v, \f, \r to też pusta linia
         auto const &keyword { words.front() };
         if( keyword == "text" ) {
             auto const body { trimmed( line.substr( 4 ) ) };

@@ -15,6 +15,7 @@ http://mozilla.org/MPL/2.0/.
 #include "rendering/light.h"
 #include "utilities/utilities.h"
 #include "utilities/motiontelemetry.h"
+#include <atomic>
 #include <map>
 #include <optional>
 
@@ -24,6 +25,12 @@ http://mozilla.org/MPL/2.0/.
 #ifdef WITH_ZMQ
 #include "input/zmq_input.h"
 #endif
+
+// where the keys global_settings::ConfigParse reads come from
+enum class config_source {
+	ini, // eu07.ini, and the file given with -ini
+	scenery // a config block of a scenery (.scn, .inc), read as it loads
+};
 
 struct global_settings {
 // members
@@ -50,8 +57,13 @@ struct global_settings {
     bool ready_to_load{ false };
     std::time_t starting_timestamp = 0; // starting time, in local timezone
     uint32_t random_seed = 0;
+    // whether random_seed was given (-seed, randomseed, the server of a network session) or is still to be drawn:
+    // 0 is a seed like any other, so it can't stand for none
+    bool random_seed_given{ false };
     TCamera pCamera; // parametry kamery
     TCamera pDebugCamera;
+    // a point the free camera is to be moved to, as the map asks for it; driver_mode moves it there and clears it
+    std::optional<glm::dvec3> CameraTeleport;
     std::array<glm::dvec3, 10> FreeCameraInit; // pozycje kamery
     std::array<glm::vec3, 10> FreeCameraInitAngle;
     int iCameraLast{ -1 };
@@ -97,10 +109,25 @@ struct global_settings {
         bool pass_on_standstill{ false }; // the standstill end passes the test instead of failing it
         bool fail_if_stop_overran{ true }; // a train passing a signal at stop ends the test as failed; with false it's only logged
         bool no_movement_before_pass{ true }; // a pass waits until the tested trains stand still; with false it ends the test at once
+        bool fail_on_derailment{ false }; // a derailment of a vehicle of the tested trains ends the test; with false it's only logged
         std::vector<std::string> vehicles; // test.vehicle: the trains under test are the consists of these; none = every vehicle
         bool timeout_from_command_line{ false }; // --test-timeout given, the scenery doesn't override it
         std::optional<double> wall_timeout; // [s] of real time since the start; none = test.timeout + time for the loading, 0 = no limit
         bool wall_timeout_from_command_line{ false }; // --test-wall-timeout given, the scenery doesn't override it
+        // test.step: [s] the simulation time of a frame of the test, 0 = the default (simulation::default_test_frame_step). a longer
+        // frame makes fewer frames of the same physics steps of 10 ms: faster, the results change but repeat run to run
+        double step{ 0.0 };
+        // test.noassets, --test-no-assets (eu07/maszyna#507): no textures, sounds, terrain nor models of the scenery are loaded
+        // (a model is read for the layout of its parts when an event animates one; the vehicles are read whole), and the model
+        // instances without a name are left out. read from eu07.ini and the -ini files, not from a scenery, which loads with it
+        bool no_assets{ false };
+        // the assets are left out: test.noassets counts in the test mode only, a game started without --test loads them all
+        bool skip_assets() const { return enabled && no_assets; }
+        // test.roadtraffic: the road vehicles of a test run without the assets, left out unless yes. their roads don't join the
+        // rails and nothing of the trains goes by them, they only take time. read from eu07.ini and the -ini files, as test.noassets
+        bool road_traffic{ false };
+        // the road vehicles of the scenery and of its spawn points are left out
+        bool skip_road_traffic() const { return skip_assets() && false == road_traffic; }
     };
     test_settings test;
     bool editor_tracks{ false }; // F3 track workspace: draw and pick tracks without the scenery draw-range cap
@@ -120,9 +147,15 @@ struct global_settings {
     std::optional<bool> BlackBox;
     bool ShowSystemConsole{ false }; // toggle visibility of the OS console window with log output
     unsigned int DisabledLogTypes{ 0 };
+    // logs.filecase: each file found on the disk only in another case than asked for (not on Windows) is written to the log;
+    // without it only their count is, once, at the closing
+    bool FileCaseLog{ false };
     bool ParserLogIncludes{ true };
     // simulation
     bool RealisticControlMode{ false }; // controls ability to steer the vehicle from outside views
+    // odometer.expiry: the saved odometer state of a vehicle not run for longer than this many days is dropped from the
+    // store (vehicle/odometer.h); 0 = never
+    int odometer_expiry{ 365 };
     bool bEnableTraction{ true };
     float fFriction{ 1.f }; // mnożnik tarcia - KURS90
     float FrictionWeatherFactor{ 1.f };
@@ -135,13 +168,15 @@ struct global_settings {
     std::string Weather{ "cloudy:" }; // current weather
     std::string Period{}; // time of the day, based on sun position
     bool FullPhysics{ true }; // full calculations performed for each simulation step
-    bool physics_sleepheld{ true }; // vehicles standing still and held by their brakes let their physics sleep, see TMoverParameters::accelerating()
+    bool physics_sleepheld{ false }; // vehicles standing still and held by their brakes let their physics sleep, see physics::Vehicle::accelerating()
     // the wind at the ground follows the weather (the wind at the clouds / 1.5, as METAR sets it the other way) with the random gusts
     // on top; off - the random wind of 0-4 m/s alone, as before (world_environment::update_wind)
     bool weatherwind{ true };
-    bool physics_roadlod{ true }; // road vehicles far from the camera go by one step of the physics in a frame, see vehicle_table::update()
-    float physics_pipewake{ 0.001f }; // bar: air flowing along a pipe wakes the physics of a vehicle when it changes its pressure by more than this. 0: any flow does
+    bool physics_fixedstep{ true }; // the physics in steps of 10 ms whatever the frame rate, the vehicles drawn between steps, see simulation/fixedstep.h
+    bool physics_roadlod{ false }; // road vehicles far from the camera go by one step of the physics in a frame, see vehicle_table::update()
+    float physics_pipewake{ 0.f }; // bar: air flowing along a pipe wakes the physics of a vehicle when it changes its pressure by more than this. 0: any flow does
     bool performance_multithreading{ true }; // work split over the logical cores of the machine (worker_pool), as many as each job is worth
+    float debug_perflog{ 0.f }; // every so many seconds the times and the counts of the renderer (its debug panel) go to perf.txt beside the log; 0: never
     bool debug_memorystats{ false }; // the memory of the parts of the program in the debug panel, with new and delete counted (start_heap_counting()). slows the loading down
     bool bnewAirCouplers{ true };
     float fMoveLight{ 0.f }; // numer dnia w roku albo -1
@@ -159,6 +194,7 @@ struct global_settings {
     bool bJoinEvents{ false }; // czy grupować eventy o tych samych nazwach
     int iHiddenEvents{ 1 }; // czy łączyć eventy z torami poprzez nazwę toru
     bool AITrainman{ true }; // virtual assistant performing consist coupling/decoupling and other maintenance tasks
+    bool DriverFigureFollowsDirection{ true }; // driverfigure.followsdirection: the player's lowpoly driver figure in a single desk vehicle faces the selected direction, no: the occupied cab as before eu07/maszyna#535
     bool AIBrakeSettingCw1{ true }; // ai.brakesetting.cw1: the AI wagon inspector sets the brakes (G/P/R/Mg) by the instruction Cw-1, no: as before eu07/maszyna#350
     // ui
     int PythonScreenUpdateRate{ 200 }; // delay between python-based screen updates, in milliseconds
@@ -185,6 +221,9 @@ struct global_settings {
     std::string GfxRenderer{ "default" };
     bool RenderShadows{ true };
 	bool applicationQuitOrder{false};
+	// the flashlight of the player is on: a cone of light from the camera where it looks (gfx::local_lights), switched with
+	// flashlighttoggle (Ctrl+Shift+F). off at the start, not kept between the runs
+	bool flashlight{false};
     int RenderCabShadowsRange{ 0 };
     struct shadowtune_t {
         unsigned int map_size{ 2048 };
@@ -204,6 +243,12 @@ struct global_settings {
     bool EditorOrtho{ false };
     float EditorOrthoExtent{ 150.f };
     int EditorOrthoTracks{ 0 }; // the railway in the top view of the editor: 0 whole, 1 without the ballast, 2 the rails alone
+    // the free camera of the editor: its speed set in the View menu, the Ctrl multiplier of it, and in the top view whether it goes as far
+    // as the view reaches, so the map moves across the screen as fast zoomed in as out
+    bool EditorCameraOn{ false }; // the editor is on: its camera goes by the settings below
+    double EditorCameraSpeed{ 1.0 };
+    double EditorCameraFast{ 30.0 };
+    bool EditorCameraZoomed{ false };
     GLint iMaxTextureSize{ 4096 }; // maksymalny rozmiar tekstury
     GLint iMaxCabTextureSize{ 4096 }; // largest allowed texture in vehicle cab
     int iMultisampling{ 2 }; // tryb antyaliasingu: 0=brak,1=2px,2=4px,3=8px,4=16px
@@ -263,6 +308,12 @@ struct global_settings {
     float VehicleVolume{ 1.0f };
     float EnvironmentPositionalVolume{ 1.0f };
     float EnvironmentAmbientVolume{ 1.0f };
+    bool RailSinging{ true }; // sound.railsinging: the rail by the listener hisses with the trains coming along it
+    double RailSingingVolume{ 0.45 }; // sound.railsinging.volume: the overall volume of the singing of the rails
+    double RailSingingRange{ 1500.0 }; // sound.railsinging.range: m, the farthest along the rails a train is heard from
+    double RailSingingFull{ 100.0 }; // sound.railsinging.full: m, from here in a train is heard in full
+    double RailSingingDecay{ 0.02 }; // sound.railsinging.decay: dB/m, what the rail itself takes on the way
+    double RailSingingNearBoost{ 6.0 }; // sound.railsinging.nearboost: dB, a train within 40 m sounds louder by this, one at 40-100 m by a part of it growing as it comes
     int audio_max_sources = 30;
     std::string AudioRenderer;
     bool AudioAsyncLoad{ false }; // sound files are decoded by worker threads
@@ -270,6 +321,16 @@ struct global_settings {
     bool fmradio_enabled{ true }; // allows cab radio receivers to play internet radio streams
     bool fmradio_cleansound{ false }; // disables simulation of the receiver speaker
     std::string fmradio_stations{ "fmradio.txt" }; // list of stations available to the receivers
+    // OpenAL Soft device and mixing options; the defaults leave the choice to the library, as before they existed
+    std::string AudioOutputMode{ "auto" }; // sound.outputmode: auto, mono, stereo, stereo-basic, uhj, headphones, quad, 5.1, 6.1, 7.1
+    std::string AudioHrtf{ "auto" }; // sound.hrtf: auto, on, off
+    std::string AudioHrtfProfile; // sound.hrtf.profile: name of the HRTF data set, empty for the library's choice
+    std::string AudioResampler; // sound.resampler: name of the resampler, empty for the library's default
+    std::string AudioLimiter{ "auto" }; // sound.limiter: auto, on, off
+    int AudioFrequency{ 0 }; // sound.frequency: mixing rate in Hz, 0 for the device's
+    float AudioDoppler{ 0.25f }; // sound.doppler: strength of the Doppler effect
+    bool AudioLowpass{ false }; // sound.efx.lowpass: soundproofing also muffles the high frequencies
+    float AudioAirAbsorption{ 0.f }; // sound.efx.airabsorption: 0-10, high frequencies fade with distance
     // input
     float fMouseXScale{ 1.5f };
     float fMouseYScale{ 0.2f };
@@ -277,6 +338,7 @@ struct global_settings {
     int iFeedbackPort{ 0 }; // dodatkowy adres dla informacji zwrotnych
     bool InputGamepad{ true }; // whether gamepad support is enabled
     bool InputMouse{ true }; // whether control pick mode can be activated
+    bool ConsistViews{ true }; // whether [Shift]+[F4] goes on to the orbit, shunting, coupling and trackside views of the train (eu07/maszyna#551)
     double fBrakeStep { 1.0 }; // krok zmiany hamulca innych niż FV4a dla klawiszy [Num3] i [Num9]
     double brake_speed { 3.0 }; // prędkość przesuwu hamulca dla FV4a
     // parametry kalibracyjne wejść z pulpitu
@@ -324,17 +386,63 @@ struct global_settings {
     std::string asVersion; // z opisem
 	motiontelemetry::conf_t motiontelemetry_conf;
 	std::string screenshot_dir;
+	std::string snapshot_dir{"snapshots"}; // where the snapshotsave command writes the simulation snapshots
 	bool loading_log = false;
 	bool dds_upper_origin = false;
     bool captureonstart = true;
 	bool render_cab = true;
 	bool crash_damage = true;
-	// the physical model of the couplings (McZapkie/couplerphysics.h): progressive buffers and draw gear with hysteresis,
-	// the play of the coupling, its yield and breaking; the legacy model of TMoverParameters::CouplerForce() without it.
+	// the buckling of welded track in the heat (physics.trackbuckling in eu07.ini, see world/TrackBuckle.h): off, none; scenery, the
+	// buckles the scenery enters and its trackbuckle events; automatic, also by the temperature of the rails at the weak places
+	enum class track_buckling_mode { off, scenery, automatic };
+	track_buckling_mode track_buckling = track_buckling_mode::scenery;
+	// the physical model of the couplings (physics/couplerphysics.h): progressive buffers and draw gear with hysteresis,
+	// the play of the coupling, its yield and breaking; the legacy model of physics::Vehicle::CouplerForce() without it.
 	// it covers the player's train and the trains it closes in on (vehicle_table::update_coupler_physics()), or every
 	// train with coupler_physics_all
 	bool coupler_physics = false;
 	bool coupler_physics_all = false;
+	// a vehicle too fast in a curve (physics.derailment in eu07.ini): new, it overturns or its flange climbs the rail
+	// by the criteria of physics/derailment.h held over 2 m, and slides on with the friction of the ballast; old, the
+	// legacy draw of the lateral acceleration against the gauge to the height of the vehicle in every step, which stops
+	// it; off, it stays on the rails at any speed; monitor, the legacy draw decides and the log tells where the criteria
+	// would derail a vehicle (derailment monitor:, once for a vehicle on a track), for the run of a scenery as it was.
+	// monitor is the default until the speed limits of the bundled sceneries are checked against the criteria (some
+	// tracks allow more than the reference vehicle survives there): new is opt-in until then
+	enum class derailment_model { off, old, physical, monitor };
+	derailment_model derailment = derailment_model::monitor;
+	// physics.derailment.trustlimits, with new: under the speed limit of a track (and 10 % and 5 km/h over it) the curve
+	// and the cant alone derail nothing, the limit is a defect of the scenery, told once in the log (derailment monitor:
+	// data:). what the couplings, a buckle or the damage of the track bring about derails at any speed, see
+	// derailment::limited_verdict(). no: the criteria decide at any speed
+	bool derailment_trust_limits = true;
+	// physics.derailment.runthrough: the damage of a switch run through from its frog end (world/switchfork.h) acts with
+	// new, or is told with monitor: the throws of the events are refused for the rest of the run, and a vehicle running
+	// onto the switch from its points splits on its loose blades. no (the default, as existing sceneries trail through
+	// switches set against the train in ordinary play): the run-through is still told in the log, kept, and given to
+	// the scenery, but the switch is thrown and run over as before
+	bool derailment_run_through_damage = false;
+	// the collisions of rail vehicles past their buffers (physics.collisions in eu07.ini): new, the ends crush, a vehicle
+	// may ride up onto the other one or be pushed off the track (physics/collision.h); old, the legacy rule of the safe
+	// closing speed weighed by the masses; monitor, the legacy rule decides and the log tells what the crush would be
+	// (collision monitor:, once for a hit). the road vehicles of the traffic keep the legacy rule with any
+	enum class collision_model { old, physical, monitor };
+	collision_model collisions = collision_model::physical;
+	// physics.collisions.flank: with physics.collisions new, the vehicles on the rails at a switch, short of its fouling point,
+	// meet by their sides (vehicle/flankcontact.h); with monitor they pass through each other and the log tells of it (flank
+	// collision monitor:); no: they pass through each other there, as before, untold
+	bool collisions_flank = true;
+	// the buffer stops at the free ends of rail tracks (physics.bufferstops in eu07.ini, physics/bufferstop.h), with
+	// physics.collisions new: marked, the ends the scenery marks with the attribute bufferstop1 / bufferstop2 of the
+	// track; auto, those and the ends with a model of a stop placed at them; off, none. any other end keeps the
+	// derailment off the end of the track. marked is the default until the table of the models of the stops is
+	// checked against the models
+	enum class bufferstop_mode { off, marked, automatic };
+	bufferstop_mode buffer_stops = bufferstop_mode::marked;
+	// physics.trackcheck: the geometry of the rail tracks the criteria of derailment find suspicious, to the log once the
+	// scenery loaded (trackcheck:, see world/TrackCheck.h), and at the first update the vehicles standing foul of a switch
+	// (vehicle_table::log_foul_vehicles())
+	bool track_check = false;
 	bool control_coupling_engine_check = true; // no multiple-unit control between electric and diesel traction vehicles (eu07/maszyna#520)
 	bool gui_defaultwindows = true;
 	bool gui_showtranscripts = true;
@@ -357,6 +465,7 @@ struct global_settings {
 	bool python_uploadmain = true;
 	std::chrono::duration<float> python_minframetime {0.01f};
 	bool luascreens_enabled{true}; // screens drawn by Lua scripts (luascreen:, luadestinationsign: in the .mmd)
+	bool lua_fulllibraries{false}; // the scenery scripts (lua in the .scn) get all of LuaJIT's libraries (io, os, ffi, require...), not only the sandboxed ones
 	bool wasm_enabled{true}; // screens drawn by WebAssembly modules (wasmscreen:, wasmdestinationsign: in the .mmd)
 	int screens_cabframes{4}; // the script screens in the cab are refreshed every so many rendered frames
 	int screens_externalframes{30}; // the script screens outside the cab (destination signs) are refreshed every so many rendered frames
@@ -398,6 +507,17 @@ struct global_settings {
     // keep them out of the instanced draws) are culled with the instances as well, each one a group of its own, in every pass
     // culled on the gpu, and with 1 drawn from the result. models with billboards stay on the cpu
     bool gfx_gpucull_models = true;
+    // TreeGenX (model/TreeGenXModels.cpp): the share of the leaves of a full tree the trees of the pool carry; the models made are
+    // kept apart for each share
+    float treegenx_share = 1.f;
+    // treegenx.wind: the trees of TreeGenX sway in the wind of the simulation (tree_sway.glsl, opengl 4.6); off, they stand still
+    bool treegenx_wind = true;
+    // the time of the year the trees of TreeGenX are made for: auto (from the date the scenery starts at), spring, summer, autumn, winter
+    std::string treegenx_season{"auto"};
+    // treegenx.generate: the game makes the models of the trees a scenery asks for and doesn't find (models/treegenx/, with
+    // their textures and their binary copies, whatever convertmodels says). no: it writes nothing there, the trees whose
+    // models are there are drawn and the others left out; for a run which mustn't change the game data
+    bool treegenx_generate = true;
     // the buckets of instances of a scene cell lying wholly beyond their range (the largest range of their instances and of
     // the submodels of their model) are left out of a pass before the culling, the gpu one included, which would leave out
     // each of their instances anyway
@@ -445,7 +565,11 @@ struct global_settings {
     bool gfx_bufferstreaming = true;
     bool gfx_postfx_motionblur_enabled = true;
     // the colour pass writes the velocities of the pixels: for the motion blur, the temporal anti-aliasing or dlss
-    bool gfx_motion_vectors() const { return gfx_postfx_motionblur_enabled || gfx_taa() || gfx_dlss(); }
+    // the velocity target is there also without them: the windscreens (mat_rain_windscreen, mat_bugs_windscreen, mat_snow_windscreen)
+    // send the post-processing their drops and haze through it (not without the pipeline: no post-processing there). the renderers
+    // draw it and run the pass of the motion blur only in the frames which need it: with something moving and the motion blur on,
+    // with the anti-aliasing which takes it, or with a glass of the kind in the view (windscreen_water::wants_glass_requests())
+    bool gfx_motion_vectors() const { return ( false == gfx_skippipeline ) || gfx_postfx_motionblur_enabled; }
     float gfx_postfx_motionblur_shutter = 0.01f;
     GLenum gfx_postfx_motionblur_format = GL_RG16F;
     GLenum gfx_format_color = GL_RGB16F;
@@ -547,6 +671,9 @@ struct global_settings {
     bool gfx_lights_headlights { true };
     bool gfx_lights_cab { true }; // the lamp of the occupied cab is a point light instead of an addition to the ambient light
     float gfx_lights_freespot_intensity { 10.f }; // brightness of a light point of a model
+    // a scenery model with light points is drawn however small it is in the view, so its lamps are seen from afar as far as the ranges
+    // of their submodels reach. no: as before, a model smaller than 0.3% of the view is left out with its lamps
+    bool gfx_lights_freespot_far { true };
     float gfx_lights_compartment_intensity { 1.f }; // brightness of the light of a lit vehicle compartment
     float gfx_lights_cab_intensity { 1.5f }; // brightness of the cab lamp
     float gfx_lights_cab_bounce { 0.3f }; // share of the former ambient light of the cab lamp kept, for the light which bounces around the cab
@@ -604,7 +731,26 @@ struct global_settings {
     // renderers leave them alone and the light comes from the geometry (gfx_skyvisibility); the flags stay in the scenery files for
     // the sound and the driver
     bool gfx_tunnelflags { false };
+    // the glare of a light point follows how much of its point is seen over time (gfx::glare_fade(): up in 0.12 s, down in 0.6 s)
+    // instead of being drawn by what the last occlusion query saw at once, so that a flake of snow or a drop of rain going past
+    // the point doesn't blink the glare of a signal. no: the glare as it was, by the last query alone
+    bool gfx_lights_glare_fade { true };
     float gfx_lights_range { 300.f }; // distance from the camera the lights of models and vehicles are taken from, metres
+    // moths flying about the lit lamps of the scenery (rendering/common/moths.cpp): a swarm (the model animals/cmy, animated by
+    // textures) at a part of the lamps shining downwards, picked by their places, in the warm months, within the range of the camera
+    bool moths { true };
+    float moths_share { 0.4f }; // part of the lamps with a swarm, 0-1
+    float moths_range { 80.f }; // distance from the camera the swarms are shown at, metres
+    float moths_temperature { 8.f }; // the lowest temperature of the air moths fly at, degrees Celsius
+    // deer at the tracks (world/deer.cpp): put on the path ahead of the train of the player, grazing, they run away from the horn
+    // or the train coming close. off unless turned on
+    bool deer { false };
+    float deer_interval { 2000.0f }; // metres the train covers between the deer, 0 none
+    float deer_distance { 2000.0f }; // metres ahead of the train a deer is put at
+    float deer_chance { 1.0f }; // of a deer at each interval, 0-1
+    float deer_hornrange { 600.0f }; // the horn sends away the deer within this many metres
+    float deer_reactiontime { 3.5f }; // a deer runs away from the train this many seconds of its speed away, seconds
+    float deer_reactiondistance { 20.0f }; // and from a slow or a standing train come this close, metres
     // shadows of the lamps (cube shadow maps), 0 none, 1 low, 2 medium, 3 high; see opengl46_local_shadows. for now the lamp of the
     // occupied cab, its shadows cast by the cab
     int gfx_lights_shadows { 2 };
@@ -735,9 +881,12 @@ struct global_settings {
 	// methods
 	void LoadIniFile( std::string asFileName );
 	void FinalizeConfig();
-	void ConfigParse(cParser &parser);
+	// the keys of eu07.ini. Source: where they come from, eu07.ini or a config block of a scenery, which doesn't change
+	// the settings only eu07.ini sets (utilities/inionlysettings.h)
+	void ConfigParse(cParser &parser, config_source Source = config_source::ini);
 	bool ConfigParseGeneral(cParser& Parser, const std::string& token);
 	bool ConfigParseAudio(cParser& Parser, const std::string& token);
+	bool ConfigParseAudioDevice(cParser& Parser, const std::string& token);
 	bool ConfigParseGraphics(cParser& Parser, const std::string& token);
 	bool ConfigParseInput(cParser& Parser, const std::string& token);
 	bool ConfigParseSimulation(cParser& Parser, const std::string& token);
@@ -775,6 +924,66 @@ template <>
 void
 global_settings::export_as_text( std::ostream &Output, std::string const Key, bool const &Value ) const;
 
-extern global_settings& GetGlobalSettings();
+// the models of physics.collisions by their names in eu07.ini: new (the default, also for a name it doesn't know), old,
+// monitor
+inline global_settings::collision_model collision_model_of( std::string_view const Name ) {
+    if( Name == "old" ) { return global_settings::collision_model::old; }
+    if( Name == "monitor" ) { return global_settings::collision_model::monitor; }
+    return global_settings::collision_model::physical;
+}
+inline std::string_view name_of( global_settings::collision_model const Model ) {
+    switch( Model ) {
+        case global_settings::collision_model::old: { return "old"; }
+        case global_settings::collision_model::monitor: { return "monitor"; }
+        default: { return "new"; }
+    }
+}
+// the modes of physics.bufferstops by their names in eu07.ini: auto, off (or no), marked (the default, also for a name it
+// doesn't know)
+inline global_settings::bufferstop_mode bufferstop_mode_of( std::string_view const Name ) {
+    if( Name == "auto" ) { return global_settings::bufferstop_mode::automatic; }
+    if( Name == "off" || Name == "no" ) { return global_settings::bufferstop_mode::off; }
+    return global_settings::bufferstop_mode::marked;
+}
+inline std::string_view name_of( global_settings::bufferstop_mode const Mode ) {
+    switch( Mode ) {
+        case global_settings::bufferstop_mode::automatic: { return "auto"; }
+        case global_settings::bufferstop_mode::off: { return "off"; }
+        default: { return "marked"; }
+    }
+}
+// the models of physics.derailment by their names in eu07.ini: new, old, off or no, monitor (the default, also for a
+// name it doesn't know)
+inline global_settings::derailment_model derailment_model_of(std::string_view const Name) {
+    if( Name == "new" ) { return global_settings::derailment_model::physical; }
+    if( Name == "old" ) { return global_settings::derailment_model::old; }
+    if( Name == "off" || Name == "no" ) { return global_settings::derailment_model::off; }
+    return global_settings::derailment_model::monitor;
+}
+inline std::string_view name_of( global_settings::derailment_model const Model ) {
+    switch( Model ) {
+        case global_settings::derailment_model::old: { return "old"; }
+        case global_settings::derailment_model::off: { return "off"; }
+        case global_settings::derailment_model::monitor: { return "monitor"; }
+        default: { return "new"; }
+    }
+}
+
+// the settings are made on the first call of GetGlobalSettings(), from the static objects of the other files too, whatever
+// the order they're made in. after that a pointer to them is kept, which the calls read: the guard of a function-local
+// static took a call and a look at the thread's storage for each use of Global, many times in the step of every vehicle
+namespace global_settings_detail
+{
+// zero until the settings are made: set before any other thread starts
+extern std::atomic<global_settings *> instance; // NOSONAR(cpp:S5421): set once, when the settings are made, so it can't be const
+// makes the settings on the first call, keeps the pointer to them
+global_settings &make();
+} // namespace global_settings_detail
+
+inline global_settings &GetGlobalSettings()
+{
+	auto *const instance{global_settings_detail::instance.load(std::memory_order_acquire)}; // NOSONAR(cpp:S8417): acquire pairs with the release store of make(), which is all a reader needs; seq_cst would cost a fence on each use of Global
+	return instance != nullptr ? *instance : global_settings_detail::make();
+}
 
 #define Global (GetGlobalSettings())

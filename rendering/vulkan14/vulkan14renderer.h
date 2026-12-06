@@ -7,7 +7,7 @@ obtain one at
 http://mozilla.org/MPL/2.0/.
 */
 
-// the vulkan 1.4 renderer, picked with gfxrenderer vulkan (claude/vulkan14-renderer-plan.md): the gpu, the windows with their
+// the vulkan 1.4 renderer, picked with gfxrenderer vulkan: the gpu, the windows with their
 // swapchains, the frames in flight, the memory and the uploads, the shaders and the pipelines, the pushed descriptors, the passes
 // with their barriers and gpu times, the textures and the user interface (imgui) with the launcher (the track R of the plan), and
 // the scene (the track D): the geometry, the materials, the passes of the colour of the scene with the sun shadows, the
@@ -29,6 +29,7 @@ http://mozilla.org/MPL/2.0/.
 #include "rendering/common/shadowfit.h"
 #include "rendering/common/gpuparticles.h"
 #include "rendering/common/temporalaa.h"
+#include "rendering/common/freecameramotion.h"
 #include "rendering/common/screenreflections.h"
 #include "rendering/particles.h"
 #include "model/material.h"
@@ -36,6 +37,8 @@ http://mozilla.org/MPL/2.0/.
 #include "gl/ubo.h"
 
 #include <array>
+#include <chrono>
+#include <cstddef>
 #include <functional>
 
 class world_environment;
@@ -54,6 +57,7 @@ struct image_use;
 struct ray_draw;
 struct chunk_source;
 class command_stream;
+struct glare_point;
 } // namespace vk14
 
 class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
@@ -70,6 +74,7 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	bool AddViewport(global_settings::extraviewport_config const &conf) override;
 	void Shutdown() override;
 	bool Render() override;
+	std::pair<std::size_t, std::size_t> Prewarm_Shaders(double const Milliseconds) override;
 	void SwapBuffers() override;
 	float Framerate() override;
 	// geometry
@@ -198,6 +203,11 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	void walk_glare(bool const Enabled) override;
 	void walk_glare_draw(TSubModel *Submodel, gfx::geometry_handle const &Geometry) override;
 	void walk_light_query(TSubModel *Submodel, bool const Begin) override;
+	// takes the results of the occlusion queries of the points of light of a frame the gpu is done with
+	void read_glare_results(std::vector<vk14::glare_point> const &Points, std::vector<std::uint32_t> const &Results);
+	// the points of light the last frame had no queries left for keep their glare whole; and the points nothing was heard of
+	// for long are dropped, now and then
+	void settle_glares();
 	void walk_editor_cursor() override;
 	gfx::geometrybank_manager &walk_geometry() override;
 	bool walk_indirect_source(gfx::geometry_handle const &Geometry, gfx::indirect_source &Source) override;
@@ -255,9 +265,10 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	indirect_counts draw_indirect_depth(vk14::instance_cull &Cull, command_set const Set);
 	indirect_counts draw_indirect_shadow(vk14::instance_cull &Cull, command_set const Set);
 	// Count recorded draws from First with the program (a multi draw with more than one) and the state of the draws
-	bool draw_indirect(vk14::instance_cull &Cull, command_set const Set, std::size_t const First, std::uint32_t const Count, vk14::scene_program &Program, vk14::blend_mode const Blend);
+	bool draw_indirect(vk14::instance_cull const &Cull, command_set const Set, std::size_t const First, std::uint32_t const Count, vk14::scene_program &Program, vk14::blend_mode const Blend);
 	// the variant of a program for the multi draws, nullptr when there's none
-	vk14::scene_program *multidraw_program(vk14::scene_program &Program);
+	// Pending: its shaders are being compiled by the background threads, the draws it's for are left out till they're there
+	vk14::scene_program *multidraw_program(vk14::scene_program &Program, bool &Pending);
 	vk14::instance_cull &pass_cull();
 	// the shadow maps of the lamps (vulkan14lamps.cpp, the stage P4; opengl46_renderer::Render_local_shadows() and the rest): the cab
 	// lamp, the scenery lamps, one of them, the headlights, one set of them; the culling of a map (nullptr when its instances go
@@ -324,8 +335,8 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	std::size_t m_helpgroups{0};
 	// the passes the walkers walk, as the main renderer walked them (render_shadows(), render_lamp_shadow(), render_headlight_shadow())
 	void walk_cascade(std::size_t const Index);
-	void walk_lamp(bool const Vehicles, std::vector<TDynamicObject *> const &Dynamics, TDynamicObject *Cab, TAnimModel const *Owner, vk14::instance_cull *Cull, float const Near);
-	void walk_headlight(TDynamicObject const *Owner, TDynamicObject *Cab, vk14::instance_cull *Cull);
+	void walk_lamp(bool const Vehicles, std::vector<TDynamicObject *> const &Dynamics, TDynamicObject const *Cab, TAnimModel const *Owner, vk14::instance_cull *Cull, float const Near);
+	void walk_headlight(TDynamicObject const *Owner, TDynamicObject const *Cab, vk14::instance_cull *Cull);
 	// the walk lock taken by the main thread for the frame (walk_sync::open()) and the walkers given passes in it
 	bool m_walkwindow{false};
 	std::size_t m_walkjobs{0};
@@ -384,7 +395,7 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	std::vector<glm::mat4> m_rtinstances; // the modelviews of the instanced draws noted (walk_instances())
 	void render_picking(rendermode const Mode);
 	// the sky dome and the sun and the moon
-	void render_environment(world_environment *Environment);
+	void render_environment(world_environment const *Environment);
 	void render_particles();
 	void render_precipitation();
 	void render_editor_overlay();
@@ -401,8 +412,8 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	void render_generation(std::size_t const Viewport);
 	// the light buffer of the pass: the sun, the ambient light, the fog, the headlights, the lamps (the clustered lights)
 	void update_lights(light_array &Lights, bool const Headlights = true, bool const Clustered = false);
-	void write_local_light(gl::light_element &Light, gfx::local_lights::light const &Source, glm::dvec3 const &Camera, glm::mat4 const &View);
-	void headlight_projector(light_array::light_record const &Light, glm::dvec3 &Position, glm::mat3 &Rotation, glm::mat4 &Projection, float &Near, float &Fieldofview);
+	void write_local_light(gl::light_element &Light, gfx::local_lights::light const &Source, glm::dvec3 const &Camera, glm::mat4 const &View) const;
+	void headlight_projector(light_array::light_record const &Light, glm::dvec3 &Position, glm::mat3 &Rotation, glm::mat4 &Projection, float &Near, float &Fieldofview) const;
 	// the light buffer and its header written for the draws which follow
 	void upload_light_header();
 	void upload_lights();
@@ -414,6 +425,8 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	void update_clusters(glm::ivec2 const &Targetsize);
 	// which program of the depth prepass stands for the program of the material: 0 none, 1 without the alpha test, 2 with it
 	int prepass_class(material_handle const Material);
+	// the program of the sun shadows of a material with a vertex shader of its own (mat_<name>.vert), nullptr for the others
+	vk14::scene_program *own_shadow_program(material_handle const Material) const;
 	// the depth of the whole opaque scene of the colour pass of the main viewport before its colour, for the contact shadows
 	// (Contactonly: with them alone) or for itself (gfx.depthprepass.scene), and the contact shadows set up to read it
 	void render_scene_depth(std::size_t const Viewport, glm::mat4 const &Future);
@@ -452,6 +465,7 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	void end_draws();
 	// the rendering of the colour of a viewport, begun with the images cleared or again where it was
 	void begin_colour_rendering(std::size_t const Viewport, bool const Clear);
+	void resolve_colour(std::size_t const Viewport);
 	void push_constants(void const *Constants);
 	// a pipeline of the post-processing (a VkPipeline), nullptr when the shader isn't there. Encode: the colour is encoded by the
 	// shader (OUTPUT_GAMMA), -1: as gfx.shadergamma says
@@ -511,6 +525,10 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	// its own, for the gpu times). Repeated: a bit for each input read texel by texel and repeated (the noise of the ssao)
 	void post_pass(char const *Fragment, vk14::image &Target, std::vector<vk14::image *> const &Inputs, vk14::draw_constants const &Constants, char const *Pass = nullptr, unsigned const Repeated = 0);
 	bool bind_scene_pipeline(vk14::scene_program &Program, vk14::target_formats const &Targets, vk14::blend_mode const Blend, int const Topology);
+	// the images of a viewport for its size and the settings, made anew when they changed (render_scene(), Prewarm_Shaders())
+	bool make_viewport_targets(std::size_t const Index);
+	// Prewarm_Shaders(): the pipelines the scene loaded will draw with, listed the first time
+	void list_prewarm_pipelines();
 	// Triangles: the draw is of triangles, which the prepass draws (keepdepth)
 	void apply_draw_state(bool const Triangles = false);
 	void push_textures();
@@ -549,6 +567,17 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	glm::vec3 m_fogcolor{0.f};
 	glm::vec4 m_shadowcolor{colors::shadow};
 	gl::scene_ubs scene_ubs{};
+	// the vehicle whose wipers the timers of the blades in scene_ubs (wiper_timer_out / wiper_timer_return) follow
+	TDynamicObject const *m_wipervehicle{nullptr};
+	// the insects that vehicle met so far: seconds of driving at 100 km/h (scene_ubs.rain_wind.w)
+	double m_wiperbugs{0.0};
+	// the place of each blade (dWiperPos) the last frame, -1 not known: the places it went over since get the rain fallen
+	// (gl::wiper_pass_mark)
+	std::array<double, 4> m_wiperlastpos{-1.0, -1.0, -1.0, -1.0};
+	// the rain the glass met so far and how wet it is (scene_ubs::rain_state)
+	double m_wiperrain{0.0};
+	double m_glasswet{0.0};
+	double m_glasssteptime{-1.0}; // the time of the frame the glass last met the insects and the rain in
 	gl::light_data light_data{};
 	std::uint32_t m_lightcount{1}; // lights written to light_data
 	// the copies of the light buffer in the ring of the frame since the lights were last written, by the header and the sun
@@ -561,11 +590,16 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	int m_environmentcubetextureface{0};
 	int m_environmentupdateface{6};
 	bool m_environmentready{false};
+	// the pipelines made when the pipeline cache was last written to the disk in the session, and when that was (save_pipeline_cache())
+	std::size_t m_pipelinessaved{0};
+	std::chrono::steady_clock::time_point m_pipelinessavedat{};
 	double m_environmentupdatetime{0.0};
 	glm::dvec3 m_environmentupdatelocation{0.0};
 	bool m_vehiclesmoved{true};
 	// the temporal anti-aliasing of the main viewport (gfx.antialiasing taa), whose jitter and history dlss takes too
 	gfx::temporal_aa m_taa;
+	// the movement of the camera with no vehicle of its own in the main view, for the motion blur
+	gfx::free_camera_motion m_freecamera;
 	// dlss of the main viewport (gfx.antialiasing dlss): the size the scene is drawn at and the window it's upscaled to, planned at
 	// the start (0: dlss is off); the next frame starts its history anew
 	glm::ivec2 m_dlssrender{0};
@@ -635,6 +669,7 @@ class vulkan14_renderer : public gfx_renderer, public gfx::scene_walk
 	debug_stats m_laststats;
 
 	void update_info();
+	void save_pipeline_cache();
 	// the lines of the debug panel about the threads of the renderer other than the recording ones (the stages M2, M3, M5, M6)
 	std::string background_info() const;
 	// the debug windows (vulkan14debug.cpp, opengl46_renderer::draw_debug_ui()), the lines of the cullings and of the scene for them
