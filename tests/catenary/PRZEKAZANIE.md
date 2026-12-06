@@ -9,6 +9,23 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-06 15:00 – po przeglądzie Jana (24 punkty): poprawki i pytania (exe NIESPRAWDZONE)
+- Przyłącze 13-0885: dwie krzywe Béziera - z tulei zacisku i do tulei końcówki płasko wzdłuż ich osi (30% odległości), garb pośrodku
+  na wysokości `above` ze styczną poziomą (wg screena Jana). Ujemny suwak (jumper_along + jumper_shift < 0) przekłada zacisk do przęsła
+  po drugiej stronie słupa (np. żeby linka minęła odgromnik).
+- Zwora rozjazdowa i łącznik 0640: zwis linki między linami najwyżej połowa odległości zacisków (bliskie liny - krótkie „S”, nie pętla
+  w dół do przewodu).
+- Sieć w budowie (`construct`): zastrzał 6506 (role link / link_clamp / link_cord_clamp) zdejmowany.
+- Edytor: Delete usuwa zaznaczoną bramkę / półbramkę (jak przycisk).
+- 1901 jako słup: depth 0,38, width 0,58 (po `turn 90` w poprzek toru jest X modelu 0,38) - wysięgnik był 10 cm od lica.
+- Minimapa (na `wszystko-gl46`, editormodeminimap.cpp): zawsze północ u góry (bez podkładu była na dole - w scenerii x rośnie na zachód,
+  z na północ).
+- Ustawienia ortofoto są w oknie Warstwy (Mapa > Ustawienia ortofoto otwiera je tam) - osobnego okna `###orthophoto` już nie ma.
+- OTWARTE (pytania do Jana): zwiernik „z boku słupa” i 6830 znów obrócone o 90° (w którą stronę?); półbramka - odsuw od toru po
+  wstawieniu, przesuwanie zwisów, zwisy za bramką w pionie; sieć w budowie bez linek z chomątami; uchwyty przewodów na rurze (Z)
+  w powietrzu; kausze (chomątówki) odciągów drutu przy izolatorze o 90° na płasko; uszynienie wzdłuż szlaku znika przy przęśle
+  naprężenia; uszynienie grupowe na betonach się nie stawia; śnieg bez rzeźby; temperatura dalej przycina.
+
 ## START TUTAJ – 2026-12-06 14:00 – zwory przęseł naprężenia, linki z luzem, proste wyjścia z zacisków, 6830 na rogu (exe NIESPRAWDZONE)
 - Łącznik 0640 i połączenia 0642 / 0648: każda linka bierze przekrój łańcuchów w SWOIM miejscu (kolejne linki przesunięte o 0,3 m
   brały wysokość z przekroju pierwszej - przy słupie lina opada, zaciski mijały linę). Linka między linami dwóch łańcuchów wisi

@@ -739,10 +739,10 @@ mast polbramka_1901-04_2x10m model siec_trakcyjna/polbramki/polbramka_1901-04_2x
 // slupy 1901 bez dzwigara (Jan 2026-12-01: "jak klasyczne slupy"): -01..-04 glowica fundamentu (fundament w modelu). Przekroj z modelu:
 // 0,40 wzdluz toru x 0,60 w glab (u dolu 0,58). ZALOZENIA do sprawdzenia: mount_max 9,50 (uchwyty odciagow dzwigara na gorze), mocowania
 // wyk. 04 jak polbramki 1901; tekstura bramek (model ma Map -1; Jan 2026-12-06: bez niej rozowe), model obrocony o 90 st. (stal bokiem)
-pole 1901-01 model siec_trakcyjna/slupy/1901-01 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
-pole 1901-02 model siec_trakcyjna/slupy/1901-02 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
-pole 1901-03 model siec_trakcyjna/slupy/1901-03 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
-pole 1901-04 model siec_trakcyjna/slupy/1901-04 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.6000 0.5800 width 0.4000 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-01 model siec_trakcyjna/slupy/1901-01 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.3800 0.3800 width 0.5800 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole   // Jan 2026-12-06: wysiegnik 10 cm od lica - po turn 90 w poprzek toru jest 0,38 (X modelu), wzdluz 0,58 (Y modelu)
+pole 1901-02 model siec_trakcyjna/slupy/1901-02 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.3800 0.3800 width 0.5800 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-03 model siec_trakcyjna/slupy/1901-03 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.3800 0.3800 width 0.5800 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
+pole 1901-04 model siec_trakcyjna/slupy/1901-04 skin siec_trakcyjna/bramki_new1 turn 90 top 9.8000 length 9.8000 depth 0.3800 0.3800 width 0.5800 mount_max 9.5000 strut 4610-04 stay 4620-04 steady 4630-04 endpole
 
 // polbramki ESN-540 (Jan 2026-12-01 22:13; slup z dzwigarem w jednym modelu, jak stare 1901 - bez dzwigarow z katalogu): mount = spod
 // dzwigara z modelu (10-6: 6,567, 11: 6,967, 11-4: 7,364 - jak Hk 1901 = spod 7,830), wierzch z modelu, semi = koniec dzwigara od osi

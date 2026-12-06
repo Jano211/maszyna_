@@ -1227,6 +1227,9 @@ construct( catenary::cantilever_result &Result ) {
     // dalsze linki (opaska, łączniki) precz; zostaje linka odciągu pomocniczego (z V) i jej uchwyty na uchwycie liny
     auto const tied = []( std::string const &Role ) { return Role == "cord" || Role == "cord_2" || Role == "cord_clamp" || role_starts( Role, "cord_holder" ); };
     std::erase_if( Result.parts, [ &tied ]( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && false == tied( Placement.role ); } );
+    // zastrzał 6506 precz (Jan 2026-12-06: przy odciągu podwiązanym pod ukośnikiem nie da się go złożyć)
+    std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) {
+        return Placement.role == "link" || Placement.role == "link_clamp" || Placement.role == "link_cord_clamp"; } );
     if( tie_steady( Result ) ) { return; }
     std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) { return role_starts( Placement.role, "cord" ) && Placement.role != "cord_clamp"; } );
     auto const find = [ &Result ]( std::string_view const Role ) -> catenary::cantilever_placement const * {
@@ -5659,7 +5662,10 @@ connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_verte
             // o tyle, o ile linka schodzi w dół (łuk tylko między linami na podobnej wysokości)
             auto handle { std::clamp( 0.45 * glm::length( entry - from ), 0.06, 0.5 ) * vary( 1, 0.15 ) };
             if( turning ) { handle = kTurnHandle * vary( 2, 0.15 ); }
-            auto const lift { ( node.lift > 0.0 ? std::max( 0.0, node.lift - std::max( 0.0, from.y - entry.y ) ) : node.lift ) * vary( 3, 0.25 ) };
+            // zwis z luzem (ujemny) najwyżej o połowę odległości zacisków (Jan 2026-12-06: między bliskimi linami zwora rozjazdowa robiła
+            // długą pętlę w dół do przewodu - ma iść krótkim "S" z zacisku do zacisku)
+            auto const slack { -std::min( -node.lift, 0.5 * glm::length( entry - from ) ) };
+            auto const lift { ( node.lift > 0.0 ? std::max( 0.0, node.lift - std::max( 0.0, from.y - entry.y ) ) : slack ) * vary( 3, 0.25 ) };
             auto side { glm::cross( up, entry - from ) };
             side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : glm::dvec3 { 0.0 };
             auto const sway { side * ( kCordSway * ( 2.0 * cord_random( node.at, 4 ) - 1.0 ) ) };
@@ -8174,7 +8180,8 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             auto const placed { holder.bare ? earthing_place_at( earthing, Pole, place ) : earthing_place_of( Pole, holder, place, earthing_line_of( earthing ) ) };
             if( holder.nojumper || false == placed || false == place.has_lug || Path.size() < 2 ) { return; }
             glm::dvec3 way;
-            auto const clamp { rope_point_at( Path, std::max( 0.05, line->jumper_along + holder.jumper_shift ), way ) };
+            // ujemne przesunięcie: zacisk w przęśle po drugiej stronie słupa (Path to wtedy łamana tamtego przęsła), tyle samo od słupa
+            auto const clamp { rope_point_at( Path, std::max( 0.05, std::abs( line->jumper_along + holder.jumper_shift ) ), way ) };
             way.y = 0.0;
             if( glm::length( way ) < 0.1 ) { return; }
             // karta 13-0885 (Jan 2026-12-05: modele): na linie zacisk 5630-8, linka 9822-7 przez jego tuleję (nad liną, wzdłuż niej)
@@ -8225,16 +8232,23 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             auto const above { std::max( start.y, end.y ) + line->jumper_rise };
             auto first { glm::dvec3 { start.x, above, start.z } + across * ( 0.15 * reach ) };
             auto second { glm::dvec3 { end.x, above, end.z } - across * ( 0.05 * reach ) };
-            // z tulei zacisku i do tulei końcówki łagodnie (Jan 2026-12-06: szło od razu ok. 60 stopni w górę): ramię wzdłuż osi tulei
-            // 30% odległości, w górę tylko 30% wzniosu - łuk płytszy
-            auto const handle { 0.3 * glm::length( end - start ) };     // krócej niż odległość - bez pętli
-            if( glm::length( exit ) > 0.5 ) { first = start + exit * handle + up * ( 0.3 * ( above - start.y ) ); }
-            if( glm::length( entry ) > 1e-6 ) { second = end - glm::normalize( entry ) * handle + up * ( 0.3 * ( above - end.y ) ); }
-            glm::dvec3 const control[ 4 ] { start, first, second, end };
-            for( int step = 0; step <= 16; ++step ) {
-                auto const t { step / 16.0 }, u { 1.0 - t };
-                points.push_back( control[ 0 ] * ( u * u * u ) + control[ 1 ] * ( 3.0 * u * u * t ) + control[ 2 ] * ( 3.0 * u * t * t ) + control[ 3 ] * ( t * t * t ) );
-            }
+            // Jan 2026-12-06 (screen): z tulei zacisku i do tulei końcówki płasko wzdłuż ich osi, łagodny garb pośrodku na wysokości
+            // "above" - dwie krzywe Béziera: tuleja zacisku - szczyt (styczna pozioma) - tuleja końcówki; bez osi tulei - jak dawniej,
+            // ramię w stronę szczytu
+            auto const span { glm::length( end - start ) };
+            auto const toend { glm::length( glm::dvec3 { end.x - start.x, 0.0, end.z - start.z } ) > 1e-6 ? glm::normalize( glm::dvec3 { end.x - start.x, 0.0, end.z - start.z } ) : across };
+            auto const peak { ( start + end ) * 0.5 + glm::dvec3 { 0.0, above - 0.5 * ( start.y + end.y ), 0.0 } };
+            auto const flat { 0.3 * span }, top { 0.22 * span };
+            first = glm::length( exit ) > 0.5 ? start + exit * flat : start + ( peak - start ) * 0.4;
+            second = glm::length( entry ) > 1e-6 ? end - glm::normalize( entry ) * flat : end + ( peak - end ) * 0.4;
+            auto const bezier = [ &points ]( glm::dvec3 const &P0, glm::dvec3 const &P1, glm::dvec3 const &P2, glm::dvec3 const &P3, bool const Skip ) {
+                for( int step = Skip ? 1 : 0; step <= 12; ++step ) {
+                    auto const t { step / 12.0 }, u { 1.0 - t };
+                    points.push_back( P0 * ( u * u * u ) + P1 * ( 3.0 * u * u * t ) + P2 * ( 3.0 * u * t * t ) + P3 * ( t * t * t ) );
+                }
+            };
+            bezier( start, first, peak - toend * top, peak, false );
+            bezier( peak, peak + toend * top, second, end, true );
             if( glm::length( entry ) > 1e-6 ) {
                 points.push_back( lugbarrel[ 0 ] );
                 points.push_back( lugbarrel[ 1 ] );
@@ -8293,8 +8307,14 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 if( forward.size() >= 2 ) { add_tube( Solid, forward, line != nullptr ? 0.5 * line->diameter : kEarthingRadius ); }
                 std::vector<glm::dvec3> const backward( forward.rbegin(), forward.rend() );
                 // przyłącza: każdego słupa w przęśle za nim, ostatniego - w przęśle przed nim (po linie tak, jak ją rysuje przęsło)
-                jumper( poles[ k ], forward );
-                if( k + 2 == poles.size() ) { jumper( poles[ k + 1 ], backward ); }
+                // Jan 2026-12-06: suwak przyłącza na minus przekłada zacisk do przęsła po drugiej stronie słupa (np. żeby linka minęła
+                // odgromnik) - słup k bierze wtedy przęsło przed sobą (to tutaj dla słupa k+1); pierwszy słup sekcji nie ma przęsła przed
+                auto const before = [ & ]( std::size_t const Pole ) {
+                    auto const *own { earthing_line_of( earthing ) };
+                    return own != nullptr && own->jumper_along + earthing_holder_of( earthing, Pole ).jumper_shift < 0.0;
+                };
+                if( k == 0 || false == before( poles[ k ] ) ) { jumper( poles[ k ], forward ); }
+                if( k + 2 == poles.size() || before( poles[ k + 1 ] ) ) { jumper( poles[ k + 1 ], backward ); }
                 arrester( poles[ k ], forward );
                 if( k + 2 == poles.size() ) { arrester( poles[ k + 1 ], backward ); }
             }
