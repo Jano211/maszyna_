@@ -236,6 +236,7 @@ struct catenary_editor
 		std::string catalog_group;
 		std::string catalog_family;
 		int catalog_card{0};
+		double catalog_card_reach{-1000.0}; // A of the pole it was taken from
 		int page{0}; // the page of the catenary field of work: 0 poles, 1 gantries, 2 wires, 3 earthing, 4 semi-gantries, 5 anchors
 		int semi_mast{-1}; // the semi-gantry chosen on its page (in masts)
 		bool gantry_hanging{true}; // LMB by a track hangs a cantilever on the selected gantry; off - only the gantries are placed (Jan 2026-12-06)
@@ -345,6 +346,7 @@ struct catenary_editor
 	struct panel_settings
 	{
 		int pole{0}, execution{1}, catalog_card{0}, bend{0};
+		double catalog_card_reach{-1000.0};
 		bool swinging{true}, toward{true};
 		std::string insulators; // the insulator set of the cantilevers ("": the usual, "25": 25 kV ...)
 		std::string catalog_kind, catalog_group, catalog_family;
