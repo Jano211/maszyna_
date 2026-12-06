@@ -1706,6 +1706,7 @@ bool editor_mode::update()
     m_gauge.render_windows();
     m_minimap.render_windows();
     render_track_names_window();
+    render_orthophoto_window();
 
     // roads: trajectories of the lanes, and the tools of the road window
     update_road_tool();
@@ -4344,12 +4345,8 @@ void editor_mode::render_map_menu()
         choose_orthophoto(false == enabled);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", STR_C("Aerial imagery of geoportal.gov.pl under the scenery, laid out by the origin of the scenery"));
-    // the settings among the base layers in the layers window
-    if (ImGui::MenuItem(STR_C("Orthophoto settings..."), nullptr, orthophoto_settings_open()))
-    {
-        ui()->show_layers();
-        m_orthophoto_window = true;
-    }
+    if (ImGui::MenuItem(STR_C("Orthophoto settings..."), nullptr, m_orthophoto_window))
+        m_orthophoto_window = false == m_orthophoto_window;
     ImGui::EndMenu();
 }
 
@@ -4376,9 +4373,25 @@ void editor_mode::map_underlay::release()
 	m_mode.m_map_underlay.release();
 }
 
+// the settings of the orthophoto, floating (Jan 2026-12-06: at the bottom of the layers window nobody could find them); it doesn't dock,
+// so it can't get lost in the layout
+void editor_mode::render_orthophoto_window()
+{
+    if (false == m_orthophoto_window)
+        return;
+    ImGui::SetNextWindowPos(ImVec2(editor_ui::view_min().x + 60.0f, editor_ui::view_min().y + 50.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(480.0f * Global.ui_scale, 640.0f * Global.ui_scale), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin((std::string(STR_C("Orthophoto settings...")) + "###orthophotosettings").c_str(), &m_orthophoto_window, ImGuiWindowFlags_NoDocking))
+    {
+        m_orthophoto_frame = ImGui::GetFrameCount();
+        render_orthophoto_ui();
+    }
+    ImGui::End();
+}
+
 bool editor_mode::orthophoto_settings_open() const
 {
-    // drawn open in the layers window in this frame or in the last one
+    // drawn in this frame or in the last one
     return ImGui::GetCurrentContext() != nullptr && ImGui::GetFrameCount() - m_orthophoto_frame <= 1;
 }
 
@@ -4453,7 +4466,7 @@ void editor_mode::render_base_layers()
     if (save)
         EditorSettings.save();
 
-    // the orthophoto at the bottom, its settings opened here from the map menu too
+    // the orthophoto at the bottom, its settings in a window of their own
     ImGui::PushID("orthophoto");
     bool enabled{m_orthophoto.enabled()};
     if (ImGui::Checkbox("##visible", &enabled))
@@ -4461,17 +4474,11 @@ void editor_mode::render_base_layers()
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", STR_C("Aerial imagery of geoportal.gov.pl under the scenery, laid out by the origin of the scenery"));
     ImGui::SameLine();
-    if (m_orthophoto_window)
-    {
-        ImGui::SetNextItemOpen(true);
-        m_orthophoto_window = false;
-    }
-    if (ImGui::TreeNode("##settings", "%s", STR_C("Orthophoto (geoportal.gov.pl)")))
-    {
-        m_orthophoto_frame = ImGui::GetFrameCount();
-        render_orthophoto_ui();
-        ImGui::TreePop();
-    }
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(STR_C("Orthophoto (geoportal.gov.pl)"));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(STR_C("Orthophoto settings...")))
+        m_orthophoto_window = true;
     ImGui::PopID();
 
     // the terrain of the model under the tracks laid, as the terrain panel has it too

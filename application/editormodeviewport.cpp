@@ -284,9 +284,7 @@ void editor_mode::work_area_tools(std::vector<tool_button> &Buttons)
 		Buttons.push_back({icon::joints, STR_C("Restore terrain"), nullptr, STR_C("LMB takes back the touch-ups made over the tracks: the terrain returns to the shape the tracks give it"), chosen(terrain_tool::restore),
 		                   choose(terrain_tool::restore)});
 		Buttons.push_back({icon::count, STR_C("Orthophoto settings..."), nullptr, nullptr, orthophoto_settings_open(), [this]() {
-			                   // among the base layers in the layers window
-			                   ui()->show_layers();
-			                   m_orthophoto_window = true;
+			                   m_orthophoto_window = false == m_orthophoto_window;
 		                   }});
 		break;
 	}
