@@ -1189,8 +1189,10 @@ constexpr unsigned kChainState{1U << 2};
 constexpr unsigned kChainPower{1U << 3};
 constexpr unsigned kChainVoltage{1U << 4};
 constexpr unsigned kChainDismantled{1U << 5};
-// the dismantling of a chain (the user 2026-11-23): 0 intact, 1 without wires, 2 looted, 3 the poles only
-char const *const kDismantled[] = {"intact", "without wires", "looted", "the poles only", "under construction"};
+constexpr unsigned kChainHangers{1U << 6};
+// the dismantling of a chain (the user 2026-11-23): 0 intact, 1 without wires, 2 looted, 3 the poles only, 4 under construction,
+// 5 the messenger only (Jan 2026-12-06)
+char const *const kDismantled[] = {"intact", "without wires", "looted", "the poles only", "under construction", "the messenger only"};
 
 } // namespace
 
@@ -5525,7 +5527,8 @@ void catenary_editor::catenary_chain_take(std::size_t const Chain)
 	tool.voltage = static_cast<float>(chain->voltage);
 	tool.material = chain->material == "al" ? 1 : 0;
 	tool.state = chain_state_index(chain->state);
-	tool.dismantled = std::clamp(chain->dismantled, 0, 4);
+	tool.dismantled = std::clamp(chain->dismantled, 0, 5);
+	tool.dismantled_hangers = chain->dismantled_hangers;
 	if (auto const found{std::ranges::find(tool.networks, chain->type)}; found != tool.networks.end())
 		tool.network = static_cast<int>(found - tool.networks.begin());
 }
@@ -5610,7 +5613,9 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	if ((Fields & kChainState) != 0)
 		changed.state = kStateValues[std::clamp(tool.state, 0, 3)];
 	if ((Fields & kChainDismantled) != 0)
-		changed.dismantled = std::clamp(tool.dismantled, 0, 4);
+		changed.dismantled = std::clamp(tool.dismantled, 0, 5);
+	if ((Fields & kChainHangers) != 0)
+		changed.dismantled_hangers = tool.dismantled_hangers;
 	if ((Fields & kChainNetwork) != 0 && false == tool.networks.empty())
 		changed.type = tool.networks[std::clamp(tool.network, 0, static_cast<int>(tool.networks.size()) - 1)];
 	auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()};
@@ -7565,12 +7570,19 @@ void catenary_editor::render_catenary_chain_ui()
 	if (ImGui::InputFloat(STR_C("Voltage (V)"), &tool.voltage, 0.0f, 0.0f, "%.0f"))
 		changed |= kChainVoltage;
 	{
-		std::string const names[] = {STR(kDismantled[0]), STR(kDismantled[1]), STR(kDismantled[2]), STR(kDismantled[3]), STR(kDismantled[4])};
-		char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str()};
-		if (ImGui::Combo(STR_C("Dismantled"), &tool.dismantled, items, 5))
+		std::string const names[] = {STR(kDismantled[0]), STR(kDismantled[1]), STR(kDismantled[2]), STR(kDismantled[3]), STR(kDismantled[4]), STR(kDismantled[5])};
+		char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str(), names[5].c_str()};
+		if (ImGui::Combo(STR_C("Dismantled"), &tool.dismantled, items, 6))
 			changed |= kChainDismantled;
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("A line with its catenary taken down, or not strung yet. Without wires: no spans (no wires, no pantograph contact, no current), the anchors what is left of them (on the anchor panel), the cantilevers stay without the holders of the wires, the steady arm hangs down, a swinging cantilever stands turned loose on its hinges. Looted: also without the steady arm here and there or without the whole cantilever. The poles only: the poles with their mounts. Under construction: no wires yet, the cantilevers complete, the steady arm with its arms tied up under the strut. A pole can have its own exception"));
+		if (tool.dismantled == 5)
+		{
+			if (ImGui::Checkbox(STR_C("Hangers on the messenger"), &tool.dismantled_hangers))
+				changed |= kChainHangers;
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", STR_C("The messenger only (anchored, no contact wires, the cantilevers as under construction): the hangers already hang on it without the wire, or not yet. The anchors without the weights; with the weights on separate tensioners - \"working\" on the anchor panel"));
+		}
 	}
 	ImGui::PopItemWidth();
 	if (changed != 0 && chain != nullptr)
@@ -8326,10 +8338,10 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 		if (chain != nullptr && chain->dismantled > 0)
 		{
 			std::string const names[] = {STR("as the chain"), STR("whole, the wires cut off"), STR("cut, the weights on the ground"), STR("looted: the brackets only"), STR("nothing"),
-			                             STR("being built: no weights")};
-			char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str(), names[5].c_str()};
-			auto wreck{std::clamp(data.dismantled, -1, 4) + 1};
-			if (ImGui::Combo(STR_C("Anchor left"), &wreck, items, 6))
+			                             STR("being built: no weights"), STR("working, with the weights")};
+			char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str(), names[5].c_str(), names[6].c_str()};
+			auto wreck{std::clamp(data.dismantled, -1, 5) + 1};
+			if (ImGui::Combo(STR_C("Anchor left"), &wreck, items, 7))
 			{
 				data.dismantled = wreck - 1;
 				edited = true;
@@ -10283,11 +10295,11 @@ void catenary_editor::render_catenary_cantilever_ui()
 			if (auto const *data{catenary_scene_get(static_cast<std::size_t>(tool.selected))}; data != nullptr && data->has_pole)
 			{
 				auto const index{static_cast<std::size_t>(tool.selected)};
-				std::string const names[] = {STR("as the chain"), STR(kDismantled[0]), STR(kDismantled[1]), STR(kDismantled[2]), STR(kDismantled[3]), STR(kDismantled[4])};
-				char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str(), names[5].c_str()};
-				auto choice{std::clamp(data->dismantled, -1, 4) + 1};
+				std::string const names[] = {STR("as the chain"), STR(kDismantled[0]), STR(kDismantled[1]), STR(kDismantled[2]), STR(kDismantled[3]), STR(kDismantled[4]), STR(kDismantled[5])};
+				char const *const items[] = {names[0].c_str(), names[1].c_str(), names[2].c_str(), names[3].c_str(), names[4].c_str(), names[5].c_str(), names[6].c_str()};
+				auto choice{std::clamp(data->dismantled, -1, 5) + 1};
 				ImGui::PushItemWidth(160.0f);
-				if (ImGui::Combo(STR_C("Dismantled here"), &choice, items, 6))
+				if (ImGui::Combo(STR_C("Dismantled here"), &choice, items, 7))
 				{
 					auto changed{*data};
 					changed.dismantled = choice - 1;
@@ -10299,8 +10311,21 @@ void catenary_editor::render_catenary_cantilever_ui()
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", STR_C("This pole otherwise than its chain: e.g. one cantilever left on a looted line, or one pole stripped. The wires go by the chain"));
 				// what's left on a dismantled pole (the user 2026-11-24): the steady arm, the insulators on the mounts, the turn on the hinges
-				if (auto const state{catenary_scene_dismantled(index)}; state > 0 && state != 4)
+				if (auto const state{catenary_scene_dismantled(index)}; state > 0 && state < 4)
 					render_catenary_dismantled_ui(index, *data);
+				else if (state == 5)
+				{
+					// the messenger only: the steady arm tied up as under construction, or not on yet (Jan 2026-12-06)
+					auto off{data->dismantled_steady == 1};
+					if (ImGui::Checkbox(STR_C("Steady arm not on yet"), &off))
+					{
+						auto changed{*data};
+						changed.dismantled_steady = off ? 1 : -1;
+						tool.undo.push_back({++tool.group, false, index, *data, std::nullopt, false});
+						catenary_scene_update(index, changed);
+						tool.probed = false;
+					}
+				}
 			}
 			// the lightning arrester 7310 (cards 0681/0683/0684, the user 2026-11-21): at the top of the pole towards the track, the lead 9812-6
 			// to the messenger; no effect on the current

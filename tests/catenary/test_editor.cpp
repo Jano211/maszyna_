@@ -248,6 +248,34 @@ int main( int, char *argv[] ) {
                 && again2.entries[ 0 ].dismantled_turn == -40.0 && again2.entries[ 1 ].dismantled_insulators == 3 && again2.entries[ 2 ].dismantled_steady == 1,
                 "rozbiorka: odciag pomocniczy zdjety, izolatory na mocowaniach, obrot recznie w obie strony; zapis i odczyt" );
         }
+        // sama lina nośna (Jan 2026-12-06): wysięgnik jak w budowie albo bez odciągu pomocniczego, uchwyt liny jest; zapis i odczyt
+        // stanu łańcucha z wieszakami wyłączonymi
+        {
+            auto tied { stripped };
+            tied.name = "rb8";
+            tied.dismantled = 5;
+            auto bare { tied };
+            bare.dismantled_steady = 1;
+            catenary::cantilever_result a, b;
+            auto const solved { catenary_scene_probe( tied, a ) && catenary_scene_probe( bare, b ) };
+            catenary::chain line;
+            line.name = "lm";
+            line.power = "none";
+            line.dismantled = 5;
+            line.dismantled_hangers = false;
+            line.suspensions = { "rb8", "rb9" };
+            auto const text { catenary::write_suspension( tied ) + " " + catenary::write_chain( line ) };
+            std::vector<std::string> words; std::istringstream in { text }; for( std::string w; in >> w; ) { words.push_back( w ); }
+            catenary::suspension_file back; std::vector<std::string> trouble;
+            catenary::parse_suspensions( words, "lina", back, trouble, false );
+            for( auto const &t : trouble ) { std::printf( "    %s\n", t.c_str() ); }
+            check( solved && a.find( "messenger_clamp" ) != nullptr && a.find( "steady" ) != nullptr && a.find( "cord_slack" ) != nullptr
+                && b.find( "messenger_clamp" ) != nullptr && b.find( "steady" ) == nullptr && b.find( "arms" ) == nullptr && b.find( "cord" ) == nullptr
+                && text.find( " dismantled messenger_only" ) != std::string::npos && text.find( " dismantled_hangers off" ) != std::string::npos && trouble.empty()
+                && back.entries.size() == 1 && back.entries[ 0 ].dismantled == 5 && back.chains.size() == 1 && back.chains[ 0 ].dismantled == 5
+                && false == back.chains[ 0 ].dismantled_hangers,
+                "rozbiorka: sama lina nosna - wysiegnik jak w budowie albo bez odciagu, zapis i odczyt (wieszaki wylaczone)" );
+        }
         // w budowie (2026-11-24, przerobione 2026-11-28): wysięgnik kompletny (uchwyt liny jest), odciąg pomocniczy zostaje na swoim
         // uchu i jest podciągnięty linką skróconą do minimum do dolnego mocowania uchwytu liny; naddatek linki wisi obok
         {

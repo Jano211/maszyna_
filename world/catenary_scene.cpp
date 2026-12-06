@@ -1288,6 +1288,18 @@ dismantle( catenary::cantilever_result &Result, catenary::suspension const &Data
     auto const none { std::numeric_limits<double>::quiet_NaN() };
     if( State <= 0 ) { return none; }
     if( State == 4 ) { construct( Result ); return none; }
+    // sama lina nośna: wysięgnik jak w budowie; bez odciągu pomocniczego ("dismantled_steady off") - z liną, bez odciągu, ramion i linki
+    if( State == 5 ) {
+        if( Data.dismantled_steady == 1 ) {
+            std::erase_if( Result.parts, []( catenary::cantilever_placement const &Placement ) {
+                auto const &role { Placement.role };
+                return role_starts( role, "steady" ) || role_starts( role, "arms" ) || role_starts( role, "cord" ) || role_starts( role, "contact_clamp" ) || role == "second_clamp"
+                    || role == "link" || role == "link_clamp" || role == "link_cord_clamp"; } );
+            return none;
+        }
+        construct( Result );
+        return none;
+    }
     auto bare { State == 3 };
     auto nosteady { false };
     if( State == 2 ) {
@@ -2275,7 +2287,7 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
         // 4210 owinięta luźno (Jan 2026-12-05)
         // linka z kauszą na jednym końcu (podwiązanie w budowie) potrzebuje miejsca tylko na nią (Jan 2026-12-06: przy krótkiej linkce kauszy
         // nie było)
-        auto bare_start { dismantled == 4 && role == "cord" };
+        auto bare_start { ( dismantled == 4 || dismantled == 5 ) && role == "cord" };
         auto const dressed { ( false == catalogued->steel || style.steel ) && role != "rope_tie" && role != "cord_slack"
                           && span > ( bare_start ? 1.0 : 2.0 ) * reserve + 0.05 };
         if( passfrom && ( role == "rope" || role == "rope_upper" ) ) {
@@ -3083,6 +3095,8 @@ anchor_wreck_key( catenary::anchor const &Data ) {
 int
 wreck_state( int const Explicit, int const Chain, std::string const &Key ) {
     if( Chain <= 0 ) { return wreck_none; }
+    // "working" (Jan 2026-12-06, sama lina nośna): kotwienie z ciężarami jak w całej sieci
+    if( Explicit == 5 ) { return wreck_none; }
     if( Explicit >= 0 ) { return Explicit; }
     switch( Chain ) {
     case 1: return dismantle_random( Key, 6 ) < 0.5 ? wreck_intact : wreck_cut;
@@ -8809,6 +8823,9 @@ rebuild_span( scene_chain &Chain, std::size_t const Span ) {
 // bryły dołączone do przęsła: zapamiętane (liny kotwień, łączniki, uszynienie...) i linki proceduralne wysięgników (Cu 9811) w kolorze
 // przewodów - podwieszenia na początku przęsła, a ostatniego w łańcuchu w przęśle przed nim. Linki zmieniają się ze złożeniem podwieszeń
 // (przy wczytaniu podwieszenia składają się po przęsłach), więc dołączane osobno, bez przebudowy przęsła
+// przęsło-nosiciel rozebranej sieci leży tyle pod przewodem (opis przy carrier_body)
+double constexpr kCarrierDrop { 10.0 };
+
 void
 attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() || Chain.spans[ Span ] == nullptr ) { return; }
@@ -8827,6 +8844,8 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
             lines.insert( lines.end(), own.cord_lines.begin(), own.cord_lines.end() );
         }
     }
+    // sama lina nośna (Jan 2026-12-06): przęsło-nosiciel leży kCarrierDrop niżej, lina (i wieszaki) jako bryła dołączona na swoim miejscu
+    if( Chain.data.dismantled == 5 ) { catenary_span_messenger_solid( *Chain.spans[ Span ], kCarrierDrop, Chain.data.dismantled_hangers, copper ); }
     // linki stalowe razem z liną kotwienia (kolor stali)
     if( Span < Chain.span_rope.size() ) { steel.insert( steel.begin(), Chain.span_rope[ Span ].begin(), Chain.span_rope[ Span ].end() ); }
     if( Span < Chain.span_copper.size() ) { copper.insert( copper.end(), Chain.span_copper[ Span ].begin(), Chain.span_copper[ Span ].end() ); }
@@ -8842,7 +8861,6 @@ void span_extras( scene_chain &Chain, std::size_t const Span );
 // rozebrana sieć (użytkownik 2026-11-23: uszynienia i przewody wzmacniające zostają na słupach): przęsło tylko jako nosiciel ich lin
 // (bryły dołączone do przęsła). Leży 10 m pod przewodem, czyli pod szynami - pantograf szuka drutu nad sobą, więc go nie złapie; przewody
 // i lina w całości w przerwie (nie rysują się), bez zasilacza. Puste - łańcuch bez typu sieci (bez brył) albo bez punktów
-double constexpr kCarrierDrop { 10.0 };
 
 std::string
 carrier_body( scene_chain const &Chain, std::size_t const Span ) {

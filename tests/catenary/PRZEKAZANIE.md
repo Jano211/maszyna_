@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 19:10)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 20:00)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,18 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 20:00 – stan rozbiórki „sama lina nośna” (exe NIESPRAWDZONE)
+- Łańcuch / słup `dismantled messenger_only` (stan 5; „messenger” jest słowem kluczowym podwieszenia, stąd nazwa). Przęsło jak przy
+  rozebranej sieci: nosiciel 10 m niżej, bez styku i prądu; lina nośna (z Y) i wieszaki z uchwytami jako bryła dołączona na swoim
+  miejscu (`catenary_span_messenger_solid`, geometria przęsła bez przerw podniesiona o kCarrierDrop). ZAŁOŻENIE: kształt liny jak
+  z przewodami. `dismantled_hangers off` łańcucha - bez wieszaków (zapis tylko przy stanie 5).
+- Wysięgnik: jak w budowie (podwiązany); słup z `dismantled_steady off` - bez odciągu pomocniczego, ramion i linek (w panelu słupa
+  „Odciągu pomocniczego jeszcze nie ma”).
+- Kotwienie: domyślnie jak w budowie (bez ciężarów); nowy stan kotwienia `dismantled working` - z ciężarami jak w całej sieci
+  (osobne naprężacze liny i przewodów - kotwienia rozdzielone). Do sprawdzenia w exe: czy kotwienie przewodów rysuje kawałek przewodu.
+- Wydanie nie czyta `messenger_only`, `working` ani `dismantled_hangers` - pojawiają się tylko, gdy użyte.
+- Przy okazji: `write_chain` z pustym `power` pisze „power  voltage” (nie czyta się) - edytor zawsze daje źródło, nie ruszane.
 
 ## START TUTAJ – 2026-12-06 19:10 – podwiązanie w budowie, uchwyt odgromnika na linie z suwakiem (exe NIESPRAWDZONE)
 - 19:30 poprawka: linka kończy się obok 4210 (nie przez obejmę); pętla na ramionach liczona od `arms_head` (zero modelu ramion

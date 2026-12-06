@@ -113,7 +113,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                     if( one( value ) ) {
                         auto const state { dismantled_of( value ) };
                         if( state >= 0 ) { line.dismantled = state; }
-                        else { report( line.name, "\"dismantled\" needs one of: intact, wires, looted, poles, construction" ); good = false; }
+                        else { report( line.name, "\"dismantled\" needs one of: intact, wires, looted, poles, construction, messenger_only" ); good = false; }
                     }
                 }
                 else if( key == "shared" ) {
@@ -154,6 +154,11 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                         good = false;
                         for( auto &side : line.middle_ground ) { side.clear(); }
                     }
+                }
+                else if( key == "dismantled_hangers" ) {
+                    std::string value;
+                    if( one( value ) && ( value == "on" || value == "off" ) ) { line.dismantled_hangers = value == "on"; }
+                    else { report( line.name, "\"dismantled_hangers\" takes on or off" ); good = false; }
                 }
                 else if( key == "middle_dismantled" ) {
                     std::string value;
@@ -461,7 +466,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 }
                 else if( key == "dismantled" ) {
                     line.dismantled = anchor_wreck_of( one() );
-                    if( line.dismantled < 0 ) { report( line.name, "\"dismantled\" takes intact, cut, looted, gone or construction" ); good = false; }
+                    if( line.dismantled < 0 ) { report( line.name, "\"dismantled\" takes intact, cut, looted, gone, construction or working" ); good = false; }
                 }
                 else if( key == "dismantled_weights" ) {
                     auto const value { one() };
@@ -575,7 +580,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
             else if( key == "dismantled" ) {
                 auto const state { list.size() == 1 ? dismantled_of( list[ 0 ] ) : -1 };
                 if( state >= 0 ) { entry.dismantled = state; }
-                else { report( entry.name, "\"dismantled\" needs one of: intact, wires, looted, poles, construction" ); good = false; }
+                else { report( entry.name, "\"dismantled\" needs one of: intact, wires, looted, poles, construction, messenger_only" ); good = false; }
             }
             else if( key == "dismantled_steady" ) {
                 if( list.size() == 1 && ( list[ 0 ] == "hang" || list[ 0 ] == "off" ) ) { entry.dismantled_steady = list[ 0 ] == "off" ? 1 : 0; }
@@ -817,6 +822,7 @@ std::string write_chain( chain const &Entry ) {
     if( false == Entry.anchor_start_contact.empty() ) { text += " anchor_start_contact " + Entry.anchor_start_contact; }
     if( false == Entry.anchor_end_contact.empty() ) { text += " anchor_end_contact " + Entry.anchor_end_contact; }
     if( Entry.dismantled > 0 ) { text += std::string( " dismantled " ) + dismantled_name( Entry.dismantled ); }
+    if( Entry.dismantled == 5 && false == Entry.dismantled_hangers ) { text += " dismantled_hangers off"; }
     if( false == Entry.middle.empty() ) {
         text += " middle " + Entry.middle + ( Entry.middle_device != "0406" ? " middle_device " + Entry.middle_device : std::string() );
         if( Entry.middle_heights[ 0 ] > 0.0 || Entry.middle_heights[ 1 ] > 0.0 ) { text += " middle_height " + number( Entry.middle_heights[ 0 ] ) + " " + number( Entry.middle_heights[ 1 ] ); }
@@ -858,6 +864,7 @@ char const *dismantled_name( int const State ) {
     case 2: return "looted";
     case 3: return "poles";
     case 4: return "construction";
+    case 5: return "messenger_only";
     default: return "intact";
     }
 }
@@ -867,11 +874,12 @@ int dismantled_of( std::string const &Name ) {
     if( Name == "wires" ) { return 1; }
     if( Name == "looted" ) { return 2; }
     if( Name == "construction" ) { return 4; }
+    if( Name == "messenger_only" ) { return 5; }
     return Name == "poles" ? 3 : -1;
 }
 
 namespace {
-constexpr std::array<char const *, 5> kAnchorWrecks { "intact", "cut", "looted", "gone", "construction" };
+constexpr std::array<char const *, 6> kAnchorWrecks { "intact", "cut", "looted", "gone", "construction", "working" };
 }
 
 std::string anchor_wreck_name( int const State ) {
