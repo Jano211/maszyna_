@@ -5917,6 +5917,42 @@ chain_end_distance( scene_chain const &Chain, glm::dvec3 const &Place ) {
     return best;
 }
 
+// część przęsła A-B (m od A), na której biegnie obok łańcuch Other: od A do B, a gdzie jego skrajne podwieszenie wypada w środku przęsła
+// (słupy łańcuchów mijają się - Jan 2026-12-06, lk61) - do niego, dalej Other idzie już do kotwy
+struct common_part {
+    double low { 0.0 };
+    double high { 0.0 };
+};
+common_part
+chain_common_part( scene_chain const &Other, glm::dvec3 const &A, glm::dvec3 const &B ) {
+    glm::dvec2 const start { A.x, A.z };
+    glm::dvec2 const line { B.x - A.x, B.z - A.z };
+    auto const plan { glm::length( line ) };
+    common_part part { 0.0, glm::length( B - A ) };
+    if( plan < 1e-6 ) { return part; }
+    auto const scale { part.high / plan };
+    auto const direction { line / plan };
+    // przewody podwieszeń łańcucha (bez kotwień), w planie
+    std::vector<glm::dvec2> wires;
+    for( std::size_t point = 0; point < chain_points( Other ); ++point ) {
+        std::array<double, 3> wire {};
+        std::array<double, 3> rope {};
+        bool anchored { false };
+        if( chain_point( Other, point, wire.data(), rope.data(), anchored ) && false == anchored ) { wires.emplace_back( wire[ 0 ], wire[ 2 ] ); }
+    }
+    if( wires.size() < 2 ) { return part; }
+    auto const limit = [ &part, &start, &direction, plan, scale ]( glm::dvec2 const &End, glm::dvec2 const &Next ) {
+        auto const offset { End - start };
+        auto const along { glm::dot( offset, direction ) };
+        if( along <= 0.0 || along >= plan || glm::length( offset - direction * along ) >= kOverlapReach ) { return; }
+        if( glm::dot( Next - End, direction ) > 0.0 ) { part.low = std::max( part.low, along * scale ); }
+        else { part.high = std::min( part.high, along * scale ); }
+    };
+    limit( wires.front(), wires[ 1 ] );
+    limit( wires.back(), wires[ wires.size() - 2 ] );
+    return part;
+}
+
 void
 overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector<catenary::solid_vertex> &Solid, connector_clamps *Clamps = nullptr ) {
     auto const index { static_cast<std::size_t>( &Chain - Chains.data() ) };
@@ -5937,7 +5973,8 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
     if( otherchain >= Chains.size() || otherchain > index ) { return; }   // rysuje łańcuch o wyższym numerze (przy wczytaniu ten drugi już jest)
     if( false == chains_shorted( Chain.data, Chains[ otherchain ].data ) ) { return; }
     auto const length { glm::length( b - a ) };
-    if( length < 2.0 * kConnectorFromPole ) { return; }
+    auto const common { chain_common_part( Chains[ otherchain ], a, b ) };
+    if( common.high - common.low < 2.0 * kConnectorFromPole ) { return; }
     // słup krzyżowy to koniec części wspólnej: przęsło przed (za) nim nie jest już wspólne z tym łańcuchem albo go nie ma.
     // Łącznik po stronie części wspólnej, 1,5 m od słupa krzyżowego
     auto const shared = [ & ]( std::size_t const From ) {
@@ -6073,11 +6110,11 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
         std::size_t before { 0 }, after { 0 };
         while( before < Span && shared( Span - before - 1 ) ) { ++before; }
         while( shared( Span + after + 1 ) ) { ++after; }
-        if( before == ( before + after ) / 2 ) { draw( 0.5 ); }
+        if( before == ( before + after ) / 2 ) { draw( 0.5 * ( common.low + common.high ) / length ); }
         return;
     }
-    if( crossstart ) { draw( kConnectorFromPole / length ); }
-    if( crossend ) { draw( 1.0 - kConnectorFromPole / length ); }
+    if( crossstart || common.low > 0.0 ) { draw( ( common.low + kConnectorFromPole ) / length ); }
+    if( crossend || common.high < length ) { draw( ( common.high - kConnectorFromPole ) / length ); }
 }
 
 // przewód rozdzielczy 3 kV (karta 0639; wpis uszynienia z przewodem "feeder", użytkownik 2026-11-22): punkt jego liny najbliżej
