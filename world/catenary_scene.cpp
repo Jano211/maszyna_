@@ -1195,8 +1195,12 @@ tie_steady( catenary::cantilever_result &Result ) {
     // linka w płaszczyźnie wysięgnika (Jan 2026-12-05: kausza nie siedziała w osi wysięgnika)
     glm::dvec3 const tied { pulled ? clamp->position[ 0 ] : to.x, tie.x, tie.y };
     glm::dvec3 const start { tied.x, lift.start.x, lift.start.y };
+    // linka nie przez obejmę 4210, tylko obok niej, od strony słupa (Jan 2026-12-06)
+    glm::dvec2 const direction { std::cos( lift.angle ), std::sin( lift.angle ) };
+    glm::dvec3 const axis { 0.0, direction.x, direction.y };
+    glm::dvec3 const beside { start - axis * kTiedWrapAside };
     line = find( "cord" );
-    stretch_between( *line, start, tied, cordpart->length );
+    stretch_between( *line, beside, tied, cordpart->length );
     // naddatek (Jan 2026-12-05 / 2026-12-06): przy uchwycie liny linka zagnieciona na gotowo z kauszą, dalej luźno: pętla wokół rury
     // odciągu pomocniczego obok obejmy 4210 (od strony słupa, w osi obejmy chowała się w niej), w dół do ramion (łapek) przy przewodzie,
     // pętla wokół nich i koniec zwisa pionowo kilkadziesiąt cm. Owinięcia po 1,5 zwoju (ZAŁOŻENIE na oko)
@@ -1212,18 +1216,19 @@ tie_steady( catenary::cantilever_result &Result ) {
             Path.push_back( Centre + normal * ( Radius * std::cos( angle ) ) + side * ( Radius * std::sin( angle ) ) + Axis * ( Pitch * k / steps ) );
         }
     };
-    glm::dvec2 const direction { std::cos( lift.angle ), std::sin( lift.angle ) };
-    glm::dvec3 const axis { 0.0, direction.x, direction.y };
     auto const wrap { ( steadypart != nullptr ? steadypart->radius : 0.03 ) + cordpart->solid };
-    std::vector<glm::dvec3> path { start };
-    loop( path, glm::dvec3 { start.x, lift.foot.x, lift.foot.y } - axis * kTiedWrapAside, axis, start, wrap, -0.02 );
-    // ramiona obrócone razem z odciągiem: ich punkt przewodu (zero układu wysięgnika) tak samo wokół zaczepu
-    if( auto const *arms { find( "arms" ) }; arms != nullptr ) {
+    std::vector<glm::dvec3> path { beside };
+    loop( path, glm::dvec3 { start.x, lift.foot.x, lift.foot.y } - axis * kTiedWrapAside, axis, beside, wrap, -0.02 );
+    // ramiona obrócone razem z odciągiem: ich punkt przewodu (zero układu wysięgnika) tak samo wokół zaczepu; zawias - głowica ramion
+    // na odciągu (Jan 2026-12-06: pętli na łapkach nie było - zero modelu ramion leży przy przewodzie, więc „zawias” wypadał w nim)
+    auto const *arms { find( "arms" ) };
+    auto const *armshead { find( "arms_head" ) != nullptr ? find( "arms_head" ) : find( "arms_bracket" ) };
+    if( arms != nullptr && armshead != nullptr ) {
         auto const angle { lift.angle - std::atan2( along.y, along.x ) };
         auto const c { std::cos( angle ) };
         auto const s { std::sin( angle ) };
         glm::dvec2 const wire { pivot.x + c * ( -pivot.x ) - s * ( -pivot.y ), pivot.y + s * ( -pivot.x ) + c * ( -pivot.y ) };
-        glm::dvec2 const hinge { arms->position[ 1 ], arms->position[ 2 ] };
+        glm::dvec2 const hinge { armshead->position[ 1 ], armshead->position[ 2 ] };
         if( auto const reach { glm::length( wire - hinge ) }; reach > 0.10 ) {
             auto const toward { ( hinge - wire ) / reach };
             glm::dvec3 const armsaxis { 0.0, toward.x, toward.y };
