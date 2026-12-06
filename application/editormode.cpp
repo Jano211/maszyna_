@@ -8,6 +8,7 @@ http://mozilla.org/MPL/2.0/.
 */
 
 #include "stdafx.h"
+#include "rendering/common/debugwindows.h"
 #include "world/TrackSleepers.h"
 #include <filesystem>
 #include <format>
@@ -4581,6 +4582,15 @@ void editor_mode::render_view_menu()
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", STR_C("Checks which models enter the structure gauge of the tracks and the clearance over the roads (skrajnia budowli)"));
     catenary_view_menu();
+    // the windows of the renderer settings (headlights, light clusters, sun shadows, weather, particles, sky and exposure, instance
+    // culling, pickbuffer), each on its own as in Windows > Renderer of the driving mode, here without the debug mode (Jan 2026-12-06)
+    if (ImGui::BeginMenu(STR_C("Renderer settings")))
+    {
+        gfx::debug_windows_menu();
+        ImGui::EndMenu();
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", STR_C("The windows of the renderer settings that used to open together with the headlight configuration, each on its own"));
     ImGui::Separator();
     ImGui::MenuItem(STR_C("Weather and time"), nullptr, &m_environment_open);
     if (ImGui::IsItemHovered())
