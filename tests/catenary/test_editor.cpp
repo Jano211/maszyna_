@@ -1402,7 +1402,7 @@ int main( int, char *argv[] ) {
             if( e.find( "siec_trakcyjna/lpn_" ) != std::string::npos ) { ++onskin; }
             // zero modelu na czubku słupa (1611-11: top 8,2 nad główką szyny 0,2) - ręcznie 0,3 wyżej
             auto const y { simulation::State.created[ i ].position.y };
-            if( std::abs( y - 8.4 ) < 1e-3 || std::abs( y - 8.7 ) < 1e-3 ) { ++attop; }
+            if( std::abs( y - 8.418 ) < 1e-3 || std::abs( y - 8.718 ) < 1e-3 ) { ++attop; }
             // zero na ścianie słupa: pół szerokości 1611-11 (0,12 m) od osi słupa wzdłuż toru (2026-11-28); l4 z bocznym mocowaniem przesunięty w bok
             auto const &p { simulation::State.created[ i ].position };
             auto const k { std::round( p.z / 60.0 ) };
@@ -1421,8 +1421,10 @@ int main( int, char *argv[] ) {
         std::printf( "  LPN boczne: %s, od osi slupa w poprzek %.4f (chce pol glebokosci %.4f), zero przesuniete w bok %.4f (chce %.4f)\n", sidename.c_str(), sideat,
             0.5 * sidedepth, sidezero, shift );
         auto const sidegood { false == sidename.empty() && std::abs( sideat - 0.5 * sidedepth ) < 2e-3 && std::abs( sidezero - shift ) < 2e-3 && sideaway };
-        auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - 8.4 ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( 8.4 - 0.40005 ) ) < 1e-3
-            && std::abs( swinglevels[ 0 ] - ( 8.4 - 0.8007 ) ) < 1e-3 };
+        // wierzch 1611-11: 0,2 (punkt słupa) + top 8,218 (2026-12-06: top = wysokość modelu, wcześniej 8,20)
+        double constexpr crest { 0.2 + 8.218 };
+        auto const levels { swinglevels.size() == 3 && std::abs( swinglevels[ 2 ] - crest ) < 1e-3 && std::abs( swinglevels[ 1 ] - ( crest - 0.40005 ) ) < 1e-3
+            && std::abs( swinglevels[ 0 ] - ( crest - 0.8007 ) ) < 1e-3 };
         std::printf( "  LPN: modele%s, na teksturze lpn %d, na czubku slupa %d, na scianie slupa %d, mocowania na lpn %d / na scianie %d, wychylny %s, bryly przesel %zu\n",
             list.c_str(), onskin, attop, onface, mountskin, mountface, levels ? "w zerze i pivotach" : "ZLE", solids );
         good = good && made[ "lpn-vp-o-n-01" ] == 2 && made[ "lpn-vw-p-n-01" ] == 1 && made[ "lpn-vw-p-n-06" ] == 1 && made[ "lpn-vp-o-w-01" ] == 1

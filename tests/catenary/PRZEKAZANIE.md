@@ -50,7 +50,7 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Dane na G: (nie w repo): lk61 - usunięte ok. 2230 dubli w deko (kopie .bak-20261206), słupy WN w tory/cze.scm z teksturą w p6,
   slupy_wn.scm z istniejącymi teksturami, slup_b2_przel_lp.inc z poprawnym `/*`. Model 7310-01.t3d ma `Map: siec_trakcyjna\siec`
   (różowy) - Jan poprawi w Blenderze.
-- Testy: ts OK, tsc OK, te - 1 błąd LPN („wychylny ZLE”), taki sam bez tych zmian.
+- Testy: ts, tsc, te - wszystko OK (te: LPN wychylny miał zaszyte 8,4 = 0,2 + stary top 1611-11; poprawione na 8,418).
 
 ## START TUTAJ – NOWY CZAT 2026-12-06 01:20 (zrzutka) – po nocy z Janem (exe NIESPRAWDZONE)
 - Commity: 8428c97, a016abb, 13b6273 (siec-gl46, zmergowane do wszystko-gl46, wypchnięte). Dane i shadery wgrane na G: (md5 ok).
