@@ -672,6 +672,7 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.arrester_away = Current.arrester_away;
 	Data.arrester_earth = Current.arrester_earth;
 	Data.arrester_earth_at = Current.arrester_earth_at;
+	Data.arrester_lead_at = Current.arrester_lead_at;
 	Data.sign = Current.sign;             // and the We indicator on the cantilever
 	Data.sign_skin = Current.sign_skin;
 	Data.sign_back = Current.sign_back;
@@ -10367,6 +10368,27 @@ void catenary_editor::render_catenary_cantilever_ui()
 							if (ImGui::IsItemHovered())
 								ImGui::SetTooltip("%s", STR_C("A lead from the arrester to the group earthing rope, clamped on the rope. Not on the catalogue cards, an option for poles whose construction may allow it"));
 						}
+						// the clamp on the messenger (Jan 2026-12-06): from the pole along the span, negative - in the span on the other side
+						auto leadat{static_cast<float>(data->arrester_lead_at)};
+						ImGui::PushItemWidth(160.0f);
+						if (ImGui::SliderFloat(STR_C("Arrester clamp on the messenger from the pole (m)"), &leadat, -5.0f, 5.0f, "%.2f"))
+						{
+							leadat = std::round(leadat * 100.0f) / 100.0f;
+							if (std::abs(leadat) < 0.3f)
+								leadat = leadat < 0.0f ? -0.3f : 0.3f;
+							auto changed{*data};
+							changed.arrester_lead_at = leadat;
+							if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != index || tool.undo.back().chain)
+							{
+								tool.shift_group = ++tool.group;
+								tool.undo.push_back({tool.shift_group, false, index, *data, std::nullopt, false});
+							}
+							catenary_scene_update(index, changed);
+							tool.probed = false;
+						}
+						if (ImGui::IsItemHovered())
+							ImGui::SetTooltip("%s", STR_C("Where the lead from the arrester is clamped on the messenger, in plan from the pole; below zero in the span on the other side of the pole (e.g. to keep the lead off something on this side). Ctrl+click types a value"));
+						ImGui::PopItemWidth();
 						auto earth{static_cast<float>(data->arrester_earth_at)};
 						ImGui::PushItemWidth(160.0f);
 						if (own->arrester_earth && data->arrester_earth && ImGui::SliderFloat(STR_C("Arrester earth clamp from the pole (m)"), &earth, 0.1f, 3.0f, "%.2f"))

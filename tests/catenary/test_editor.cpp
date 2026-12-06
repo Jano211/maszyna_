@@ -122,6 +122,17 @@ int main( int, char *argv[] ) {
         catenary::parse_suspensions( tokens, "zapis", parsed, problems );
         check( written.find( " arrester 0.25" ) != std::string::npos && problems.empty() && parsed.entries.size() == 1 && parsed.entries.front().arrester
             && std::abs( parsed.entries.front().arrester_drop - 0.25 ) < 1e-9, "odgromnik: zapis i odczyt wpisu" );
+        // uchwyt linki na linie nośnej (Jan 2026-12-06): bez zmiany nic nowego w zapisie; ujemny - w przęśle po drugiej stronie
+        {
+            auto lead { with };
+            lead.arrester_lead_at = -2.5;
+            auto const text { catenary::write_suspension( lead ) };
+            std::vector<std::string> list; std::istringstream in { text }; for( std::string w; in >> w; ) { list.push_back( w ); }
+            catenary::suspension_file back; std::vector<std::string> trouble;
+            catenary::parse_suspensions( list, "zapis", back, trouble );
+            check( written.find( "arrester_lead_at" ) == std::string::npos && text.find( " arrester_lead_at -2.50" ) != std::string::npos && trouble.empty()
+                && back.entries.size() == 1 && std::abs( back.entries.front().arrester_lead_at + 2.5 ) < 1e-9, "odgromnik: uchwyt na linie nosnej - zapis i odczyt, ujemny" );
+        }
         // 161x wg ceownika (użytkownik 2026-11-22): 1611-11 to C120 - 7310-01, bez tyłu (śruby hakowe w modelu)
         auto const from { simulation::State.created.size() };
         auto ceownik { false }, other { false };
@@ -251,7 +262,7 @@ int main( int, char *argv[] ) {
             if( steady != nullptr && steady0 != nullptr && cord != nullptr && cord0 != nullptr && arms != nullptr ) {
                 eye = std::abs( steady->position[ 1 ] - steady0->position[ 1 ] ) < 1e-6 && std::abs( steady->position[ 2 ] - steady0->position[ 2 ] ) < 1e-6;
                 // linka 4490-00 ma 1 m: skala wzdłuż Z = długość
-                shortcord = cord->scale[ 2 ] < 0.10;
+                shortcord = cord->scale[ 2 ] < 0.25;   // 0,20 m od 2026-12-06 (kausza)
                 auto const end = []( catenary::cantilever_placement const &P ) { return std::array<double, 2> { P.position[ 1 ] + P.rotation[ 5 ] * P.scale[ 2 ], P.position[ 2 ] + P.rotation[ 8 ] * P.scale[ 2 ] }; };
                 auto const e1 { end( *cord ) }, e0 { end( *cord0 ) };
                 // uchwyt liny bez liny wychyla sie w strone linki (2026-11-28) - mocowanie przesuwa sie o centymetr, dwa

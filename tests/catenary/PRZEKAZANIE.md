@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 18:30)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 19:10)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,14 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 19:10 – podwiązanie w budowie, uchwyt odgromnika na linie z suwakiem (exe NIESPRAWDZONE)
+- Sieć w budowie (`tie_steady`): linka podwiązania najmniej 0,20 m (`kTiedCord`, było 0,06 - kausza się nie mieściła); kausza tylko
+  przy uchwycie liny, więc wymaga miejsca na jedną. Naddatek wg Jana: z kauszy do rury odciągu pomocniczego, pętla 6 cm obok 4210
+  od strony słupa (`kTiedWrapAside`), w dół do ramion (łapek), pętla na nich 0,12 m od punktu przewodu w stronę zawiasu
+  (`kTiedArmsAt`, promień `kTiedArmsRadius`), koniec zwisa pionowo co najmniej 0,35 m (`kTiedTail`). Wszystko na oko.
+- Odgromnik: `arrester_lead_at <m>` (podwieszenie, za "arrester") - uchwyt linki na linie nośnej tyle od słupa w planie, ujemne -
+  w przęśle po drugiej stronie słupa (także przęsło kotwiczne); zapis tylko ≠ 1. Suwak w panelu odgromnika (−5…5, |x| ≥ 0,3).
 
 ## START TUTAJ – 2026-12-06 18:30 – słupy krzyżowe wg roli, linki w budowie, uszynienie przez przęsło naprężenia, temperatura (exe NIESPRAWDZONE)
 - Przęsło naprężenia z szablonu (Jan: karta 0062, „słupy zerowe jakby zamienione”): na słupie krzyżowym przewód idący dalej do swojego

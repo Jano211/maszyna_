@@ -130,6 +130,9 @@ struct suspension {
     // bez linki
     bool   arrester_earth { false };
     double arrester_earth_at { 0.30 };
+    // uchwyt linki odgromnika na linie nośnej (Jan 2026-12-06): tyle m od słupa w planie; ujemne - w przęśle po drugiej stronie słupa
+    // (np. żeby linka minęła coś po tej stronie). Wpis "arrester_lead_at <m>" za "arrester"; bez wpisu 1 m w przęśle za słupem
+    double arrester_lead_at { 1.0 };
     // rozbiórka sieci na tym słupie (użytkownik 2026-11-23): -1 - jak łańcuch, 0 - kompletny, 1 - bez drutów, 2 - rozkradziony,
     // 3 - sam słup, 4 - w budowie (wysięgnik kompletny, odciąg pomocniczy podwiązany pod ukośnikiem, drutów jeszcze nie ma). Wpis
     // "dismantled intact|wires|looted|poles|construction"; bez wpisu - jak łańcuch
