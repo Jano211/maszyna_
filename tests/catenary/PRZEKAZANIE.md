@@ -9,6 +9,30 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – NOWY CZAT 2026-12-06 01:20 (zrzutka) – po nocy z Janem (exe NIESPRAWDZONE)
+- Commity: 8428c97, a016abb, 13b6273 (siec-gl46, zmergowane do wszystko-gl46, wypchnięte). Dane i shadery wgrane na G: (md5 ok).
+- Śnieg: z powrotem rzeźba z pochodnych ekranowych (Jan: nowa w świecie wyglądała na niską rozdzielczość); zostały: ilość z `f_normal`
+  (nie z normal mapy - znikał z bliska), szyna zwisów z nóg bramki (`drop_rail`).
+- traction_supports.txt: `skin` słupa MUSI stać zaraz po `model` - za `arrester <nazwa>` parser bierze go jako teksturę odgromnika
+  (tak zgubiła się tekstura odgromnika). 1901-0X: bramki_new1 + `turn 90` (KIERUNEK OBROTU do sprawdzenia przez Jana), 166x:
+  etg_dwuteo_pal. Edytor: lista tekstur słupa + warianty jego tekstury domyślnej (1901 -> wszystkie bramki_*).
+- y_length "0 7" we wszystkich sieciach z Y (Jan: Y także na przęsłach krótszych niż katalogowe). lk61: przęsła 39 m, kotwienia
+  czterosłupowe -> YwsC120-2C (13-0060-26). YC120-2C150 ma w kartach tylko sześciosłupowe 23-0060-20 (na prostej).
+- `catenary::chain::too_short()`: łańcuch z jednym podwieszeniem i kotwieniem jest poprawny (czterosłupowe przęsło naprężenia: sieć B =
+  kotwienie + słup krzyżowy); automat `catenary_overlap_place` zakłada wtedy łańcuch i kotwienie.
+- NIEROZWIĄZANE: panel „Przęsła naprężenia” nie wykrywa przęsła (także na starym, zapisanym końcu lk61). Czekam od Jana na linijkę
+  „najbliższy: … w poprzek / wysokość / obok siebie” spod „brak”. Kryteria w `catenary_chain_overlaps` / `overlap_measure`.
+- NIEROZWIĄZANE: odsuw 0,30 -> 0,31 na łuku z przechyłką (uwaga ma zapas 1,5 cm; przyczyna nieznana, podejrzenie: oś toru szukana od
+  nowa po drutach `catenary_spot_of`, wysokość do `catenary_cant_shift`).
+- Edytor: „Przelicz łańcuch” (`catenary_chain_refresh`), „Przelicz całą sieć” (`catenary_scene_refresh`, też `link_overlaps`);
+  scalanie odcinków uszynień / LPN / przewodów wzmacniających („Scal z nim”, `earthing_join`); zastrzał 6506 domyślnie na nowych
+  rurowych (`tool.brace`, checkbox „Zastrzał 6506”).
+- 5520-06/07/08: Jan przerobił na `y_start` / `y_end` jak 5520-16..18 (dawne wire_2_* dalej czytane po staremu).
+- Do zrobienia modele (Jan, pod odłączniki i zwierniki): 6810, 6820, 6840, 6850, 6860, 6870, 6531, 6515, 6421, 6361, 6351, 6342, 5710,
+  4960, 4970, 4830, 4820, 4811, 4790, 4780, 4770, 4750, 7801?, 7380, 7370, 7360, 7350, 1499, 1540-1590, mocowania na słupy strunobetonowe.
+  Modeli bez miejsca (6306, 5320, 5350, 5360, 5450, 5500-05/07, 5550-06) nie używać (Jan: „jak nie masz, to nigdzie”).
+- Ułożenie 6830 w zwierniku: Z w pionie, X jak X słupa (Jan) - zrobione tak.
+
 ## START TUTAJ – NOWY CZAT 2026-12-06 00:00 (zrzutka) – 0463, zwiernik, śnieg, uwagi edytora, temperatura po kawałku (exe NIESPRAWDZONE)
 - Gałęzie: praca na `siec-gl46`, zmergowane do `wszystko-gl46`, obie wypchnięte. Commity tej tury: dd282a4, 3269a62.
 - 4590-01 czyta ucha `eye_1` / `eye_2` (Jan przemianował), 4590-02 `eye`, 4590-03 bez ucha. Uchwyt 4590 bierze teksturę bramki:
