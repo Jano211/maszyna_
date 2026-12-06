@@ -235,6 +235,11 @@ bool editor_http::client::get(std::string const &Url, std::vector<std::uint8_t> 
 int main(int Count, char **Arguments)
 {
 	using namespace editor_foreign;
+	// a folder of its own: the test empties the folder "editor" of the one it runs in, which in the repository holds the sources
+	auto const sample{Count < 2 ? std::filesystem::path{} : std::filesystem::absolute(Arguments[1])};
+	auto const scratch{std::filesystem::temp_directory_path() / "eu07_test_foreign"};
+	std::filesystem::create_directories(scratch);
+	std::filesystem::current_path(scratch);
 	// the systems
 	double x, y, e, n;
 	from_puwg(4326, 0, 0, x, y);
@@ -266,7 +271,7 @@ int main(int Count, char **Arguments)
 		return 1;
 	}
 	std::filesystem::create_directories("editor");
-	std::filesystem::copy_file(Arguments[1], "editor/foreign_sources.txt", std::filesystem::copy_options::overwrite_existing);
+	std::filesystem::copy_file(sample, "editor/foreign_sources.txt", std::filesystem::copy_options::overwrite_existing);
 	reload();
 	check(sources_file() == "editor/foreign_sources.txt", "the file of the sources");
 	check(status().rfind("9 imagery, 8 terrain, 8 map layers", 0) == 0, "the sample read: " + status());
