@@ -8130,7 +8130,8 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
         };
         // odgromnik na słupie (użytkownik 2026-11-21): linka z przyłącza wire_1 (najpierw w kierunku wire_1_end) łukiem do liny
         // uszynienia, 0,3 m od uchwytu w stronę następnego słupa; tylko uszynienie, nie przewód wzmacniający
-        // Jan 2026-12-06: na linie zacisk (jak przyłącze 13-0885: 5630-8, ZAŁOŻENIE - karty 0681 nie sprawdzałem) w miejscu z wpisu
+        // Jan 2026-12-06: na linie zacisk (jak przyłącze 13-0885: 5630-8, ZAŁOŻENIE - karty 0681 / 0683 / 0684 tej linki nie pokazują,
+        // odgromnik uziemia się belką przez słup) w miejscu z wpisu
         // "arrester_earth_at" (m od słupa, suwak w edytorze), w osi liny tak, jak ją rysuje earthing_rope_piece (ze zwisem); linka przez
         // jego tuleję w stronę słupa
         auto const arrester = [ & ]( std::size_t const Pole, glm::dvec3 const &Rope, glm::dvec3 const &Toward ) {

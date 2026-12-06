@@ -16,7 +16,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   słupem, ostatni słup łańcucha - przęsło przed nim. W `assemble` zostaje tylko przyłącze (`arrester_lead`, `arrester_clamp`).
   Usunięte `parallel_clamp` / `parallel_hole_lift` (nieużywane). Rola "arrester" w `swing_fixed` (odgromnik obracał się od temperatury
   razem z wysięgnikiem, a z nim punkty linki do uszynienia).
-- Linka odgromnika do uszynienia: zacisk `kJumperClamp` (5630-08 - ZAŁOŻENIE jak 13-0885, karty 0681 nie czytałem: brak dostępu do E:)
+- Linka odgromnika do uszynienia: zacisk `kJumperClamp` (5630-08 - ZAŁOŻENIE jak 13-0885; karty 0681 / 0683 / 0684 - KATALOG 2 s. 25-27 - tej linki nie pokazują: jest tylko linka 9812-6
+  do liny nośnej przez uchwyt równoległy 5560-5 / 5500-6 / 5570-6 / 5550-5, odgromnik uziemia belka na słupie; grupa 0800 też nie)
   na linie ze zwisem jak `earthing_rope_piece`, `arrester_earth_at <m>` (wpis podwieszenia, domyślnie 0,30, zakres 0,1-5; suwak 0,1-3
   „Arrester earth clamp from the pole (m)” + tłumaczenie).
 - Zwiernik (`earthing_limiter`): na tylnej ścianie słupa (Jan: po przeciwnej stronie niż tor), przewód do niego z ostatniego punktu
