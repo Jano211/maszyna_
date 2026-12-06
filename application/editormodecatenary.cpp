@@ -11262,15 +11262,27 @@ std::uint64_t catenary_editor::catenary_preview(std::string const &Name)
 	return m_previews->image(editor_previews::preview_path(model, catenary_preview_skin(gantry)) + ".png");
 }
 
-void catenary_editor::catenary_preview_image(std::string const &Name, float const Side)
+void catenary_editor::catenary_preview_image(std::string const &Name, float const Side, bool const Inpanel)
 {
-	// Ctrl or Shift held: three times bigger
-	auto const &io{ImGui::GetIO()};
-	auto const side{Side * std::max(1.0f, Global.ui_scale) * (io.KeyCtrl || io.KeyShift ? 3.0f : 1.0f)};
-	if (auto const texture{catenary_preview(Name)}; texture != 0)
-		ImGui::Image(static_cast<ImTextureID>(texture), ImVec2(side, side));
-	else
+	// in a tooltip Ctrl or Shift held makes it three times bigger; in the panel its size stays (Ctrl is for typing the values in),
+	// the bigger one is shown under the cursor
+	auto const texture{catenary_preview(Name)};
+	if (texture == 0)
+	{
 		ImGui::TextDisabled("%s", STR_C("no image (eu07 -generate-nodebank-previews -catenary)"));
+		return;
+	}
+	auto const &io{ImGui::GetIO()};
+	auto const side{Side * std::max(1.0f, Global.ui_scale)};
+	auto const enlarged{false == Inpanel && (io.KeyCtrl || io.KeyShift)};
+	auto const drawn{enlarged ? 3.0f * side : side};
+	ImGui::Image(static_cast<ImTextureID>(texture), ImVec2(drawn, drawn));
+	if (Inpanel && ImGui::IsItemHovered())
+	{
+		ImGui::BeginTooltip();
+		ImGui::Image(static_cast<ImTextureID>(texture), ImVec2(3.0f * side, 3.0f * side));
+		ImGui::EndTooltip();
+	}
 }
 
 // the gantries page: placing a new gantry (the masts, the mount, the texture), the big button first
@@ -11331,11 +11343,11 @@ void catenary_editor::render_catenary_gantry_placing()
 	}
 	ImGui::PopItemWidth();
 	// what's being put up: both masts side by side
-	catenary_preview_image(tool.masts[std::clamp(tool.mast_first, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f);
+	catenary_preview_image(tool.masts[std::clamp(tool.mast_first, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f, true);
 	if (false == tool.gantry_single)
 	{
 		ImGui::SameLine();
-		catenary_preview_image(tool.masts[std::clamp(tool.mast_second, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f);
+		catenary_preview_image(tool.masts[std::clamp(tool.mast_second, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f, true);
 	}
 	// the lower / upper mount only where the masts have two heights (a semi-gantry 1901 has one)
 	auto const twoheights = [&](int const Chosen) {
@@ -11876,7 +11888,7 @@ void catenary_editor::render_catenary_semi_placing()
 		ImGui::EndCombo();
 	}
 	ImGui::PopItemWidth();
-	catenary_preview_image(tool.masts[tool.semi_mast], 128.0f);
+	catenary_preview_image(tool.masts[tool.semi_mast], 128.0f, true);
 	ImGui::Checkbox(STR_C("Square to the track"), &tool.gantry_square);
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("The beam goes square to the track the mast is put by"));
