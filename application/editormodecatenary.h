@@ -202,6 +202,8 @@ struct catenary_editor
 		bool gantry_square{true}; // the beam goes square to the track
 		bool gantry_snap{true}; // the first mast goes at gantry_face from the axis of the track under the cursor
 		int shift_group{0}; // the undo group of the distance of a mast being dragged; 0: the next change opens one
+		int turn_group{-1}; // ... of a gantry being turned in small steps, and that gantry
+		int turn_gantry{-1};
 		float gantry_face{2.50f}; // from the axis of the track to the face of the mast (towards the track)
 		char gantry_skin[128]{}; // the replaceable texture of the masts, the beam and the drops
 		int dragging{0}; // 1: the selected pole along the track, 2: the selected gantry along the track, 3: the selected anchor along the track
@@ -359,6 +361,16 @@ struct catenary_editor
 	// from the track axis, the wires stay where they are, so the card may go from a short cantilever to a long one or back
 	bool catenary_drop_flip(std::size_t const Index);
 	// the beam the drop of the suspension hangs on; false: not a drop on the beam of a gantry
+	// a drop on the beam of a span of a gantry: the suspension, the span, where it hangs
+	struct drop_place
+	{
+		std::size_t index{0};
+		std::size_t span{0};
+		catenary_spot spot;
+	};
+	std::optional<std::size_t> catenary_drop_gantry(std::size_t Index) const;
+	std::vector<drop_place> catenary_drops_of(std::vector<std::size_t> const &Spans);
+	std::size_t catenary_drops_hang(std::vector<drop_place> const &Drops, int Group, bool Shortest);
 	bool catenary_drop_beam(std::size_t const Index, glm::dvec3 &From, glm::dvec3 &To) const;
 	// the suspension on its drop moved to Along of the beam (0 its start, 1 its end), the wires staying by the track; false: no card
 	bool catenary_drop_spot(std::size_t const Index, double const Along, catenary_spot &Spot);

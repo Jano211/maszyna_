@@ -18239,3 +18239,6 @@ msgstr "Bramka %s z dźwigarem %s postawiona"
 
 msgid "A = %.2f m, card %04d"
 msgstr "A = %.2f m, karta %04d"
+
+msgid "Drops the beam isn't over any more, left where they were: %d"
+msgstr "Zwisy, nad którymi nie ma już dźwigara, zostały na miejscu: %d"
