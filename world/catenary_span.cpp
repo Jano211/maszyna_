@@ -1240,6 +1240,35 @@ catenary_span_hangers( TTraction &Traction ) {
     return hangers;
 }
 
+bool
+catenary_span_messenger_solid( TTraction &Traction, double const Lift, bool const Hangers, std::vector<catenary::solid_vertex> &Solid ) {
+    if( definition( Traction ) == nullptr ) { return false; }
+    catenary::span_geometry geometry;
+    if( false == build( Traction, geometry, false ) ) { return false; }
+    // ZAŁOŻENIE: kształt liny jak z przewodami (bez nich zwisałaby trochę mniej) - na oko wystarcza
+    catenary::span_geometry kept;
+    for( auto element : geometry.elements ) {
+        auto const take { element.kind == catenary::element_kind::messenger || element.kind == catenary::element_kind::y_rope
+                       || ( Hangers && element.kind == catenary::element_kind::hanger ) };
+        if( false == take ) { continue; }
+        element.from.y += Lift;
+        element.to.y += Lift;
+        kept.elements.push_back( element );
+    }
+    for( auto fitting : geometry.fittings ) {
+        auto const take { fitting.kind == catenary::fitting_kind::y_clamp || fitting.kind == catenary::fitting_kind::link_clamp
+                       || ( Hangers && ( fitting.kind == catenary::fitting_kind::rope_clamp || fitting.kind == catenary::fitting_kind::wire_clamp ) ) };
+        if( false == take ) { continue; }
+        fitting.position.y += Lift;
+        kept.fittings.push_back( fitting );
+    }
+    std::vector<catenary::solid_vertex> fittings;
+    catenary::contact_profile const profile {};
+    catenary::build_solid( *definition( Traction ), kept, Solid, fittings, profile );
+    Solid.insert( Solid.end(), fittings.begin(), fittings.end() );
+    return true;
+}
+
 // punkt liny nośnej albo osi przewodów jezdnych w odległości Along w planie od pierwszego końca (średnia z przewodów, które tam są)
 bool
 catenary_span_point( TTraction &Traction, double const Along, bool const Messenger, glm::dvec3 &Point, int const Index ) {

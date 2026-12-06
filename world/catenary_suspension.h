@@ -135,7 +135,7 @@ struct suspension {
     double arrester_lead_at { 1.0 };
     // rozbiórka sieci na tym słupie (użytkownik 2026-11-23): -1 - jak łańcuch, 0 - kompletny, 1 - bez drutów, 2 - rozkradziony,
     // 3 - sam słup, 4 - w budowie (wysięgnik kompletny, odciąg pomocniczy podwiązany pod ukośnikiem, drutów jeszcze nie ma). Wpis
-    // "dismantled intact|wires|looted|poles|construction"; bez wpisu - jak łańcuch
+    // "dismantled intact|wires|looted|poles|construction|messenger_only"; bez wpisu - jak łańcuch
     int    dismantled { -1 };
     // ustawienia rozbiórki na tym słupie (użytkownik 2026-11-24): odciąg pomocniczy -1 - jak wypadnie (rozkradziona - losowo), 0 - zwisa,
     // 1 - zdjęty ("dismantled_steady hang|off"); izolatory zwisające z mocowań, gdy wysięgnik zdjęty: 0 - żadne, 1 - ukośnika, 2 - odciągu,
@@ -292,6 +292,10 @@ struct chain {
     // drutów, ani styku z pantografem, ani prądu; kotwienia i odciągi sieci też nie. Wpis "dismantled wires|looted|poles", przed
     // "suspensions"; słup może mieć swój wyjątek
     int dismantled { 0 };
+    // 5 - sama lina nośna (Jan 2026-12-06, "dismantled messenger_only"): lina zakotwiona, bez przewodów jezdnych, wysięgniki jak w budowie
+    // (odciąg pomocniczy podwiązany albo zdjęty: "dismantled_steady off" słupa); wieszaki na linie wiszą bez przewodu, chyba że
+    // "dismantled_hangers off". Kotwienia - jak w budowie (bez ciężarów), z ciężarami - wpis kotwienia "dismantled intact"
+    bool dismantled_hangers { true };
     std::vector<std::string> suspensions;   // nazwy podwieszeń z tego samego pliku, po kolei
     // za krótki na przęsło: bez podwieszeń albo jedno bez kotwienia (Jan 2026-12-06: przęsło naprężenia czterosłupowe - sieć
     // wychodząca ma na początku tylko kotwienie i jeden słup krzyżowy)

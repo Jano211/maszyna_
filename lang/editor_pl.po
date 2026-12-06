@@ -18093,3 +18093,18 @@ msgstr "Uchwyt odgromnika na linie nośnej od słupa (m)"
 
 msgid "Where the lead from the arrester is clamped on the messenger, in plan from the pole; below zero in the span on the other side of the pole (e.g. to keep the lead off something on this side). Ctrl+click types a value"
 msgstr "Gdzie linka odgromnika jest zaciśnięta na linie nośnej, w planie od słupa; poniżej zera w przęśle po drugiej stronie słupa (np. żeby linka ominęła coś po tej stronie). Ctrl+klik - wpisanie wartości"
+
+msgid "the messenger only"
+msgstr "sama lina nośna"
+
+msgid "Hangers on the messenger"
+msgstr "Wieszaki na linie nośnej"
+
+msgid "The messenger only (anchored, no contact wires, the cantilevers as under construction): the hangers already hang on it without the wire, or not yet. The anchors without the weights; with the weights on separate tensioners - \"working\" on the anchor panel"
+msgstr "Sama lina nośna (zakotwiona, bez przewodów jezdnych, wysięgniki jak w budowie): wieszaki już na niej wiszą bez przewodu albo jeszcze nie. Kotwienia bez ciężarów; z ciężarami na osobnych naprężaczach - „pracujące, z ciężarami” w panelu kotwienia"
+
+msgid "Steady arm not on yet"
+msgstr "Odciągu pomocniczego jeszcze nie ma"
+
+msgid "working, with the weights"
+msgstr "pracujące, z ciężarami"
