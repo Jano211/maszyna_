@@ -42,7 +42,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   CR2 / CR3HS / GSST nie ma.
 - lk61 na G: przestawiona 2026-12-06: tor N (l4 l5 l7 l9 l11 l13 l14 l16) YwsC120-2C, tor P (l1 l2 l3) YwsC120-2C-M, razem z `network`
   kotwien; l1 s0021-s0025 ma 4 przesla 62,1-65,1 m (-M do 62). Stacyjne C95-C bez zmian.
-- Zmiana typu lancucha w edytorze zmienia tez `network` jego kotwien (jedno Ctrl+Z); gdy karta nie ma danych dla nowej sieci - komunikat.
+- Kotwienia biora typ sieci z lancucha, ktory sie na nich konczy (`assemble_anchor`), takze przy zmianie typu w edytorze; `network` we wpisie
+  kotwienia to tylko zapas. Karta bez danych dla sieci sama bierze odmiane.
 - Krzemobraz (Jan 20:32): `catenary_wire_metal: bronze` w 7 sieciach KB, lina nosna osobna bryla (`catenary_solid::bronze`), kolory "bronze" w
   traction_materials.txt (nowy #E0B861, przejsciowy #9E6926). Linka Y, wieszaki i linie z daleka dalej jak miedz; CuCd jak miedz.
 - Siec sztywna (GSST, CR2, CR3HS): nie robimy (nie ma modeli), dane z artykulu w SIEC_SZTYWNA.md.
