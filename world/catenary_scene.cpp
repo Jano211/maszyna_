@@ -35,6 +35,7 @@ http://mozilla.org/MPL/2.0/.
 #include <limits>
 #include "utilities/Logs.h"
 #include "utilities/parser.h"
+#include "world/worldimport.h"
 
 #include <cmath>
 #include <filesystem>
@@ -677,6 +678,8 @@ file_named( std::string const &Name ) {
 std::size_t Resolved { 0 };
 // czy sceneria przeszła już inicjalizację (FirstInit); plik podwieszeń dołączony później jest wiązany od razu
 bool Initialized { false };
+// whether the skip of the catenary files on a scenery put onto a body (world.planet) is in the log already, once per scenery
+bool PlanetSkipLogged { false };
 // wpisy node sieci z plików scenerii przed FirstInit, po plikach w kolejności wczytania: dodawane razem tuż przed InitTraction,
 // jak plik z dyrektywy - wtedy kolejność wpisów w pliku nie ma znaczenia (łańcuch przed swoimi bramkami i kotwieniami)
 std::vector<std::pair<std::string, catenary::suspension_file>> Pending;
@@ -9497,6 +9500,18 @@ add_content( catenary::suspension_file const &File, std::string const &Filename 
     }
 }
 
+// the catenary files hold the points of the plane scenery (poles, spreads, anchors) and lay their wires in its axes, so they are
+// left out on a scenery put onto a body (world.planet); the traction nodes of the scenery itself are placed as usual
+bool
+skipped_on_planet() {
+    if( world_geometry::current_scenery_placement() == nullptr ) { return false; }
+    if( false == PlanetSkipLogged ) {
+        WriteLog( "Catenary files are left out on a scenery put onto a planet" );
+        PlanetSkipLogged = true;
+    }
+    return true;
+}
+
 } // namespace
 
 void
@@ -9518,6 +9533,7 @@ catenary_scene_node( cParser &Input, std::string const &Type, double const Range
         if( lower == closing ) { tokens.back() = closing; break; }
     }
     if( false == Global.bLoadTraction ) { return; }
+    if( skipped_on_planet() ) { return; }
     catenary::suspension_file file;
     std::vector<std::string> errors;
     // wpis po wpisie: łańcuch nie widzi tu swoich podwieszeń (są w osobnych wpisach), sprawdzany dla całego pliku przy dodaniu
@@ -9565,6 +9581,7 @@ catenary_scene_skin( cParser &Input, std::string const &File ) {
         return;
     }
     if( false == Global.bLoadTraction ) { return; }
+    if( skipped_on_planet() ) { return; }
     InlineFiles.emplace( File );
     if( file_named( File ) == nullptr ) {
         scene_file known;
@@ -9667,6 +9684,7 @@ catenary_scene_load( cParser &Input, double const *Offset ) {
         } while( false == token.empty() && token != "endcatenary" );
     }
     if( false == Global.bLoadTraction ) { return; }
+    if( skipped_on_planet() ) { return; }
 
     std::vector<std::string> tokens;
     {
@@ -9870,6 +9888,7 @@ catenary_scene_clear() {
     Notes.clear();
     Resolved = 0;
     Initialized = false;
+    PlanetSkipLogged = false;
 }
 
 // ---- edytor scenerii -------------------------------------------------------------------------------------------------
