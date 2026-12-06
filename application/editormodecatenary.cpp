@@ -4600,7 +4600,9 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 				auto const *other{catenary_scene_get(index)};
 				if (other == nullptr || false == other->has_pole || other->name.empty() || other->shared_pole || catenary_scene_file_of(index) != file)
 					continue;
-				if (std::find(members[0].begin(), members[0].end(), other->name) != members[0].end() || std::find(members[1].begin(), members[1].end(), other->name) != members[1].end())
+				// not a pole of the same network (its anchor can't stand on its own cantilever); one of the other network can take it
+				// (Jan 2026-12-06: four-pole overlaps - the anchor of one network goes on a pole of the other one)
+				if (std::find(members[net].begin(), members[net].end(), other->name) != members[net].end())
 					continue;
 				if (auto const gap{glm::length(glm::dvec2{other->pole[0], other->pole[2]} - place)}; gap < best)
 				{
@@ -5608,6 +5610,84 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	if (tool.undo.empty() || false == last.chain || last.index != index || false == last.chain_before.has_value())
 		tool.undo.push_back({++tool.group, true, index, std::nullopt, *chain, false});
 	catenary_chain_update(index, changed);
+}
+
+// the whole chain selected (Jan 2026-12-06: "usuń cały łańcuch"): its anchors, its poles which no other chain has, then the chain;
+// one step of the undo
+void catenary_editor::catenary_chain_delete_all(std::size_t const Chain)
+{
+	auto &tool{m_catenary};
+	auto const *chain{catenary_chain_get(Chain)};
+	if (chain == nullptr)
+		return;
+	auto const data{*chain};
+	auto const file{catenary_chain_file(Chain)};
+	auto const mark{tool.undo.size()};
+	auto const group{++tool.group};
+	// the anchors of its ends and its contact wires
+	for (auto const *name : {&data.anchor_start, &data.anchor_end, &data.anchor_start_contact, &data.anchor_end_contact})
+	{
+		if (name->empty())
+			continue;
+		for (std::size_t index = 0; index < catenary_anchor_size(); ++index)
+		{
+			auto const *anchor{catenary_anchor_get(index)};
+			if (anchor == nullptr || anchor->name != *name || catenary_anchor_file(index) != file)
+				continue;
+			catenary_change removed;
+			removed.group = group;
+			removed.anchor = true;
+			removed.index = index;
+			removed.anchor_before = *anchor;
+			tool.undo.push_back(removed);
+			catenary_anchor_remove(index);
+			break;
+		}
+	}
+	// its poles: one used by another chain too stays
+	auto const elsewhere = [&file, Chain](std::string const &Name) {
+		for (std::size_t other = 0; other < catenary_chain_size(); ++other)
+		{
+			auto const *chained{catenary_chain_get(other)};
+			if (other == Chain || chained == nullptr || catenary_chain_file(other) != file)
+				continue;
+			if (std::ranges::find(chained->suspensions, Name) != chained->suspensions.end())
+				return true;
+		}
+		return false;
+	};
+	std::size_t poles{0};
+	for (auto const &name : data.suspensions)
+	{
+		if (name.empty() || elsewhere(name))
+			continue;
+		for (std::size_t index = 0; index < catenary_scene_size(); ++index)
+		{
+			auto const *own{catenary_scene_get(index)};
+			if (own == nullptr || own->name != name || catenary_scene_file_of(index) != file)
+				continue;
+			tool.selected = static_cast<int>(index);
+			tool.anchor_selected = -1;
+			if (catenary_delete_selected())
+				++poles;
+			break;
+		}
+	}
+	// what's left of the chain itself
+	if (auto const *left{catenary_chain_get(Chain)}; left != nullptr)
+	{
+		tool.undo.push_back({group, true, Chain, std::nullopt, *left, false});
+		catenary_chain_remove(Chain);
+	}
+	// all of it one step of the undo
+	for (auto k = mark; k < tool.undo.size(); ++k)
+		tool.undo[k].group = group;
+	tool.group = group;
+	tool.selected = -1;
+	tool.chain_selected = -1;
+	if (tool.chain == static_cast<int>(Chain))
+		tool.chain = -1;
+	tool.status = format(STR_C("Chain %s removed with %zu poles and its anchors (Ctrl+Z takes it back)"), data.name.c_str(), poles);
 }
 
 bool catenary_editor::catenary_delete_selected()
@@ -7444,6 +7524,13 @@ void catenary_editor::render_catenary_chain_ui()
 	else
 	{
 		ImGui::TextColored(ImVec4(0.3f, 0.85f, 1.0f, 1.0f), "%s", format(STR_C("Chain %s: %zu poles, %zu spans; changes apply to all of them"), chain->name.c_str(), chain->suspensions.size(), chain->suspensions.size() - 1).c_str());
+		if (ImGui::Button(STR_C("Remove the whole chain")))
+		{
+			catenary_chain_delete_all(static_cast<std::size_t>(tool.chain_selected));
+			return;
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("The chain with all of its poles (those no other chain has) and anchors, at once; Ctrl+Z brings it all back"));
 		// what the chain really has, also after an undo or when it got selected through a pole; not while a field is being typed in
 		if (false == ImGui::IsAnyItemActive())
 			catenary_chain_take(static_cast<std::size_t>(tool.chain_selected));
@@ -11262,7 +11349,37 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 			tool.undo.push_back(change);
 		}
 		auto const group{tool.undo.back().group};
-		catenary_gantry_update(static_cast<std::size_t>(tool.gantry_selected), Changed);
+		// the drops hanging on the beam go up and down with it (Jan 2026-12-06: they stayed where they were); the cantilevers on the
+		// masts follow by themselves
+		auto const selected{static_cast<std::size_t>(tool.gantry_selected)};
+		std::vector<std::pair<std::size_t, catenary::suspension>> hangers;
+		catenary_gantry_hangers(selected, hangers);
+		glm::dvec3 from0;
+		glm::dvec3 to0;
+		double bottom0{0.0};
+		auto const before{catenary_gantry_beam(selected, from0, to0, bottom0)};
+		catenary_gantry_update(selected, Changed);
+		glm::dvec3 from1;
+		glm::dvec3 to1;
+		double bottom1{0.0};
+		if (auto const *supports{catenary_scene_catalog()}; before && supports != nullptr && catenary_gantry_beam(selected, from1, to1, bottom1))
+			for (auto const &[index, data] : hangers)
+			{
+				auto const *pole{supports->pole(data.pole_type)};
+				if (pole == nullptr || pole->drop.empty())
+					continue;
+				auto const u{plan_of(to0) - plan_of(from0)};
+				auto const t{std::clamp(glm::dot(plan_of(glm::dvec3{data.pole[0], 0.0, data.pole[2]}) - plan_of(from0), u) / std::max(glm::dot(u, u), 1e-9), 0.0, 1.0)};
+				auto const rise{(from1.y - from0.y) + ((to1.y - to0.y) - (from1.y - from0.y)) * t};
+				if (std::abs(rise) < 1e-6)
+					continue;
+				if (std::none_of(tool.undo.rbegin(), tool.undo.rend(), [&](catenary_change const &Change) { return Change.group == group && false == Change.chain && false == Change.gantry && Change.index == index; }))
+					tool.undo.push_back({group, false, index, data, std::nullopt, false});
+				auto moved{data};
+				moved.pole[1] += rise;
+				catenary_scene_update(index, moved);
+				tool.spots.erase(index);
+			}
 		// a mast shared with the next span (a gantry of many spans) has one height: the other span takes it too
 		for (auto const other : gantry_group(static_cast<std::size_t>(tool.gantry_selected)))
 		{
@@ -11489,7 +11606,23 @@ void catenary_editor::render_catenary_semi_placing()
 	{
 		ImGui::SameLine();
 		ImGui::PushItemWidth(120.0f);
-		ImGui::DragFloat(STR_C("Face from the track axis (m)##semi"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f");
+		// a semi-gantry selected: the distance of its mast, changed here it moves the semi-gantry square to that track, as with the
+		// gantries (Jan 2026-12-06: the ones placed couldn't be moved off the track)
+		auto const *selected{tool.gantry_selected >= 0 && false == tool.gantry_placing ? catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected)) : nullptr};
+		double face{0.0};
+		glm::dvec2 away{0.0};
+		auto const measured{selected != nullptr && false == selected->masts[0].empty()
+		                    && catenary_mast_face(selected->masts[0], glm::dvec3{selected->points[0][0], selected->points[0][1], selected->points[0][2]}, face, away)};
+		if (measured)
+			tool.gantry_face = static_cast<float>(face);
+		if (ImGui::DragFloat(STR_C("Face from the track axis (m)##semi"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f") && measured && std::abs(snapped(tool.gantry_face, 0.01f) - face) > 1e-4)
+		{
+			tool.gantry_face = snapped(tool.gantry_face, 0.01f);
+			catenary_gantry_shift(away * (static_cast<double>(tool.gantry_face) - face));
+			tool.status = format(STR_C("Gantry %s: mast %d %.2f m from the track axis"), selected->name.c_str(), 1, tool.gantry_face);
+		}
+		if (ImGui::IsItemActivated())
+			tool.shift_group = 0;
 		tool.gantry_face = snapped(tool.gantry_face, 0.01f);
 		ImGui::PopItemWidth();
 	}

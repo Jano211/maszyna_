@@ -492,6 +492,8 @@ struct catenary_editor
 	void catenary_release();
 	void catenary_gantry_hangers(std::size_t const Gantry, std::vector<std::pair<std::size_t, catenary::suspension>> &Hangers) const;
 	bool catenary_delete_selected();
+	// the whole chain at once: its poles (those no other chain uses), its anchors and the chain itself, one step of the undo
+	void catenary_chain_delete_all(std::size_t Chain);
 	bool catenary_undo();
 	void render_catenary_ui();
 	bool render_catenary_catalog_ui();

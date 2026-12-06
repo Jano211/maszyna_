@@ -18078,3 +18078,12 @@ msgstr "Okna ustawień renderera, które kiedyś otwierały się razem z konfigu
 
 msgid "Gantry removed"
 msgstr "Bramka usunięta"
+
+msgid "Remove the whole chain"
+msgstr "Usuń cały łańcuch"
+
+msgid "The chain with all of its poles (those no other chain has) and anchors, at once; Ctrl+Z brings it all back"
+msgstr "Łańcuch ze wszystkimi słupami (tymi, których nie ma inny łańcuch) i kotwieniami naraz; Ctrl+Z przywraca całość"
+
+msgid "Chain %s removed with %zu poles and its anchors (Ctrl+Z takes it back)"
+msgstr "Łańcuch %s usunięty razem z %zu słupami i kotwieniami (Ctrl+Z przywraca)"
