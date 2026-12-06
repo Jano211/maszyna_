@@ -16453,8 +16453,8 @@ msgstr "wstawianie nowych słupów przy torach"
 msgid "Tension overlaps: none"
 msgstr "Przęsła naprężenia: brak"
 
-msgid "A span of another chain is shared when both ends of its wire are within 0.8 m across and 1 m in height of this one's, and they run side by side on at least 70% of the shorter span"
-msgstr "Przęsło innego łańcucha jest wspólne, gdy oba końce jego przewodu są do 0,8 m w poprzek i do 1 m w pionie od przewodu tego, a biegną obok siebie na co najmniej 70% krótszego przęsła"
+msgid "A span of another chain is shared when both ends of its wire are within 0.8 m across and 1 m in height of this one's, and they run side by side on at least 50% of the shorter span"
+msgstr "Przęsło innego łańcucha jest wspólne, gdy oba końce jego przewodu są do 0,8 m w poprzek i do 1 m w pionie od przewodu tego, a biegną obok siebie na co najmniej 50% krótszego przęsła"
 
 msgid "nearest: %s by span %zu, %.2f m across (up to 0.80), %.2f m in height (up to 1.00), side by side %.0f%% (at least 70)"
 msgstr "najbliżej: %s przy przęśle %zu, %.2f m w poprzek (do 0,80), %.2f m w pionie (do 1,00), obok siebie %.0f%% (co najmniej 70)"
@@ -18115,3 +18115,9 @@ msgstr "Zastrzał 6506"
 
 msgid "New tubular cantilevers (07xx, 10xx-12xx) get the flat bar 6506 from the steady arm up to the strut, as on 102x; it goes where it fits"
 msgstr "Nowe wysięgniki rurowe (07xx, 10xx-12xx) dostają płaskownik 6506 od ramienia do ukośnika, jak w 102x; stawiany tam, gdzie się mieści"
+
+msgid "Arrester earth clamp from the pole (m)"
+msgstr "Zacisk linki odgromnika na uszynieniu od słupa (m)"
+
+msgid "Where the lead from the arrester is clamped on the earthing rope, along the rope from the pole. Only when the pole is in an earthing section"
+msgstr "Gdzie linka od odgromnika jest zaciśnięta na linie uszynienia, wzdłuż liny od słupa. Tylko gdy słup jest w sekcji uszynienia"

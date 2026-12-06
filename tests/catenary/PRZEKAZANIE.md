@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-05 14:30)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 13:30)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,27 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 13:30 – odgromnik na przęśle, zwiernik z tyłu, normalne brył, 161x top, bieżnia 50% (exe NIESPRAWDZONE)
+- Odgromnik 7310: uchwyt równoległy (wg przekroju liny, `arrester_clamp_part`) i linka 9812-6 rysuje przęsło (`arrester_leads` w
+  `span_extras`): punkt liny nośnej `middle_span_at` 1 m od słupa w planie (`kArresterClamp`), kierunek z punktu 0,2 m dalej, model przez
+  `connector_clamps` (zero modelu z `clamp_shape_of`), linka z otworu wire_2 w stronę słupa i `stiff_cable` do przyłącza. Przęsło za
+  słupem, ostatni słup łańcucha - przęsło przed nim. W `assemble` zostaje tylko przyłącze (`arrester_lead`, `arrester_clamp`).
+  Usunięte `parallel_clamp` / `parallel_hole_lift` (nieużywane). Rola "arrester" w `swing_fixed` (odgromnik obracał się od temperatury
+  razem z wysięgnikiem, a z nim punkty linki do uszynienia).
+- Linka odgromnika do uszynienia: zacisk `kJumperClamp` (5630-08 - ZAŁOŻENIE jak 13-0885, karty 0681 nie czytałem: brak dostępu do E:)
+  na linie ze zwisem jak `earthing_rope_piece`, `arrester_earth_at <m>` (wpis podwieszenia, domyślnie 0,30, zakres 0,1-5; suwak 0,1-3
+  „Arrester earth clamp from the pole (m)” + tłumaczenie).
+- Zwiernik (`earthing_limiter`): na tylnej ścianie słupa (Jan: po przeciwnej stronie niż tor), przewód do niego z ostatniego punktu
+  prowadzenia liny w 5180 (`Earthing.tails[standing].back().back()`; wcześniej z końca łańcucha części), 6830 obrócone o 90° w lewo
+  patrząc z góry (X modelu wzdłuż ściany, -Y od słupa). Pod ziemią przewód idzie dalej do szyny.
+- `add_box`: trójka osi prawoskrętna - ściany CCW z zewnątrz jak rury (Jan: bryły zastępcze miały odbite normalne).
+- `kOverlapAlong` 0,7 -> 0,5 (Jan: przęsła naprężenia na lk61 zachodzą na ok. 63%); tooltip i tłumaczenie poprawione.
+- traction_supports.txt: `top` 161x = wysokość modeli (1611 8,218, 1613 7,818, 1614 7,418; Jan: uszynienie wbijało się w wierzch).
+- Dane na G: (nie w repo): lk61 - usunięte ok. 2230 dubli w deko (kopie .bak-20261206), słupy WN w tory/cze.scm z teksturą w p6,
+  slupy_wn.scm z istniejącymi teksturami, slup_b2_przel_lp.inc z poprawnym `/*`. Model 7310-01.t3d ma `Map: siec_trakcyjna\siec`
+  (różowy) - Jan poprawi w Blenderze.
+- Testy: ts OK, tsc OK, te - 1 błąd LPN („wychylny ZLE”), taki sam bez tych zmian.
 
 ## START TUTAJ – NOWY CZAT 2026-12-06 01:20 (zrzutka) – po nocy z Janem (exe NIESPRAWDZONE)
 - Commity: 8428c97, a016abb, 13b6273 (siec-gl46, zmergowane do wszystko-gl46, wypchnięte). Dane i shadery wgrane na G: (md5 ok).

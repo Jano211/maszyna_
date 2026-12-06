@@ -37,7 +37,7 @@ std::string_view constexpr guy_error { "\"guy\" needs six values: direction in d
 
 // słowa kluczowe wewnątrz wpisu podwieszenia
 bool is_keyword( std::string const &Token ) {
-    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "pole_lift", "guy", "foundation", "endsuspension" };
+    static std::set<std::string> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "arrester_earth_at", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "pole_lift", "guy", "foundation", "endsuspension" };
     return keywords.find( Token ) != keywords.end();
 }
 
@@ -606,6 +606,10 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 if( good_sign ) { entry.sign = list[ 0 ]; }
                 else { report( entry.name, "\"sign\" needs an indicator (we1, we2a, we3a, we4a-c, we8a-c, we9a-b), then optionally the texture variant and \"back\"" ); entry.sign.clear(); good = false; }
             }
+            else if( key == "arrester_earth_at" ) {
+                if( list.size() == 1 && to_number( list[ 0 ], entry.arrester_earth_at ) && entry.arrester_earth_at >= 0.1 && entry.arrester_earth_at <= 5.0 ) {}
+                else { report( entry.name, "\"arrester_earth_at\" needs one number: metres from the pole along the earthing rope, 0.1-5" ); entry.arrester_earth_at = 0.30; good = false; }
+            }
             else if( key == "arrester_away" ) {
                 if( list.empty() ) { entry.arrester_away = true; }
                 else { report( entry.name, "\"arrester_away\" takes no values" ); good = false; }
@@ -757,7 +761,10 @@ std::string write_suspension( suspension const &Entry ) {
     if( Entry.pole_lift != 0.0 ) { text += " pole_lift " + number( Entry.pole_lift, 3 ); }
     text += write_guys( Entry.guys );
     text += write_foundation( Entry.foundation_variant, Entry.foundation_skin );
-    if( Entry.arrester ) { text += " arrester " + number( Entry.arrester_drop, 2 ) + ( Entry.arrester_away ? " arrester_away" : "" ); }
+    if( Entry.arrester ) {
+        text += " arrester " + number( Entry.arrester_drop, 2 ) + ( Entry.arrester_away ? " arrester_away" : "" );
+        if( std::abs( Entry.arrester_earth_at - 0.30 ) > 1e-6 ) { text += " arrester_earth_at " + number( Entry.arrester_earth_at, 2 ); }
+    }
     if( Entry.dismantled >= 0 ) { text += std::string( " dismantled " ) + dismantled_name( Entry.dismantled ); }
     if( Entry.dismantled_steady >= 0 ) { text += Entry.dismantled_steady == 1 ? " dismantled_steady off" : " dismantled_steady hang"; }
     if( Entry.dismantled_insulators > 0 ) {

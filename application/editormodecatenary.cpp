@@ -670,6 +670,7 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.arrester = Current.arrester;     // and the lightning arrester on it
 	Data.arrester_drop = Current.arrester_drop;
 	Data.arrester_away = Current.arrester_away;
+	Data.arrester_earth_at = Current.arrester_earth_at;
 	Data.sign = Current.sign;             // and the We indicator on the cantilever
 	Data.sign_skin = Current.sign_skin;
 	Data.sign_back = Current.sign_back;
@@ -7577,7 +7578,7 @@ void catenary_editor::render_catenary_overlaps(std::size_t const Chain)
 		// nothing found: what's missing, against the nearest span of another chain running along
 		ImGui::TextDisabled("%s", STR_C("Tension overlaps: none"));
 		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", STR_C("A span of another chain is shared when both ends of its wire are within 0.8 m across and 1 m in height of this one's, and they run side by side on at least 70% of the shorter span"));
+			ImGui::SetTooltip("%s", STR_C("A span of another chain is shared when both ends of its wire are within 0.8 m across and 1 m in height of this one's, and they run side by side on at least 50% of the shorter span"));
 		catenary_overlap_miss miss;
 		if (catenary_chain_overlap_miss(Chain, miss))
 			if (auto const *other{catenary_chain_get(miss.other)}; other != nullptr)
@@ -10239,6 +10240,25 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						if (ImGui::IsItemHovered())
 							ImGui::SetTooltip("%s", STR_C("The arrester with its lead turned round the axis of the pole: on the back wall, away from the track (or back to the track)"));
+						// the clamp of its earth lead on the earthing rope (the user 2026-12-06)
+						auto earth{static_cast<float>(data->arrester_earth_at)};
+						ImGui::PushItemWidth(160.0f);
+						if (ImGui::SliderFloat(STR_C("Arrester earth clamp from the pole (m)"), &earth, 0.1f, 3.0f, "%.2f"))
+						{
+							earth = std::round(earth * 100.0f) / 100.0f;
+							auto changed{*data};
+							changed.arrester_earth_at = earth;
+							if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != index || tool.undo.back().chain)
+							{
+								tool.shift_group = ++tool.group;
+								tool.undo.push_back({tool.shift_group, false, index, *data, std::nullopt, false});
+							}
+							catenary_scene_update(index, changed);
+							tool.probed = false;
+						}
+						ImGui::PopItemWidth();
+						if (ImGui::IsItemHovered())
+							ImGui::SetTooltip("%s", STR_C("Where the lead from the arrester is clamped on the earthing rope, along the rope from the pole. Only when the pole is in an earthing section"));
 					}
 				}
 			}
