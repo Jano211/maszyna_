@@ -125,8 +125,10 @@ struct suspension {
     // odgromnik na drugiej stronie słupa (od toru), razem z linką i przyłączem obrócony wokół osi słupa jak wysięgnik uszynienia "away"
     // (użytkownik 2026-11-22). Wpis "arrester_away" za "arrester"
     bool   arrester_away { false };
-    // zacisk linki odgromnika na linie uszynienia: tyle m od słupa wzdłuż liny (Jan 2026-12-06, suwak w edytorze). Wpis
-    // "arrester_earth_at <m>" za "arrester"; bez wpisu - 0,30
+    // linka odgromnika do liny uszynienia grupowego (Jan 2026-12-06: opcja tylko na słupach z "arrester_earth" w traction_supports.txt -
+    // betonowych; na stalowych jej nie ma), zacisk tyle m od słupa wzdłuż liny. Wpis "arrester_earth_at <m>" za "arrester"; bez wpisu -
+    // bez linki
+    bool   arrester_earth { false };
     double arrester_earth_at { 0.30 };
     // rozbiórka sieci na tym słupie (użytkownik 2026-11-23): -1 - jak łańcuch, 0 - kompletny, 1 - bez drutów, 2 - rozkradziony,
     // 3 - sam słup, 4 - w budowie (wysięgnik kompletny, odciąg pomocniczy podwiązany pod ukośnikiem, drutów jeszcze nie ma). Wpis

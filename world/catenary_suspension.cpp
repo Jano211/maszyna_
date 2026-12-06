@@ -607,7 +607,7 @@ void parse_suspensions( std::vector<std::string> const &Tokens, std::string cons
                 else { report( entry.name, "\"sign\" needs an indicator (we1, we2a, we3a, we4a-c, we8a-c, we9a-b), then optionally the texture variant and \"back\"" ); entry.sign.clear(); good = false; }
             }
             else if( key == "arrester_earth_at" ) {
-                if( list.size() == 1 && to_number( list[ 0 ], entry.arrester_earth_at ) && entry.arrester_earth_at >= 0.1 && entry.arrester_earth_at <= 5.0 ) {}
+                if( list.size() == 1 && to_number( list[ 0 ], entry.arrester_earth_at ) && entry.arrester_earth_at >= 0.1 && entry.arrester_earth_at <= 5.0 ) { entry.arrester_earth = true; }
                 else { report( entry.name, "\"arrester_earth_at\" needs one number: metres from the pole along the earthing rope, 0.1-5" ); entry.arrester_earth_at = 0.30; good = false; }
             }
             else if( key == "arrester_away" ) {
@@ -763,7 +763,7 @@ std::string write_suspension( suspension const &Entry ) {
     text += write_foundation( Entry.foundation_variant, Entry.foundation_skin );
     if( Entry.arrester ) {
         text += " arrester " + number( Entry.arrester_drop, 2 ) + ( Entry.arrester_away ? " arrester_away" : "" );
-        if( std::abs( Entry.arrester_earth_at - 0.30 ) > 1e-6 ) { text += " arrester_earth_at " + number( Entry.arrester_earth_at, 2 ); }
+        if( Entry.arrester_earth ) { text += " arrester_earth_at " + number( Entry.arrester_earth_at, 2 ); }
     }
     if( Entry.dismantled >= 0 ) { text += std::string( " dismantled " ) + dismantled_name( Entry.dismantled ); }
     if( Entry.dismantled_steady >= 0 ) { text += Entry.dismantled_steady == 1 ? " dismantled_steady off" : " dismantled_steady hang"; }

@@ -150,6 +150,9 @@ struct cantilever_pole {
     std::string earthing_back;
     std::string earthing_arm;           // wysięgnik przewodu uszyniającego (wpis "earthing_arm", karta 0806), który pasuje do słupa; pusty - żaden
     std::string arrester;               // odgromnik rożkowy 7310 (wpis "arrester", karty 0681/0683/0684), który pasuje do słupa; pusty - żaden
+    // linka odgromnika do liny uszynienia grupowego dopuszczalna na tym słupie (słowo "arrester_earth"; Jan 2026-12-06: na stalowych
+    // jej nie ma - karty 0681/0683/0684 - na betonowych jako opcja, bo konstrukcja może ją przewidywać)
+    bool arrester_earth { false };
     // słup nosi wysięgniki przewodu wzmacniającego (49xx, stara norma ESN-2141/2510/2635A; słowo "feeder"); mocowanie dobierane jak
     // przy 6130 - wg głębokości słupa (długości śrub) albo wg profilu ceownika (width) dla wysięgników starej normy
     bool feeder { false };

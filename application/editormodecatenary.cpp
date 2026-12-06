@@ -670,6 +670,7 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.arrester = Current.arrester;     // and the lightning arrester on it
 	Data.arrester_drop = Current.arrester_drop;
 	Data.arrester_away = Current.arrester_away;
+	Data.arrester_earth = Current.arrester_earth;
 	Data.arrester_earth_at = Current.arrester_earth_at;
 	Data.sign = Current.sign;             // and the We indicator on the cantilever
 	Data.sign_skin = Current.sign_skin;
@@ -10240,10 +10241,25 @@ void catenary_editor::render_catenary_cantilever_ui()
 						}
 						if (ImGui::IsItemHovered())
 							ImGui::SetTooltip("%s", STR_C("The arrester with its lead turned round the axis of the pole: on the back wall, away from the track (or back to the track)"));
-						// the clamp of its earth lead on the earthing rope (the user 2026-12-06)
+						// the lead to the group earthing rope (the user 2026-12-06): an option on poles that allow it (concrete),
+						// steel poles don't have it
+						if (own->arrester_earth)
+						{
+							auto lead{data->arrester_earth};
+							if (ImGui::Checkbox(STR_C("Arrester lead to the earthing rope"), &lead))
+							{
+								auto changed{*data};
+								changed.arrester_earth = lead;
+								tool.undo.push_back({++tool.group, false, index, *data, std::nullopt, false});
+								catenary_scene_update(index, changed);
+								tool.probed = false;
+							}
+							if (ImGui::IsItemHovered())
+								ImGui::SetTooltip("%s", STR_C("A lead from the arrester to the group earthing rope, clamped on the rope. Not on the catalogue cards, an option for poles whose construction may allow it"));
+						}
 						auto earth{static_cast<float>(data->arrester_earth_at)};
 						ImGui::PushItemWidth(160.0f);
-						if (ImGui::SliderFloat(STR_C("Arrester earth clamp from the pole (m)"), &earth, 0.1f, 3.0f, "%.2f"))
+						if (own->arrester_earth && data->arrester_earth && ImGui::SliderFloat(STR_C("Arrester earth clamp from the pole (m)"), &earth, 0.1f, 3.0f, "%.2f"))
 						{
 							earth = std::round(earth * 100.0f) / 100.0f;
 							auto changed{*data};
@@ -10256,9 +10272,9 @@ void catenary_editor::render_catenary_cantilever_ui()
 							catenary_scene_update(index, changed);
 							tool.probed = false;
 						}
-						ImGui::PopItemWidth();
-						if (ImGui::IsItemHovered())
+						if (own->arrester_earth && data->arrester_earth && ImGui::IsItemHovered())
 							ImGui::SetTooltip("%s", STR_C("Where the lead from the arrester is clamped on the earthing rope, along the rope from the pole. Only when the pole is in an earthing section"));
+						ImGui::PopItemWidth();
 					}
 				}
 			}

@@ -20,6 +20,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   do liny nośnej przez uchwyt równoległy 5560-5 / 5500-6 / 5570-6 / 5550-5, odgromnik uziemia belka na słupie; grupa 0800 też nie)
   na linie ze zwisem jak `earthing_rope_piece`, `arrester_earth_at <m>` (wpis podwieszenia, domyślnie 0,30, zakres 0,1-5; suwak 0,1-3
   „Arrester earth clamp from the pole (m)” + tłumaczenie).
+- Jan 13:37: linki odgromnika do uszynienia na stalowych słupach nie ma (karty); zostaje jako OPCJA na słupach ze słowem
+  `arrester_earth` w traction_supports.txt (betony 1701/1711): podwieszenie `arrester_earth_at <m>` = linka włączona (bez wpisu - brak),
+  w edytorze checkbox „Arrester lead to the earthing rope” + suwak. Dalej: uszynienie indywidualne (karty 0861-0868, stare 0821-0826,
+  ESN 637 / 641) - Jan: kabel przez wszystkie mocowania stalowe od góry do ziemi; wymaga dodania pivotów w części modeli.
 - Zwiernik (`earthing_limiter`): na tylnej ścianie słupa (Jan: po przeciwnej stronie niż tor), przewód do niego z ostatniego punktu
   prowadzenia liny w 5180 (`Earthing.tails[standing].back().back()`; wcześniej z końca łańcucha części), 6830 obrócone o 90° w lewo
   patrząc z góry (X modelu wzdłuż ściany, -Y od słupa). Pod ziemią przewód idzie dalej do szyny.
