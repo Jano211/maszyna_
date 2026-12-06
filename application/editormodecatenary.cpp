@@ -68,7 +68,7 @@ void render_insert_spans_toggle(bool &Insert)
 	if (lit)
 		ImGui::PopStyleColor();
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("A pole placed under the span of a chain (its wire point within 1.5 m of the span, not at its ends) goes into that chain between the two poles; not while a chain is being built (the pole goes on with it)"));
+		ImGui::SetTooltip("%s", STR_C("A pole placed by the track between two poles of a chain (not at them) goes into that chain between the two, on a gantry too; not while a chain is being built (the pole goes on with it)"));
 }
 
 // the direction in the plan from Pole straight away from Toward, in degrees as a guy takes it (0 = +X, 90 = +Z)
@@ -468,6 +468,8 @@ double const kCurveRadius{4000.0}; // m, a track bent less is a straight for the
 float const kPolePick{12.0f};
 double const kInsertWidth{1.5}; // m in the plan from the line of a span: a pole placed there goes into the span
 double const kInsertEnds{2.0}; // m from the ends of the span where it doesn't
+double const kInsertRoute{250.0}; // m along the track each way, where the ends of that span are looked for
+double const kRouteWidth{1.3}; // m, the wires of a pole this close to the axis of a track are over it
 double const kOverlapLift{0.30}; // m: the wire leaving a tension overlap to its anchor, over the working height at the last shared pole
 // a slider value snapped to the step it shows (the user 2026-11-30: the slider showed 0.30, the check found 0.31 - the dragged value
 // was 0.3048 and the measured one a millimetre more)
@@ -3801,10 +3803,71 @@ bool catenary_editor::catenary_propose_toward(bool &Toward)
 	return true;
 }
 
+namespace
+{
+
+// the axis of the track in the plan from a place of it, the way of its parameter or the other way, on the tracks joined to it too
+std::vector<glm::dvec2> route_points(TTrack const &Track, int const Path, double const Parameter, bool const Onward)
+{
+	std::vector<glm::dvec2> points;
+	auto const *track{&Track};
+	auto path{std::clamp(Path, 0, static_cast<int>(Track.m_paths.size()) - 1)};
+	auto parameter{Parameter};
+	auto onward{Onward};
+	auto length{0.0};
+	for (int hop = 0; hop < 60 && length < kInsertRoute; ++hop)
+	{
+		bezier const curve{track->m_paths[path]};
+		auto const target{onward ? 1.0 : 0.0};
+		auto const steps{std::clamp(static_cast<int>(curve.plan_length() * std::abs(target - parameter) / 3.0), 1, 200)};
+		for (int k = points.empty() ? 0 : 1; k <= steps; ++k)
+		{
+			points.push_back(plan_of(curve.point(parameter + (target - parameter) * k / steps)));
+			if (points.size() > 1)
+				length += glm::length(points.back() - points[points.size() - 2]);
+		}
+		auto const *next{onward ? track->trNext : track->trPrev};
+		if (next == nullptr || next == &Track || next->m_editorremoved)
+			break;
+		// the path of the joined track which starts or ends here
+		auto best{0.5};
+		auto joined{-1};
+		for (int k = 0; k < static_cast<int>(next->m_paths.size()); ++k)
+			for (auto const end : {0.0, 1.0})
+				if (auto const gap{glm::length(plan_of(bezier{next->m_paths[k]}.point(end)) - points.back())}; gap < best)
+				{
+					best = gap;
+					joined = k;
+					parameter = end;
+				}
+		if (joined < 0)
+			break;
+		track = next;
+		path = joined;
+		onward = parameter < 0.5;
+	}
+	return points;
+}
+
+// the point is over the track
+bool on_route(std::vector<glm::dvec2> const &Route, glm::dvec2 const &Point)
+{
+	for (std::size_t k = 0; k + 1 < Route.size(); ++k)
+	{
+		auto const u{Route[k + 1] - Route[k]};
+		auto const along{std::clamp(glm::dot(Point - Route[k], u) / std::max(glm::dot(u, u), 1e-9), 0.0, 1.0)};
+		if (glm::length(Route[k] + u * along - Point) < kRouteWidth)
+			return true;
+	}
+	return false;
+}
+
+} // namespace
+
 bool catenary_editor::catenary_insert_at(catenary_spot const &Spot, chain_insert &Insert) const
 {
 	auto const &tool{m_catenary};
-	if (false == tool.insert_spans || false == Spot.data.has_at || ((tool.page == 1 || tool.page == 4) && tool.gantry_selected >= 0))
+	if (false == tool.insert_spans || false == Spot.data.has_at || Spot.track == nullptr || Spot.track->m_editorremoved)
 		return false;
 	// a chain being built goes on: the pole is its next one, not one of the chain whose wires it stands under (two chains side by
 	// side in a tension span; Jan 2026-10-30)
@@ -3812,7 +3875,10 @@ bool catenary_editor::catenary_insert_at(catenary_spot const &Spot, chain_insert
 		return false;
 	auto const wire{plan_of(wire_of(Spot.data))};
 	glm::dvec3 const camera{Global.pCamera.Pos};
-	auto best{kInsertWidth};
+	// the track each way from the pole: a span belongs to it by its ends, not by its line, which on a curve runs off to the next track
+	auto const ahead{route_points(*Spot.track, Spot.path, Spot.parameter, true)};
+	auto const behind{route_points(*Spot.track, Spot.path, Spot.parameter, false)};
+	auto best{std::numeric_limits<double>::max()};
 	auto found{false};
 	for (std::size_t chain = 0; chain < catenary_chain_size(); ++chain)
 	{
@@ -3835,6 +3901,13 @@ bool catenary_editor::catenary_insert_at(catenary_spot const &Spot, chain_insert
 			if (along < kInsertEnds || along > length - kInsertEnds)
 				continue;
 			auto const aside{std::abs(glm::dot(wire - pa, glm::dvec2{-span.y, span.x} / length))};
+			// one end behind on this track and the other one ahead: its span; with one end of it on this track (a crossover) the pole has to
+			// be by the line of the span
+			auto const last{on_route(ahead, pa) ? 1 : on_route(behind, pa) ? -1 : 0};
+			auto const next{on_route(ahead, pb) ? 1 : on_route(behind, pb) ? -1 : 0};
+			if (last * next != -1 && ((last == 0 && next == 0) || aside >= kInsertWidth))
+				continue;
+			// the two chains of a tension span: the one nearer
 			if (aside < best)
 			{
 				best = aside;
@@ -11989,6 +12062,31 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 		catenary_gantry_update(static_cast<std::size_t>(tool.gantry_selected), changed);
 	}
 	ImGui::SameLine();
+	if (ImGui::Button(STR_C("Repair the drops")))
+	{
+		// the drops of the whole gantry (Jan 2026-12-06): on the beam, as long as the mounts need, with the texture of the gantry, built anew
+		auto const drops{catenary_drops_of(gantry_group(static_cast<std::size_t>(tool.gantry_selected)))};
+		auto const lost{catenary_drops_hang(drops, ++tool.group, true)};
+		for (auto const &drop : drops)
+		{
+			auto data{*catenary_scene_get(drop.index)};
+			auto const *span{catenary_gantry_get(drop.span)};
+			if (span != nullptr && data.pole_skin != span->skin)
+			{
+				if (std::none_of(tool.undo.rbegin(), tool.undo.rend(), [&](catenary_change const &Change) { return Change.group == tool.group && false == Change.chain && false == Change.gantry && false == Change.anchor && Change.index == drop.index; }))
+					tool.undo.push_back({tool.group, false, drop.index, data, std::nullopt, false});
+				data.pole_skin = span->skin;
+			}
+			catenary_scene_update(drop.index, data);
+			tool.spots.erase(drop.index);
+		}
+		tool.status = format(STR_C("Drops repaired: %d"), static_cast<int>(drops.size() - lost));
+		if (lost > 0)
+			tool.status += ". " + format(STR_C("Drops the beam isn't over any more, left where they were: %d"), static_cast<int>(lost));
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("%s", STR_C("The drops of this gantry, also those which came off it (up to 3 m away), on its beam again: the wires stay by the track, the card and the length of the drop fitted anew, the texture of the gantry"));
+	ImGui::SameLine();
 	if (ImGui::Button(STR_C("Remove the gantry")))
 	{
 		catenary_change change;
@@ -12290,6 +12388,11 @@ void catenary_editor::render_catenary_ui()
 		ImGui::Checkbox(STR_C("Hang cantilevers"), &tool.gantry_hanging);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", STR_C("On: a gantry placed or selected gets drops and cantilevers, LMB by a track. Off: gantries only, one after another (Esc ends); no drops by a click"));
+		if (tool.gantry_hanging)
+		{
+			ImGui::SameLine();
+			render_insert_spans_toggle(tool.insert_spans);
+		}
 		if (false == tool.masts.empty())
 		{
 			if (semi)
