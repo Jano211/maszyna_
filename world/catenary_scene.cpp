@@ -189,8 +189,8 @@ struct scene_chain {
     std::vector<std::array<std::vector<catenary::solid_vertex>, kAluStates>> span_alu;  // przęsło k: liny AFL uszynienia / przewodu wzmacniającego / kable LPN, wg stanu sekcji
     std::size_t middle_span { static_cast<std::size_t>( -1 ) };   // przęsło przed podwieszeniem środkowym (za nim: +1)
     double swing_temperature { 10.0 };  // temperatura, przy której ostatnio obracano wysięgniki łańcucha (kotwienie środkowe)
-    // przeliczanie za temperaturą po kawałku (Jan 2026-12-05: cały łańcuch naraz dalej zamrażał l61 na chwilę): krok (0 - nic, 1 - przęsła,
-    // 2 - kotwienie środkowe, 3 - części przy przęsłach) i następne przęsło kroku
+    // przeliczanie za temperaturą po kawałku (Jan 2026-12-05: cały łańcuch naraz dalej zamrażał l61 na chwilę): krok (0 - nic, 4 - wysięgniki po jednym,
+    // 1 - przęsła, 2 - kotwienie środkowe, 3 - części przy przęsłach) i następne przęsło (wysięgnik) kroku
     int temperature_step { 0 };
     std::size_t temperature_span { 0 };
 };
@@ -1052,7 +1052,9 @@ turn_steady( catenary::cantilever_result &Result, double const Angle, double con
     auto const c { std::cos( Angle ) }, s { std::sin( Angle ) };
     for( auto &placement : Result.parts ) {
         auto const &role { placement.role };
-        if( role != "steady" && role != "steady_head" && false == role_starts( role, "arms" ) && role != "cord_clamp" && role != "second_clamp" ) { continue; }
+        // uchwyty przewodów wprost na rurze odciągu (120x „z”, Jan 2026-12-06: w sieci w budowie zostawały w powietrzu) i jej koniec też
+        if( role != "steady" && role != "steady_head" && role != "steady_end" && false == role_starts( role, "arms" ) && role != "cord_clamp" && role != "second_clamp"
+            && false == role_starts( role, "contact_clamp" ) ) { continue; }
         auto &r { placement.rotation };
         for( int column = 0; column < 3; ++column ) {
             auto const y { r[ 3 + column ] }, z { r[ 6 + column ] };
@@ -6759,6 +6761,8 @@ earthing_graph_key( std::string const &File ) {
         if( chain.removed || chain.file != File ) { continue; }
         mix( 0x9e3779b97f4a7c15ULL );
         for( auto const &name : chain.data.suspensions ) { mix( text( name ) ); }
+        // przęsła już stoją (łączenie tras przez przęsła naprężenia bierze je z przęseł)
+        mix( static_cast<std::uint64_t>( std::ranges::count_if( chain.spans, []( TTraction const *Span ) { return Span != nullptr; } ) ) );
     }
     return key;
 }
@@ -6819,6 +6823,51 @@ earthing_graph( std::string const &File ) {
     return entry.second;
 }
 
+double earthing_plan_distance( std::size_t A, std::size_t B );
+
+// przęsła naprężenia: łańcuch kończy się na słupie krzyżowym, a następny zaczyna na drugim (czterosłupowe - żaden słup nie jest
+// w obu łańcuchach), więc po samych łańcuchach trasa się urywała (Jan 2026-12-06: uszynienie wzdłuż szlaku znika przy przęśle
+// naprężenia). Krańcowe przęsła łańcucha biegnące przy przęśle innego łańcucha pliku łączą słupy obu przęseł, nie dalsze niż dłuższe
+// z nich
+void
+earthing_graph_overlaps( std::string const &File, std::unordered_map<std::string, std::size_t> const &Standing, std::map<std::size_t, std::vector<std::size_t>> &Graph ) {
+    auto const pole_at = [ &Standing ]( scene_chain const &Chain, std::size_t const Point ) {
+        auto const offset { Chain.data.anchor_start.empty() ? 0u : 1u };
+        if( Point < offset || Point - offset >= Chain.data.suspensions.size() ) { return Suspensions.size(); }
+        auto const found { Standing.find( Chain.data.suspensions[ Point - offset ] ) };
+        return found != Standing.end() ? found->second : Suspensions.size();
+    };
+    auto const link = [ &Graph ]( std::size_t const A, std::size_t const B ) {
+        auto &a { Graph[ A ] };
+        auto &b { Graph[ B ] };
+        if( std::ranges::find( a, B ) == a.end() ) { a.push_back( B ); }
+        if( std::ranges::find( b, A ) == b.end() ) { b.push_back( A ); }
+    };
+    for( std::size_t chain = 0; chain < Chains.size(); ++chain ) {
+        auto const &own { Chains[ chain ] };
+        if( own.removed || own.file != File || own.spans.empty() ) { continue; }
+        for( auto const span : { std::size_t { 0 }, own.spans.size() - 1 } ) {
+            auto const *mine { own.spans[ span ] };
+            if( mine == nullptr ) { continue; }
+            auto const *other { overlap_span( mine->pPoint1, mine->pPoint2, chain ) };
+            if( other == nullptr ) { continue; }
+            for( auto const &theirs : Chains ) {
+                auto const found { std::ranges::find( theirs.spans, other ) };
+                if( theirs.removed || theirs.file != File || found == theirs.spans.end() ) { continue; }
+                auto const index { static_cast<std::size_t>( found - theirs.spans.begin() ) };
+                auto const reach { std::max( glm::length( mine->pPoint2 - mine->pPoint1 ), glm::length( other->pPoint2 - other->pPoint1 ) ) + 1.0 };
+                for( auto const a : { pole_at( own, span ), pole_at( own, span + 1 ) } ) {
+                    for( auto const b : { pole_at( theirs, index ), pole_at( theirs, index + 1 ) } ) {
+                        if( a >= Suspensions.size() || b >= Suspensions.size() || a == b || earthing_plan_distance( a, b ) > reach ) { continue; }
+                        link( a, b );
+                    }
+                }
+                break;
+            }
+        }
+    }
+}
+
 std::map<std::size_t, std::vector<std::size_t>>
 earthing_graph_build( std::string const &File ) {
     std::map<std::size_t, std::vector<std::size_t>> graph;
@@ -6840,6 +6889,7 @@ earthing_graph_build( std::string const &File ) {
             previous = standing;
         }
     }
+    earthing_graph_overlaps( File, standing_of, graph );
     return graph;
 }
 
@@ -11353,13 +11403,21 @@ temperature_chain_step( scene_chain &Chain ) {
         for( auto const *name : { &Chain.data.anchor_start, &Chain.data.anchor_end, &Chain.data.anchor_start_contact, &Chain.data.anchor_end_contact } ) {
             if( auto *anchor { anchor_named( Chain.file, *name ) }; anchor != nullptr ) { assemble_anchor( *anchor ); }
         }
-        for( auto const &name : Chain.data.suspensions ) {
-            if( auto const index { suspension_named( Chain.file, name ) }; index < Suspensions.size() ) { temperature_turn( index ); }
+        // wysięgniki po jednym na kawałek (Jan 2026-12-06: dalej przycinało - obrót wszystkich wysięgników łańcucha w jednej klatce)
+        Chain.temperature_step = 4;
+        Chain.temperature_span = 0;
+        return true;
+    }
+    if( Chain.temperature_step == 4 ) {
+        if( Chain.temperature_span < Chain.data.suspensions.size() ) {
+            if( auto const index { suspension_named( Chain.file, Chain.data.suspensions[ Chain.temperature_span++ ] ) }; index < Suspensions.size() ) { temperature_turn( index ); }
+            return true;
         }
         if( Initialized ) { for( auto const index : pulloff_ropes( Chain ) ) { reassemble( index ); } }
         // przęsła nie ma kiedy wczytać w miejscu (przed powiązaniem scenerii) albo ich liczba inna - całość jak dotąd
         if( false == Initialized || Chain.spans.size() + 1 != chain_points( Chain ) ) {
             rebuild_chain( Chain );
+            Chain.temperature_step = 0;
             return true;
         }
         Chain.temperature_step = 1;

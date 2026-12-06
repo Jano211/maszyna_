@@ -991,7 +991,11 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
     span.solidprofiled = profiled;
     span.solidlod = lod;
-    if( wires.empty() ) { return {}; }
+    // bez drutów (sieć rozebrana albo w budowie - nosiciel z przewodami w przerwie) zostają bryły dołączone: linki wysięgników z kauszami,
+    // uszynienia, przewody wzmacniające (Jan 2026-12-06: w sieci w budowie linek z chomątami nie było wcale)
+    auto const attachments { false == span.attached.empty() || false == span.attached_copper.empty()
+                          || std::ranges::any_of( span.attached_alu, []( auto const &Bucket ) { return false == Bucket.empty(); } ) };
+    if( wires.empty() && false == attachments ) { return {}; }
     // ogranicznik na skrzyżowaniu nad rozjazdem (33-0561): przewody dwóch łańcuchów krzyżują się w planie bliżej niż 3 cm w pionie.
     // Które przęsło jest dolne (szlakowe - ogranicznik na nim), decyduje raz cały odcinek obu łańcuchów wokół skrzyżowania (to przęsło
     // z sąsiednimi i przęsła drugiego łańcucha z sąsiednimi): suma różnic wysokości we wszystkich przejściach - nie każde przejście
@@ -1102,7 +1106,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     fetch_solid_material();
     // każde ponowne wczytanie tworzy nowe fragmenty w banku tego przęsła; poprzednie zostały opróżnione przy zwalnianiu
     gfx::userdata_array userdata;
-    {
+    if( false == wires.empty() ) {
         auto data { vertices( Traction, wires ) };
         span.solid.wires = GfxRenderer->Insert( data, userdata, span.solidbank, GL_TRIANGLES );
     }

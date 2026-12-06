@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 17:00)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 18:30)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,21 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 18:30 – słupy krzyżowe wg roli, linki w budowie, uszynienie przez przęsło naprężenia, temperatura (exe NIESPRAWDZONE)
+- Przęsło naprężenia z szablonu (Jan: karta 0062, „słupy zerowe jakby zamienione”): na słupie krzyżowym przewód idący dalej do swojego
+  kotwienia (lift) od strony słupa (kotwienia tam stoją), pracujący od strony toru - wcześniej sieć A zawsze od słupa, więc na K1
+  było na odwrót. Na słupie środkowym z obiema pracującymi (13-0062-35) po staremu. „Zamień sieci” odwraca całość (tooltip nowy).
+- Sieć w budowie: przęsło-nosiciel bez drutów (wszystko w przerwie) wychodziło z brył przed bryłami dołączonymi (`wires.empty()`
+  w catenary_span_solid) - linki wysięgników z kauszami nie rysowały się wcale. Uchwyty przewodów wprost na rurze (120x „z”,
+  contact_clamp*) i steady_end obracają się z rurą odciągu (`turn_steady`).
+- Uszynienie: graf słupów łączy krańcowe przęsła łańcucha z przęsłem innego łańcucha pliku, przy którym biegną (przęsło naprężenia;
+  czterosłupowe nie mają wspólnego słupa) - `earthing_graph_overlaps`; klucz grafu liczy też stojące przęsła.
+- Temperatura: wysięgniki łańcucha obracane po jednym na kawałek (krok 4), potem przęsła jak dotąd.
+- OTWARTE: uszynienie grupowe na betonach 1701/1711 - słupy nie mają `earthing` / `earthing_arm`; na G: są ESN-2141-12..20,
+  ESN-2510-12..18, ESN-2635A, 6130-04/05 - pytanie do Jana, co z tego idzie na beton i z jakimi punktami. Zwis półbramki po
+  dźwigarze - pytanie o komunikat na pasku. Kotwy do istniejących słupów - przyciąganie do 6 m; pytanie, jak daleko stoją.
+  Śnieg bez rzeźby - bez zmian.
 
 ## START TUTAJ – 2026-12-06 17:00 – zwiernik od liny, kausze płasko, półbramka, „usuń cały łańcuch” (exe NIESPRAWDZONE)
 - Zwiernik: na bocznej ścianie słupa PRZECIWNEJ do tej, z której przychodzi lina uszynienia (Jan: uszynienie z lewej - zwiernik
