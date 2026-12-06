@@ -14581,6 +14581,9 @@ msgstr "Typ sieci"
 msgid "Line %s, km %s, by PKP PLK:"
 msgstr "Linia %s, km %s, wg PKP PLK:"
 
+msgid "Anchors without data for the network %s, pick another card: %s"
+msgstr "Kotwienia bez danych dla sieci %s, wybierz inną kartę: %s"
+
 msgid "odd track (1)"
 msgstr "tor nieparzysty (1)"
 

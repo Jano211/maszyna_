@@ -20,6 +20,8 @@ struct wire_data {
     double modulus { 0.0 };     // Pa, moduł sprężystości przewodu (liny skręcane: niższy niż drutu); 0 = nieznany
 };
 
+enum class rope_metal { copper, steel, bronze };
+
 // pełny opis typu sieci: dane dla solvera i dane potrzebne tylko do rysowania
 struct network_definition {
     network_type type;
@@ -27,7 +29,8 @@ struct network_definition {
     double       contact_spacing { 0.0 };   // m, rozstaw dwóch przewodów jezdnych; 0 = wziąć ze scenerii
     wire_data    contact_wire;
     wire_data    messenger_wire;
-    bool         messenger_steel { false }; // lina nośna stalowa (wpis "catenary_wire_metal: steel", Fe70-2C): rysowana jak liny stalowe
+    // metal liny nośnej (wpis "catenary_wire_metal"): stalowa (Fe70-2C) rysowana jak liny stalowe, krzemobrązowa (KB) własnym kolorem
+    rope_metal   messenger_metal { rope_metal::copper };
     wire_data    y_wire;
     wire_data    hanger_wire;               // linka wieszaków
     double       y_plan_offset { 0.5 };     // przebieg linki Y w planie na łuku: 0 = przez oś podwieszenia, 1 = prosto od zacisku do zacisku

@@ -2949,7 +2949,7 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 	// a span without wires of its own (the carrier of a network under construction or dismantled, all in a gap) has only the attached
 	// solids - the cords of the cantilevers, the ropes of the earthing (Jan 2026-12-05: drawn as lines only)
 	auto const solids{solid.wires != null_handle || solid.fittings != null_handle || solid.textured != null_handle || solid.rope != null_handle ||
-	                  solid.copper != null_handle || std::ranges::any_of(solid.alu, [](gfx::geometry_handle const &Alu) { return Alu != null_handle; })};
+	                  solid.copper != null_handle || solid.bronze != null_handle || std::ranges::any_of(solid.alu, [](gfx::geometry_handle const &Alu) { return Alu != null_handle; })};
 
 	if (false == solids)
 		walk_draw(Traction->m_geometry);
@@ -3005,6 +3005,8 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 		}
 		// the cords 9811 of the cantilevers (copper), in the colour of the wires
 		draw(solid.copper, wire, Traction->wire_color());
+		// the messenger of silicon bronze (the KB networks)
+		draw(solid.bronze, catenary_bronze_metal(*Traction), DebugTractionFlag ? Traction->wire_color() : flat(catenary_bronze_metal(*Traction)));
 		// the ropes of the tensioning devices and the steel cords (galvanised steel)
 		draw(solid.rope, catenary_rope_metal(), flat(catenary_rope_metal()));
 		// the AFL ropes of the earthing, the feeders and the cables of the LPN (aluminium)

@@ -73,6 +73,7 @@ struct catenary_solid {
     gfx::geometry_handle fittings;
     gfx::geometry_handle rope;      // bryła dołączona z zewnątrz (lina urządzenia naprężającego na końcu przęsła), stal
     gfx::geometry_handle copper;    // bryła dołączona z zewnątrz w kolorze przewodów (linki 9811 wysięgników), jak przewody
+    gfx::geometry_handle bronze;    // lina nośna z krzemobrązu (sieci KB)
     // bryły dołączone z zewnątrz, aluminium (liny AFL uszynienia, przewodów wzmacniających, kable LPN), wg stanu lin sekcji:
     // [0] bez stanu (dotychczasowy kolor), [1..4] nowe, przejściowe, czarne, zaśniedziałe
     std::array<gfx::geometry_handle, kAluStates> alu;
@@ -140,6 +141,8 @@ struct catenary_metal {
 // wygląd przewodów (Fitting = false) albo osprzętu przęsła o podanym materiale i stanie z wpisu scenerii.
 // wartości domyślne można zmienić bez kompilacji plikiem data/traction_materials.txt, czytanym przy pierwszym użyciu
 catenary_metal const &catenary_span_metal( TTraction const &Traction, bool Fitting );
+// wygląd liny nośnej z krzemobrązu w stanie przęsła
+catenary_metal const &catenary_bronze_metal( TTraction const &Traction );
 // wygląd liny stalowej (cięgło 4490 urządzenia naprężającego)
 catenary_metal const &catenary_rope_metal();
 // wygląd lin aluminiowo-stalowych AFL (uszynienie, przewody wzmacniające, kable LPN) w kubełku Bucket (catenary_solid::alu): 0 - dotychczasowy
