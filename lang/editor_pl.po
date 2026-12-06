@@ -16391,8 +16391,8 @@ msgstr "Zasilacz za nim"
 msgid "Expert mode"
 msgstr "Tryb ekspert"
 
-msgid "Shows the advanced settings: stagger +-0.5 m, own system height, the top mount moved, spread cantilevers, the messenger held by another cantilever, single beam elements and turning a gantry. What a pole already has set is shown anyway"
-msgstr "Pokazuje ustawienia zaawansowane: odsuw ±0,5 m, własną wysokość konstrukcyjną, przesunięte górne mocowanie, wysięgniki rozstawione, linę trzymaną przez inny wysięgnik, pojedyncze elementy dźwigara i obrót bramki. To, co słup już ma ustawione, jest widoczne i tak"
+msgid "Shows the advanced settings: the card picked by hand, stagger +-0.5 m, own system height, the top mount moved, spread cantilevers, the messenger held by another cantilever, single beam elements and turning a gantry. What a pole already has set is shown anyway"
+msgstr "Pokazuje ustawienia zaawansowane: karta wybierana ręcznie, odsuw ±0,5 m, własną wysokość konstrukcyjną, przesunięte górne mocowanie, wysięgniki rozstawione, linę trzymaną przez inny wysięgnik, pojedyncze elementy dźwigara i obrót bramki. To, co słup już ma ustawione, jest widoczne i tak"
 
 msgid " (T gantry)"
 msgstr " (bramka T)"

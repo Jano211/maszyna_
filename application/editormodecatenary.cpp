@@ -2120,6 +2120,7 @@ catenary_editor::panel_settings catenary_editor::panel_save() const
 	settings.pole = tool.pole;
 	settings.execution = tool.execution;
 	settings.catalog_card = tool.catalog_card;
+	settings.catalog_card_reach = tool.catalog_card_reach;
 	settings.bend = tool.bend;
 	settings.swinging = tool.swinging;
 	settings.insulators = tool.insulators;
@@ -2140,6 +2141,7 @@ void catenary_editor::panel_restore(panel_settings const &Settings)
 	tool.pole = Settings.pole;
 	tool.execution = Settings.execution;
 	tool.catalog_card = Settings.catalog_card;
+	tool.catalog_card_reach = Settings.catalog_card_reach;
 	tool.bend = Settings.bend;
 	tool.swinging = Settings.swinging;
 	tool.insulators = Settings.insulators;
@@ -2614,7 +2616,9 @@ void catenary_editor::catenary_compose(catenary_spot &Spot, double const Clearan
 	Spot.execution_changed = false;
 	if (described)
 	{
-		auto const pick{catenary::pick_card(structures, *catalog, tool.catalog_group, tool.catalog_family, tool.catalog_card, Spot.curve, Toward, tool.execution, Spot.reach, compose_contacts())};
+		// a card by hand is for the expert mode (Jan 2026-12-06); without it a pole which has one keeps it as long as its A stays
+		auto const card{tool.expert || std::abs(Spot.reach - tool.catalog_card_reach) < 0.005 ? tool.catalog_card : 0};
+		auto const pick{catenary::pick_card(structures, *catalog, tool.catalog_group, tool.catalog_family, card, Spot.curve, Toward, tool.execution, Spot.reach, compose_contacts())};
 		scheme = pick.scheme;
 		if (pick.family != nullptr)
 			Spot.family = pick.family->id;
@@ -2944,7 +2948,7 @@ void catenary_editor::catenary_select(int const Index)
 	if (false == tool.bend_user.has_value())
 		tool.bend_user = tool.bend;
 	if (false == tool.pick_user.has_value())
-		tool.pick_user = {tool.catalog_group, tool.catalog_family, tool.catalog_card};
+		tool.pick_user = {tool.catalog_group, tool.catalog_family, tool.expert ? tool.catalog_card : 0};
 	catenary_take_settings(static_cast<std::size_t>(Index));
 }
 
@@ -3018,6 +3022,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 		{
 			tool.catalog_family = own->id;
 			tool.catalog_card = data->card;
+			tool.catalog_card_reach = spot->reach;
 		}
 	}
 	tool.stagger = static_cast<float>(toward ? offset : -offset);
@@ -9243,7 +9248,7 @@ bool catenary_editor::render_catenary_catalog_ui()
 		ImGui::SetTooltip("%s", STR_C("Automatic: the family for a straight or a curve and for the wires towards or away from the pole, as the place by the track has it"));
 	// the card: by the distance A, or the one chosen (of the chosen family)
 	family = structures.family(tool.catalog_family);
-	if (family != nullptr && family->cards.size() > 1)
+	if (tool.expert && family != nullptr && family->cards.size() > 1)
 	{
 		auto const byreach{STR("by the distance A")};
 		if (ImGui::BeginCombo(STR_C("Card"), tool.catalog_card > 0 ? format("%04d", tool.catalog_card).c_str() : byreach.c_str()))
@@ -12292,9 +12297,16 @@ void catenary_editor::render_catenary_ui()
 	}
 	if (m_previews != nullptr)
 		m_previews->update();
-	ImGui::Checkbox(STR_C("Expert mode"), &tool.expert);
+	if (ImGui::Checkbox(STR_C("Expert mode"), &tool.expert) && false == tool.expert)
+	{
+		// the card picked by hand for the new poles goes with the mode; the one of the selected pole stays its own
+		if (tool.selected < 0)
+			tool.catalog_card = 0;
+		if (tool.pick_user.has_value())
+			tool.pick_user->card = 0;
+	}
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("Shows the advanced settings: stagger +-0.5 m, own system height, the top mount moved, spread cantilevers, the messenger held by another cantilever, single beam elements and turning a gantry. What a pole already has set is shown anyway"));
+		ImGui::SetTooltip("%s", STR_C("Shows the advanced settings: the card picked by hand, stagger +-0.5 m, own system height, the top mount moved, spread cantilevers, the messenger held by another cantilever, single beam elements and turning a gantry. What a pole already has set is shown anyway"));
 	if (tool.page == 0)
 	{
 		// placing new poles or only changing the ones standing (Ins switches)
