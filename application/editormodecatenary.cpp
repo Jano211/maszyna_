@@ -7617,8 +7617,14 @@ void network_tooltip(std::string const &Symbol)
 void line_table(catenary::line_entry const &Line)
 {
 	ImGui::TextDisabled("%s", Line.name.c_str());
-	if (false == ImGui::BeginTable("##plkline", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit))
+	// a long line scrolls in its own box
+	constexpr std::size_t kRows{14};
+	auto const height{static_cast<float>(std::min(Line.spans.size(), kRows) + 1) * ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().CellPadding.y * 2.0f};
+	if (false == ImGui::BeginTable("##plkline", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY, ImVec2(0.0f, height)))
 		return;
+	// the panel wraps its texts: in a column as wide as its text they'd wrap down to a few letters (Jan 2026-12-06)
+	ImGui::PushTextWrapPos(-1.0f);
+	ImGui::TableSetupScrollFreeze(0, 1);
 	ImGui::TableSetupColumn(STR_C("Track"));
 	ImGui::TableSetupColumn("km");
 	ImGui::TableSetupColumn(STR_C("Network type"));
@@ -7638,6 +7644,7 @@ void line_table(catenary::line_entry const &Line)
 		if (span.speed > 0)
 			ImGui::Text("%d", span.speed);
 	}
+	ImGui::PopTextWrapPos();
 	ImGui::EndTable();
 }
 

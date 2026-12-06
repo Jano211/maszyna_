@@ -46,6 +46,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   kotwienia to tylko zapas. Karta bez danych dla sieci sama bierze odmiane.
 - Krzemobraz (Jan 20:32): `catenary_wire_metal: bronze` w 7 sieciach KB, lina nosna osobna bryla (`catenary_solid::bronze`), kolory "bronze" w
   traction_materials.txt (nowy #E0B861, przejsciowy #9E6926). Linka Y, wieszaki i linie z daleka dalej jak miedz; CuCd jak miedz.
+- Druga zwora 0640 na lk61 (Jan 21:10): slupy lancuchow sie mijaja, koniec czesci wspolnej liczy `chain_common_part`. lk61 `deko/perony.scm`
+  (perony Kusiet, Koniecpola) mial zle sciezki i brak `origin 16000` - poprawione na G:.
 - Siec sztywna (GSST, CR2, CR3HS): nie robimy (nie ma modeli), dane z artykulu w SIEC_SZTYWNA.md.
 - Uszynienie na betonach: Jan - nie teraz. Dalej czekają: pół pętli linki podwiązania (screen).
 
