@@ -10,6 +10,8 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
 ## START TUTAJ – 2026-12-06 19:10 – podwiązanie w budowie, uchwyt odgromnika na linie z suwakiem (exe NIESPRAWDZONE)
+- 19:30 poprawka: linka kończy się obok 4210 (nie przez obejmę); pętla na ramionach liczona od `arms_head` (zero modelu ramion
+  leży przy przewodzie - pętli i końca od ramion nie było). Ramiona po podniesieniu odciągu sterczą w górę - do pytania Jana.
 - Sieć w budowie (`tie_steady`): linka podwiązania najmniej 0,20 m (`kTiedCord`, było 0,06 - kausza się nie mieściła); kausza tylko
   przy uchwycie liny, więc wymaga miejsca na jedną. Naddatek wg Jana: z kauszy do rury odciągu pomocniczego, pętla 6 cm obok 4210
   od strony słupa (`kTiedWrapAside`), w dół do ramion (łapek), pętla na nich 0,12 m od punktu przewodu w stronę zawiasu
