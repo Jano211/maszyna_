@@ -14853,7 +14853,6 @@ msgstr "W pliku zapisywanym przez edytor"
 msgid "The name can hold ASCII only: no Polish letters or other characters outside of it"
 msgstr "Nazwa może mieć tylko znaki ASCII: bez polskich liter i innych znaków spoza niego"
 
-
 msgid "Draws the imagery as part of the scene, so tracks, models and terrain in front of it hide it.\nIt is lit like the scene. Fully opaque, mouse placement lands on it as on any surface;\ntranslucent, it doesn't catch the mouse."
 msgstr "Rysuje zdjęcia jako część sceny, więc tory, modele i teren przed nimi je zasłaniają.\nJest oświetlone jak scena. W pełni kryjące łapie mysz przy wstawianiu jak każda powierzchnia;\nprzezroczyste nie łapie myszy."
 
@@ -18705,3 +18704,12 @@ msgstr "Punkt kliknięty na mapie to miejsce, gdzie teraz stoi kamera: z tego us
 
 msgid "The middle the scenery file gives"
 msgstr "Środek zapisany w pliku scenerii"
+
+msgid "Hang cantilevers"
+msgstr "Wstawiaj zwisy"
+
+msgid "On: a gantry placed or selected gets drops and cantilevers, LMB by a track. Off: gantries only, one after another (Esc ends); no drops by a click"
+msgstr "Włączone: na postawioną albo zaznaczoną bramkę idą zwisy z wysięgnikami, LPM przy torze. Wyłączone: same bramki, jedna po drugiej (Esc kończy); klik nie wstawia zwisów"
+
+msgid "Gantry %s with beam %s placed"
+msgstr "Bramka %s z dźwigarem %s postawiona"

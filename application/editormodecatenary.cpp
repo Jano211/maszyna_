@@ -5374,7 +5374,7 @@ void catenary_editor::catenary_press(track_intent const &Intent)
 		tool.selected = -1;
 		tool.anchor_selected = -1;
 		tool.page = catenary_gantry_semi(static_cast<std::size_t>(Intent.index)) ? 4 : 1;
-		tool.status = STR("The cantilevers now go on drops on this gantry: LMB over a track; drag the beam to move the gantry");
+		tool.status = tool.gantry_hanging ? STR("The cantilevers now go on drops on this gantry: LMB over a track; drag the beam to move the gantry") : std::string{};
 		// held and dragged: the whole gantry goes with the cursor
 		tool.dragging = 2;
 		tool.drag_start = e.cursor_ground();
@@ -5463,10 +5463,11 @@ void catenary_editor::catenary_press(track_intent const &Intent)
 		change.index = index;
 		tool.undo.push_back(change);
 		tool.gantry_selected = static_cast<int>(index);
-		tool.gantry_placing = false;
+		// the gantries only: the next one goes right after it
+		tool.gantry_placing = false == tool.gantry_hanging && false == tool.gantry_single;
 		tool.gantry_single = false;
 		tool.gantry_first.reset();
-		tool.status = format(STR_C("Gantry %s with beam %s placed; LMB over a track puts a drop with a cantilever on it"), gantry.name.c_str(), beam.c_str());
+		tool.status = format(tool.gantry_hanging ? STR_C("Gantry %s with beam %s placed; LMB over a track puts a drop with a cantilever on it") : STR_C("Gantry %s with beam %s placed"), gantry.name.c_str(), beam.c_str());
 		double face{0.0};
 		glm::dvec2 away{0.0};
 		if (false == gantry.masts[1].empty() && catenary_mast_face(gantry.masts[1], second, face, away))
@@ -5562,6 +5563,8 @@ void catenary_editor::catenary_press(track_intent const &Intent)
 		return;
 	}
 	if (tool.page == 0 && false == tool.pole_insert)
+		return;
+	if ((tool.page == 1 || tool.page == 4) && false == tool.gantry_hanging)
 		return;
 	if (m_target.track != Intent.track || false == catenary_spot_at(*Intent.track, Intent.path, m_target.point, m_target.cursor, 0, spot, true))
 		return;
@@ -12079,6 +12082,9 @@ void catenary_editor::render_catenary_ui()
 		// gantries and semi-gantries: placing a new one, then the selected one
 		auto const semi{tool.page == 4};
 		ImGui::Separator();
+		ImGui::Checkbox(STR_C("Hang cantilevers"), &tool.gantry_hanging);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("On: a gantry placed or selected gets drops and cantilevers, LMB by a track. Off: gantries only, one after another (Esc ends); no drops by a click"));
 		if (false == tool.masts.empty())
 		{
 			if (semi)
@@ -13249,7 +13255,7 @@ bool catenary_editor::catenary_intent(track_intent &Intent)
 	}
 	// the wires page places nothing, the gantries page places only on the selected gantry
 	// the poles page in editing only: nothing new by the tracks
-	if (targeted && ((m_catenary.page != 1 && m_catenary.page != 4) || m_catenary.gantry_selected >= 0) && (m_catenary.page != 0 || m_catenary.pole_insert))
+	if (targeted && ((m_catenary.page != 1 && m_catenary.page != 4) || (m_catenary.gantry_selected >= 0 && m_catenary.gantry_hanging)) && (m_catenary.page != 0 || m_catenary.pole_insert))
 	{
 		catenary_spot spot;
 		if (catenary_spot_at(*m_target.track, m_target.path, m_target.point, m_target.cursor, 0, spot, true))
@@ -13280,13 +13286,13 @@ std::string catenary_editor::catenary_mode_name() const
 	{
 		if (m_catenary.gantry_placing)
 			return m_catenary.gantry_first.has_value() ? STR_C("Semi-gantries: LMB where the beam points") : STR_C("Semi-gantries: LMB the mast");
-		return m_catenary.gantry_selected >= 0 ? STR_C("Semi-gantries: LMB by a track puts a cantilever on the selected one, drag it to move it") : STR_C("Semi-gantries: LMB on one selects it, or place a new one");
+		return m_catenary.gantry_selected >= 0 && m_catenary.gantry_hanging ? STR_C("Semi-gantries: LMB by a track puts a cantilever on the selected one, drag it to move it") : STR_C("Semi-gantries: LMB on one selects it, or place a new one");
 	}
 	if (m_catenary.page == 1)
 	{
 		if (m_catenary.gantry_placing)
 			return STR_C("Gantries: LMB the masts");
-		return m_catenary.gantry_selected >= 0 ? STR_C("Gantries: LMB by a track puts a cantilever on the selected gantry, drag the beam to move it") : STR_C("Gantries: LMB on a gantry selects it, or place a new one below");
+		return m_catenary.gantry_selected >= 0 && m_catenary.gantry_hanging ? STR_C("Gantries: LMB by a track puts a cantilever on the selected gantry, drag the beam to move it") : STR_C("Gantries: LMB on a gantry selects it, or place a new one below");
 	}
 	if (m_catenary.umbrella_from >= 0)
 		return STR_C("Umbrella: LMB by the track on the other side of the pole puts the second cantilever on it; Esc stops");

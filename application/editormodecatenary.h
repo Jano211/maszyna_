@@ -227,6 +227,7 @@ struct catenary_editor
 		int catalog_card{0};
 		int page{0}; // the page of the catenary field of work: 0 poles, 1 gantries, 2 wires, 3 earthing, 4 semi-gantries, 5 anchors
 		int semi_mast{-1}; // the semi-gantry chosen on its page (in masts)
+		bool gantry_hanging{true}; // LMB by a track hangs a cantilever on the selected gantry; off - only the gantries are placed (Jan 2026-12-06)
 		int gantry_hang{0}; // the next cantilevers on the selected gantry: 0 on drops of the beam, 1 straight on its masts
 		// the staggers of the next poles by Iet-107 of PKP PLK (4.6.4, 7.4.2): on a straight the other side of the track axis than
 		// the pole before (the full cycle in two spans), on a curve to its outside; the values by the speed of the line
