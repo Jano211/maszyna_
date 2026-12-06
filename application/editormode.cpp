@@ -34,6 +34,7 @@ extern char **environ;
 #include "editor/editorGeoreference.hpp"
 #include "editor/editorKilometrage.hpp"
 #include "editor/editorSettings.hpp"
+#include "editor/editorForeign.hpp"
 #include "editor/editorModelSets.hpp"
 #include "editor/editorTrackPresets.hpp"
 #include "editor/editorIncludeInfo.hpp"
@@ -559,6 +560,7 @@ editor_mode::editor_mode() {
 	kilometrage::reset();
 	m_userinterface = std::make_shared<editor_ui>();
 	// the area fill settings live in the node bank window, in the tab of the fill mode
+	m_minimap.underlay(&m_map_underlay_link);
 	ui()->set_fill_options([this]() { render_area_fill(); });
 	ui()->set_gizmo_options([this]() { render_gizmo_options(); });
 	ui()->set_toolbar_options([this]() { render_toolbar(); });
@@ -2577,6 +2579,41 @@ void editor_mode::render_orthophoto_ui()
     bool changed = false; // apply to the layer
     bool persist = false; // and store in the editor settings
 
+    // what lies under the scenery: the orthophoto of geoportal.gov.pl, or a map layer which comes much quicker
+    {
+        auto const layers{editor_foreign::layers()};
+        std::string current{STR("Orthophoto (geoportal.gov.pl)")};
+        std::string credit;
+        for (auto const &item : layers)
+            if (item.name == config.layer)
+            {
+                current = STR(item.title);
+                credit = item.credit;
+            }
+        ImGui::SetNextItemWidth(260.0f);
+        if (ImGui::BeginCombo(STR_C("Layer"), current.c_str()))
+        {
+            if (ImGui::Selectable(STR_C("Orthophoto (geoportal.gov.pl)"), config.layer.empty()))
+            {
+                config.layer.clear();
+                changed = persist = true;
+            }
+            for (auto const &item : layers)
+                if (ImGui::Selectable((STR(item.title) + "###layer_" + item.name).c_str(), config.layer == item.name))
+                {
+                    config.layer = item.name;
+                    changed = persist = true;
+                }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", STR_C("The orthophoto of geoportal.gov.pl (and of the other countries where it has none), or instead of it a map or the world-wide imagery,\n"
+                                         "which come much quicker: to find the way around, then back to the orthophoto for the work. The list: editor/foreign_sources.txt, map lines"));
+        if (false == credit.empty())
+            ImGui::TextDisabled(STR_C("Map: %s"), credit.c_str());
+    }
+
+    ImGui::Separator();
     ImGui::TextUnformatted(STR_C("Scenery origin (0,0,0) in PUWG 1992 / EPSG:2180"));
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", STR_C("PUWG 1992 (EPSG:2180): the coordinate system of the maps of Poland, in metres; the numbers as on geoportal.gov.pl"));
@@ -2625,7 +2662,7 @@ void editor_mode::render_orthophoto_ui()
     changed |= ImGui::SliderInt(STR_C("Distance (tiles)"), &config.radius, 0, editor_orthophoto::max_radius);
     persist |= ImGui::IsItemDeactivatedAfterEdit();
     ImGui::SameLine();
-    int const span = static_cast<int>((2 * config.radius + 1) * editor_orthophoto::tile_size);
+    int const span = static_cast<int>((2 * config.radius + 1) * m_orthophoto.tile_side());
     ImGui::TextDisabled("%d x %d m", span, span);
 
     // ImGui 1.73 has no public disabled state yet, the internal item flag does the job
@@ -2782,6 +2819,15 @@ void editor_mode::render_orthophoto_ui()
             m_orthophoto.clear_cache();
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip(STR_C("Deletes downloaded tiles from disk. They are fetched again around the camera."));
+        ImGui::SameLine();
+        if (ImGui::Button(STR_C("Reload other sources")))
+        {
+            editor_foreign::reload();
+            m_orthophoto.retry_failed();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip(STR_C("Reads the list of the sources beyond geoportal.gov.pl again (the services of other countries and the world-wide imagery and terrain): %s\n%s"),
+                              editor_foreign::sources_file().c_str(), editor_foreign::status().c_str());
         ImGui::TreePop();
     }
 
@@ -2791,6 +2837,8 @@ void editor_mode::render_orthophoto_ui()
         save_orthophoto_settings();
 
     ImGui::TextDisabled(STR_C("Imagery: GUGiK, geoportal.gov.pl"));
+    if (auto const credits{editor_foreign::credits(editor_foreign::kind::ortho)}; false == credits.empty())
+        ImGui::TextDisabled(STR_C("Outside Poland: %s"), credits.c_str());
 }
 
 void editor_mode::draw_orthophoto()
@@ -4300,6 +4348,29 @@ void editor_mode::render_map_menu()
         m_orthophoto_window = true;
     }
     ImGui::EndMenu();
+}
+
+bool editor_mode::map_underlay::controls()
+{
+	m_mode.load_orthophoto_settings(); // the origin of the scenery, as the orthophoto has it
+	auto const &origin{m_mode.m_orthophoto.settings()};
+	return m_mode.m_map_underlay.controls(origin.north != 0.0 || origin.east != 0.0);
+}
+
+void editor_mode::map_underlay::draw(ImDrawList &Drawlist, std::function<ImVec2(glm::dvec2 const &)> const &Screen, glm::dvec2 const &Low, glm::dvec2 const &High, double const Scale)
+{
+	auto const &origin{m_mode.m_orthophoto.settings()};
+	m_mode.m_map_underlay.draw(Drawlist, editor_minimap::view{origin.north, origin.east, Low, High, Scale, Screen});
+}
+
+std::string editor_mode::map_underlay::status()
+{
+	return m_mode.m_map_underlay.status();
+}
+
+void editor_mode::map_underlay::release()
+{
+	m_mode.m_map_underlay.release();
 }
 
 bool editor_mode::orthophoto_settings_open() const

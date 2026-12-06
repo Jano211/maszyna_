@@ -14,6 +14,21 @@ Najnowsze na górze. Przy każdej zmianie: co widać w edytorze, czego wymaga i 
   pliku rozwiązuje się, biorąc obie strony. Nowe wpisy idą przy pokrewnych tekstach, więc konfliktów będzie mniej.
 - Zmiana pól w `application/editormode.h` oznacza przebudowę prawie całego edytora (ok. 30 min).
 
+## 2026-11-22
+
+Merge zmian kolegów z `feat/gl46-migration` (553 commity) na `siec-gl46`, potem na `wszystko-gl46`. Opis rozwiązanych
+konfliktów jest w treści obu commitów merge.
+
+### Minimapa: mapa pod torami (warstwy z pliku źródeł), północą do góry — commit o tym tytule
+- Co widać: nasza osobna minimapa (okno z mapą z `editor/foreign_sources.txt`) zniknęła. Jest teraz przełącznikiem „Mapa pod
+  spodem” w minimapie torów (Ctrl+M), z wyborem warstwy obok. Włączona: pod kreskami torów rysuje się mapa (przyciemniona, żeby
+  tory były widać), a cały widok obraca się północą do góry. Pod mapą jest jej podpis albo liczba kafli w drodze. Wyłączona:
+  minimapa jest dokładnie taka jak bez tej zmiany (sam plan torów, x w prawo, z w dół).
+- Zmienia: `application/editormodeminimap.h/.cpp` (interfejs `minimap_underlay`; bez niego albo z wyłączonym nic się nie
+  zmienia), `editor/editorMinimap.hpp/.cpp` (zamiast okna: `controls()`, `draw()`, `status()`), `application/editormode.h/.cpp`
+  (łącznik `map_underlay` z punktem odniesienia ortofoto), `lang/editor_pl.po`.
+- Wymaga: geoportale (`editor/editorForeign`, warstwy `map` w pliku źródeł).
+
 ## 2026-11-19
 
 Commity na `siec-gl46`.
@@ -103,6 +118,136 @@ Commity na `siec-gl46`.
   po wszystkich wpisach; `catenary_earthing_path`, `catenary_earthing_next`), `application/editormodecatenary.cpp`,
   `lang/editor_pl.po`, test `te`.
 - Wymaga: sekcji uszynienia z 2026-11-09.
+
+## 2026-11-11
+
+Branch `geoportale` (scalony też do `wszystko-gl46`).
+
+### Inne źródła: Mołdawia, Austria, Włochy; minimapa zaczyna od polskich map — commit o tym tytule
+- Co widać: w przykładowym `docs/foreign_sources.txt` (sprawdzone zapytaniami 11.11.2026):
+  - Mołdawia (geodata.gov.md): ortofoto (najnowsze dla miejsca, miasta 20 cm), teren 5 m (modele 2020 i 2021 w float,
+    reszta kraju z 2007 w pełnych metrach), warstwy map: radziecka mapa 1:50 000 z 1982 i cieniowanie terenu;
+  - Austria (basemap.at): ortofoto ok. 30 cm (kafle XYZ, poza Austrią 404) i warstwa cieniowania; teren z terrarium;
+  - Włochy: teren TINITALY 10 m (INGV, WCS w UTM 32N); krajowe ortofoto PCN było zepsute po ich stronie, więc Esri.
+  - Rumunia (ANCPI) – serwer niedostępny z Polski, nic nie dopisane.
+- Nowy układ EPSG:4026 (MOLDREF99 / Moldova TM: południk 28,4°, skala 0,99994, 200 000 / −5 000 000) z testem.
+- Minimapa na start bierze warstwę `topo_pl` (skany map geoportal.gov.pl), potem `osm`, a dopiero potem pierwszą
+  z pliku – wcześniej pierwsza z pliku, czyli np. fińska mapa MML, jeśli stała wyżej.
+- Zmienia: `editor/editorForeign.cpp` (EPSG:4026), `editor/editorMinimap.cpp`, `docs/foreign_sources.txt`,
+  `tests/foreign/test_foreign.cpp`.
+
+### NMT: zera geoportalu za granicą niemiecką i czeską uzupełniane z innych źródeł — commit o tym tytule
+- Co widać: teren za granicą przy Zittau, w Czechach przy Karkonoszach itd. nie jest już płaski na wysokości 0.
+  Usługa NMT geoportal.gov.pl poza Polską na tych odcinkach zwraca dokładnie 0 zamiast braku danych (przy Słowacji
+  zwraca brak danych, dlatego tam działało), więc edytor nie pytał innych źródeł.
+- Teraz piksele równe dokładnie 0,0 też są uzupełniane z innych źródeł; tam, gdzie żadne nie ma danych, zostaje 0.
+  Uzupełnione wysokości nie schodzą poniżej 0 (model świata ma dno morza, a zalew na poziomie morza by się zapadł).
+- Zmienia: `editor/editorNmt.cpp` (`fill_foreign`).
+
+### Kreator nowej scenerii: mapa z sąsiadami i Finlandią (warstwa osm z pliku źródeł) — commit o tym tytule
+- Co widać: gdy `editor/foreign_sources.txt` ma warstwę `map osm`, mapa kreatora idzie z niej (kafle OSM całego świata)
+  zamiast z OSM geoportalu, więc widać też sąsiadów i Finlandię. Start dalej na całej Polsce, skala jak była.
+  Pole „szerokość, długość” przyjmuje całą Europę (34–72° N, 25° W – 45° E) zamiast samej okolicy Polski. Podpis
+  mapy bierze `credit=` warstwy. Bez pliku albo bez warstwy `osm` – mapa geoportalu jak dotąd.
+- Uwaga: sceneria dalej liczy się w PUWG 1992 (południk 19°); daleko na zachód/wschód długości się rozciągają
+  (Berlin ok. 0,1 %, Paryż ok. 1,7 %).
+- Zmienia: `launcher/scenery_wizard.cpp`.
+- Wymaga: „Inne źródła tylko z pliku” (warstwy `map`) i „Warstwy map: większe kafle…” (`layer(…, Plain)`).
+
+### Inne źródła: Czechy i Niemcy przy granicy, klucz nodata= — commit o tym tytule
+- Co widać: w przykładowym `docs/foreign_sources.txt` nowe źródła, sprawdzone zapytaniami 11.11.2026:
+  - Czechy (ČÚZK): ortofoto 0,2 m (WMS, EPSG:3045) i teren DMR 5G (ArcGIS ImageServer `exportImage`, GeoTIFF float32);
+  - Brandenburgia (LGB): ortofoto 0,2 m (WMS) i teren 1 m (WCS 2.0 `bb_dgm`); serwer wolny, ok. 10 s na zapytanie;
+  - Saksonia (GeoSN) i Meklemburgia-Pomorze Przednie: tylko ortofoto 0,2 m (WMS) – teren dają wyłącznie w paczkach
+    ATOM, więc tam zostaje globalne terrarium. Saksonia odpowiada tylko na WMS 1.3.0 (oś x na wschód dla EPSG:25833,
+    więc `{bbox}` bez zmian).
+  - Wszystkie poza swoim obszarem zwracają przezroczystość, więc nachodzące na siebie `area=` nie przeszkadzają.
+- Nowy klucz `nodata=` dla terenu: wysokość oznaczająca brak danych oprócz tej z GeoTIFF-a. Potrzebny dla Czech: serwer
+  ČÚZK poza granicą zwraca 0 zamiast braku danych, co bez tego ciągnęłoby teren do poziomu morza.
+- Zmienia: `editor/editorForeign.cpp` (pola `has_nodata`/`nodata`, odczyt klucza, zamiana na NaN po odczycie GeoTIFF-a),
+  `docs/foreign_sources.txt` (źródła + licencje), `tests/foreign/test_foreign.cpp` (liczby źródeł w przykładzie).
+- Wymaga: „Inne źródła: ortofoto z GeoTIFF-a (WCS)” (czytanie GeoTIFF-ów z WCS).
+
+### NMT: teren dalej niż 250 km od punktu (0,0,0) scenerii – komunikat zamiast cichego „zrobione” — commit o tym tytule
+- Co widać: kawałki terenu dalej niż połowa regionu scenerii (500×500 km, `EU07_REGIONSIDESECTIONCOUNT`) od punktu
+  (0,0,0) nie są już po cichu odrzucane – okno NMT pisze, ile km to jest i że trzeba przesunąć punkt odniesienia.
+- Zmienia: `application/editormodenmt.cpp`.
+
+### Inne źródła: ortofoto z GeoTIFF-a (WCS) – Finlandia 0,5 m przez WCS MML — commit o tym tytule
+- Co widać: ortofoto może przychodzić jako GeoTIFF RGB/RGBA z WCS (8 bit, bez kompresji albo deflate). Finlandia bierze
+  zdjęcia 0,5 m z WCS `ortokuva_vari` zamiast rozmytych kafli WMTS.
+- Zmienia: `editor/editorForeign.cpp`, `docs/foreign_sources.txt`.
+
+### Inne źródła: 404 i błędy w logu (z ukrytym kluczem API) — commit o tym tytule
+- Co widać: nieudane pobrania z innych źródeł trafiają do logu z adresem (do 5 razy na serwer), klucz `api-key=`
+  zamieniony na `***`.
+- Zmienia: `editor/editorForeign.cpp`.
+
+## 2026-11-10
+
+Branch `geoportale` (scalony też do `wszystko-gl46`).
+
+### Minimapa — commit o tym tytule
+- Co widać: Widok > Minimapa – okno z mapą 2D wokół kamery z warstw `map` pliku źródeł (OSM, mapy topograficzne, ISOK…),
+  wybór warstwy, „Za kamerą”, przeciąganie myszą, kółko przybliża wokół kursora (od 0,25 m do ok. 500 m na piksel),
+  dwuklik przenosi tam kamerę (na tej samej wysokości). Kamera jako czerwony trójkąt w kierunku patrzenia, podziałka
+  w rogu, podpis źródła pod mapą. Kafle 256 px na siatce PUWG 1992, 256 m·2^n na bok, pobierane w tle (2 wątki),
+  w pamięci do 400; póki się wczytują, widać wycinek grubszego. Pamięć podręczna wspólna z ortofoto. Bez pliku źródeł
+  albo bez punktu odniesienia scenerii – komunikat zamiast mapy. Zamknięcie okna oddaje tekstury.
+- Zmienia: nowe `editor/editorMinimap.hpp/.cpp` (CMakeLists), `application/editormode.h` (pola `m_minimap`,
+  `m_minimap_window` – przebudowa prawie całego edytora), `application/editormode.cpp`, `editor/editorForeign.hpp/.cpp`
+  (`layer(…, Plain)` bez `magnify=`), `lang/editor_pl.po`.
+
+### Warstwy map: większe kafle i większe napisy (tile=, magnify=) — commit o tym tytule
+- W linii `map …` pliku źródeł: `tile=4` – kafle edytora 4× większe (1024 m), mapa sięga 4× dalej przy tej samej liczbie
+  kafli; `magnify=4` – mapa pobierana z 4× większym pikselem (o dwa poziomy płycej), napisy i znaki 4× większe na ziemi.
+  We wzorze dla OSM i OpenTopoMap oba po 4. Napis „x × y m” przy odległości uwzględnia większe kafle.
+- Zmienia: `editor/editorOrthophoto.hpp` (`tile_side()`, pole `m_tile`, `source::tile`), `editor/editorOrthophoto.cpp`,
+  `editor/editorForeign.hpp/.cpp`, `application/editormode.cpp`, `docs/foreign_sources.txt`.
+
+### Inne źródła tylko z pliku – exe nie ma wbudowanych adresów — commit o tym tytule
+- Exe nie zawiera żadnych adresów usług poza geoportal.gov.pl i niczego samo nie tworzy. Bez pliku `editor/foreign_sources.txt`
+  edytor działa jak przed zmianami: tylko geoportal, a lista „Warstwa” zawiera tylko ortofoto. Wzór pliku ze sprawdzonymi
+  źródłami (Słowacja, Esri, Sentinel-2, Terrarium, OSM, OpenTopoMap, skany topograficzne i ISOK z geoportalu) oraz opisem
+  licencji leży w `docs/foreign_sources.txt`; do rozpowszechniania osobno, np. na forum. To, co niżej opisano jako „domyślne”,
+  pochodzi teraz z tego wzoru.
+- Zmienia: `editor/editorForeign.hpp/.cpp`, `tests/foreign/test_foreign.cpp` (przyjmuje ścieżkę wzoru), nowy
+  `docs/foreign_sources.txt`, `lang/editor_pl.po` (usunięte tłumaczenia nazw warstw – nazwy są teraz w pliku).
+
+### Ortofoto: przełącznik warstwy – mapy, szybkie zdjęcia, cieniowanie ISOK — commit o tym tytule
+- Co widać: w oknie ortofoto pod „Pokaż ortofoto” lista „Warstwa”: Ortofoto (geoportal.gov.pl) jak dotąd albo zamiast niego
+  Zdjęcia Esri (szybkie), OpenStreetMap, Mapa topograficzna (OpenTopoMap), Cieniowanie terenu (ISOK, WMS geoportalu, tylko
+  Polska). Do poruszania się po okolicy bez czekania na geoportal i bez wczytywania terenu; potem z powrotem ortofoto.
+  Podpis źródła mapy pod listą. Wybór zapamiętywany jak reszta ustawień ortofoto (`layer <nazwa>` w znaczniku `//$o`).
+- Warstwy to linie `map …` w `editor/foreign_sources.txt` (`title=` – nazwa na liście); plik bez linii `map` dostaje cztery
+  domyślne.
+- Zmienia: `editor/editorOrthophoto.hpp` (pole `layer` w `config` – przebudowa plików, które go wciągają, m.in. `editormode.h`),
+  `editor/editorOrthophoto.cpp`, `editor/editorForeign.hpp/.cpp`, `application/editormode.cpp`, `lang/editor_pl.po`.
+  Wymaga: „Ortofoto i NMT spoza geoportal.gov.pl”.
+
+### Ortofoto i NMT spoza geoportal.gov.pl (Słowacja i reszta świata) — commit o tym tytule
+- Co widać: tam, gdzie geoportal.gov.pl nie ma nic (za granicą), ortofoto i model terenu dociągają się z innych źródeł,
+  przeliczone na siatkę PUWG 1992 edytora. Domyślnie: Słowacja (ÚGKK SR – ortofotomozaika WMS i DMR 5.0 1 m z WCS,
+  EPSG:3046), a wszędzie poza tym Esri World Imagery (tylko do podglądu w edytorze), Sentinel-2 cloudless (EOX) i kafle
+  wysokości Mapzen/AWS Terrarium (~30 m) – np. Ukraina, Rosja. Na granicy: zdjęcie geoportalu przenika w zdjęcie tego
+  źródła, które wypełnia lukę obok (bez pasa innego źródła wzdłuż granicy); wysokości obcego źródła są przy krawędzi
+  dociągane do polskich (na `blend=` metrów), dalej przesunięte o średnią różnicę zebraną na krawędziach (`offset=auto`) –
+  bez uskoku na granicy mimo innego układu wysokości (Bpv / EVRF2007).
+- Źródła w pliku `editor/foreign_sources.txt` (tworzony z domyślnymi przy pierwszym użyciu; opis składni na górze pliku).
+  Nowy kraj = jedna linijka, bez kompilacji: `ortho|terrain <nazwa> wms|wcs|xyz crs=… area=… priority=… url=…{bbox}…`.
+  Układy: PUWG 1992/2000, ETRS89/UTM i ETRS-TM (25828-25838, 3040-3051), WGS84/UTM, TM35FIN, LKS-94, Web Mercator, WGS84/ETRS89
+  geograficzne (wszystkie na tym samym datum co PUWG 1992). Nie ma: S-JTSK/Křovák, DHDN, LAEA.
+  Przycisk „Wczytaj ponownie inne źródła” w oknie ortofoto (obok czyszczenia pamięci podręcznej), podpisy źródeł pod oknem
+  ortofoto i w podpowiedzi wczytywania terenu.
+- Czarne łaty (geoportal przy granicy ze Słowacją wypełnia część miejsc bez zdjęć jednolitą czernią, nieprzezroczystą
+  także w PNG): zwarte obszary prawie czarne (co najmniej 7×7 px, wszystkie kanały ≤ 12, z ciemną obwódką od JPEG) są
+  traktowane jak brak zdjęcia i przepuszczają źródło spod spodu; pojedyncze ciemne piksele i cienie zostają. To samo dla
+  zdjęć obcych źródeł.
+- Na kaflach granicznych ortofoto wysokiej rozdzielczości geoportalu zastępuje standardowe (PNG z przezroczystością tam,
+  gdzie geoportal nie ma zdjęć); w głębi kraju bez zmian.
+- Zmienia: nowe `editor/editorForeign.hpp/.cpp` (CMakeLists), `editor/editorOrthophoto.cpp`, `editor/editorNmt.cpp`,
+  `application/editormode.cpp`, `application/editormodenmt.cpp`, `lang/editor_pl.po`; test poza symulatorem
+  `tests/foreign/test_foreign.cpp` (polecenie budowania w nagłówku). Nagłówki edytora bez zmian. Wymaga: nic.
 
 ## 2026-11-07
 
