@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 21:00)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 21:15)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,16 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 21:15 – koniec czatu, przejście na nowy
+- Wszystko wypchnięte (siec-gl46 ade366c, wszystko-gl46 0be9492); editor_pl.po na G: aktualny (kopia .bak-2026-12-06f).
+- NOWE ZLECENIE (niezrobione): wskaźnik We na wysięgniku (`place_sign` w catenary_cantilever.cpp - tablica między uchem 4210-02 na
+  wysięgu pomocniczym a 4760-01 na ukośniku, 0,762 m) „lewituje”. Jan chce linkę proceduralną między dolnym a górnym mocowaniem
+  wskaźnika i górne mocowanie: na nieprzechylnych z rurą u góry - ta sama obejma co ukośnika, na przechylnych - „coś wymyśl, może
+  linką obwiąż”. Pytania wysłane (bez odpowiedzi): gdzie lewituje (karty), czy brak obejmy 4760 czy tablica nie sięga ucha, skąd dokąd
+  linka, czego chwyta się tablica na przechylnych.
+- Czekają odpowiedzi Jana: pół pętli linki podwiązania (screen, stan łańcucha), linka V na słupie zerowym od strony kotwy (który
+  łańcuch, karta), mocowanie uszynienia na betonach (ESN-2141 / 2510 / 2635A?), odległość słupów od miejsca kotwy z karty.
 
 ## START TUTAJ – 2026-12-06 21:00 – suwak A wysięgnika na zwisie (exe NIESPRAWDZONE)
 - Przeciąganie zwisu po dźwigarze (`catenary_drop_spot`): tor szukany od nowa przy przewodzie (bez zapamiętanego miejsca) - Jan:
