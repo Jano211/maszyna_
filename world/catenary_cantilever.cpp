@@ -588,6 +588,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
                     else if( key == "earthing_arm" ) { text( pole.earthing_arm ); }
                     else if( key == "arrester" ) { text( pole.arrester ); }
                     else if( key == "feeder" ) { pole.feeder = true; }
+                    else if( key == "arrester_earth" ) { pole.arrester_earth = true; }
                     else if( key == "guy" ) {
                         std::array<double, 3> point { 0.0, 0.0, 0.0 };
                         for( auto &value : point ) { number( value, good ); }

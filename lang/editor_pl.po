@@ -18063,3 +18063,9 @@ msgstr "Zacisk linki odgromnika na uszynieniu od słupa (m)"
 
 msgid "Where the lead from the arrester is clamped on the earthing rope, along the rope from the pole. Only when the pole is in an earthing section"
 msgstr "Gdzie linka od odgromnika jest zaciśnięta na linie uszynienia, wzdłuż liny od słupa. Tylko gdy słup jest w sekcji uszynienia"
+
+msgid "Arrester lead to the earthing rope"
+msgstr "Linka odgromnika do liny uszynienia"
+
+msgid "A lead from the arrester to the group earthing rope, clamped on the rope. Not on the catalogue cards, an option for poles whose construction may allow it"
+msgstr "Linka od odgromnika do liny uszynienia grupowego, zaciśnięta na linie. Nie ma jej na kartach katalogowych, opcja dla słupów, których konstrukcja może ją przewidywać"

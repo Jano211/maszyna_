@@ -2131,8 +2131,9 @@ assemble( scene_suspension &Suspension, catenary::cantilever_catalog const &Cata
                     Suspension.arrester_clamp = arrester_clamp_part( chaintype );
                     Suspension.has_arrester_lead = true;
                 }
-                // przyłącze do uszynienia: punkty w scenerii, linkę do liny uszynienia dorysuje przęsło z tą liną
-                if( arm->has_earth ) {
+                // przyłącze do uszynienia: punkty w scenerii, linkę do liny uszynienia dorysuje przęsło z tą liną. Tylko jako opcja na
+                // słupach, które ją dopuszczają (betonowe; Jan 2026-12-06: na stalowych tej linki nie ma)
+                if( arm->has_earth && pole->arrester_earth && data.arrester_earth ) {
                     auto const angle { arm->turn * 3.14159265358979323846 / 180.0 };
                     auto const c { std::cos( angle ) }, sn { std::sin( angle ) };
                     double const *ends[ 2 ] { arm->earth, arm->earth_end };
