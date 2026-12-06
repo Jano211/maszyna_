@@ -9,6 +9,22 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-06 14:00 – zwory przęseł naprężenia, linki z luzem, proste wyjścia z zacisków, 6830 na rogu (exe NIESPRAWDZONE)
+- Łącznik 0640 i połączenia 0642 / 0648: każda linka bierze przekrój łańcuchów w SWOIM miejscu (kolejne linki przesunięte o 0,3 m
+  brały wysokość z przekroju pierwszej - przy słupie lina opada, zaciski mijały linę). Linka między linami dwóch łańcuchów wisi
+  z luzem w dół (Jan: w terenie luźne, żeby nie zrywały się od temperatury, szczególnie rozjazdowe): `kRopeArcLift` -0,35 (0640),
+  `kSwitchArcLift` -0,50 (0642 / 0648) - na oko; łącznik 9861-1 (0642) w najniższym miejscu zwisu. Linka zawracająca wychodzi
+  z tulei na stałe `kTurnHandle` (wcześniej do 0,5 m - wielkie pętle), łuk w górę maleje o tyle, o ile linka schodzi.
+- Lina uszynienia: z zacisku uchwytu (6120 / 6130 / zwis) prosto `kRopeStraight` 0,25 m wzdłuż osi zacisku (ZAŁOŻENIE: wzdłuż toru),
+  potem parabola (`earthing_rope_points`); przyłącze 13-0885 i linka odgromnika siadają na tej samej łamanej (`rope_point_at`).
+  Linki z tulei zacisków na linach (5630 przyłącza, uchwyt odgromnika) wychodzą prosto `kCordStraight` 0,15 m.
+- 6830 przy zwierniku: zero modelu na rogu tylnej ściany (model obejmuje róg; strona - od liny), przewód w punkcie "wire".
+- Uszynienie indywidualne - ODŁOŻONE (Jan 13:44: nie teraz, modele). Ustalone: opcja słupa, wyklucza sekcję uszynienia grupowego;
+  najpierw stalowe (karty 0861-0868, KATALOG 2 s. 102-109: 5670-1 przy fundamencie, pręt 5840 / kabel 5860 pod ziemią, 5680 na
+  stopce szyny; wyk. 1 bliższy tok, 2 dalszy; 0862/64/66/68 podwójne; 0865-0868 pod S60), potem betony ESN-637 (AFL-70 po słupie,
+  ESN-2651 na śrubach mocowań, ESN-2650 co 2,40 m, ESN-2652/2-3 na 1,75 m, pręt φ10 do ESN-2084-N; wykonania a-i: h odgromnik,
+  i odłącznik) - wymaga punktów `earth` w modelach mocowań.
+
 ## START TUTAJ – 2026-12-06 13:30 – odgromnik na przęśle, zwiernik z tyłu, normalne brył, 161x top, bieżnia 50% (exe NIESPRAWDZONE)
 - Odgromnik 7310: uchwyt równoległy (wg przekroju liny, `arrester_clamp_part`) i linka 9812-6 rysuje przęsło (`arrester_leads` w
   `span_extras`): punkt liny nośnej `middle_span_at` 1 m od słupa w planie (`kArresterClamp`), kierunek z punktu 0,2 m dalej, model przez

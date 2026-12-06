@@ -5595,7 +5595,10 @@ connector_clamp_at( connector_clamps *Clamps, std::vector<catenary::solid_vertex
 // 40 mm (karty 24-6601 / 24-6605), między tulejami łuk styczny do nich; między łańcuchami łuk wygięty w górę o Lift. Węzeł bez tulei
 // (zacisk odłącznika, wspornik) - linka dochodzi w nim do punktu bez kierunku
 double constexpr kBarrelHalf { 0.02 };
-double constexpr kRopeArcLift { 0.12 };     // łuk linki między linami nośnymi dwóch łańcuchów (Jan 2026-12-04: 0,35-0,45 za wysoko)
+// linka między linami nośnymi dwóch łańcuchów (Jan 2026-12-06: w terenie ma sporo luzu i wisi swobodnie, żeby się nie zerwała przy
+// zmianie temperatury - szczególnie połączenia rozjazdowe; wcześniej łuk 0,12 m w górę): ujemne - zwis w dół. Wartości na oko (ZAŁOŻENIE)
+double constexpr kRopeArcLift { -0.35 };    // łącznik 0640 w przęśle naprężenia
+double constexpr kSwitchArcLift { -0.50 };  // połączenia 0642 / 0648 z innym łańcuchem (rozjazdy)
 double constexpr kConnectorShift { 0.3 };   // m - odstęp kolejnych linek wzdłuż przęsła
 double constexpr kTurnHandle { 0.22 };      // m - najkrótsze wyjście z tulei linki, która zawraca
 double constexpr kCordSway { 0.02 };        // m - największe odchylenie łuku linki w bok
@@ -5603,7 +5606,7 @@ struct connector_node {
     glm::dvec3 at;                  // środek tulei (albo punkt), sceneria
     glm::dvec3 along { 0.0 };       // przewód / lina w tulei (zero - węzeł bez tulei)
     bool rope { false };            // 6605 na linie, inaczej 6601 na przewodzie jezdnym
-    double lift { 0.0 };            // wygięcie łuku dochodzącego do węzła (w górę)
+    double lift { 0.0 };            // wygięcie łuku dochodzącego do węzła (dodatnie w górę, ujemne - zwis linki z luzem)
     std::string part;               // inny zacisk (pusto: 6601 / 6605)
 };
 using connector_nodes = std::vector<connector_node>;
@@ -5651,9 +5654,12 @@ connector_cable( connector_nodes const &Nodes, std::vector<catenary::solid_verte
             auto const turning { glm::length( before ) > 0.5 && glm::length( heading ) > 0.5 && glm::dot( before, heading ) < -0.5 };
             // każda linka trochę inna: dłuższe / krótsze wyjścia, wyższy / niższy łuk i odchylenie w bok, stałe dla miejsca
             auto const vary = [ &node ]( std::uint32_t const Salt, double const Spread ) { return 1.0 + Spread * ( 2.0 * cord_random( node.at, Salt ) - 1.0 ); };
+            // Jan 2026-12-06: między łańcuchami na różnych wysokościach (sieć poderwana) linki robiły duże pętle i odbijały w górę,
+            // wbijając się w linę: zawracająca linka wychodzi z tulei na stałą długość (nie 45% odległości), a łuk w górę maleje
+            // o tyle, o ile linka schodzi w dół (łuk tylko między linami na podobnej wysokości)
             auto handle { std::clamp( 0.45 * glm::length( entry - from ), 0.06, 0.5 ) * vary( 1, 0.15 ) };
-            if( turning ) { handle = std::max( handle, kTurnHandle * vary( 2, 0.15 ) ); }
-            auto const lift { node.lift * vary( 3, 0.25 ) };
+            if( turning ) { handle = kTurnHandle * vary( 2, 0.15 ); }
+            auto const lift { ( node.lift > 0.0 ? std::max( 0.0, node.lift - std::max( 0.0, from.y - entry.y ) ) : node.lift ) * vary( 3, 0.25 ) };
             auto side { glm::cross( up, entry - from ) };
             side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : glm::dvec3 { 0.0 };
             auto const sway { side * ( kCordSway * ( 2.0 * cord_random( node.at, 4 ) - 1.0 ) ) };
@@ -5794,20 +5800,29 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
         auto hangers { catenary_span_hangers( mine ) };
         if( auto *span { theirs( a + ( b - a ) * T ) }; span != nullptr ) { std::ranges::copy( catenary_span_hangers( *span ), std::back_inserter( hangers ) ); }
         auto const place { connector_clear_of( a, b, T, hangers ) };
-        auto here { connector_cut_of( mine, place ) };
-        connector_cut there;
-        if( auto *span { theirs( place ) }; span != nullptr ) { there = connector_cut_of( *span, place ); }
-        if( false == here.valid() || false == there.valid() ) { return; }
-        connector_barrels( here );
-        connector_barrels( there );
+        // przekroje obu łańcuchów w miejscu przesuniętym o Shift wzdłuż przęsła (Jan 2026-12-06: kolejne linki brały wysokość z przekroju
+        // pierwszej, przesuniętą tylko w planie - przy słupie lina nośna opada, więc zaciski dalszych linek mijały linę i przewody)
+        auto const cuts = [ & ]( glm::dvec3 const &Shift, connector_cut &Here, connector_cut &There ) {
+            auto const at { place + Shift };
+            Here = connector_cut_of( mine, at );
+            There = connector_cut{};
+            if( auto *span { theirs( at ) }; span != nullptr ) { There = connector_cut_of( *span, at ); }
+            if( false == Here.valid() || false == There.valid() ) { return false; }
+            connector_barrels( Here );
+            connector_barrels( There );
+            return true;
+        };
+        connector_cut here, there;
+        if( false == cuts( glm::dvec3 { 0.0 }, here, there ) ) { return; }
         // "S" schodzi do łańcucha, którego przewód jest tu niżej (pracujący); drugi tylko na linie
         auto const lowest = []( connector_cut const &Cut ) {
             auto low { Cut.wires.front().y };
             for( auto const &wire : Cut.wires ) { low = std::min( low, wire.y ); }
             return low;
         };
-        auto const &drop { lowest( here ) <= lowest( there ) ? here : there };
-        auto const &up { &drop == &here ? there : here };
+        auto const dropmine { lowest( here ) <= lowest( there ) };
+        auto const &drop { dropmine ? here : there };
+        auto const &up { dropmine ? there : here };
         auto const singlewire { here.wires.size() < 2 && there.wires.size() < 2 };
         auto const tworopes { here.ropes.size() > 1 || there.ropes.size() > 1 };
         auto const kind { connector_kind( code, singlewire, tworopes ) };
@@ -5816,14 +5831,23 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
         auto const along { drop.along };
         auto const nearest = []( std::vector<glm::dvec3> const &Points, glm::dvec3 const &To ) {
             return *std::ranges::min_element( Points, {}, [ &To ]( glm::dvec3 const &Point ) { return std::hypot( Point.x - To.x, Point.z - To.z ); } ); };
+        // przekrój przesunięty o Shift (każda linka swój): "up" i "drop" tych samych łańcuchów co wyżej; false - poza przęsłem
+        auto const shifted = [ & ]( glm::dvec3 const &Shift, connector_cut &Up, connector_cut &Drop ) {
+            connector_cut mineat, theirsat;
+            if( false == cuts( Shift, mineat, theirsat ) || mineat.wires.size() != here.wires.size() || theirsat.wires.size() != there.wires.size() ) { return false; }
+            Up = dropmine ? theirsat : mineat;
+            Drop = dropmine ? mineat : theirsat;
+            return true;
+        };
         if( kind == 1 ) {
             // stara karta 13-0601 wyk. 1 (sieci 1, 2): dwa łączniki obok siebie, po jednym przewodzie każdego łańcucha
             auto const count { std::min( up.wires.size(), drop.wires.size() ) };
             for( std::size_t wire = 0; wire < count; ++wire ) {
-                auto const shift { along * ( 0.4 * static_cast<double>( wire ) ) };
-                auto const wireup { up.wires[ wire ] + shift }, wiredrop { drop.wires[ wire ] + shift };
-                connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ) + shift, along, true ),
-                    barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
+                connector_cut upat, dropat;
+                if( false == shifted( along * ( 0.4 * static_cast<double>( wire ) ), upat, dropat ) ) { continue; }
+                auto const wireup { upat.wires[ wire ] }, wiredrop { dropat.wires[ wire ] };
+                connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( upat, wireup ), along, true ),
+                    barrel_node( connector_rope_over( dropat, wiredrop ), along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
             }
             return;
         }
@@ -5834,16 +5858,20 @@ overlap_connector( scene_chain const &Chain, std::size_t const Span, std::vector
             return;
         }
         // pozostałe (Jan 2026-12-04): osobne linki - przewód k jednego łańcucha przez liny obu do przewodu k drugiego (dla każdego
-        // przewodu) i jeszcze jedna lina - lina; kolejne linki przesunięte wzdłuż przęsła, żeby zaciski się nie nakładały
+        // przewodu) i jeszcze jedna lina - lina; kolejne linki przesunięte wzdłuż przęsła, żeby zaciski się nie nakładały - każda
+        // z przekroju w swoim miejscu
         auto const count { std::min( up.wires.size(), drop.wires.size() ) };
         for( std::size_t wire = 0; wire < count; ++wire ) {
-            auto const shift { along * ( kConnectorShift * static_cast<double>( wire ) ) };
-            auto const wireup { up.wires[ wire ] + shift }, wiredrop { drop.wires[ wire ] + shift };
-            connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( up, wireup ) + shift, along, true ),
-                barrel_node( connector_rope_over( drop, wiredrop ) + shift, along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
+            connector_cut upat, dropat;
+            if( false == shifted( along * ( kConnectorShift * static_cast<double>( wire ) ), upat, dropat ) ) { continue; }
+            auto const wireup { upat.wires[ wire ] }, wiredrop { dropat.wires[ wire ] };
+            connector_cable( { barrel_node( wireup, along, false ), barrel_node( connector_rope_over( upat, wireup ), along, true ),
+                barrel_node( connector_rope_over( dropat, wiredrop ), along, true, kRopeArcLift ), barrel_node( wiredrop, along, false ) }, Solid, Clamps );
         }
-        auto const shift { along * ( kConnectorShift * static_cast<double>( count ) ) };
-        connector_cable( { barrel_node( up.ropes.front() + shift, along, true ), barrel_node( nearest( drop.ropes, up.ropes.front() ) + shift, along, true, kRopeArcLift ) }, Solid, Clamps );
+        connector_cut upat, dropat;
+        if( shifted( along * ( kConnectorShift * static_cast<double>( count ) ), upat, dropat ) ) {
+            connector_cable( { barrel_node( upat.ropes.front(), along, true ), barrel_node( nearest( dropat.ropes, upat.ropes.front() ), along, true, kRopeArcLift ) }, Solid, Clamps );
+        }
     };
     // sieci 10 i 20 (karta 0640 bez uwagi „przy każdym słupie krzyżowym”; użytkownik 2026-11-22: „wpierdol pomiędzy na przęśle”):
     // jeden łącznik w połowie środkowego przęsła części wspólnej (przy parzystej liczbie przęseł - pierwszego z dwóch środkowych);
@@ -5957,16 +5985,38 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
         auto const heavy = []( int const Code ) { return Code == 32 || Code == 35 || Code == 36 || Code == 37; };
         auto const cables { heavy( chain_code( Chain.file, data.name ) ) || heavy( chain_code( Chain.file, connection.other ) ) ? std::min( here.wires.size(), there.wires.size() ) : std::size_t { 1 } };
         std::vector<glm::dvec3> cable;
+        glm::dvec3 ropes[ 2 ] { glm::dvec3 { 0.0 }, glm::dvec3 { 0.0 } };
         for( std::size_t index = 0; index < cables; ++index ) {
-            auto const shift { here.along * ( 0.3 * static_cast<double>( index ) ) };
-            auto const wirehere { here.wires[ index ] + shift }, wirethere { there.wires[ index ] + shift };
-            cable = connector_cable( { barrel_node( wirehere, here.along, false ), barrel_node( connector_rope_over( here, wirehere ) + shift, here.along, true ),
-                barrel_node( connector_rope_over( there, wirethere ) + shift, here.along, true, kRopeArcLift ), barrel_node( wirethere, here.along, false ) }, Solid, Clamps );
+            // każda linka z przekroju w swoim miejscu (Jan 2026-12-06: przesunięte brały wysokość z pierwszej i mijały linę)
+            auto const at { place + here.along * ( 0.3 * static_cast<double>( index ) ) };
+            auto herecut { index == 0 ? here : connector_cut_of( *Chain.spans[ Span ], at ) };
+            auto therecut { index == 0 ? there : connector_cut {} };
+            if( index > 0 ) {
+                if( false == herecut.valid() || herecut.wires.size() <= index ) { continue; }
+                connector_barrels( herecut );
+                for( auto const &other : Chains ) {
+                    if( other.removed || other.data.dismantled > 0 || other.file != Chain.file || other.data.name != connection.other || &other == &Chain ) { continue; }
+                    for( auto *span : other.spans ) {
+                        if( span == nullptr ) { continue; }
+                        therecut = connector_cut_of( *span, at );
+                        if( therecut.valid() ) { break; }
+                    }
+                    break;
+                }
+                if( false == therecut.valid() || therecut.wires.size() <= index ) { continue; }
+                connector_barrels( therecut );
+            }
+            auto const wirehere { herecut.wires[ index ] }, wirethere { therecut.wires[ index ] };
+            ropes[ 0 ] = connector_rope_over( herecut, wirehere );
+            ropes[ 1 ] = connector_rope_over( therecut, wirethere );
+            cable = connector_cable( { barrel_node( wirehere, here.along, false ), barrel_node( ropes[ 0 ], here.along, true ),
+                barrel_node( ropes[ 1 ], here.along, true, kSwitchArcLift ), barrel_node( wirethere, here.along, false ) }, Solid, Clamps );
         }
         if( connection.card == "0642" && false == cable.empty() ) {
-            // łącznik 9861-1 w szczycie łuku między linami
-            auto const top { std::ranges::max_element( cable, {}, []( glm::dvec3 const &Point ) { return Point.y; } ) };
-            add_box( Solid, *top, here.along, 0.06, 0.05 );
+            // łącznik 9861-1 w łuku między linami - w najniższym miejscu zwisu linki między nimi (wcześniej w szczycie łuku w górę)
+            auto const middle { ( ropes[ 0 ] + ropes[ 1 ] ) * 0.5 + glm::dvec3 { 0.0, 0.75 * kSwitchArcLift, 0.0 } };
+            auto const low { std::ranges::min_element( cable, {}, [ &middle ]( glm::dvec3 const &Point ) { return glm::length( Point - middle ); } ) };
+            add_box( Solid, *low, here.along, 0.06, 0.05 );
         }
     }
 }
@@ -7647,19 +7697,26 @@ earthing_limiter( earthing_limiter_input const &Input, std::vector<catenary::can
     // z dołu: końcówka 6160-7 na zacisku zwiernika, przewód w dół po czole słupa
     auto const bottom { center - up * 0.10 };
     auto const cable { limiter_lug( "6160-07", bottom, toward, up * -1.0, place, Parts ) };
-    auto const lane = [ & ]( double const Height ) { return place.origin + out * ( 0.5 * thick( Height ) + 0.02 ) + up * Height; };
-    std::vector<glm::dvec3> path { cable, lane( height - 0.35 ) };
-    // uchwyty 6830 co 1 m od 0,5 m pod zwiernikiem w dół, nie niżej niż 0,3 m nad główką (Z modelu w pionie; punkt "wire" na przewodzie).
-    // Jan 2026-12-06: model obrócony o 90 stopni w lewo patrząc z góry względem X od słupa - X modelu wzdłuż ściany, -Y od słupa
+    // przewód i uchwyty 6830 na rogu tylnej ściany (Jan 2026-12-06: były w osi słupa), od strony, z której przychodzi lina
+    auto side { glm::cross( up, out ) };
+    side = glm::length( side ) > 1e-6 ? glm::normalize( side ) : glm::dvec3 { 1.0, 0.0, 0.0 };
+    if( glm::dot( Input.rope_end - place.origin, side ) < 0.0 ) { side = -side; }
+    auto const across = [ pole ]( double const Height ) { return pole->depth( Height ) > 0.0 ? pole->depth( Height ) : pole->width; };
+    auto const along = [ pole ]( double const Height ) { return pole->width > 0.0 ? pole->width : pole->depth( Height ); };
+    // uchwyty 6830 co 1 m od 0,5 m pod zwiernikiem w dół, nie niżej niż 0,3 m nad główką: zero modelu na rogu słupa (model obejmuje
+    // róg, -Y od słupa; Jan 2026-12-06: obrócony o 90 stopni w lewo patrząc z góry - X modelu wzdłuż ściany), przewód w punkcie "wire"
     glm::dvec3 wire { -0.0128, -0.0734, 0.0 };
     fitting_point( "6830-01", "wire", wire );
+    auto const z { up };
+    auto const x { glm::cross( z, out ) }, y { out * -1.0 };
+    auto const corner = [ & ]( double const Height ) {
+        return place.origin + out * ( 0.5 * across( Height ) ) + side * ( 0.5 * along( Height ) ) + up * Height; };
+    auto const lane = [ & ]( double const Height ) { return corner( Height ) + x * wire.x + y * wire.y; };
+    std::vector<glm::dvec3> path { cable, lane( height - 0.35 ) };
     for( int k = 0; k < kLimiterClips; ++k ) {
         auto const at { height - 0.5 - k * 1.0 };
         if( at < 0.3 ) { break; }
-        auto const z { up };
-        auto const x { glm::cross( z, out ) }, y { out * -1.0 };
-        auto const on { lane( at ) };
-        Parts.push_back( earthing_part_in_scene( "6830-01", on - ( x * wire.x + y * wire.y + z * wire.z ), { x, y, z }, place ) );
+        Parts.push_back( earthing_part_in_scene( "6830-01", corner( at ), { x, y, z }, place ) );
     }
     path.push_back( lane( 0.0 ) );
     path.push_back( lane( kLimiterGround ) );
@@ -7913,6 +7970,54 @@ line_point_near( std::string const &File, std::string const &Name, glm::dvec3 co
     return false;
 }
 
+// lina uszynienia od A do B: z zacisku uchwytu na słupie (oś zacisku AxisA / AxisB, zero - bez zacisku, np. kotwienie) wychodzi
+// prosto kRopeStraight wzdłuż jego osi, dalej zwisa parabolą (Jan 2026-12-06: lina jest sztywna, a łukowała się od razu przy
+// zaciskach - najbardziej na 6130, gdzie lina idzie do sąsiedniego słupu pod kątem). Długość prostego odcinka na oko (ZAŁOŻENIE)
+double constexpr kRopeStraight { 0.25 };
+// linka z tulei zacisku na linie / przewodzie wychodzi prosto tyle m, zanim zacznie się łuk (Jan 2026-12-06: łukowała się zaraz
+// za zaciskiem, a jest sztywna; na oko - ZAŁOŻENIE)
+double constexpr kCordStraight { 0.15 };
+
+std::vector<glm::dvec3>
+earthing_rope_points( glm::dvec3 const &A, glm::dvec3 const &AxisA, glm::dvec3 const &B, glm::dvec3 const &AxisB, catenary::earthing_line const *line ) {
+    std::vector<glm::dvec3> points;
+    auto const full { glm::length( B - A ) };
+    if( full < 0.01 ) { return points; }
+    auto const straight { std::min( kRopeStraight, 0.2 * full ) };
+    auto const out = [ straight ]( glm::dvec3 const &From, glm::dvec3 const &Axis, glm::dvec3 const &To ) {
+        if( glm::length( Axis ) < 0.5 ) { return From; }
+        auto const axis { glm::dot( Axis, To - From ) >= 0.0 ? Axis : -Axis };
+        return From + axis * straight;
+    };
+    auto const a { out( A, AxisA, B ) }, b { out( B, AxisB, A ) };
+    auto const length { glm::length( b - a ) };
+    auto const sag { line != nullptr ? line->sag( length ) : 0.01 * length };
+    auto const steps { std::clamp( static_cast<int>( length / 2.5 ), 2, 24 ) };
+    if( glm::length( a - A ) > 1e-6 ) { points.push_back( A ); }
+    for( int step = 0; step <= steps; ++step ) {
+        auto const t { static_cast<double>( step ) / steps };
+        points.push_back( a + ( b - a ) * t - glm::dvec3 { 0.0, sag * 4.0 * t * ( 1.0 - t ), 0.0 } );
+    }
+    if( glm::length( b - B ) > 1e-6 ) { points.push_back( B ); }
+    return points;
+}
+
+// punkt łamanej Points w odległości Reach od jej początku (po łamanej) i jej kierunek w tym miejscu (od początku)
+glm::dvec3
+rope_point_at( std::vector<glm::dvec3> const &Points, double const Reach, glm::dvec3 &Along ) {
+    Along = glm::dvec3 { 0.0 };
+    if( Points.empty() ) { return glm::dvec3 { 0.0 }; }
+    auto left { Reach };
+    for( std::size_t k = 0; k + 1 < Points.size(); ++k ) {
+        auto const piece { glm::length( Points[ k + 1 ] - Points[ k ] ) };
+        if( piece < 1e-9 ) { continue; }
+        Along = ( Points[ k + 1 ] - Points[ k ] ) / piece;
+        if( left <= piece || k + 2 == Points.size() ) { return Points[ k ] + Along * std::min( left, piece ); }
+        left -= piece;
+    }
+    return Points.front();
+}
+
 void
 earthing_rope_piece( glm::dvec3 const &A, glm::dvec3 const &B, std::vector<catenary::solid_vertex> &Solid, catenary::earthing_line const *line ) {
     auto const length { glm::length( B - A ) };
@@ -8057,8 +8162,16 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 if( line != nullptr && line->feeder ) { feeder_anchor_tail( tail, line_radius( line ), Solid, feeder_lug( line->name ) ); }
             }
         };
-        // przyłącze 13-0885 słupa Pole: od zacisku na linie (w stronę słupa Toward) do końcówki na konstrukcji
-        auto const jumper = [ & ]( std::size_t const Pole, glm::dvec3 const &Rope, glm::dvec3 const &Toward ) {
+        // oś zacisku liny w uchwycie słupa Pole (6120 / 6130 / zwis): wzdłuż toru w układzie słupa (ZAŁOŻENIE: zacisk ułożony wzdłuż toru);
+        // kotwienie końca sekcji albo słup bez uchwytu - zero (bez prostego odcinka)
+        auto const clamp_axis = [ & ]( std::size_t const Pole ) {
+            if( earthing.anchored.count( Pole ) ) { return glm::dvec3 { 0.0 }; }
+            earthing_place place;
+            if( false == earthing_place_at( earthing, Pole, place ) ) { return glm::dvec3 { 0.0 }; }
+            return glm::dvec3 { -std::cos( place.heading ), 0.0, std::sin( place.heading ) };
+        };
+        // przyłącze 13-0885 słupa Pole: od zacisku na linie (Path - łamana liny od tego słupa) do końcówki na konstrukcji
+        auto const jumper = [ & ]( std::size_t const Pole, std::vector<glm::dvec3> const &Path ) {
             auto const *line { earthing_line_of( earthing ) };
             if( line == nullptr || line->jumper_diameter <= 0.0 ) { return; }
             // słup z kotwieniem końca sekcji (13-0491 / 13-0492): bez przyłącza - przewód idzie dalej z zacisku końcowego do
@@ -8068,11 +8181,11 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             earthing_place place;
             // słup bez uchwytu: przyłącze z liny do ściany słupu (earthing_place_bare)
             auto const placed { holder.bare ? earthing_place_at( earthing, Pole, place ) : earthing_place_of( Pole, holder, place, earthing_line_of( earthing ) ) };
-            if( holder.nojumper || false == placed || false == place.has_lug ) { return; }
-            auto way { Toward - Rope };
+            if( holder.nojumper || false == placed || false == place.has_lug || Path.size() < 2 ) { return; }
+            glm::dvec3 way;
+            auto const clamp { rope_point_at( Path, std::max( 0.05, line->jumper_along + holder.jumper_shift ), way ) };
             way.y = 0.0;
             if( glm::length( way ) < 0.1 ) { return; }
-            auto const clamp { Rope + glm::normalize( way ) * ( line->jumper_along + holder.jumper_shift ) };
             // karta 13-0885 (Jan 2026-12-05: modele): na linie zacisk 5630-8, linka 9822-7 przez jego tuleję (nad liną, wzdłuż niej)
             // wychodzi w stronę słupa; na wierzchu słupa końcówka 6160-8 (płasko, tuleja poziomo od strony zacisku). Bez modeli - jak dotąd:
             // linka z osi liny do punktu na słupie
@@ -8085,7 +8198,8 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 auto const shape { clamp_shape_of( kJumperClamp ) };
                 auto const barrel { clamp + up * clamp_lift( kJumperClamp, false ) };
                 points.push_back( barrel + along * shape.half );
-                start = barrel - along * shape.half;
+                points.push_back( barrel - along * shape.half );
+                start = barrel - along * ( shape.half + kCordStraight );
                 exit = along * -1.0;
                 connector_clamp_at( Clamps, Solid, false, barrel, along, kJumperClamp );
             }
@@ -8133,19 +8247,18 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
         // uszynienia, 0,3 m od uchwytu w stronę następnego słupa; tylko uszynienie, nie przewód wzmacniający
         // Jan 2026-12-06: na linie zacisk (jak przyłącze 13-0885: 5630-8, ZAŁOŻENIE - karty 0681 / 0683 / 0684 tej linki nie pokazują,
         // odgromnik uziemia się belką przez słup) w miejscu z wpisu
-        // "arrester_earth_at" (m od słupa, suwak w edytorze), w osi liny tak, jak ją rysuje earthing_rope_piece (ze zwisem); linka przez
+        // "arrester_earth_at" (m od słupa, suwak w edytorze), w osi liny tak, jak ją rysuje przęsło (earthing_rope_points); linka przez
         // jego tuleję w stronę słupa
-        auto const arrester = [ & ]( std::size_t const Pole, glm::dvec3 const &Rope, glm::dvec3 const &Toward ) {
-            if( Pole >= Suspensions.size() || false == Suspensions[ Pole ].has_arrester_earth ) { return; }
+        auto const arrester = [ & ]( std::size_t const Pole, std::vector<glm::dvec3> const &Path ) {
+            if( Pole >= Suspensions.size() || false == Suspensions[ Pole ].has_arrester_earth || Path.size() < 2 ) { return; }
             auto const *line { earthing_line_of( earthing ) };
             if( line != nullptr && line->feeder ) { return; }
-            auto const length { glm::length( Toward - Rope ) };
+            auto const length { glm::length( Path.back() - Path.front() ) };
             if( length < 0.5 ) { return; }
-            auto const sag { line != nullptr ? line->sag( length ) : 0.01 * length };
-            auto const on = [ &Rope, &Toward, sag ]( double const T ) { return Rope + ( Toward - Rope ) * T - glm::dvec3 { 0.0, sag * 4.0 * T * ( 1.0 - T ), 0.0 }; };
             auto const reach { std::clamp( Suspensions[ Pole ].data.arrester_earth_at, 0.1, 0.5 * length ) };
-            auto const at { on( reach / length ) };
-            auto const along { plan_direction( on( ( reach + 0.1 ) / length ) - at ) };   // od słupa w przęsło
+            glm::dvec3 way;
+            auto const at { rope_point_at( Path, reach, way ) };
+            auto const along { plan_direction( way ) };   // od słupa w przęsło
             if( glm::length( along ) < 0.5 ) { return; }
             auto const &lug { Suspensions[ Pole ].arrester_earth };
             std::vector<glm::dvec3> points;
@@ -8154,7 +8267,8 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 auto const shape { clamp_shape_of( kJumperClamp ) };
                 auto const barrel { at + glm::dvec3 { 0.0, clamp_lift( kJumperClamp, false ), 0.0 } };
                 points.push_back( barrel + along * shape.half );
-                exit = barrel - along * shape.half;
+                points.push_back( barrel - along * shape.half );
+                exit = barrel - along * ( shape.half + kCordStraight );
                 connector_clamp_at( Clamps, Solid, false, barrel, along, kJumperClamp );
             }
             else { add_box( Solid, at, along, 0.08, 0.035 ); }
@@ -8176,12 +8290,15 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             }
             glm::dvec3 first, second;
             if( point( poles[ k ], first ) && point( poles[ k + 1 ], second ) ) {
-                earthing_rope_piece( first, second, Solid, earthing_line_of( earthing ) );
-                // przyłącza: każdego słupa w przęśle za nim, ostatniego - w przęśle przed nim
-                jumper( poles[ k ], first, second );
-                if( k + 2 == poles.size() ) { jumper( poles[ k + 1 ], second, first ); }
-                arrester( poles[ k ], first, second );
-                if( k + 2 == poles.size() ) { arrester( poles[ k + 1 ], second, first ); }
+                auto const *line { earthing_line_of( earthing ) };
+                auto const forward { earthing_rope_points( first, clamp_axis( poles[ k ] ), second, clamp_axis( poles[ k + 1 ] ), line ) };
+                if( forward.size() >= 2 ) { add_tube( Solid, forward, line != nullptr ? 0.5 * line->diameter : kEarthingRadius ); }
+                std::vector<glm::dvec3> const backward( forward.rbegin(), forward.rend() );
+                // przyłącza: każdego słupa w przęśle za nim, ostatniego - w przęśle przed nim (po linie tak, jak ją rysuje przęsło)
+                jumper( poles[ k ], forward );
+                if( k + 2 == poles.size() ) { jumper( poles[ k + 1 ], backward ); }
+                arrester( poles[ k ], forward );
+                if( k + 2 == poles.size() ) { arrester( poles[ k + 1 ], backward ); }
             }
             // zawinięcia w zaciskach kotwień końców sekcji
             if( k == 0 && earthing.anchored.count( poles[ k ] ) ) { tails( poles[ k ] ); }
@@ -8728,8 +8845,8 @@ arrester_lead_at( TTraction *Drawn, scene_suspension const &Suspension, std::vec
     if( parallel_model( part ) ) { Clamps.push_back( { part, at, along, false } ); }
     else { add_box( Copper, at, along, 2.0 * half, 0.035 ); }
     auto const &lead { Suspension.arrester_lead };
-    auto const exit { barrel - along * half };
-    std::vector<glm::dvec3> points { barrel + along * half };
+    auto const exit { barrel - along * ( half + kCordStraight ) };
+    std::vector<glm::dvec3> points { barrel + along * half, barrel - along * half };
     auto const arc { stiff_cable( exit, along * -1.0, lead[ 0 ], lead[ 1 ] - lead[ 0 ] ) };
     points.insert( points.end(), arc.begin(), arc.end() );
     points.push_back( lead[ 1 ] );
