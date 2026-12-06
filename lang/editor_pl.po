@@ -18227,3 +18227,12 @@ msgstr "Na drugą stronę"
 
 msgid "The guy on the opposite side of the pole"
 msgstr "Odciąg po przeciwnej stronie słupa"
+
+msgid "Hang cantilevers"
+msgstr "Wstawiaj zwisy"
+
+msgid "On: a gantry placed or selected gets drops and cantilevers, LMB by a track. Off: gantries only, one after another (Esc ends); no drops by a click"
+msgstr "Włączone: na postawioną albo zaznaczoną bramkę idą zwisy z wysięgnikami, LPM przy torze. Wyłączone: same bramki, jedna po drugiej (Esc kończy); klik nie wstawia zwisów"
+
+msgid "Gantry %s with beam %s placed"
+msgstr "Bramka %s z dźwigarem %s postawiona"
