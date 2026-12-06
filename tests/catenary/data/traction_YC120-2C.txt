@@ -15,7 +15,7 @@ catenary_tension: 1373
 // podwieszenie Y; naciag w daN
 y_wire: L25
 y_tension: 245
-y_length: 50 10                 // Y od 50 m (karta 13-0016-4); krotka Y 10 m na dwa wieszaki (Glowacki s. 368-369) - decyzja uzytkownika 2026-10-23
+y_length: 50 10  0 7                 // Y od 50 m (karta 13-0016-4); krotka Y 10 m na dwa wieszaki (Glowacki s. 368-369) - decyzja uzytkownika 2026-10-23
 // wieszaki
 hanger_table: 11                // tablica rozstawu z pliku traction_tables.txt
 hanger_mass: 0.1                // kg, z uchwytami

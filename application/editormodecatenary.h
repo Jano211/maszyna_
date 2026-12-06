@@ -84,6 +84,7 @@ struct catenary_editor
 		std::vector<std::string> poles;
 		std::vector<std::string> networks;
 		int pole{0};
+		bool brace{true}; // new tubular cantilevers with the brace 6506
 		int earthing_join_index{-1}; // the earthing whose "join with" is shown, and the one picked there
 		int earthing_join_with{-1};
 		int network{0};

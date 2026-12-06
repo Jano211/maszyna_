@@ -2409,6 +2409,41 @@ int main( int, char *argv[] ) {
         // urządzenie od czoła słupa w stronę s0002: rolka 1,75 m, dźwignia, łańcuchy ~1,4 m, więc koniec ok. 3,5-4,5 m od słupa
         good = good && end[ 2 ] < 184.0 - 3.0 && end[ 2 ] > 184.0 - 5.5 && end[ 1 ] > 0.2 + 6.0 && end[ 1 ] < 0.2 + 6.8;
         check( good, "kotwienie: ostatnie przeslo bez wieszakow konczy sie na uchwytach krancowych urzadzenia" );
+        // łańcuch z jednym podwieszeniem i kotwieniem (Jan 2026-12-06: przęsło naprężenia czterosłupowe - sieć B zaczyna się kotwieniem
+        // i jednym słupem krzyżowym): jedno przęsło do kotwienia, zapis czytany z powrotem; bez kotwienia - za krótki
+        {
+            auto const saved { *catenary_chain_get( 0 ) };
+            auto single { saved };
+            single.suspensions = { "s0002" };
+            mock_span_bodies.clear();
+            catenary_chain_update( 0, single );
+            auto const spans { mock_span_bodies.size() };
+            std::vector<std::string> tokens;
+            {
+                std::istringstream words { catenary::write_chain( single ) };
+                for( std::string word; words >> word; ) { tokens.push_back( word ); }
+            }
+            catenary::suspension_file reread;
+            std::vector<std::string> problems;
+            catenary::parse_suspensions( tokens, "test", reread, problems, false );
+            auto const parsed { problems.empty() };
+            auto bare { single };
+            bare.anchor_end.clear();
+            std::printf( "  lancuch z jednym podwieszeniem i kotwieniem: przesel %zu, odczyt %d, bez kotwienia za krotki %d\n", spans, parsed && reread.chains.size() == 1, bare.too_short() );
+            check( spans == 1 && parsed && reread.chains.size() == 1 && bare.too_short(), "lancuch z jednym podwieszeniem i kotwieniem: jedno przeslo, zapis czytany" );
+            catenary_chain_update( 0, saved );
+        }
+        // przeliczenie łańcucha i całej sieci (Jan 2026-12-06): te same części, ile było
+        {
+            auto const alive = []() { std::size_t count { 0 }; for( auto const &made : simulation::State.created ) { count += made.alive ? 1 : 0; } return count; };
+            auto const before { alive() };
+            catenary_chain_refresh( 0 );
+            auto const chained { alive() };
+            catenary_scene_refresh();
+            auto const whole { alive() };
+            std::printf( "  przeliczenie: czesci %zu, po lancuchu %zu, po calej sieci %zu\n", before, chained, whole );
+            check( before > 0 && chained == before && whole == before, "przeliczenie lancucha i calej sieci: tyle samo czesci" );
+        }
         // izolowane przęsło naprężenia na końcu z kotwieniem: 7150 + 2x 5120 (przęsło atrapy nie jest liczone wg typu - jeden na
         // przewody, jeden na linę), przerwa "gap" 2 m od słupa krzyżowego tylko w przęśle do kotwienia
         {

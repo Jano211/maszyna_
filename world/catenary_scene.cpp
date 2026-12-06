@@ -8823,7 +8823,7 @@ rebuild_chain( scene_chain &Chain ) {
     Chain.span_rope.clear();
     Chain.span_copper.clear();
     Chain.span_alu.clear();
-    Chain.spans.assign( Chain.removed || Chain.data.suspensions.size() < 2 ? 0 : chain_points( Chain ) - 1, nullptr );
+    Chain.spans.assign( Chain.removed || Chain.data.too_short() ? 0 : chain_points( Chain ) - 1, nullptr );
     // odciągi sieci: lina nośna w ich miejscu z całej rozpiętości, odciągi złożone od nowa
     // (przed powiązaniem scenerii tylko lina - odciągi złoży catenary_scene_resolve, inaczej części stałyby dwa razy)
     if( false == Chain.removed ) { for( auto const index : pulloff_ropes( Chain ) ) { if( Initialized ) { reassemble( index ); } } }
@@ -9617,7 +9617,7 @@ catenary_scene_remove( std::size_t const Index ) {
             auto &nets { chain.data.second_net };
             nets.erase( std::remove( nets.begin(), nets.end(), suspension.data.name ), nets.end() );
             if( names.size() == before && pairs.size() == pairsbefore ) { continue; }
-            if( names.size() < 2 ) { chain.removed = true; }
+            if( chain.data.too_short() ) { chain.removed = true; }
             rebuild_chain( chain );
         }
     }
@@ -10148,6 +10148,54 @@ catenary_chain_member_span( std::size_t const Index, std::size_t const Member ) 
     return span < chain.spans.size() ? chain.spans[ span ] : nullptr;
 }
 
+// łańcuch od nowa: wysięgniki jego podwieszeń, potem kotwienia i przęsła, uszynienia pliku (Jan 2026-12-06: przycisk na wypadek, gdy
+// coś nie trafia w swoje punkty)
+void
+catenary_chain_refresh( std::size_t const Index ) {
+    if( Index >= Chains.size() || Chains[ Index ].removed ) { return; }
+    auto &chain { Chains[ Index ] };
+    std::set<std::size_t> done;
+    for( auto const &name : chain.data.suspensions ) {
+        auto const index { suspension_named( chain.file, name ) };
+        if( index >= Suspensions.size() || done.count( index ) ) { continue; }
+        auto const group { Suspensions[ index ].data.has_pole ? pole_group( index ) : std::vector<std::size_t> {} };
+        done.insert( group.begin(), group.end() );
+        done.insert( index );
+        reassemble( index );
+    }
+    rebuild_chain( chain );
+    refresh_earthings( chain.file, true );
+    if( Initialized ) { link_overlaps(); }
+}
+
+// cała sieć od nowa: wszystkie wysięgniki (słupy z kilkoma wysięgnikami raz), bramki, łańcuchy z kotwieniami, kotwienia poza
+// łańcuchami, uszynienia. Długo przy dużej scenerii
+void
+catenary_scene_refresh() {
+    std::set<std::size_t> done;
+    for( std::size_t index = 0; index < Suspensions.size(); ++index ) {
+        if( Suspensions[ index ].removed || done.count( index ) ) { continue; }
+        auto const group { Suspensions[ index ].data.has_pole ? pole_group( index ) : std::vector<std::size_t> {} };
+        done.insert( group.begin(), group.end() );
+        reassemble( index );
+    }
+    for( auto &gantry : Gantries ) { if( false == gantry.removed ) { assemble_gantry( gantry ); } }
+    std::set<std::string> files;
+    for( auto &chain : Chains ) {
+        if( chain.removed ) { continue; }
+        rebuild_chain( chain );
+        files.insert( chain.file );
+    }
+    for( auto &anchor : Anchors ) {
+        if( anchor.removed ) { continue; }
+        assemble_anchor( anchor );
+        files.insert( anchor.file );
+    }
+    for( auto const &file : files ) { refresh_earthings( file, true ); }
+    // przęsła naprężenia i skrzyżowania nad rozjazdami (pantograf szuka najniższego przewodu): poza tym tylko przy wczytaniu
+    if( Initialized ) { link_overlaps(); }
+}
+
 std::size_t
 catenary_chain_add( std::string const &File, catenary::chain const &Data ) {
     scene_chain chain;
@@ -10214,7 +10262,7 @@ catenary_chain_update( std::size_t const Index, catenary::chain const &Data ) {
         held.insert( Data.suspensions.begin(), Data.suspensions.end() );
     }
     chain.data = Data;
-    chain.removed = Data.suspensions.size() < 2;
+    chain.removed = Data.too_short();
     chain.swing_temperature = Global.AirTemperature;
     for( auto const &name : held ) {
         if( auto const index { suspension_named( chain.file, name ) }; index < Suspensions.size() ) { reassemble( index ); }
