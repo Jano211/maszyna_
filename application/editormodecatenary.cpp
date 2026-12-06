@@ -3108,6 +3108,10 @@ bool catenary_editor::catenary_drop_spot(std::size_t const Index, double const A
 	auto const *current{catenary_scene_get(Index)};
 	auto const *catalog{catenary_scene_catalog()};
 	auto const *own{current != nullptr && catalog != nullptr && current->has_pole ? catalog->pole(current->pole_type) : nullptr};
+	// the track by the wires found anew (Jan 2026-12-06: on a semi-gantry the remembered place could be by another track - the drop
+	// dragged along the beam kept A and threw the stagger to -1.5 m)
+	if (own != nullptr && false == own->drop.empty())
+		tool.spots.erase(Index);
 	auto const *found{own != nullptr ? catenary_spot_of(Index) : nullptr};
 	glm::dvec3 from, to;
 	if (own == nullptr || own->drop.empty() || found == nullptr || false == catenary_drop_beam(Index, from, to))
