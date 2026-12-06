@@ -16640,8 +16640,8 @@ msgstr "Ten łańcuch idzie przez drugi uchwyt przewodu i drugi uchwyt liny wysi
 msgid "This chain goes through the second contact wire clamp of the cantilever; its messenger: from a messenger only cantilever on this pole, otherwise freely past it"
 msgstr "Ten łańcuch idzie przez drugi uchwyt przewodu wysięgnika; jego lina nośna: z wysięgnika samej liny na tym słupie, a bez niego swobodnie obok"
 
-msgid "A pole placed under the span of a chain (its wire point within 1.5 m of the span, not at its ends) goes into that chain between the two poles; not while a chain is being built (the pole goes on with it)"
-msgstr "Słup postawiony pod przęsłem łańcucha (punkt przewodu do 1,5 m od przęsła, nie przy jego końcach) wchodzi do tego łańcucha między dwa słupy; nie w czasie budowania łańcucha (słup idzie dalej z nim)"
+msgid "A pole placed by the track between two poles of a chain (not at them) goes into that chain between the two, on a gantry too; not while a chain is being built (the pole goes on with it)"
+msgstr "Słup postawiony przy torze między dwoma słupami łańcucha (nie przy samych słupach) wchodzi do tego łańcucha między nie, na bramce też; nie w czasie budowania łańcucha (wtedy słup idzie dalej w nim)"
 
 msgid "Span %s - %s"
 msgstr "Przęsło %s - %s"
@@ -18184,3 +18184,12 @@ msgstr "A = %.2f m, karta %04d"
 
 msgid "Drops the beam isn't over any more, left where they were: %d"
 msgstr "Zwisy, nad którymi nie ma już dźwigara, zostały na miejscu: %d"
+
+msgid "Repair the drops"
+msgstr "Napraw zwisy"
+
+msgid "Drops repaired: %d"
+msgstr "Naprawione zwisy: %d"
+
+msgid "The drops of this gantry, also those which came off it (up to 3 m away), on its beam again: the wires stay by the track, the card and the length of the drop fitted anew, the texture of the gantry"
+msgstr "Zwisy tej bramki, także odklejone (do 3 m), z powrotem na jej dźwigar: druty zostają przy torze, karta i długość zwisu dobrane od nowa, tekstura z bramki"
