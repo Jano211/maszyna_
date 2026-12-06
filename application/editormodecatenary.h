@@ -508,8 +508,6 @@ struct catenary_editor
 	void render_catenary_chain_ui();
 	// the network the PKP PLK papers have at the selected chain (else at the last pole), and the list of a line; true: a network taken
 	bool render_catenary_lines_ui();
-	// the anchors of the chain to its network type, in the undo group Group
-	void catenary_chain_anchors_network(std::size_t Chain, int Group);
 	void catenary_line_find();
 	// the anchors at both ends of the selected chain: add, settings, remove
 	void render_catenary_anchor_ui(std::size_t Chain);
