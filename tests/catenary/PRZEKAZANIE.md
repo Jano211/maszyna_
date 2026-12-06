@@ -1,4 +1,4 @@
-# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 20:00)
+# Sieć trakcyjna w exe MaSzyny: przekazanie (początek 2026-10-11, stan na 2026-12-06 20:45)
 
 Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod. Zasada: wszystko jak w rzeczywistości, chyba że się nie da. Odpowiadać po polsku; gdy czegoś nie wiadomo, pytać Jana, nie zakładać.
 
@@ -8,6 +8,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   giną - każdy czat czyta go na początku, a po każdej zmianie (zrobione, nowa decyzja, nowy model, nowa koncepcja) aktualizuje dokument
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
+
+## START TUTAJ – 2026-12-06 20:45 – sama lina: przęsło z pełnego opisu, kotwienia; w budowie bez łapek (exe NIESPRAWDZONE)
+- Sama lina nośna: nosiciel z `span_body` (wieszaki, naciąg, rozstaw, odciągi jak w całej sieci; bez `parallel`, `rope2` w dół), bo
+  z `carrier_body` lina nie trafiała w uchwyty, a wieszaków nie było (rozstaw 0).
+- Kotwienie w budowie przy samej linie: urządzenie nie zwisa, w kierunku liny (`input.slack` wył.); dźwignia przy samej linie
+  (`tensioner_input::messenger_only`) pochylona o 45° otworem liny w stronę drutów; pracujące - bez łańcucha przewodów jezdnych
+  (izolator, wyrównywacz, uchwyty), końce przewodów policzone.
+- W budowie i przy samej linie bez ramion (łapek) na odciągu pomocniczym - Jan: „wypierdolmy łapki”; uchwyt ramion zostaje.
+  Naddatek linki: pętla na rurze obok 4210 i koniec pionowo w dół.
+- OTWARTE: Jan widzi z linki tylko pół pętli (linka z kauszą i zwisający koniec niewidoczne) - w złożeniu są; czekam na screen.
+  Linka V na wysięgniku zerowym: uchwyt od strony kotwy nie trafia (jakby przepisany z drugiej strony) - czekam na szczegóły.
 
 ## START TUTAJ – 2026-12-06 20:00 – stan rozbiórki „sama lina nośna” (exe NIESPRAWDZONE)
 - Łańcuch / słup `dismantled messenger_only` (stan 5; „messenger” jest słowem kluczowym podwieszenia, stąd nazwa). Przęsło jak przy

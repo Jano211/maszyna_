@@ -288,6 +288,8 @@ struct tensioner_input {
     // urządzenie bez naciągu drutów (rozebrana sieć - zwisa z przegubu, użytkownik 2026-11-28): rolka ruchoma odjeżdża od stałej, aż
     // ramiona zabezpieczenia 4600 się wyprostują - urządzenie wisi w jednej linii; spód ciężarów bez zmian
     bool slack { false };
+    // sama lina nośna (Jan 2026-12-06): przewodów nie ma, dźwignia pochylona o 45 stopni w stronę liny (otwór liny bliżej drutów)
+    bool messenger_only { false };
     double gravity { 0.981 };           // daN/kg
     // konstrukcja: nazwa słupa (dobór uchwytów) i jej grubość od czoła do tyłu (wzdłuż drutów; słup 161x - szerokość wzdłuż toru,
     // przez nią idą śruby uchwytów) na wysokości nad główką; puste = bez uchwytów

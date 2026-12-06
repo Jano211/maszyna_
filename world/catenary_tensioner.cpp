@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <fstream>
 #include <sstream>
 
@@ -1156,6 +1157,17 @@ bool solve_tensioner( tensioner_catalog const &Catalog, tensioner_device const &
             if( length( pull - previous ) < 1e-6 && pass > 0 ) { break; }
         }
     }
+    if( Input.messenger_only ) {
+        // bez przewodów jezdnych nic nie ciągnie dolnego otworu: dźwignia obraca się wokół osi uchwytu, otwór liny w stronę drutów
+        auto const m { sign * ( messengerhole->first - axishole->first ) };
+        auto const turn { m >= 0.0 ? 1.0 : -1.0 };
+        auto const c { std::cos( std::numbers::pi / 4.0 ) };
+        auto const s { std::sin( std::numbers::pi / 4.0 ) };
+        auto const up { upward * c + across * ( s * turn ) };
+        auto const side { across * c - upward * ( s * turn ) };
+        upward = up;
+        across = side;
+    }
     Result.lever_tilt = std::atan2( -pull.z, pull.x );
     {
         auto const from { Result.parts.size() };
@@ -1278,6 +1290,7 @@ bool solve_tensioner( tensioner_catalog const &Catalog, tensioner_device const &
     }
     if( cascade ) { rope_chain( secondhole( *secondmessenger ), Device.messenger2, "messenger2", Result.messenger2_end, lowertarget ); }
     if( false == only || false == onlymessenger ) {
+        auto const contactfrom { Result.parts.size() };
         auto const start { cascade ? secondhole( *secondcontact ) : holepoint( *contacthole ) };
         auto const way { aimed( start, Input.contact_target ) };
         auto const &links { Input.old_contact && false == cascade && false == Device.contact_old.empty() ? Device.contact_old : Device.contact };
@@ -1305,6 +1318,8 @@ bool solve_tensioner( tensioner_catalog const &Catalog, tensioner_device const &
             }
             Result.contact_ends.push_back( { at.x, at.y, at.z } );
         }
+        // sama lina nośna (Jan 2026-12-06): bez izolatora, wyrównywacza i uchwytów przewodów jezdnych (końce zostają policzone)
+        if( Input.messenger_only ) { Result.parts.erase( Result.parts.begin() + static_cast<std::ptrdiff_t>( contactfrom ), Result.parts.end() ); }
     }
 
     // lina: koniec przy rolce stałej (dołem), żyły między rowkami A i B, wolny koniec z rolki stałej w dół
