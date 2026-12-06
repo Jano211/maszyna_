@@ -15,9 +15,10 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   z luzem w dół (Jan: w terenie luźne, żeby nie zrywały się od temperatury, szczególnie rozjazdowe): `kRopeArcLift` -0,35 (0640),
   `kSwitchArcLift` -0,50 (0642 / 0648) - na oko; łącznik 9861-1 (0642) w najniższym miejscu zwisu. Linka zawracająca wychodzi
   z tulei na stałe `kTurnHandle` (wcześniej do 0,5 m - wielkie pętle), łuk w górę maleje o tyle, o ile linka schodzi.
-- Lina uszynienia: z zacisku uchwytu (6120 / 6130 / zwis) prosto `kRopeStraight` 0,25 m wzdłuż osi zacisku (ZAŁOŻENIE: wzdłuż toru),
-  potem parabola (`earthing_rope_points`); przyłącze 13-0885 i linka odgromnika siadają na tej samej łamanej (`rope_point_at`).
-  Linki z tulei zacisków na linach (5630 przyłącza, uchwyt odgromnika) wychodzą prosto `kCordStraight` 0,15 m.
+- Linki sztywne: z końcówek 6160 / 6161 (przyłącze 13-0885 na wierzchu słupa, zwiernik) i z tulei zacisków na linach (5630 przyłącza,
+  uchwyt odgromnika) najpierw prosto `kCordStraight` 0,15 m, potem łuk. Lina uszynienia z uchwytów 6120 / 6130 - bez zmian (Jan 13:56:
+  chodziło o końcówki, nie o uchwyty; `earthing_rope_points` umie prosty odcinek wzdłuż osi, wołana bez osi). Przyłącze 13-0885 i linka
+  odgromnika siadają na łamanej liny tak, jak ją rysuje przęsło (`rope_point_at`).
 - 6830 przy zwierniku: zero modelu na rogu tylnej ściany (model obejmuje róg; strona - od liny), przewód w punkcie "wire".
 - Uszynienie indywidualne - ODŁOŻONE (Jan 13:44: nie teraz, modele). Ustalone: opcja słupa, wyklucza sekcję uszynienia grupowego;
   najpierw stalowe (karty 0861-0868, KATALOG 2 s. 102-109: 5670-1 przy fundamencie, pręt 5840 / kabel 5860 pod ziemią, 5680 na

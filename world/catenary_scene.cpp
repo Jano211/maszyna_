@@ -7624,6 +7624,9 @@ struct earthing_limiter_input {
     glm::dvec3 rope_end;
     bool distant;
 };
+// linka z tulei zacisku na linie / przewodzie i z końcówek 6160 / 6161 wychodzi prosto tyle m, zanim zacznie się łuk (Jan 2026-12-06: łukowała się zaraz
+// za zaciskiem, a jest sztywna; na oko - ZAŁOŻENIE)
+double constexpr kCordStraight { 0.15 };
 double constexpr kLimiterBelow { 1.00 };
 double constexpr kLimiterOut { 0.12 };
 double constexpr kLimiterCable { 0.006 };
@@ -7712,7 +7715,7 @@ earthing_limiter( earthing_limiter_input const &Input, std::vector<catenary::can
     auto const corner = [ & ]( double const Height ) {
         return place.origin + out * ( 0.5 * across( Height ) ) + side * ( 0.5 * along( Height ) ) + up * Height; };
     auto const lane = [ & ]( double const Height ) { return corner( Height ) + x * wire.x + y * wire.y; };
-    std::vector<glm::dvec3> path { cable, lane( height - 0.35 ) };
+    std::vector<glm::dvec3> path { cable, cable - up * kCordStraight, lane( height - 0.35 ) };
     for( int k = 0; k < kLimiterClips; ++k ) {
         auto const at { height - 0.5 - k * 1.0 };
         if( at < 0.3 ) { break; }
@@ -7970,13 +7973,9 @@ line_point_near( std::string const &File, std::string const &Name, glm::dvec3 co
     return false;
 }
 
-// lina uszynienia od A do B: z zacisku uchwytu na słupie (oś zacisku AxisA / AxisB, zero - bez zacisku, np. kotwienie) wychodzi
-// prosto kRopeStraight wzdłuż jego osi, dalej zwisa parabolą (Jan 2026-12-06: lina jest sztywna, a łukowała się od razu przy
-// zaciskach - najbardziej na 6130, gdzie lina idzie do sąsiedniego słupu pod kątem). Długość prostego odcinka na oko (ZAŁOŻENIE)
+// lina uszynienia od A do B parabolą ze zwisem; z osią AxisA / AxisB (niezerową) wychodzi najpierw kRopeStraight prosto wzdłuż niej.
+// Na razie wołana bez osi (Jan 2026-12-06: prosto miały wychodzić linki z końcówek 6160 / 6161, nie lina z uchwytów 6120 / 6130)
 double constexpr kRopeStraight { 0.25 };
-// linka z tulei zacisku na linie / przewodzie wychodzi prosto tyle m, zanim zacznie się łuk (Jan 2026-12-06: łukowała się zaraz
-// za zaciskiem, a jest sztywna; na oko - ZAŁOŻENIE)
-double constexpr kCordStraight { 0.15 };
 
 std::vector<glm::dvec3>
 earthing_rope_points( glm::dvec3 const &A, glm::dvec3 const &AxisA, glm::dvec3 const &B, glm::dvec3 const &AxisB, catenary::earthing_line const *line ) {
@@ -8162,14 +8161,6 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 if( line != nullptr && line->feeder ) { feeder_anchor_tail( tail, line_radius( line ), Solid, feeder_lug( line->name ) ); }
             }
         };
-        // oś zacisku liny w uchwycie słupa Pole (6120 / 6130 / zwis): wzdłuż toru w układzie słupa (ZAŁOŻENIE: zacisk ułożony wzdłuż toru);
-        // kotwienie końca sekcji albo słup bez uchwytu - zero (bez prostego odcinka)
-        auto const clamp_axis = [ & ]( std::size_t const Pole ) {
-            if( earthing.anchored.count( Pole ) ) { return glm::dvec3 { 0.0 }; }
-            earthing_place place;
-            if( false == earthing_place_at( earthing, Pole, place ) ) { return glm::dvec3 { 0.0 }; }
-            return glm::dvec3 { -std::cos( place.heading ), 0.0, std::sin( place.heading ) };
-        };
         // przyłącze 13-0885 słupa Pole: od zacisku na linie (Path - łamana liny od tego słupa) do końcówki na konstrukcji
         auto const jumper = [ & ]( std::size_t const Pole, std::vector<glm::dvec3> const &Path ) {
             auto const *line { earthing_line_of( earthing ) };
@@ -8223,8 +8214,9 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                     return At + xlug * -point.x + ylug * point.z + up * point.y;
                 };
                 lugbarrel = { read( "wire_start", place.lug ), read( "wire_end", place.lug ) };
-                end = lugbarrel[ 0 ];
                 entry = lugbarrel[ 1 ] - lugbarrel[ 0 ];
+                // linka jest sztywna: przed tuleją końcówki 6160 / 6161 kawałek prosto w jej osi, dopiero dalej łuk (Jan 2026-12-06)
+                end = glm::length( entry ) > 1e-6 ? lugbarrel[ 0 ] - glm::normalize( entry ) * kCordStraight : lugbarrel[ 0 ];
                 Clamps->push_back( { lugpart, place.lug, xlug, false } );
             }
             // łuk jak na zdjęciu: z zacisku w górę i lekko do słupa, nad wysięgnikiem, potem prawie pionowo w dół w wierzch słupa
@@ -8240,7 +8232,10 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
                 auto const t { step / 16.0 }, u { 1.0 - t };
                 points.push_back( control[ 0 ] * ( u * u * u ) + control[ 1 ] * ( 3.0 * u * u * t ) + control[ 2 ] * ( 3.0 * u * t * t ) + control[ 3 ] * ( t * t * t ) );
             }
-            if( glm::length( entry ) > 1e-6 ) { points.push_back( lugbarrel[ 1 ] ); }
+            if( glm::length( entry ) > 1e-6 ) {
+                points.push_back( lugbarrel[ 0 ] );
+                points.push_back( lugbarrel[ 1 ] );
+            }
             add_tube( Solid, points, 0.5 * line->jumper_diameter );
         };
         // odgromnik na słupie (użytkownik 2026-11-21): linka z przyłącza wire_1 (najpierw w kierunku wire_1_end) łukiem do liny
@@ -8291,7 +8286,7 @@ earthing_rope( scene_chain const &Chain, std::size_t const Span, std::array<std:
             glm::dvec3 first, second;
             if( point( poles[ k ], first ) && point( poles[ k + 1 ], second ) ) {
                 auto const *line { earthing_line_of( earthing ) };
-                auto const forward { earthing_rope_points( first, clamp_axis( poles[ k ] ), second, clamp_axis( poles[ k + 1 ] ), line ) };
+                auto const forward { earthing_rope_points( first, glm::dvec3 { 0.0 }, second, glm::dvec3 { 0.0 }, line ) };
                 if( forward.size() >= 2 ) { add_tube( Solid, forward, line != nullptr ? 0.5 * line->diameter : kEarthingRadius ); }
                 std::vector<glm::dvec3> const backward( forward.rbegin(), forward.rend() );
                 // przyłącza: każdego słupa w przęśle za nim, ostatniego - w przęśle przed nim (po linie tak, jak ją rysuje przęsło)
