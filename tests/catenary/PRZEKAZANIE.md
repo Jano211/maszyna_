@@ -9,6 +9,17 @@ Ten plik jest dla Claude'a w nowym czacie. Jan robi modele 3D, Claude pisze kod.
   i odświeża STAN.md (eksport markdown) w tym samym commicie co kod.
 - Jan 22:16: NAJPÓŹNIEJ przy każdym przekazaniu (zrzutce na nowy czat) dokument i STAN.md muszą być zaktualizowane - bez wyjątków.
 
+## START TUTAJ – 2026-12-07 23:15 – PR #703 do stagingu kolegów, poprawki po recenzji (exe NIESPRAWDZONE)
+
+- Cała `stabilna` poszła jednym commitem jako PR #703 (gałąź `siec-pr` na forku, bez tests/catenary, notatek i foreign_sources.txt). Poprawki do
+  PR: zwykłe commity na `siec-pr`, PR odświeża się sam. Opisy i commity tam po angielsku. Nie wciągać `siec-pr` hurtem do gałęzi roboczych.
+- Błąd znaleziony w recenzji (poprawiony tu, na `stabilna` i `siec-pr`): przy każdym podejściu kamery bryły przęsła dokładały nowe fragmenty do
+  banku (pamięć rosła); teraz `solid_bank` trzyma fragmenty i wypełnia je na nowo (`fill_chunk`). Sceneria bez nowej sieci nie liczy
+  przęseł co klatkę w `catenary_power_scene.cpp`. GeoTIFF: limit rozmiaru (tylko `stabilna` i `siec-pr`).
+- Na `stabilna` i `siec-pr` niebo widmowe, wiatr z pogody i iskrzenie są domyślnie WYŁĄCZONE (eu07.ini: `gfx.atmosphere.spectral yes`,
+  `weatherwind yes`, `catenary.arcing yes`). Na `siec-gl46` bez zmian.
+- Paczka na SVN: pustych punktów w modelach NIE wycinać – exe czyta część z nich w grze (CatenaryFittings.point).
+
 ## START TUTAJ – 2026-12-06 19:15 – We na płaskowniku i nad ukośnikiem, linka V przy samej linie, uwagi Iet-107, numery słupów (exe NIESPRAWDZONE)
 (Uwaga: godziny wpisów niżej z 6.12 po 19:00 są zawyżone - zegar tamtego czatu.)
 - Wskaźnik We: płaskownik 20 x 2 mm (część solvera "sign_bar" bez modelu, bryła `sign_bar_solid` w stali przęsła) od ucha dolnego do
