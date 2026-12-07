@@ -17,4 +17,5 @@ public:
     std::string asParallel;
     TTraction *hvParallel { nullptr };
     std::string const &name() const { return m_name; }
+    template<class Vertices> void sway_vertices( Vertices &, bool ) const {} // wiatr na drutach: w testach nie wieje
 };

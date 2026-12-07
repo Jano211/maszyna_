@@ -19,6 +19,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace
@@ -278,7 +279,7 @@ TEST_CASE("trees: the text model has every level of detail and drops the leaves 
 	                 {
 		                 auto const tree{tree_of(Species, 1, 0.f)};
 		                 auto const skeleton{trees::grow(Species, tree)};
-		                 std::vector<trees::tree_mesh> const levels{trees::build_mesh(skeleton, Species, tree, 0), trees::build_mesh(skeleton, Species, tree, 1)};
+		                 std::vector const levels{trees::build_mesh(skeleton, Species, tree, 0), trees::build_mesh(skeleton, Species, tree, 1)};
 		                 std::ostringstream out;
 		                 trees::export_settings settings;
 		                 settings.time = Time;
@@ -706,7 +707,7 @@ TEST_CASE("treegenx: a variant is looked at once a scenery, whether its model is
 	int asked{0};
 	int told{0};
 	std::string made_as;
-	trees::session_models::maker const make{[&asked, &made_as](trees::variant const &Variant, std::string const &Made, std::string &Error)
+	trees::session_models::maker const make{[&asked, &made_as](trees::variant const &Variant, std::string_view const Made, std::string &Error)
 	                                        {
 		                                        ++asked;
 		                                        if (Variant.species == "brak")
@@ -799,7 +800,7 @@ TEST_CASE("treegenx: the sky occlusion takes a level of a tree which isn't its n
 	float farthest{0.f};
 	std::size_t taken{0};
 	std::size_t nearest{0};
-	std::set<std::string> levels_taken;
+	std::set<std::string, std::less<>> levels_taken;
 	while (std::getline(file, line))
 	{
 		if (line.starts_with("Name: "))

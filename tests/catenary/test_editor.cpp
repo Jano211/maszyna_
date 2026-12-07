@@ -2387,7 +2387,7 @@ int main( int, char *argv[] ) {
         catenary::anchor rope, wires;
         rope.name = "k1"; rope.device = "0405"; rope.network = "C120-2C"; rope.pole_type = "1611-11";
         rope.pole[ 0 ] = -2.4; rope.pole[ 1 ] = 0.2; rope.pole[ 2 ] = 184.0;
-        std::copy( std::begin( c.at ), std::end( c.at ), rope.toward );
+        std::copy( std::begin( c.at ), std::end( c.at ), rope.toward.begin() );
         wires = rope;
         wires.name = "k2"; wires.device = "0404"; wires.pole[ 2 ] = 190.0;
         catenary::chain line;

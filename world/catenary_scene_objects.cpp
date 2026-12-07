@@ -200,6 +200,7 @@ catenary_span_reload( TTraction *Span, std::string const &Name, std::string cons
     }
     gfx::vertex_array vertices;
     if( false == catenary_span_lines( *Span, vertices ) ) { return false; }
+    Span->sway_vertices( vertices, true );
     gfx::userdata_array userdata;
     GfxRenderer->Replace( vertices, userdata, Span->m_geometry, GL_LINES );
     // sąsiedzi: wspólna linka Y i końce zależą od tego przęsła
@@ -215,12 +216,11 @@ catenary_span_delete( TTraction *Span ) {
     catenary_power_changed();
     // sąsiednie przęsła tracą połączenie z tym, a z nim np. wspólną linkę Y: ich linie i bryły od nowa
     std::vector<TTraction *> neighbours;
-    for( int end = 0; end < 2; ++end ) {
-        auto *neighbour { Span->hvNext[ end ] };
+    for( auto *neighbour : Span->hvNext ) {
         if( neighbour == nullptr ) { continue; }
-        for( int other = 0; other < 2; ++other ) {
-            if( neighbour->hvNext[ other ] == Span ) {
-                neighbour->hvNext[ other ] = nullptr;
+        for( auto *&next : neighbour->hvNext ) {
+            if( next == Span ) {
+                next = nullptr;
                 neighbour->iLast = 1;
             }
         }
