@@ -439,8 +439,8 @@ int main( int argc, char **argv ) {
         catenary::solve_tensioner( catalog, *device, input, level );
         input.aimed = true;
         double const messenger[ 3 ] { 60.0, 1.5, 8.2 }, contact[ 3 ] { 60.0, -0.3, 5.0 };
-        std::copy( messenger, messenger + 3, input.messenger_target );
-        std::copy( contact, contact + 3, input.contact_target );
+        std::copy( messenger, messenger + 3, input.messenger_target.begin() );
+        std::copy( contact, contact + 3, input.contact_target.begin() );
         catenary::solve_tensioner( catalog, *device, input, aimed );
         auto const along = [ & ]( std::string const &Role, double const *Target ) {
             catenary::tensioner_placement const *first { nullptr };
@@ -497,8 +497,8 @@ int main( int argc, char **argv ) {
             catenary::tensioner_input typical { input };
             typical.type = type.code;
             double const tm[ 3 ] { 50.0, 0.0, 7.20 }, tc[ 3 ] { 50.0, 0.0, 5.60 };
-            std::copy( tm, tm + 3, typical.messenger_target );
-            std::copy( tc, tc + 3, typical.contact_target );
+            std::copy( tm, tm + 3, typical.messenger_target.begin() );
+            std::copy( tc, tc + 3, typical.contact_target.begin() );
             catenary::tensioner_result result;
             catenary::solve_tensioner( catalog, *device, typical, result );
             std::printf( "      typ %d: dzwignia odchylona o %.2f st.\n", type.code, result.lever_tilt * 180.0 / 3.14159265358979 );
@@ -621,8 +621,8 @@ int main( int argc, char **argv ) {
             input.temperature = 10.0;
             input.aimed = true;
             double const rope[ 3 ] { 30.0, 0.5, 8.4 }, wire[ 3 ] { 30.0, 0.5, 6.6 };
-            std::copy( rope, rope + 3, input.messenger_target );
-            std::copy( wire, wire + 3, input.contact_target );
+            std::copy( rope, rope + 3, input.messenger_target.begin() );
+            std::copy( wire, wire + 3, input.contact_target.begin() );
             catenary::tensioner_result aimed;
             good = good && catenary::solve_tensioner( catalog, *twin, input, aimed ) && aimed.warnings.empty() && std::abs( aimed.lever_tilt ) > 1e-3 && aimed.messenger2_end[ 2 ] > 6.7;
             check( good, "2x2 typ 32: stos na precie od -25 do +40 °C (750 m), lancuchy do podwieszenia nad urzadzeniem bez uwag" );
@@ -824,8 +824,8 @@ int main( int argc, char **argv ) {
             input.messengers = item.messengers;
             input.aimed = true;
             double const rope[ 3 ] { 40.0, 0.3, 7.30 }, wire[ 3 ] { 40.0, 0.3, 5.60 };
-            std::copy( rope, rope + 3, input.messenger_target );
-            std::copy( wire, wire + 3, input.contact_target );
+            std::copy( rope, rope + 3, input.messenger_target.begin() );
+            std::copy( wire, wire + 3, input.contact_target.begin() );
             catenary::tensioner_result result;
             auto const solved { catenary::solve_tensioner( catalog, *fixed, input, result ) };
             std::map<std::string, int> counted;
@@ -848,8 +848,8 @@ int main( int argc, char **argv ) {
         input.pole = "1611-11";
         input.aimed = true;
         double const rope[ 3 ] { 40.0, 0.3, -1.20 }, wire[ 3 ] { 40.0, 0.3, -2.90 };
-        std::copy( rope, rope + 3, input.messenger_target );
-        std::copy( wire, wire + 3, input.contact_target );
+        std::copy( rope, rope + 3, input.messenger_target.begin() );
+        std::copy( wire, wire + 3, input.contact_target.begin() );
         catenary::tensioner_result result;
         auto const solved { fixed != nullptr && catenary::solve_tensioner( catalog, *fixed, input, result ) };
         std::map<std::string, int> counted;
@@ -891,8 +891,8 @@ int main( int argc, char **argv ) {
             input.messengers = item.messengers;
             input.aimed = true;
             double const rope[ 3 ] { 40.0, 0.3, 7.30 }, wire[ 3 ] { 40.0, 0.3, 5.60 };
-            std::copy( rope, rope + 3, input.messenger_target );
-            std::copy( wire, wire + 3, input.contact_target );
+            std::copy( rope, rope + 3, input.messenger_target.begin() );
+            std::copy( wire, wire + 3, input.contact_target.begin() );
             catenary::tensioner_result result;
             auto const solved { catenary::solve_tensioner( catalog, *fixed, input, result ) };
             std::map<std::string, int> counted;

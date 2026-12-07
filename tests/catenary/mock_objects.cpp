@@ -6,6 +6,7 @@
 #include "world/catenary_span.h"
 #include "simulation/simulation.h"
 #include <string>
+#include <string_view>
 #include <vector>
 int mock_deleted_parts { 0 };
 int mock_deleted_spans { 0 };
@@ -30,9 +31,9 @@ void catenary_part_place( TAnimModel *Model, glm::dvec3 const &Location, glm::dv
     }
 }
 void catenary_part_creak( int, glm::dvec3 const &, float ) { ++mock_creaks; }
-TTraction *catenary_span_create( std::string const &Name, double, double, std::string const &Body, bool ) {
+TTraction *catenary_span_create( std::string_view Name, double, double, std::string const &Body, bool ) {
     mock_span_bodies.push_back( Body );
-    mock_span_names.push_back( Name );
+    mock_span_names.emplace_back( Name );
     auto *span { new TTraction() };
     span->m_name = Name;
     // jak TTraction::Load: druga linia treści to punkty przewodu (koniec 1, koniec 2), "parallel <nazwa>" - bieżnia wspólna
