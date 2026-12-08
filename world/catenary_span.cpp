@@ -987,7 +987,7 @@ contact_wear( TTraction const &Traction ) {
 
 // bryły przęsła do oglądania z bliska; tworzone, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
 catenary_solid
-catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
+catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera, bool const Iced ) {
 
     if( definition( Traction ) == nullptr ) { return {}; }
     // on a curved body the solids aren't made yet: they're laid out from the points in the world with +y as up, and so would stand
@@ -1007,7 +1007,7 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera ) {
     auto const releasedistance { loaddistance * 1.25 + 10.0 };
 
     // przewód profilowany (Jan 2026-12-03, "gfx.catenary.profiled_wire" w eu07.ini): z bliska, dalej sześciokąt; z zapasem przy zmianie
-    auto const profiled { profile_wanted( span.solidprofiled, distance ) };
+    auto const profiled { false == Iced && profile_wanted( span.solidprofiled, distance ) };
     // osprzęt z modeli (uchwyty wieszaków): LOD wg odległości; -1, gdy modeli nie ma (bryły zastępcze). Źródło modeli rejestruje się
     // przy pierwszej bryle (w exe world/catenary_fittings.cpp, w testach atrapa)
     static bool const registered { ( catenary_fittings_register(), true ) };

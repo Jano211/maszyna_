@@ -76,7 +76,7 @@ Kolumna „exe”: OK = Jan widział w symulatorze, NS = w kodzie, niesprawdzone
 7. Zespoły specjalne: 0565, 0331 / 0333, J-250, 7510.
 8. Stara norma: 0601, ESN 2130, 150x/160x, mocowania kotwień wyk. 1–3.
 9. Tereny górnicze (po modelach).
-10. Przed merge do mastera: czyszczenie imion i ścieżek, `weatherwind` domyślnie wyłączony, decyzja o notatkach, paczka wydania bez punktów.
+10. Przed merge do mastera: czyszczenie imion i ścieżek, decyzja o notatkach, paczka wydania bez punktów.
 
 Po sieci: linie WN / SN / nN.
 

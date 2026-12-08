@@ -83,7 +83,8 @@ struct catenary_solid {
     int textured_material { 0 };
 };
 // bryły tworzone są, gdy kamera jest blisko przęsła, i zwalniane, gdy się oddali
-catenary_solid catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera );
+// Iced: lód na drutach - przewód jezdny sześciokątem zamiast profilu (lód zalepia rowki, a pogrubianie rozsuwałoby ścianki profilu)
+catenary_solid catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera, bool Iced = false );
 // przęsło po zmianie sąsiadów (np. w edytorze): linie liczone od nowa, bryły zrobią się od nowa
 void catenary_span_refresh( TTraction &Traction );
 // zwalnia linie i bryły przęsła przed jego usunięciem

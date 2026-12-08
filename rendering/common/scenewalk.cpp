@@ -3000,7 +3000,7 @@ void scene_walk::Render_Alpha(TTraction *Traction)
 
 	// up close a span drawn by the type of the catenary has solids: the wires and ropes in their real thickness and the fittings.
 	// then the lines aren't drawn - by themselves they'd show wherever they don't lie inside the solids (Jan 2026-11-06: lines by the Y)
-	auto const solid{catenary_span_solid(*Traction, Global.pCamera.Pos)};
+	auto const solid{catenary_span_solid(*Traction, Global.pCamera.Pos, wireice.thickness > 0.f)};
 
 	if (m_renderpass.draw_mode == rendermode::shadows)
 	{

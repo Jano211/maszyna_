@@ -24,6 +24,14 @@ int main() {
     std::printf( "  oblodzenie: -3 C mgla %.2f, -3 C sucho %.2f, -25 C sucho %.2f\n", foggy, dry, cold );
     check( foggy > 0.9f && dry > 0.2f && dry < 0.4f && cold < dry, "-3 C we mgle najwiecej, sucho mniej, silny mroz jeszcze mniej" );
 
+    // lód na drutach z pogody symulatora: on, a nie zgadywanie z temperatury i mgły; -1 - z powrotem zgadywanie
+    catenary_arcing::wire_ice( 0.0 );
+    auto const bare { catenary_arcing::icing() };
+    catenary_arcing::wire_ice( 0.002 );
+    auto const iced { catenary_arcing::icing() };
+    catenary_arcing::wire_ice( -1.0 );
+    check( bare == 0.f && iced > 0.4f && iced < 0.6f && catenary_arcing::icing() == cold, "lod z pogody symulatora" );
+
     // jazda 30 m/s pod oblodzonym przewodem, 600 A, 10 s: łuki i iskry; na postoju nic
     TTraction a, b;
     a.asPowerSupplyName = "pwr01"; b.asPowerSupplyName = "pwr01";
