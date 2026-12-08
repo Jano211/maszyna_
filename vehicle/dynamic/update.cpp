@@ -886,8 +886,12 @@ TDynamicObject::pantograph_arcing( TAnimPant &Pantograph, int const Index, doubl
      && Difference < 0.01
      && false == Icebreak
      && ( Index == 0 ? physics->pantographCircuit.FrontVoltage() : physics->pantographCircuit.RearVoltage() ) > 0.0 };
+    // the pantographs are joined on the roof: with the other one on the wire there is nothing to charge at a touch, and it takes the
+    // current over as this one leaves the wire
+    auto const *other { Index < 2 && iAnimType[ ANIM_PANTS ] > 1 ? pants[ 1 - Index ].fParamPants : nullptr };
+    auto const joined { other != nullptr && other->ArcContact };
     float started { 0.f };
-    if( touching && false == Pantograph.ArcContact && Pantograph.ArcKnown ) {
+    if( touching && false == joined && false == Pantograph.ArcContact && Pantograph.ArcKnown ) {
         // pierwsze dotknięcie: przewód naładowuje to, co za pantografem (przy otwartym wyłączniku tylko odgromnik i woltomierz -
         // ledwo widoczny błysk; pojazd z falownikami ładuje filtr wejściowy - wyraźny); lód na przewodzie albo szron na ślizgu
         // (zimny start) - mocniej
@@ -900,7 +904,9 @@ TDynamicObject::pantograph_arcing( TAnimPant &Pantograph, int const Index, doubl
     }
     else if( Pantograph.ArcContact ) {
         // ślizg zszedł z przewodu: łuk, gdy coś pobierało prąd
-        started = catenary_arcing::release( &Pantograph, point, glm::dvec3 { 0.0 }, Pantograph.ArcCurrent );
+        if( false == joined ) {
+            started = catenary_arcing::release( &Pantograph, point, glm::dvec3 { 0.0 }, Pantograph.ArcCurrent );
+        }
         Pantograph.ArcCurrent = 0.0;
     }
     Pantograph.ArcContact = touching;

@@ -159,7 +159,8 @@ double vehicle_length( std::string const &Folder, std::string const &Type ) {
 }
 
 // with world.regions the statement of a catenary stays with the whole package, loaded at the start and never let go of, rather than
-// going into the region of the first thing it made: its spans reach over many regions, and the catenary keeps their addresses
+// going into the region of the first thing it made: its spans reach over many regions, and the catenary keeps their addresses.
+// splitting it by the regions is left to whoever needs it: the chains, the anchors and the power circuit cross their edges
 void package_wide_catenary() {
     simulation::Region->take_insert();
 }
