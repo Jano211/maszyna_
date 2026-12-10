@@ -106,7 +106,13 @@ void physics::Vehicle::OilPumpCheck(double const Timestep)
 
 	auto const minpressure{OilPump.pressure_minimum > 0.f ? OilPump.pressure_minimum : 0.15f}; // arbitrary fallback value
 
-	if (enrot > 0.1)
+	if (DieselModelActive() && dieselModel.HasOil())
+	{
+		// the pump driven by the engine (physics/components/dieselmodel.h), the auxiliary one helping while it runs
+		auto const auxiliary{true == OilPump.is_active ? std::min(minpressure + 0.1f, OilPump.pressure_maximum) : 0.f};
+		OilPump.pressure_target = std::max(static_cast<float>(dieselModel.OilPressure()), auxiliary) * OilPump.resource_amount;
+	}
+	else if (enrot > 0.1)
 	{
 		OilPump.pressure_target = std::lerp( minpressure, OilPump.pressure_maximum, static_cast<float>( EngineRPMRatio() ) ) * OilPump.resource_amount;
 	}
@@ -350,7 +356,7 @@ double physics::Vehicle::DieselElectricTargetRevolutions()
 	if (EIMCtrlType > 0) // sterowanie cyfrowe
 		tmp = (DElist[0].RPM + (DElist[MainCtrlPosNo].RPM - DElist[0].RPM) * std::max(0.0, eimicReal)) / 60.0;
 	else
-		tmp = DElist[protection.PressureSwitchTripped() || dieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].RPM / 60.0;
+		tmp = DElist[protection.PressureSwitchTripped() || DieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].RPM / 60.0;
 
 	if (true == trainHeating.IsAllowed() && trainHeating.config.power > 0 && trainHeating.config.engineRpm > 0)
 	{
@@ -373,7 +379,7 @@ double physics::Vehicle::dieselElectricTargetPower() const
 	}
 	else
 	{
-		power = DElist[protection.PressureSwitchTripped() || dieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].GenPower;
+		power = DElist[protection.PressureSwitchTripped() || DieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].GenPower;
 	}
 	if (true == trainHeating.IsOn())
 	{
@@ -390,7 +396,7 @@ bool physics::Vehicle::DieselModelActive() const
 // the emergency contactor of the engine of the DieselModel: section (PRACA-BIEG JAŁOWY of the ST43): the alerter braking, the
 // cooling water over its highest temperature or the overcurrent relay set the engine to idling, as the low pressure of the
 // brake pipe does on every diesel-electric
-bool physics::Vehicle::dieselModelIdles() const
+bool physics::Vehicle::DieselModelIdles() const
 {
 	return DieselModelActive() && (SecuritySystem.is_braking() || diesel.heat.water.is_hot || FuseFlag);
 }
@@ -923,7 +929,8 @@ bool physics::Vehicle::dizel_StartupCheck()
 		diesel.startupRequested = false;
 	}
 	// test the oil pump
-	if (false == OilPump.is_active || OilPump.pressure < OilPump.pressure_minimum)
+	auto const startpressure{(DieselModelActive() && dieselModel.config.oilStartPressure > 0.0 ? static_cast<float>(dieselModel.config.oilStartPressure) : OilPump.pressure_minimum)};
+	if (false == OilPump.is_active || OilPump.pressure < startpressure)
 	{
 		engineisready = false;
 		if (OilPump.start_type == start_t::manual)
@@ -979,6 +986,13 @@ bool physics::Vehicle::dizel_Update(double dt)
 	}
 
 	diesel.spinningUp = diesel.spinningUp && lineBreaker.IsClosed() && enrot < 0.95 * (EngineType == TEngineType::DieselEngine ? diesel.minRevolutions : DElist[0].RPM / 60.0);
+
+	if (true == lineBreaker.IsClosed() && false == diesel.spinningUp && DieselModelActive() && OilPump.pressure < dieselModel.config.oilTripPressure)
+	{
+		// the oil pressure switch of the DieselModel: engine stops it
+		WriteLog(std::format("{}: the oil pressure ({:.3f} MPa) fell under the pressure switch, the engine stops", Name, OilPump.pressure));
+		MainSwitch(false, MainSwitchRange());
+	}
 
 	if (true == lineBreaker.IsClosed() && false == FuelPump.is_active)
 	{

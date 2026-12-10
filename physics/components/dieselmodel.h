@@ -64,6 +64,14 @@ class DieselModel
 		double rackMax{1.1}; // the rack's stop, of the fill at the nominal power
 		double excitationRate{0.5}; // the load regulator runs over its whole range in 1/rate seconds at a full rack error
 		double starterMoment{0.0}; // of the main generator turning the engine from rest [N m]; 0, worked out from the power
+		// the oil: the pressures of the pump driven by the engine with the oil at 70 °C [MPa]; 0, the oil isn't modelled
+		double oilPressure{0.0}; // at the nominal revolutions
+		double oilIdlePressure{0.0}; // at the idle revolutions
+		double oilTripPressure{0.0}; // the pressure switch stops the running engine under it
+		double oilStartPressure{0.0}; // the engine starts only over it
+		double oilCapacity{0.0}; // of the sump [l]
+		double oilMinimum{0.0}; // the pump draws air under this much oil [l]; 0, at 60 % of the capacity (estimated)
+		double oilConsumption{0.0}; // burnt at the nominal power [g/kWh]
 	};
 	Config config;
 
@@ -100,6 +108,12 @@ class DieselModel
 	double Excitation() const { return excitation; }
 	// the power the main generator may give the traction motors now [kW]
 	double GeneratorPowerLimit(double TargetPower) const { return excitation * TargetPower; }
+	// whether the definition gives the oil
+	bool HasOil() const { return config.oilPressure > 0.0 && config.oilIdlePressure > 0.0 && config.oilCapacity > 0.0; }
+	// the pressure the pump driven by the engine gives [MPa]
+	double OilPressure() const { return oilPressure; }
+	// the oil in the sump [l]
+	double OilVolume() const { return oilVolume; }
 	// the soot of the exhaust, 0 (clear) .. 1 (black)
 	double Soot() const { return soot; }
 	// the flow of the exhaust against the one at the nominal power
@@ -122,6 +136,7 @@ class DieselModel
 	double ExhaustFlowOf(Charge const &Fuel, double Ambient) const;
 	void UpdateGovernor(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
 	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
+	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
 
 	// worked out by Setup() from the definition
 	double displacement{0.0}; // of the engine [m3]
@@ -143,6 +158,8 @@ class DieselModel
 	double excitation{0.0};
 	double soot{0.0};
 	double exhaustFlow{0.0}; // leaving the stack [m3/s]
+	double oilPressure{0.0};
+	double oilVolume{0.0};
 	bool overspeedTripped{false};
 };
 

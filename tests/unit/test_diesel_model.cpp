@@ -31,6 +31,13 @@ physics::DieselModel st43()
 	config.boostPressure = 1.08; // 1.1 kG/cm2
 	config.exhaustTemperature = 475.0;
 	config.auxiliaryPower = 103.0; // 140 KM
+	// p. 70-78: 3.8 and 2.3 kG/cm2 at 750 and 350 rpm with the oil at 70 °C, the switch at 0.85, 840 l, at most 2 g/KMh
+	config.oilPressure = 0.373;
+	config.oilIdlePressure = 0.226;
+	config.oilTripPressure = 0.083;
+	config.oilStartPressure = 0.113;
+	config.oilCapacity = 840.0;
+	config.oilConsumption = 2.7;
 	engine.Setup();
 	return engine;
 }
@@ -139,4 +146,26 @@ TEST_CASE("diesel model: the same steps give the same engine")
 	second.For(20.0, nominal, 1545.0);
 	CHECK(first.revolutions == second.revolutions);
 	CHECK(first.engine.Boost() == second.engine.Boost());
+}
+
+TEST_CASE("diesel model: the oil pressure follows the revolutions and the viscosity of the oil")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	CHECK(run.engine.OilPressure() == doctest::Approx(0.226).epsilon(0.02));
+	run.For(120.0, nominal, 1545.0);
+	CHECK(run.engine.OilPressure() == doctest::Approx(0.373).epsilon(0.03));
+	// burning its oil at full power
+	CHECK(run.engine.OilVolume() < 840.0);
+	CHECK(run.engine.OilVolume() > 839.0);
+
+	// cold, thick oil holds a higher pressure at idle
+	physics::DieselModel cold{st43()};
+	physics::DieselModelInputs inputs;
+	inputs.revolutions = idle;
+	inputs.targetRevolutions = idle;
+	inputs.fuel = true;
+	inputs.oilTemperature = 30.0;
+	cold.Update(inputs, step);
+	CHECK(cold.OilPressure() > 0.3);
 }

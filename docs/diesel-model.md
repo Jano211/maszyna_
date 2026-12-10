@@ -28,6 +28,9 @@ It works only for a vehicle whose `.fiz` has the `DieselModel:` section, and onl
 - **Load regulator.** It turns the excitation of the main generator down while the governor asks for more fuel than the
   engine is to burn for the power of the controller position at its revolutions, and up while it asks for less. So the
   generator takes the load only as the engine runs up, and less of it while the limiter holds the rack back.
+- **Oil.** The pump driven by the engine gives its pressure by the revolutions and the viscosity of the oil (thicker
+  cold); short of oil it draws air. The pressure switch stops the running engine under `OilTripPressure`, the engine
+  starts only over `OilStartPressure`; the engine burns its oil by its work.
 - **Overspeed.** Over `OverspeedRPM` the safety switch cuts the fuel until it's set back.
 - **Emergency idling.** The alerter braking, the cooling water over `WaterMaxTemperature` or the overcurrent relay set the
   engine to idling with the generator unloaded, as the low brake pipe pressure does on every diesel-electric (the emergency
@@ -57,13 +60,18 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `LambdaLimit` | | the least air to fuel ratio over the stoichiometric one the limiter allows (1.6) |
 | `FrictionShare` | | of the nominal moment lost to friction at the nominal revolutions (0.08) |
 | `StarterMoment` | N m | of the generator turning the engine from rest; worked out if not given |
+| `OilPressure`, `OilIdlePressure` | MPa | of the pump driven by the engine at the nominal and idle revolutions, oil at 70 °C; without them the oil is as before |
+| `OilTripPressure` | MPa | the pressure switch stops the running engine under it |
+| `OilStartPressure` | MPa | the engine starts only over it (instead of `OilMinPressure`) |
+| `OilCapacity`, `OilMinimum` | l | of the sump; the pump draws air under the minimum (60 % of the capacity) |
+| `OilConsumption` | g/kWh | burnt at the nominal power |
 
 ## ST43
 
 From *Lokomotywy spalinowe serii ST43*, J. Gronowicz, J. Obremski, WKŁ 1975, 3rd edition:
 
 ```
-DieselModel: Cylinders=12 Bore=280 Stroke=360 Power=1545 RPM=750 IdleRPM=350 OverspeedRPM=885 FuelConsumption=235.2 Boost=1.08 ExhaustTemperature=475 AuxiliaryPower=103
+DieselModel: Cylinders=12 Bore=280 Stroke=360 Power=1545 RPM=750 IdleRPM=350 OverspeedRPM=885 FuelConsumption=235.2 Boost=1.08 ExhaustTemperature=475 AuxiliaryPower=103 OilPressure=0.373 OilIdlePressure=0.226 OilTripPressure=0.083 OilStartPressure=0.113 OilCapacity=840 OilConsumption=2.7
 ```
 
 - p. 28: Sulzer 12LDA28 (12LDS28B from engine no. 730, loco no. 156): 12 cylinders in two rows, 280 × 360 mm, 2100 KM at
@@ -72,6 +80,8 @@ DieselModel: Cylinders=12 Bore=280 Stroke=360 Power=1545 RPM=750 IdleRPM=350 Ove
   turn (p1-L6-p5-L2-p3-L4-p6-L1-p2-L5-p4-L3), each crankshaft with its throws at 120°.
 - p. 59-65: the governor, the excitation regulator (contacts 0 to 40), the boost protection.
 - p. 89-93: the turbocharger, one stage each, the turbine casing water cooled; no charge air cooler is described.
+- p. 70-78: oil 3.8 ± 0.3 kG/cm² at 750 rpm and 2.3 at idle with the oil at 70 °C, the pressure switch at 0.85, a start
+  needs 1.15, 840 l in all.
 - p. 109: 1350 kW at the generator's terminals at 1960 KM of the engine, 140 KM going to the auxiliaries.
 - Table 12-1 (part 2): the centrifugal safety switch at 885 rpm; black exhaust from overload, the injection pumps or the
   governor; blue-white from a cold engine or oil burnt past worn scraper rings.
@@ -83,7 +93,6 @@ part load or the setting of the boost protection: those keep the estimated defau
 
 - The colour of the smoke (black, blue-white) needs the smoke sources to take a colour from the vehicle; for now the soot
   makes the smoke thicker only.
-- The oil (its pressure from the revolutions and its viscosity, the pressure switches), the faults from their causes and
-  the fuel consumption of the engine are still those of the `Engine:` section.
+- The faults from their causes and the fuel consumption of the engine are still those of the `Engine:` section.
 - A snapshot of the simulation doesn't keep the state of the model (rack, boost, excitation): a restored train runs its
   engine up again from idle.

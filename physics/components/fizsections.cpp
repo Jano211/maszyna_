@@ -1473,6 +1473,13 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.lambdaLimit, "LambdaLimit", Input, "");
 	extract_value(config.frictionShare, "FrictionShare", Input, "");
 	extract_value(config.starterMoment, "StarterMoment", Input, "");
+	extract_value(config.oilPressure, "OilPressure", Input, "");
+	extract_value(config.oilIdlePressure, "OilIdlePressure", Input, "");
+	extract_value(config.oilTripPressure, "OilTripPressure", Input, "");
+	extract_value(config.oilStartPressure, "OilStartPressure", Input, "");
+	extract_value(config.oilCapacity, "OilCapacity", Input, "");
+	extract_value(config.oilMinimum, "OilMinimum", Input, "");
+	extract_value(config.oilConsumption, "OilConsumption", Input, "");
 }
 
 // Engine: what both kinds of diesels have, their heat among it

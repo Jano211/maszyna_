@@ -1505,6 +1505,8 @@ class Vehicle
 	double DieselElectricTargetRevolutions();
 	// the engine of the DieselModel: section works the revolutions out, with the governor set to Target [1/s]
 	bool DieselModelActive() const;
+	// the emergency contactor of the DieselModel: engine holds it idling
+	bool DieselModelIdles() const;
 	void UpdateDieselModel(double dt, double Target);
 	// what the engine of the DieselModel: section lets the main generator give [kW], as much as Power at most
 	double DieselModelGeneratorPower(double Power) const;
@@ -1905,7 +1907,6 @@ class Vehicle
 	// the engine of the DieselModel: section of a diesel-electric, fitted only where the .fiz gives it
 	physics::DieselModel dieselModel;
 	double dieselElectricTargetPower() const;
-	bool dieselModelIdles() const;
 	// what a derailment switches off (physics/components/collisions.cpp)
 	void switchOffDerailed();
 	void followAtpOrders();

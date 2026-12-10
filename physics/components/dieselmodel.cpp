@@ -29,6 +29,7 @@ constexpr double turbineCooling{0.85}; // of the absolute temperature of the exh
 constexpr double cleanLambda{2.0}; // the exhaust is clear at this air to fuel ratio and over
 constexpr double blackLambda{1.2}; // and black at this one and under
 constexpr double cleanBurnShare{0.8}; // of the fuel's heat the pistons get at the stoichiometric ratio, against plentiful air
+constexpr double oilDensity{0.89}; // [kg/l]
 
 double angular(double const Revolutions)
 {
@@ -96,6 +97,8 @@ void DieselModel::Reset()
 	excitation = 0.0;
 	soot = 0.0;
 	exhaustFlow = 0.0;
+	oilPressure = 0.0;
+	oilVolume = config.oilCapacity;
 	overspeedTripped = false;
 }
 
@@ -152,6 +155,35 @@ double DieselModel::ExhaustFlowOf(Charge const &Fuel, double const Ambient) cons
 	auto const heating{(config.exhaustTemperature - referenceAmbient) * std::min(nominalLambda / Fuel.lambda, 3.0)};
 	auto const temperature{(Ambient + zeroCelsius + heating) * turbineCooling};
 	return (Fuel.air + Fuel.fuel) * gasConstant * temperature / (atmosphere * 1.0e5);
+}
+
+// the gear pump driven by the engine gives the more pressure, the faster it turns and the thicker the oil is; short of oil
+// it draws air and the pressure goes. the engine burns some of its oil, the more the harder it works
+void DieselModel::UpdateOil(double const Revolutions, double const OilTemperature, double const Timestep)
+{
+	if (false == HasOil())
+	{
+		return;
+	}
+	auto const idle{config.idleRevolutions / 60.0};
+	auto const nominal{config.nominalRevolutions / 60.0};
+	auto pressure{0.0};
+	if (Revolutions >= idle)
+	{
+		pressure = std::lerp(config.oilIdlePressure, config.oilPressure, (Revolutions - idle) / (nominal - idle));
+	}
+	else
+	{
+		pressure = config.oilIdlePressure * Revolutions / idle;
+	}
+	pressure *= std::clamp(std::sqrt(viscosityRatio(OilTemperature)), 0.3, 2.5);
+	// the relief valve, a little over the nominal pressure
+	pressure = std::min(pressure, 1.08 * config.oilPressure);
+	auto const minimum{(config.oilMinimum > 0.0 ? config.oilMinimum : 0.6 * config.oilCapacity)};
+	oilPressure = pressure * std::clamp((oilVolume - minimum) / (0.1 * config.oilCapacity), 0.0, 1.0);
+
+	auto const work{std::max(shaftPower, 0.0) + 0.2 * config.nominalPower * Revolutions / nominal}; // [kW]
+	oilVolume = std::max(0.0, oilVolume - config.oilConsumption * work / 3.6e6 / oilDensity * Timestep);
 }
 
 void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)
@@ -242,6 +274,7 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	auto const black{std::clamp((cleanLambda - lambda) / (cleanLambda - blackLambda), 0.0, 1.0)};
 	soot = black * black;
 	exhaustFlow = ExhaustFlowOf(charge, Inputs.ambientTemperature);
+	UpdateOil(revolutions, Inputs.oilTemperature, Timestep);
 	return revolutions;
 }
 
