@@ -305,6 +305,18 @@ double physics::Vehicle::buffer_height_at(VehicleEnd const End) const
 	return collision::buffer_height(Couplers[End].collision, collision_kind(), loadshare);
 }
 
+// a derailed vehicle has its main switch off. a diesel-electric still upright keeps its engine and its traction motors: nothing
+// trips by itself, the wheels spin in the ballast until the driver shuts off. overturned, its engine loses the oil and the fuel
+// and stops
+void physics::Vehicle::switchOffDerailed()
+{
+	if (EngineType == TEngineType::DieselElectric && derailOutcome != derailment::outcome::overturned)
+	{
+		return;
+	}
+	MainSwitch(false, range_t::local);
+}
+
 void physics::Vehicle::derail_in_collision(DerailReason const Reason, std::string const &Why)
 {
 	if (false == DamageFlag.Set(VehicleDamage::derailed))
@@ -319,7 +331,7 @@ void physics::Vehicle::derail_in_collision(DerailReason const Reason, std::strin
 	collisionDerail = Reason;
 	noteDerailment(reason_of(Reason));
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 	if (Vel < 5.0)
 	{
 		// HACK: prevent permanent axle spin in static vehicle after a collision
@@ -355,7 +367,7 @@ void physics::Vehicle::derail_at_switch(int const Side, derailment::reason const
 	derailAcceleration = 0.0;
 	derailSide = Side;
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 	if (Vel < 5.0)
 	{
 		// HACK: prevent permanent axle spin in static vehicle after a collision
@@ -880,7 +892,7 @@ void physics::Vehicle::derail(derailment::verdict const &Verdict, derailment::ve
 	derailAcceleration = std::abs(Track.radius) > 1e-3 && derailment::line_curvature(Track) < 0.0 ? -Verdict.acceleration : Verdict.acceleration;
 	derailSide = 0;
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 	// the brake hoses tear: the brake pipe vents and the rest of the train brakes in emergency
 	tear_brake_hoses(*this);
 	ErrorLog("Bad driving: " + Name + " " + derailment::report(Verdict, Vehicle, Track, travelSpeed, TrackName != nullptr ? *TrackName : std::string{}));
@@ -943,7 +955,7 @@ void physics::Vehicle::Derail(DerailReason const Reason)
 	}
 	noteDerailment(reason_of(Reason));
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 
 	auto const velocity{travelSpeed};
 	accS *= 0.65;
@@ -1012,7 +1024,7 @@ void physics::Vehicle::DerailFlank(int const Side, double const Acceleration, st
 	derailSide = Side;
 	noteDerailment(derailment::reason::flank_collision);
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 	if (Vel < 5.0)
 	{
 		// HACK: prevent permanent axle spin in static vehicle after a collision
@@ -1039,7 +1051,7 @@ void physics::Vehicle::pull_off(int const Side, double const Acceleration, std::
 	derailSide = Side;
 	noteDerailment(derailment::reason::pulled_off);
 	eventFlag = true;
-	MainSwitch(false, range_t::local);
+	switchOffDerailed();
 	tear_brake_hoses(*this);
 	derailment_monitor.reset();
 	ErrorLog(std::format("Bad driving: {} pulled off the track by the vehicle coupled to it, {}", Name, Why));

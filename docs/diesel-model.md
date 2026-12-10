@@ -29,6 +29,9 @@ It works only for a vehicle whose `.fiz` has the `DieselModel:` section, and onl
   engine is to burn for the power of the controller position at its revolutions, and up while it asks for less. So the
   generator takes the load only as the engine runs up, and less of it while the limiter holds the rack back.
 - **Overspeed.** Over `OverspeedRPM` the safety switch cuts the fuel until it's set back.
+- **Emergency idling.** The alerter braking, the cooling water over `WaterMaxTemperature` or the overcurrent relay set the
+  engine to idling with the generator unloaded, as the low brake pipe pressure does on every diesel-electric (the emergency
+  contactor PRACA-BIEG JAŁOWY of the ST43, part 1 p. 22 and 63).
 
 The model has no random parts: the same steps give the same engine on every machine.
 

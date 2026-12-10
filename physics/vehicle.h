@@ -1905,6 +1905,9 @@ class Vehicle
 	// the engine of the DieselModel: section of a diesel-electric, fitted only where the .fiz gives it
 	physics::DieselModel dieselModel;
 	double dieselElectricTargetPower() const;
+	bool dieselModelIdles() const;
+	// what a derailment switches off (physics/components/collisions.cpp)
+	void switchOffDerailed();
 	void followAtpOrders();
 	double eimicReal = 0;
 	std::string chkPath;

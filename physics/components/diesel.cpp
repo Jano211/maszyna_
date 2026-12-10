@@ -350,7 +350,7 @@ double physics::Vehicle::DieselElectricTargetRevolutions()
 	if (EIMCtrlType > 0) // sterowanie cyfrowe
 		tmp = (DElist[0].RPM + (DElist[MainCtrlPosNo].RPM - DElist[0].RPM) * std::max(0.0, eimicReal)) / 60.0;
 	else
-		tmp = DElist[protection.PressureSwitchTripped() ? MainCtrlNoPowerPos() : mainCtrlPos].RPM / 60.0;
+		tmp = DElist[protection.PressureSwitchTripped() || dieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].RPM / 60.0;
 
 	if (true == trainHeating.IsAllowed() && trainHeating.config.power > 0 && trainHeating.config.engineRpm > 0)
 	{
@@ -373,7 +373,7 @@ double physics::Vehicle::dieselElectricTargetPower() const
 	}
 	else
 	{
-		power = DElist[protection.PressureSwitchTripped() ? MainCtrlNoPowerPos() : mainCtrlPos].GenPower;
+		power = DElist[protection.PressureSwitchTripped() || dieselModelIdles() ? MainCtrlNoPowerPos() : mainCtrlPos].GenPower;
 	}
 	if (true == trainHeating.IsOn())
 	{
@@ -385,6 +385,14 @@ double physics::Vehicle::dieselElectricTargetPower() const
 bool physics::Vehicle::DieselModelActive() const
 {
 	return Global.physics_dieselmodel && EngineType == TEngineType::DieselElectric && dieselModel.IsFitted();
+}
+
+// the emergency contactor of the engine of the DieselModel: section (PRACA-BIEG JAŁOWY of the ST43): the alerter braking, the
+// cooling water over its highest temperature or the overcurrent relay set the engine to idling, as the low pressure of the
+// brake pipe does on every diesel-electric
+bool physics::Vehicle::dieselModelIdles() const
+{
+	return DieselModelActive() && (SecuritySystem.is_braking() || diesel.heat.water.is_hot || FuseFlag);
 }
 
 // the revolutions of the crankshaft (enrot) and the fill of the injection pumps (diesel.fill) the engine of the DieselModel:
@@ -461,7 +469,9 @@ void physics::Vehicle::DieselElectricTractionForce(double tmp)
 		PosRatio = currentgenpower / DElist[MainCtrlPosNo].GenPower;
 		// stosunek mocy teraz do mocy max
 		// NOTE: Mains in this context is working diesel engine
-		if (true == lineContactors.IsClosed())
+		// with no power to give (the load regulator of a DieselModel: engine holding the generator back) no force either,
+		// rather than the 0 / 0 of the hyperbola at a standstill
+		if (true == lineContactors.IsClosed() && tmp > 0.0)
 			ft = DieselElectricForce(tmpV, power, PosRatio, tmp);
 		else
 			ft = 0; // jak nastawnik na zero, to sila tez zero
