@@ -17,6 +17,8 @@ http://mozilla.org/MPL/2.0/.
 
 #pragma once
 
+#include <string_view>
+
 namespace physics
 {
 
@@ -72,6 +74,9 @@ class DieselModel
 		double oilCapacity{0.0}; // of the sump [l]
 		double oilMinimum{0.0}; // the pump draws air under this much oil [l]; 0, at 60 % of the capacity (estimated)
 		double oilConsumption{0.0}; // burnt at the nominal power [g/kWh]
+		// its kinematic viscosity at 40 and 100 °C [cSt], SAE 30 unless the definition names another grade (OilGrade)
+		double oilViscosity40{100.0};
+		double oilViscosity100{11.0};
 	};
 	Config config;
 
@@ -108,6 +113,8 @@ class DieselModel
 	double Excitation() const { return excitation; }
 	// the power the main generator may give the traction motors now [kW]
 	double GeneratorPowerLimit(double TargetPower) const { return excitation * TargetPower; }
+	// the viscosities at 40 and 100 °C of the oil of the grade (SAE 30, 10W40...); returns whether the grade is known
+	bool SetOilGrade(std::string_view Grade);
 	// whether the definition gives the oil
 	bool HasOil() const { return config.oilPressure > 0.0 && config.oilIdlePressure > 0.0 && config.oilCapacity > 0.0; }
 	// the pressure the pump driven by the engine gives [MPa]
@@ -137,6 +144,7 @@ class DieselModel
 	void UpdateGovernor(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
 	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
 	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
+	double ViscosityRatio(double OilTemperature) const;
 
 	// worked out by Setup() from the definition
 	double displacement{0.0}; // of the engine [m3]

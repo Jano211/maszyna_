@@ -169,3 +169,29 @@ TEST_CASE("diesel model: the oil pressure follows the revolutions and the viscos
 	cold.Update(inputs, step);
 	CHECK(cold.OilPressure() > 0.3);
 }
+
+TEST_CASE("diesel model: the grade of the oil sets its viscosity")
+{
+	auto pressureWith{[](std::string_view const Grade, double const Temperature) {
+		auto engine{st43()};
+		REQUIRE(engine.SetOilGrade(Grade));
+		engine.Setup();
+		physics::DieselModelInputs inputs;
+		inputs.revolutions = idle;
+		inputs.targetRevolutions = idle;
+		inputs.fuel = true;
+		inputs.oilTemperature = Temperature;
+		engine.Update(inputs, step);
+		return engine.OilPressure();
+	}};
+	// the papers' oil at 70 °C gives the papers' pressure
+	CHECK(pressureWith("SAE30", 70.0) == doctest::Approx(0.226).epsilon(0.02));
+	// a thicker oil holds more, a thinner one less
+	CHECK(pressureWith("10W60", 70.0) > pressureWith("SAE30", 70.0));
+	CHECK(pressureWith("0W20", 70.0) < pressureWith("SAE30", 70.0));
+	// a multigrade is thinner cold than the monograde of its hot viscosity
+	CHECK(pressureWith("10W40", 60.0) < pressureWith("SAE40", 60.0));
+
+	physics::DieselModel engine;
+	CHECK_FALSE(engine.SetOilGrade("castrol"));
+}

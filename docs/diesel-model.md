@@ -65,6 +65,7 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilStartPressure` | MPa | the engine starts only over it (instead of `OilMinPressure`) |
 | `OilCapacity`, `OilMinimum` | l | of the sump; the pump draws air under the minimum (60 % of the capacity) |
 | `OilConsumption` | g/kWh | burnt at the nominal power |
+| `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
 
 ## ST43
 

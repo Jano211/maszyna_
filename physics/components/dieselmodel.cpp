@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 #include "physics/components/dieselmodel.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -30,6 +31,9 @@ constexpr double cleanLambda{2.0}; // the exhaust is clear at this air to fuel r
 constexpr double blackLambda{1.2}; // and black at this one and under
 constexpr double cleanBurnShare{0.8}; // of the fuel's heat the pistons get at the stoichiometric ratio, against plentiful air
 constexpr double oilDensity{0.89}; // [kg/l]
+// the oil the papers give the pressures and the friction for: SAE 30, about 100 cSt at 40 °C and 11 cSt at 100 °C
+constexpr double referenceViscosity40{100.0};
+constexpr double referenceViscosity100{11.0};
 
 double angular(double const Revolutions)
 {
@@ -51,10 +55,16 @@ double combustionShare(double const Lambda)
 	return cleanBurnShare * std::max(Lambda, 0.0);
 }
 
-// the viscosity of the oil against the one at 70 °C (SAE 30: about 100 cSt at 40 °C, 11 cSt at 100 °C)
-double viscosityRatio(double const OilTemperature)
+// the kinematic viscosity [cSt] at the temperature of an oil of the given viscosities at 40 and 100 °C, by the Walther
+// equation of ASTM D341: log log (v + 0.7) = A - B log T
+double viscosityAt(double const Viscosity40, double const Viscosity100, double const Temperature)
 {
-	return std::exp(-0.037 * (OilTemperature - oilReference));
+	auto const walther{[](double const Viscosity) { return std::log10(std::log10(Viscosity + 0.7)); }};
+	auto const t40{std::log10(40.0 + zeroCelsius)};
+	auto const t100{std::log10(100.0 + zeroCelsius)};
+	auto const slope{(walther(Viscosity40) - walther(Viscosity100)) / (t100 - t40)};
+	auto const value{walther(Viscosity40) - slope * (std::log10(Temperature + zeroCelsius) - t40)};
+	return std::pow(10.0, std::pow(10.0, value)) - 0.7;
 }
 
 } // namespace
@@ -84,6 +94,29 @@ void DieselModel::Setup()
 	Reset();
 }
 
+bool DieselModel::SetOilGrade(std::string_view const Grade)
+{
+	struct OilGrade
+	{
+		std::string_view name;
+		double viscosity40;
+		double viscosity100;
+	};
+	// typical viscosities of the grades of engine oil [cSt]
+	static constexpr std::array grades{
+	    OilGrade{"SAE30", 100.0, 11.0}, OilGrade{"SAE40", 150.0, 14.5}, OilGrade{"SAE50", 220.0, 19.0}, OilGrade{"0W20", 45.0, 8.3},
+	    OilGrade{"5W30", 60.0, 10.5},   OilGrade{"5W40", 85.0, 14.0},   OilGrade{"10W30", 70.0, 10.8}, OilGrade{"10W40", 95.0, 14.5},
+	    OilGrade{"10W60", 160.0, 24.0}, OilGrade{"15W40", 110.0, 14.8}, OilGrade{"20W50", 155.0, 18.5}};
+	auto const grade{std::ranges::find(grades, Grade, &OilGrade::name)};
+	if (grade == grades.end())
+	{
+		return false;
+	}
+	config.oilViscosity40 = grade->viscosity40;
+	config.oilViscosity100 = grade->viscosity100;
+	return true;
+}
+
 void DieselModel::Reset()
 {
 	rack = 0.0;
@@ -100,6 +133,12 @@ void DieselModel::Reset()
 	oilPressure = 0.0;
 	oilVolume = config.oilCapacity;
 	overspeedTripped = false;
+}
+
+// the viscosity of the oil of the definition at the temperature, against that of the SAE 30 at 70 °C
+double DieselModel::ViscosityRatio(double const OilTemperature) const
+{
+	return viscosityAt(config.oilViscosity40, config.oilViscosity100, OilTemperature) / viscosityAt(referenceViscosity40, referenceViscosity100, oilReference);
 }
 
 double DieselModel::ChargeAirDensity(double const Boost, double const Ambient) const
@@ -135,7 +174,7 @@ double DieselModel::IndicatedMoment(Charge const &Fuel, double const Revolutions
 double DieselModel::FrictionMoment(double const Revolutions, double const OilTemperature) const
 {
 	auto const share{0.4 + 0.6 * Revolutions / (config.nominalRevolutions / 60.0)};
-	return nominalFrictionMoment * share * std::pow(viscosityRatio(OilTemperature), 0.25);
+	return nominalFrictionMoment * share * std::min(std::pow(ViscosityRatio(OilTemperature), 0.25), 3.0);
 }
 
 // the boost the turbocharger runs up to with the exhaust of the step: the exhaust gives the turbine the more energy, the
@@ -176,7 +215,7 @@ void DieselModel::UpdateOil(double const Revolutions, double const OilTemperatur
 	{
 		pressure = config.oilIdlePressure * Revolutions / idle;
 	}
-	pressure *= std::clamp(std::sqrt(viscosityRatio(OilTemperature)), 0.3, 2.5);
+	pressure *= std::clamp(std::sqrt(ViscosityRatio(OilTemperature)), 0.3, 2.5);
 	// the relief valve, a little over the nominal pressure
 	pressure = std::min(pressure, 1.08 * config.oilPressure);
 	auto const minimum{(config.oilMinimum > 0.0 ? config.oilMinimum : 0.6 * config.oilCapacity)};
