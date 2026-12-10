@@ -362,6 +362,53 @@ double physics::Vehicle::DieselElectricTargetRevolutions()
 	return tmp;
 }
 
+// the power the engine of a diesel-electric is to give by the controller [kW], as DieselElectricTargetRevolutions() sets its
+// revolutions; with the heating on, its power at least
+double physics::Vehicle::dieselElectricTargetPower() const
+{
+	double power{0.0};
+	if (EIMCtrlType > 0)
+	{
+		power = std::lerp(DElist[0].GenPower, DElist[MainCtrlPosNo].GenPower, std::max(0.0, eimicReal));
+	}
+	else
+	{
+		power = DElist[protection.PressureSwitchTripped() ? MainCtrlNoPowerPos() : mainCtrlPos].GenPower;
+	}
+	if (true == trainHeating.IsOn())
+	{
+		power = std::max(power, trainHeating.config.power);
+	}
+	return power;
+}
+
+bool physics::Vehicle::DieselModelActive() const
+{
+	return Global.physics_dieselmodel && EngineType == TEngineType::DieselElectric && dieselModel.IsFitted();
+}
+
+// the revolutions of the crankshaft (enrot) and the fill of the injection pumps (diesel.fill) the engine of the DieselModel:
+// section gets to in the step, its governor set to Target. the starter turns the engine until it fires and runs up
+void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
+{
+	DieselModelInputs inputs;
+	inputs.revolutions = enrot;
+	inputs.targetRevolutions = Target;
+	inputs.targetPower = dieselElectricTargetPower();
+	inputs.generatorPower = std::max(0.0, EnginePower) + (trainHeating.IsOn() ? trainHeating.config.power : 0.0);
+	inputs.ambientTemperature = diesel.heat.Te;
+	inputs.oilTemperature = diesel.heat.To;
+	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
+	inputs.starter = diesel.spinningUp;
+	enrot = dieselModel.Update(inputs, dt);
+	diesel.fill = dieselModel.Rack();
+}
+
+double physics::Vehicle::DieselModelGeneratorPower(double const Power) const
+{
+	return std::min(Power, dieselModel.GeneratorPowerLimit(dieselElectricTargetPower()));
+}
+
 void physics::Vehicle::DieselEngineTractionForce(double dt, double const dmoment, double const dtrans)
 {
 	Mw = dmoment * dtrans * Transmision.Efficiency; // dmoment i dtrans policzone przy okazji enginerotation
@@ -400,6 +447,11 @@ void physics::Vehicle::DieselElectricTractionForce(double tmp)
 			power -= trainHeating.config.power;
 		}
 		power = std::max(power, 0.0);
+		if (DieselModelActive())
+		{
+			// the load regulator of the engine sets the excitation of the generator
+			power = DieselModelGeneratorPower(power);
+		}
 		// NOTE: very crude way to approximate power generated at current rpm instead of instant top output
 		// NOTE, TODO: doesn't take into account potentially increased revolutions if heating is on, fix it
 		auto const currentgenpower{(DElist[mainCtrlPos].RPM > 0 ? DElist[mainCtrlPos].GenPower * (60.0 * enrot / DElist[mainCtrlPos].RPM) : 0.0)};

@@ -469,6 +469,11 @@ public:
 			target = 0.0;
 			vehicle.diesel.fill = 0.0;
 		}
+		if (vehicle.DieselModelActive())
+		{
+			vehicle.UpdateDieselModel(dt, target);
+			return target;
+		}
 
 		if (vehicle.enrot != target)
 		{
@@ -491,6 +496,11 @@ public:
 	}
 	void AfterTractionForce(physics::Vehicle &vehicle) const override
 	{
+		if (vehicle.DieselModelActive())
+		{
+			// the engine works out its friction and auxiliaries itself
+			return;
+		}
 		// rough approximation of extra effort to overcome friction etc
 		vehicle.EnginePower += EngineRpmRatio(vehicle) * 0.15 * vehicle.DElist[vehicle.MainCtrlPosNo].GenPower;
 	}

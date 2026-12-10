@@ -1040,6 +1040,14 @@ bool physics::Vehicle::LoadFIZ_Section(std::string const &inputline, std::map<st
 		return true;
 	}
 
+	if (issection("DieselModel:", inputline))
+	{
+		startBPT = false;
+		fizlines.try_emplace("DieselModel", inputline);
+		LoadFIZ_DieselModel(inputline);
+		return true;
+	}
+
 	if (issection("Switches:", inputline))
 	{
 		startBPT = false;

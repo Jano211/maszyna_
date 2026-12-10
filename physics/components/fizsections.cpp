@@ -1445,6 +1445,36 @@ void physics::Vehicle::LoadFIZ_EngineInductionMotor(std::string const &Input)
 	}*/
 }
 
+// DieselModel: the working of the engine of a diesel-electric, from its papers (physics/components/dieselmodel.h); the
+// dimensions in mm and kW, the revolutions in rpm, the boost in bar over the atmosphere
+void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
+{
+	auto &config{dieselModel.config};
+	extract_value(config.cylinders, "Cylinders", Input, "");
+	if (extract_value(config.bore, "Bore", Input, ""))
+	{
+		config.bore /= 1000.0;
+	}
+	if (extract_value(config.stroke, "Stroke", Input, ""))
+	{
+		config.stroke /= 1000.0;
+	}
+	extract_value(config.nominalPower, "Power", Input, "");
+	extract_value(config.nominalRevolutions, "RPM", Input, "");
+	extract_value(config.idleRevolutions, "IdleRPM", Input, "");
+	extract_value(config.overspeedRevolutions, "OverspeedRPM", Input, "");
+	extract_value(config.fuelConsumption, "FuelConsumption", Input, "");
+	extract_value(config.boostPressure, "Boost", Input, "");
+	extract_value(config.exhaustTemperature, "ExhaustTemperature", Input, "");
+	extract_value(config.auxiliaryPower, "AuxiliaryPower", Input, "");
+	extract_value(config.generatorEfficiency, "GeneratorEfficiency", Input, "");
+	extract_value(config.shaftInertia, "ShaftInertia", Input, "");
+	extract_value(config.turboLag, "TurboLag", Input, "");
+	extract_value(config.lambdaLimit, "LambdaLimit", Input, "");
+	extract_value(config.frictionShare, "FrictionShare", Input, "");
+	extract_value(config.starterMoment, "StarterMoment", Input, "");
+}
+
 // Engine: what both kinds of diesels have, their heat among it
 void physics::Vehicle::LoadFIZ_EngineDieselShared(std::string const &Input)
 {

@@ -1,0 +1,142 @@
+#include "stdafx.h"
+#include "doctest.h"
+
+#include "physics/components/dieselmodel.h"
+
+#include <algorithm>
+
+// the working of a turbocharged diesel engine (physics/components/dieselmodel.h), on the engine of the ST43: the Sulzer
+// 12LDA28 of "Lokomotywy spalinowe serii ST43" (WKŁ 1975), p. 28 (the engine), 59-65 (the governor), 89 (the boost),
+// 105-110 (the main generator) and table 12-1 (the overspeed switch)
+
+namespace
+{
+
+double const step{0.02}; // [s]
+double const idle{350.0 / 60.0}; // [1/s]
+double const nominal{750.0 / 60.0}; // [1/s]
+
+physics::DieselModel st43()
+{
+	physics::DieselModel engine;
+	auto &config{engine.config};
+	config.cylinders = 12;
+	config.bore = 0.28;
+	config.stroke = 0.36;
+	config.nominalPower = 1545.0; // 2100 KM
+	config.nominalRevolutions = 750.0;
+	config.idleRevolutions = 350.0;
+	config.overspeedRevolutions = 885.0;
+	config.fuelConsumption = 235.2; // 173 g/KMh
+	config.boostPressure = 1.08; // 1.1 kG/cm2
+	config.exhaustTemperature = 475.0;
+	config.auxiliaryPower = 103.0; // 140 KM
+	engine.Setup();
+	return engine;
+}
+
+// the engine with the main generator taking all the load regulator lets it, a heavy train starting
+struct Run
+{
+	physics::DieselModel engine{st43()};
+	double revolutions{idle};
+	double generatorPower{0.0};
+	double highestSoot{0.0};
+	bool limited{false}; // the boost protection held the rack back
+
+	void For(double const Seconds, double const Target, double const TargetPower, bool const Fuel = true)
+	{
+		for (auto time{0.0}; time < Seconds; time += step)
+		{
+			physics::DieselModelInputs inputs;
+			inputs.revolutions = revolutions;
+			inputs.targetRevolutions = Target;
+			inputs.targetPower = TargetPower;
+			inputs.generatorPower = generatorPower;
+			inputs.fuel = Fuel;
+			revolutions = engine.Update(inputs, step);
+			generatorPower = engine.GeneratorPowerLimit(TargetPower);
+			highestSoot = std::max(highestSoot, engine.Soot());
+			limited = limited || engine.RackDemand() > engine.RackLimit() + 0.01;
+		}
+	}
+};
+
+} // namespace
+
+TEST_CASE("diesel model: the ST43 engine at full power gives its papers' figures")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	run.For(180.0, nominal, 1545.0);
+	auto const &engine{run.engine};
+	// 750 rpm, 2100 KM at the crankshaft, 173 g/KMh, 1.1 kG/cm2 of boost
+	CHECK(run.revolutions * 60.0 == doctest::Approx(750.0).epsilon(0.01));
+	CHECK(engine.ShaftPower() == doctest::Approx(1545.0).epsilon(0.03));
+	CHECK(engine.FuelFlow() * 3.6e6 / engine.ShaftPower() == doctest::Approx(235.2).epsilon(0.03));
+	CHECK(engine.Boost() == doctest::Approx(1.08).epsilon(0.05));
+	// the main generator gives 1350 kW at its terminals, 140 KM going to the auxiliaries
+	CHECK(run.generatorPower == doctest::Approx(1350.0).epsilon(0.03));
+	// burning cleanly
+	CHECK(engine.Lambda() > 1.9);
+	CHECK(engine.Soot() < 0.05);
+	CHECK(engine.ExhaustShare() == doctest::Approx(1.0).epsilon(0.05));
+}
+
+TEST_CASE("diesel model: notched up from idle the engine smokes until the turbocharger runs up")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	CHECK(run.revolutions * 60.0 == doctest::Approx(350.0).epsilon(0.01));
+	CHECK(run.engine.Soot() < 0.05);
+
+	run.For(2.0, nominal, 1545.0);
+	// the load regulator holds the generator back while the engine runs up
+	CHECK(run.generatorPower < 100.0);
+	run.For(6.0, nominal, 1545.0);
+	// the governor asked for more fuel than the charge air burns cleanly, the boost protection held it back...
+	CHECK(run.limited);
+	// ...and the engine smoked all the same, the air short of the clean ratio
+	CHECK(run.highestSoot > 0.1);
+	// the engine didn't overshoot the set revolutions much
+	CHECK(run.revolutions * 60.0 < 770.0);
+
+	run.highestSoot = 0.0;
+	run.For(120.0, nominal, 1545.0);
+	CHECK(run.engine.Soot() < 0.05);
+}
+
+TEST_CASE("diesel model: with the fuel cut the engine stops")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	run.For(60.0, idle, 0.0, false);
+	CHECK(run.revolutions < 0.01 * idle);
+	CHECK(run.engine.FuelFlow() == 0.0);
+}
+
+TEST_CASE("diesel model: over 885 rpm the safety switch stops the engine until it's set back")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	// the generator dropping its full load at once with a governor gone wrong: the engine runs away
+	run.revolutions = 900.0 / 60.0;
+	run.For(60.0, nominal, 1545.0);
+	CHECK(run.engine.IsOverspeedTripped());
+	CHECK(run.revolutions < 0.01 * idle);
+
+	run.engine.ResetOverspeed();
+	run.revolutions = idle;
+	run.For(30.0, idle, 0.0);
+	CHECK(run.revolutions * 60.0 == doctest::Approx(350.0).epsilon(0.01));
+}
+
+TEST_CASE("diesel model: the same steps give the same engine")
+{
+	Run first;
+	Run second;
+	first.For(20.0, nominal, 1545.0);
+	second.For(20.0, nominal, 1545.0);
+	CHECK(first.revolutions == second.revolutions);
+	CHECK(first.engine.Boost() == second.engine.Boost());
+}

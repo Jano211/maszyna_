@@ -220,6 +220,7 @@ struct global_settings {
     bool physics_snow{ false }; // physics.snow: the snow lying on the tracks holds the vehicles back (TTrack::snow_at()); off (the default) as before
     weather_physics::settings physics_weather; // physics.weather.*: the weather in the physics of the vehicles (physics/weatherphysics.h)
     bool physics_fixedstep{ true }; // the physics in steps of 10 ms whatever the frame rate, the vehicles drawn between steps, see simulation/fixedstep.h
+    bool physics_dieselmodel{ true }; // physics.dieselmodel: the diesel-electrics with the DieselModel: section of their .fiz run their engine by it (physics/components/dieselmodel.h); off, by the WWList as before
     bool physics_roadlod{ false }; // road vehicles far from the camera go by one step of the physics in a frame, see vehicle_table::update()
     float physics_pipewake{ 0.f }; // bar: air flowing along a pipe wakes the physics of a vehicle when it changes its pressure by more than this. 0: any flow does
     bool performance_multithreading{ true }; // work split over the logical cores of the machine (worker_pool), as many as each job is worth

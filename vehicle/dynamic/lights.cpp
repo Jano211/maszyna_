@@ -266,6 +266,14 @@ double TDynamicObject::CouplerAdapterLength( VehicleEnd const End ) const {
 }
 
 void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
+    if( physics->DieselModelActive() ) {
+        // the engine of the DieselModel: section: the exhaust as thick as its soot, a haze when it burns cleanly, and as
+        // fast as it leaves the stack, the scale of the old smoke at the nominal power
+        auto const &engine { physics->DieselModelState() };
+        Opacity = static_cast<float>( std::lerp( 0.15, 1.0, engine.Soot() ) );
+        Velocity = static_cast<float>( 5.0 * engine.ExhaustShare() );
+        return;
+    }
     Opacity = static_cast<float>(physics->diesel.fill);
     if (physics->EngineType == TEngineType::DieselElectric)
     {

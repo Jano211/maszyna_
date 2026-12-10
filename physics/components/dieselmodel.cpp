@@ -1,0 +1,248 @@
+/*
+This Source Code Form is subject to the
+terms of the Mozilla Public License, v.
+2.0. If a copy of the MPL was not
+distributed with this file, You can
+obtain one at
+http://mozilla.org/MPL/2.0/.
+*/
+
+#include "stdafx.h"
+#include "physics/components/dieselmodel.h"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace
+{
+
+constexpr double fuelHeatingValue{42700.0}; // of the diesel fuel, lower [kJ/kg]
+constexpr double stoichiometricRatio{14.5}; // of air to diesel fuel [kg/kg]
+constexpr double gasConstant{287.0}; // of air [J/(kg K)]
+constexpr double atmosphere{1.01325}; // [bar]
+constexpr double isentropicExponent{0.286}; // (kappa - 1) / kappa of air
+constexpr double zeroCelsius{273.15}; // [K]
+constexpr double referenceAmbient{15.0}; // the air the definition's nominal figures are worked out at [°C]
+constexpr double oilReference{70.0}; // the oil temperature the papers give the oil pressures and the friction at [°C]
+constexpr double turbineCooling{0.85}; // of the absolute temperature of the exhaust left after the turbine, estimated
+constexpr double cleanLambda{2.0}; // the exhaust is clear at this air to fuel ratio and over
+constexpr double blackLambda{1.2}; // and black at this one and under
+constexpr double cleanBurnShare{0.8}; // of the fuel's heat the pistons get at the stoichiometric ratio, against plentiful air
+
+double angular(double const Revolutions)
+{
+	return 2.0 * std::numbers::pi * Revolutions;
+}
+
+// the share of the fuel's heat the pistons get at the air to fuel ratio, against plentiful air: short of air the fuel
+// burns late and partly, and with less air than the stoichiometric ratio the rest of the fuel doesn't burn at all
+double combustionShare(double const Lambda)
+{
+	if (Lambda >= cleanLambda)
+	{
+		return 1.0;
+	}
+	if (Lambda >= 1.0)
+	{
+		return std::lerp(cleanBurnShare, 1.0, (Lambda - 1.0) / (cleanLambda - 1.0));
+	}
+	return cleanBurnShare * std::max(Lambda, 0.0);
+}
+
+// the viscosity of the oil against the one at 70 °C (SAE 30: about 100 cSt at 40 °C, 11 cSt at 100 °C)
+double viscosityRatio(double const OilTemperature)
+{
+	return std::exp(-0.037 * (OilTemperature - oilReference));
+}
+
+} // namespace
+
+namespace physics
+{
+
+void DieselModel::Setup()
+{
+	if (false == IsFitted())
+	{
+		return;
+	}
+	auto const cylinder{std::numbers::pi * 0.25 * config.bore * config.bore * config.stroke};
+	displacement = config.cylinders * cylinder;
+	auto const nominal{config.nominalRevolutions / 60.0};
+	nominalFuelFlow = config.fuelConsumption * config.nominalPower / 3.6e6;
+	fuelPerRevolution = nominalFuelFlow / nominal;
+	nominalFrictionMoment = config.frictionShare * config.nominalPower * 1000.0 / angular(nominal);
+	// at the nominal power the turbocharger gives the nominal boost: the moment on the pistons then is the power and the
+	// friction, from the fuel burnt at the ratio that boost gives
+	auto const charge{ChargeAt(nominal, 1.0, config.boostPressure, referenceAmbient)};
+	auto const indicatedPower{config.nominalPower * (1.0 + config.frictionShare)};
+	indicatedEfficiency = indicatedPower / (nominalFuelFlow * fuelHeatingValue * combustionShare(charge.lambda));
+	nominalLambda = charge.lambda;
+	nominalExhaustFlow = ExhaustFlowOf(charge, referenceAmbient);
+	Reset();
+}
+
+void DieselModel::Reset()
+{
+	rack = 0.0;
+	rackDemand = 0.0;
+	rackLimit = 0.0;
+	governorIntegral = 0.0;
+	boost = 0.0;
+	lambda = 0.0;
+	fuelFlow = 0.0;
+	shaftPower = 0.0;
+	excitation = 0.0;
+	soot = 0.0;
+	exhaustFlow = 0.0;
+	overspeedTripped = false;
+}
+
+double DieselModel::ChargeAirDensity(double const Boost, double const Ambient) const
+{
+	auto const ambient{Ambient + zeroCelsius};
+	auto const pressure{atmosphere + std::max(Boost, 0.0)};
+	// the compressor heats the air it compresses; there's no charge air cooler
+	auto const heating{(std::pow(pressure / atmosphere, isentropicExponent) - 1.0) / config.compressorEfficiency};
+	return pressure * 1.0e5 / (gasConstant * ambient * (1.0 + heating));
+}
+
+DieselModel::Charge DieselModel::ChargeAt(double const Revolutions, double const Rack, double const Boost, double const Ambient) const
+{
+	Charge charge;
+	// four strokes: the cylinders take in their charge every second revolution
+	charge.air = config.volumetricEfficiency * ChargeAirDensity(Boost, Ambient) * displacement * Revolutions * 0.5;
+	charge.fuel = std::max(Rack, 0.0) * fuelPerRevolution * Revolutions;
+	charge.lambda = (charge.fuel > 0.0 ? charge.air / (stoichiometricRatio * charge.fuel) : 99.0);
+	return charge;
+}
+
+double DieselModel::IndicatedMoment(Charge const &Fuel, double const Revolutions) const
+{
+	if (Revolutions <= 0.0)
+	{
+		return 0.0;
+	}
+	auto const power{Fuel.fuel * fuelHeatingValue * indicatedEfficiency * combustionShare(Fuel.lambda)};
+	return power * 1000.0 / angular(Revolutions);
+}
+
+// the friction of the pistons, the bearings and the gears, more with thicker oil
+double DieselModel::FrictionMoment(double const Revolutions, double const OilTemperature) const
+{
+	auto const share{0.4 + 0.6 * Revolutions / (config.nominalRevolutions / 60.0)};
+	return nominalFrictionMoment * share * std::pow(viscosityRatio(OilTemperature), 0.25);
+}
+
+// the boost the turbocharger runs up to with the exhaust of the step: the exhaust gives the turbine the more energy, the
+// more fuel the cylinders burn
+double DieselModel::BoostTarget(Charge const &Fuel) const
+{
+	return config.boostPressure * Fuel.fuel / nominalFuelFlow;
+}
+
+double DieselModel::ExhaustFlowOf(Charge const &Fuel, double const Ambient) const
+{
+	if (Fuel.fuel <= 0.0)
+	{
+		return 0.0;
+	}
+	// the exhaust is the hotter, the less air there's to the fuel
+	auto const heating{(config.exhaustTemperature - referenceAmbient) * std::min(nominalLambda / Fuel.lambda, 3.0)};
+	auto const temperature{(Ambient + zeroCelsius + heating) * turbineCooling};
+	return (Fuel.air + Fuel.fuel) * gasConstant * temperature / (atmosphere * 1.0e5);
+}
+
+void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)
+{
+	if (false == Inputs.fuel || overspeedTripped || Inputs.targetRevolutions <= 0.0)
+	{
+		governorIntegral = 0.0;
+		rackDemand = 0.0;
+	}
+	else
+	{
+		// the centrifugal governor moves the rack by the revolutions the engine is short of, and its compensation takes up
+		// what's left of the error in time
+		auto const error{(Inputs.targetRevolutions - Revolutions) / (config.nominalRevolutions / 60.0)};
+		// the compensation doesn't run on while the rack lags behind or sits at its stop, or the engine would overshoot
+		auto const held{error > 0.0 && (rack < rackDemand - 0.01 || rackDemand >= config.rackMax)};
+		if (false == held)
+		{
+			governorIntegral = std::clamp(governorIntegral + config.governorReset * config.governorGain * error * Timestep, 0.0, config.rackMax);
+		}
+		rackDemand = std::clamp(config.governorGain * error + governorIntegral, 0.0, config.rackMax);
+	}
+	// the boost protection lets the rack give only as much fuel as the charge air burns cleanly
+	auto const charge{ChargeAt(std::max(Revolutions, 1.0e-3), 1.0, boost, Inputs.ambientTemperature)};
+	rackLimit = charge.air / (stoichiometricRatio * config.lambdaLimit * fuelPerRevolution * std::max(Revolutions, 1.0e-3));
+	auto const target{std::min(rackDemand, rackLimit)};
+	auto const step{config.rackRate * Timestep};
+	rack = std::clamp(target, rack - step, rack + step);
+}
+
+// the load regulator: it turns the excitation of the main generator down while the governor asks for more fuel than the
+// engine is to burn at the set revolutions, and up while it asks for less, so that the engine settles at the set
+// revolutions with the set power. the boost protection holding the rack back counts as a rack the governor asks for
+void DieselModel::UpdateExcitation(DieselModelInputs const &Inputs, double const Timestep)
+{
+	if (false == Inputs.fuel || overspeedTripped || Inputs.targetRevolutions <= 0.0 || Inputs.targetPower <= 0.0)
+	{
+		excitation = std::max(0.0, excitation - config.excitationRate * Timestep);
+		return;
+	}
+	auto const target{Inputs.targetRevolutions};
+	auto const moment{Inputs.targetPower * 1000.0 / angular(target) + FrictionMoment(target, Inputs.oilTemperature)};
+	auto const fullRackMoment{fuelPerRevolution * fuelHeatingValue * 1000.0 * indicatedEfficiency / angular(1.0)};
+	auto const rackSet{moment / fullRackMoment};
+	// short of revolutions the governor asks for more than the set rack as well
+	auto const error{std::clamp((rackSet - rackDemand) / rackSet, -1.0, 1.0)};
+	excitation = std::clamp(excitation + config.excitationRate * error * Timestep, 0.0, 1.0);
+}
+
+double DieselModel::Update(DieselModelInputs const &Inputs, double const Timestep)
+{
+	if (false == IsFitted() || Timestep <= 0.0)
+	{
+		return Inputs.revolutions;
+	}
+	auto revolutions{std::max(Inputs.revolutions, 0.0)};
+	if (config.overspeedRevolutions > 0.0 && revolutions * 60.0 > config.overspeedRevolutions)
+	{
+		overspeedTripped = true;
+	}
+	UpdateGovernor(Inputs, revolutions, Timestep);
+	UpdateExcitation(Inputs, Timestep);
+
+	auto const charge{ChargeAt(revolutions, rack, boost, Inputs.ambientTemperature)};
+	fuelFlow = charge.fuel;
+	lambda = charge.lambda;
+	// the turbocharger runs up and down with the exhaust energy, slowly against its inertia
+	auto const boostTarget{BoostTarget(charge)};
+	auto const lag{(boostTarget > boost ? config.turboLag : config.turboLag * 0.5)};
+	boost += (boostTarget - boost) * std::min(1.0, Timestep / lag);
+
+	auto const nominal{config.nominalRevolutions / 60.0};
+	auto const indicated{IndicatedMoment(charge, revolutions)};
+	auto const friction{FrictionMoment(revolutions, Inputs.oilTemperature)};
+	auto const share{revolutions / nominal};
+	auto const auxiliary{config.auxiliaryPower * share * share};
+	auto const load{(Inputs.generatorPower / config.generatorEfficiency + auxiliary) * 1000.0 / angular(std::max(revolutions, 0.05 * nominal))};
+	auto starter{0.0};
+	if (Inputs.starter)
+	{
+		// the generator as a series motor: its moment falls as it speeds up, to none at half the idle revolutions
+		auto const moment{(config.starterMoment > 0.0 ? config.starterMoment : 3.0 * nominalFrictionMoment)};
+		starter = moment * std::max(0.0, 1.0 - revolutions / (0.5 * config.idleRevolutions / 60.0));
+	}
+	shaftPower = (indicated - friction) * angular(revolutions) / 1000.0;
+	revolutions = std::max(0.0, revolutions + (indicated + starter - friction - load) / (config.shaftInertia * angular(1.0)) * Timestep);
+
+	auto const black{std::clamp((cleanLambda - lambda) / (cleanLambda - blackLambda), 0.0, 1.0)};
+	soot = black * black;
+	exhaustFlow = ExhaustFlowOf(charge, Inputs.ambientTemperature);
+	return revolutions;
+}
+
+} // namespace physics

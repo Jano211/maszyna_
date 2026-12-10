@@ -26,6 +26,7 @@ http://mozilla.org/MPL/2.0/.
 #include "vehicle/odometerreading.h"
 #include "physics/vehicletypes.h"
 #include "physics/components/dieselengine.h"
+#include "physics/components/dieselmodel.h"
 #include "physics/components/inductionmotor.h"
 #include "physics/components/braking.h"
 #include "physics/components/airsupply.h"
@@ -1502,6 +1503,13 @@ class Vehicle
 	// the parts of TractionForce(), in the order it makes them
 	double UpdateEngineRevolutions(double dt, double &dtrans, double &dmoment);
 	double DieselElectricTargetRevolutions();
+	// the engine of the DieselModel: section works the revolutions out, with the governor set to Target [1/s]
+	bool DieselModelActive() const;
+	void UpdateDieselModel(double dt, double Target);
+	// what the engine of the DieselModel: section lets the main generator give [kW], as much as Power at most
+	double DieselModelGeneratorPower(double Power) const;
+	// the working of the engine of the DieselModel: section (physics/components/dieselmodel.h), for the smoke and the cab
+	physics::DieselModel const &DieselModelState() const { return dieselModel; }
 	void UpdateVentilators(double dt);
 	void UpdateResistorBlowers(double dt);
 	double UpdateEnginePower();
@@ -1894,6 +1902,9 @@ class Vehicle
 	};
 	AtpOrdersFollowed atpOrders;
 	bool atpPersonDriving{false}; // AtpPersonDriving()
+	// the engine of the DieselModel: section of a diesel-electric, fitted only where the .fiz gives it
+	physics::DieselModel dieselModel;
+	double dieselElectricTargetPower() const;
 	void followAtpOrders();
 	double eimicReal = 0;
 	std::string chkPath;
@@ -2112,6 +2123,7 @@ class Vehicle
 	void LoadFIZ_EngineDieselElectric(std::string const &Input);
 	void LoadFIZ_EngineInductionMotor(std::string const &Input);
 	void LoadFIZ_EngineDieselShared(std::string const &Input);
+	void LoadFIZ_DieselModel(std::string const &Input);
 	void LoadFIZ_Switches(std::string const &Input);
 	void LoadFIZ_MotorParamTable(std::string const &Input);
 	void LoadFIZ_Circuit(std::string const &Input);

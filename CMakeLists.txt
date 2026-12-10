@@ -869,6 +869,7 @@ set(CORE_SOURCES
 "physics/components/controllers.cpp"
 "physics/components/couplers.cpp"
 "physics/components/diesel.cpp"
+"physics/components/dieselmodel.cpp"
 "physics/components/doors.cpp"
 "physics/components/electrics.cpp"
 "physics/components/fizparser.cpp"

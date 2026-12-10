@@ -1,0 +1,149 @@
+/*
+This Source Code Form is subject to the
+terms of the Mozilla Public License, v.
+2.0. If a copy of the MPL was not
+distributed with this file, You can
+obtain one at
+http://mozilla.org/MPL/2.0/.
+*/
+
+// the working of a turbocharged diesel engine of a diesel-electric vehicle, held by physics::Vehicle as dieselModel:
+// the governor and the fuel rack with the smoke limiter (the boost protection of the governor), the turbocharger,
+// the air and the fuel the cylinders get and their ratio, the moments on the crankshaft, the load regulator which
+// sets the excitation of the main generator, and the exhaust the smoke comes from. it is defined by the optional
+// DieselModel: section of the .fiz; without it (or with the dieselmodel switch of eu07.ini off) the vehicle keeps
+// the engine of the Engine: section and its WWList as before.
+// the model is deterministic: the same inputs give the same state on every machine, as the multiplayer needs.
+
+#pragma once
+
+namespace physics
+{
+
+// what the vehicle gives the engine in a step
+struct DieselModelInputs
+{
+	double revolutions{0.0}; // of the crankshaft at the start of the step [1/s]
+	double targetRevolutions{0.0}; // the governor is set to [1/s], by the master controller
+	double targetPower{0.0}; // the engine is to give at the target revolutions [kW], by the master controller
+	double generatorPower{0.0}; // the main generator gives the traction motors [kW]
+	double ambientTemperature{15.0}; // of the air the engine takes in [°C]
+	double oilTemperature{70.0}; // [°C]
+	bool fuel{false}; // the injection pumps get fuel and the governor isn't tripped
+	bool starter{false}; // the main generator turns the engine as a starter motor
+};
+
+class DieselModel
+{
+  public:
+	// the definition: the engine from its papers, and where they say nothing, values worked out or estimated (marked)
+	struct Config
+	{
+		int cylinders{0};
+		double bore{0.0}; // [m]
+		double stroke{0.0}; // [m]
+		double nominalPower{0.0}; // at the crankshaft at the nominal revolutions [kW]
+		double nominalRevolutions{0.0}; // [rpm]
+		double idleRevolutions{0.0}; // [rpm]
+		double overspeedRevolutions{0.0}; // the centrifugal safety switch stops the engine over them [rpm]; 0, none
+		double fuelConsumption{0.0}; // specific, at the nominal power [g/kWh]
+		double boostPressure{0.0}; // of the charge air over the atmosphere at the nominal power [bar]
+		double exhaustTemperature{450.0}; // before the turbine at the nominal power [°C]
+		double auxiliaryPower{0.0}; // the auxiliaries driven by the engine take at the nominal revolutions [kW]
+		double generatorEfficiency{0.93}; // of the main generator, estimated
+		// estimated: the papers give no figures for these
+		double shaftInertia{1000.0}; // of the engine with the generator, at the crankshaft [kg m2]
+		double turboLag{2.5}; // the time constant of the turbocharger running up [s]; it runs down at half of it
+		double lambdaLimit{1.6}; // the least air to fuel ratio (over the stoichiometric one) the smoke limiter lets the rack give
+		double frictionShare{0.08}; // of the nominal moment lost to friction at the nominal revolutions, oil at 70 °C
+		double volumetricEfficiency{0.95}; // of the cylinders, against the charge air density
+		double compressorEfficiency{0.75}; // isentropic, heats the charge air (no charge air cooler)
+		double governorGain{8.0}; // of the rack per share of the nominal revolutions the engine is under the set ones
+		double governorReset{0.5}; // the governor's compensation takes up the remaining error at this rate [1/s]
+		double rackRate{1.0}; // the most the servo moves the rack in a second, of its full travel
+		double rackMax{1.1}; // the rack's stop, of the fill at the nominal power
+		double excitationRate{0.5}; // the load regulator runs over its whole range in 1/rate seconds at a full rack error
+		double starterMoment{0.0}; // of the main generator turning the engine from rest [N m]; 0, worked out from the power
+	};
+	Config config;
+
+	// whether the definition gives the engine
+	bool IsFitted() const
+	{
+		return config.cylinders > 0 && config.bore > 0.0 && config.stroke > 0.0 && config.nominalPower > 0.0 && config.nominalRevolutions > 0.0 &&
+		       config.idleRevolutions > 0.0 && config.fuelConsumption > 0.0;
+	}
+	// works out what follows from the definition; once, after it's read
+	void Setup();
+	// the step of the engine; returns the revolutions of the crankshaft at its end [1/s]
+	double Update(DieselModelInputs const &Inputs, double Timestep);
+	// the engine as the vehicle is placed: stopped, or idling with the turbocharger at rest
+	void Reset();
+	// the overspeed safety switch set back by hand
+	void ResetOverspeed() { overspeedTripped = false; }
+
+	// the fuel rack of the injection pumps, of the fill at the nominal power
+	double Rack() const { return rack; }
+	// the fill the governor asks for, before the smoke limiter
+	double RackDemand() const { return rackDemand; }
+	// the fill the smoke limiter allows at the present boost
+	double RackLimit() const { return rackLimit; }
+	// the charge air over the atmosphere [bar]
+	double Boost() const { return boost; }
+	// the air to fuel ratio over the stoichiometric one; a large number with no fuel
+	double Lambda() const { return lambda; }
+	// the fuel the engine burns [kg/s]
+	double FuelFlow() const { return fuelFlow; }
+	// the power the engine gives the crankshaft, friction taken off [kW]
+	double ShaftPower() const { return shaftPower; }
+	// the share of the target power the load regulator lets the main generator take, 0..1
+	double Excitation() const { return excitation; }
+	// the power the main generator may give the traction motors now [kW]
+	double GeneratorPowerLimit(double TargetPower) const { return excitation * TargetPower; }
+	// the soot of the exhaust, 0 (clear) .. 1 (black)
+	double Soot() const { return soot; }
+	// the flow of the exhaust against the one at the nominal power
+	double ExhaustShare() const { return exhaustFlow / nominalExhaustFlow; }
+	bool IsOverspeedTripped() const { return overspeedTripped; }
+
+  private:
+	// what the cylinders get at the revolutions, the rack and the boost of the step
+	struct Charge
+	{
+		double air{0.0}; // [kg/s]
+		double fuel{0.0}; // [kg/s]
+		double lambda{0.0};
+	};
+	Charge ChargeAt(double Revolutions, double Rack, double Boost, double Ambient) const;
+	double ChargeAirDensity(double Boost, double Ambient) const;
+	double IndicatedMoment(Charge const &Fuel, double Revolutions) const;
+	double FrictionMoment(double Revolutions, double OilTemperature) const;
+	double BoostTarget(Charge const &Fuel) const;
+	double ExhaustFlowOf(Charge const &Fuel, double Ambient) const;
+	void UpdateGovernor(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
+	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
+
+	// worked out by Setup() from the definition
+	double displacement{0.0}; // of the engine [m3]
+	double fuelPerRevolution{0.0}; // at a full rack [kg]
+	double nominalFuelFlow{0.0}; // [kg/s]
+	double nominalLambda{2.0}; // the air to fuel ratio at the nominal power
+	double indicatedEfficiency{0.0}; // of the fuel's heat into the moment on the pistons, the air plentiful
+	double nominalFrictionMoment{0.0}; // [N m]
+	double nominalExhaustFlow{1.0}; // [m3/s]
+	// the state
+	double rack{0.0};
+	double rackDemand{0.0};
+	double rackLimit{0.0};
+	double governorIntegral{0.0};
+	double boost{0.0};
+	double lambda{0.0};
+	double fuelFlow{0.0};
+	double shaftPower{0.0};
+	double excitation{0.0};
+	double soot{0.0};
+	double exhaustFlow{0.0}; // leaving the stack [m3/s]
+	bool overspeedTripped{false};
+};
+
+} // namespace physics

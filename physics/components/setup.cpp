@@ -47,6 +47,8 @@ bool physics::Vehicle::CheckLocomotiveParameters(bool ReadyFlag, int /*Dir*/)
 
 	Sand = SandCapacity;
 
+	dieselModel.Setup();
+
 	// NOTE: for diesel-powered vehicles we automatically convert legacy "main" power source to more accurate "engine"
 	if (air.compressor.config.supply == CompressorSupply::mainCircuit && (EngineType == TEngineType::DieselEngine || EngineType == TEngineType::DieselElectric))
 	{

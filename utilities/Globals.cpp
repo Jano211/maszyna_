@@ -821,6 +821,12 @@ bool global_settings::ConfigParseSimulation(cParser& Parser, const std::string& 
         return true;
     }
 
+    if (token == "physics.dieselmodel")
+    {
+        ParseOne(Parser, physics_dieselmodel);
+        return true;
+    }
+
     if (token == "physics.roadlod")
     {
         ParseOne(Parser, physics_roadlod);
@@ -2924,6 +2930,7 @@ global_settings::export_as_text( std::ostream &Output ) const {
         export_as_text( Output, std::string{ parameter.key }, physics_weather.*parameter.member );
     }
     export_as_text( Output, "physics.fixedstep", physics_fixedstep );
+    export_as_text( Output, "physics.dieselmodel", physics_dieselmodel );
     export_as_text( Output, "physics.roadlod", physics_roadlod );
     export_as_text( Output, "physics.pipewake", physics_pipewake );
     export_as_text( Output, "performance.multithreading", performance_multithreading );
