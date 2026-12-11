@@ -74,6 +74,9 @@ class DieselModel
 		double oilCapacity{0.0}; // of the sump [l]
 		double oilMinimum{0.0}; // the pump draws air under this much oil [l]; 0, at 60 % of the capacity (estimated)
 		double oilConsumption{0.0}; // burnt at the nominal power [g/kWh]
+		// of the engine, 0 (new) .. 1 (worn out), estimated in its effects: the worn rings let the oil past into the cylinders,
+		// at light load most, and the compression out; the worn bearings let the oil pressure down
+		double wear{0.0};
 		// its kinematic viscosity at 40 and 100 °C [cSt], SAE 30 unless the definition names another grade (OilGrade)
 		double oilViscosity40{100.0};
 		double oilViscosity100{11.0};
@@ -121,6 +124,8 @@ class DieselModel
 	double OilPressure() const { return oilPressure; }
 	// the oil in the sump [l]
 	double OilVolume() const { return oilVolume; }
+	// the oil the engine burns [kg/s]
+	double OilBurnt() const { return oilBurnt; }
 	// the soot of the exhaust, 0 (clear) .. 1 (black)
 	double Soot() const { return soot; }
 	// the flow of the exhaust against the one at the nominal power
@@ -145,6 +150,7 @@ class DieselModel
 	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
 	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
 	double ViscosityRatio(double OilTemperature) const;
+	double Wear() const;
 
 	// worked out by Setup() from the definition
 	double displacement{0.0}; // of the engine [m3]
@@ -168,6 +174,7 @@ class DieselModel
 	double exhaustFlow{0.0}; // leaving the stack [m3/s]
 	double oilPressure{0.0};
 	double oilVolume{0.0};
+	double oilBurnt{0.0};
 	bool overspeedTripped{false};
 };
 

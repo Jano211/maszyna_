@@ -210,18 +210,24 @@ void gpu_particles::simulate_smoke(particle_manager &Particles, glm::dvec3 const
 		record.launch = glm::vec4{state.inclination[0], state.inclination[1], state.velocity[0], state.velocity[1]};
 		record.initial = glm::vec4{state.size[0], state.size[1], state.opacity[0], state.opacity[1]};
 		record.sizechange = glm::vec4{state.sizechange[0], state.sizechange[1], state.sizechange[2], state.spread};
-		record.opacitychange = glm::vec4{state.opacitychange[0], state.opacitychange[1], state.opacitychange[2], 0.f};
+		// w of the opacity change: the drag of the air on the exhaust of a DieselModel engine, 0 for the other smoke
+		record.opacitychange = glm::vec4{state.opacitychange[0], state.opacitychange[1], state.opacitychange[2], state.plumedrag};
 		record.motion = glm::vec4{state.rise, state.damping, state.risemin, state.carried.z};
 		record.settling = glm::vec4{state.settling, state.drag, state.settles ? 1.f : 0.f, state.fadein};
 		// w of the colour: what the light of the particles is multiplied by (smoke_source::gpu_state::brightness)
 		record.color = glm::vec4{glm::clamp(state.color, glm::vec3{0.f}, glm::vec3{1.f}), state.brightness};
-		record.oldcolor = glm::vec4{glm::clamp(state.color * oldlight * state.brightness, glm::vec3{0.f}, glm::vec3{1.f}), 0.f};
+		// the exhaust takes the colour of the soot of each particle, which the shader multiplies by the light alone; w: the soot of
+		// the particles born in the update
+		auto const unlit{state.plumedrag > 0.f ? oldlight * state.brightness : state.color * oldlight * state.brightness};
+		record.oldcolor = glm::vec4{glm::clamp(unlit, glm::vec3{0.f}, glm::vec3{1.f}), state.soot};
 		record.span = glm::vec4{state.span, state.across ? 1.f : 0.f};
 		// the particles rise and the wind blows in the local axes of the body at the emitter, as on the cpu (smoke_source::update())
 		auto const toworld{local_axes(state.location)};
-		record.axis_x = glm::vec4{glm::vec3{toworld[0]}, 0.f};
-		record.axis_y = glm::vec4{glm::vec3{toworld[1]}, 0.f};
-		record.axis_z = glm::vec4{glm::vec3{toworld[2]}, 0.f};
+		// w of the first two: the upward acceleration of the hot exhaust at the stack and how fast it goes (smoke_source::gpu_state)
+		record.axis_x = glm::vec4{glm::vec3{toworld[0]}, state.buoyancy};
+		record.axis_y = glm::vec4{glm::vec3{toworld[1]}, state.cooling};
+		// w: the blue-white of the exhaust born in the update
+		record.axis_z = glm::vec4{glm::vec3{toworld[2]}, state.blue};
 		if (pool.size > 0)
 		{
 			pool.head = (pool.head + spawns) % pool.size;

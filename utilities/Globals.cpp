@@ -2321,6 +2321,11 @@ global_settings::ConfigParse_gfx( cParser &Parser, std::string_view const Token 
         Parser.getTokens(1);
         Parser >> gfx_smoke_lighting;
     }
+    else if (Token == "gfx.smoke.exhaust")
+    {
+        Parser.getTokens(1);
+        Parser >> gfx_smoke_exhaust;
+    }
     else if (Token == "gfx.particles.soft")
     {
         Parser.getTokens(1);
@@ -3228,6 +3233,7 @@ global_settings::export_as_text( std::ostream &Output ) const {
     export_as_text( Output, "catenary.arcing.scale", CatenaryArcingScale );
     export_as_text( Output, "gfx.smoke.gpu", gfx_smoke_gpu );
     export_as_text( Output, "gfx.smoke.lighting", gfx_smoke_lighting );
+    export_as_text( Output, "gfx.smoke.exhaust", gfx_smoke_exhaust );
     export_as_text( Output, "gfx.particles.soft", gfx_particles_soft );
     export_as_text( Output, "gfx.precipitation.gpu", gfx_precipitation_gpu );
     export_as_text( Output, "gfx.catenary.snow", gfx_catenary_snow );

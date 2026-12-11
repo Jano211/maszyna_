@@ -185,17 +185,45 @@ double snow_wake_speed( TDynamicObject const &Vehicle ) {
     return Vehicle.GetVelocity() / 3.6;
 }
 
-// the velocity a snow wake source gives its particles born now: a share of the way its vehicle went in the update (the air it
-// drags along), none over a jump (the vehicle placed elsewhere)
-glm::vec3 snow_wake_carried( TDynamicObject const &Vehicle, glm::dvec3 const &From, glm::dvec3 const &To, double const Timedelta ) {
+// the exhaust of an engine of the DieselModel: section (smoke_source::plume()): the drag of the air takes this share of its
+// velocity against the wind off in a second (1 - exp(-drag))...
+float constexpr PLUME_DRAG { 1.2f };
+// ...and its buoyancy goes as the gas mixes with the air and cools, by this much in a second (exp(-cooling * age)). both estimated,
+// for a plume a few metres high over a stack at full power in still air
+float constexpr PLUME_COOLING { 1.f };
 
+} // namespace
+
+glm::vec3
+smoke_source::plume_color( glm::vec3 const &Sooty, float const Soot, float const Blue ) {
+
+    // the haze of an engine burning cleanly, and the smoke of one cold or burning oil; the soot covers the blue
+    glm::vec3 const clean { 0.55f, 0.56f, 0.58f };
+    glm::vec3 const blue { 0.65f, 0.71f, 0.80f };
+    auto const soot { std::clamp( Soot, 0.f, 1.f ) };
+    return glm::mix( glm::mix( clean, Sooty, soot ), blue, std::clamp( Blue, 0.f, 1.f ) * ( 1.f - soot ) );
+}
+
+void
+smoke_source::update_plume() {
+
+    m_plume = ( m_ownertype == owner_type::vehicle ) && ( false == m_snowwake ) && m_owner.vehicle->ExhaustPlume( m_buoyancy, m_soot, m_blue );
+}
+
+// the velocity the particles born now are carried with: none over a jump (the vehicle placed elsewhere); for the cloud of snow a
+// share of the way its vehicle went in the update (the air it drags along), for the exhaust all of it
+glm::vec3
+smoke_source::carried( glm::dvec3 const &From, glm::dvec3 const &To, double const Timedelta ) const {
+
+    if( ( false == m_snowwake ) && ( false == m_plume ) ) { return glm::vec3{ 0.f }; }
     if( Timedelta <= 0.0 ) { return glm::vec3{ 0.f }; }
     auto const velocity { ( To - From ) / Timedelta };
     if( glm::length( velocity ) > 100.0 ) { return glm::vec3{ 0.f }; }
-    return glm::vec3{ velocity } * snow_wake::CarriedShare( snow_wake_speed( Vehicle ) );
+    if( m_snowwake ) {
+        return glm::vec3{ velocity } * snow_wake::CarriedShare( snow_wake_speed( *m_owner.vehicle ) );
+    }
+    return glm::vec3{ velocity };
 }
-
-} // namespace
 
 int
 SnowWakeLevel() {
@@ -273,11 +301,16 @@ smoke_source::update( double const Timedelta, bool const Onlydespawn ) {
         glm::dvec3{ std::numeric_limits<double>::max() },
         glm::dvec3{ std::numeric_limits<double>::lowest() } };
 
-    if( m_snowwake ) {
+    update_plume();
+    if( m_snowwake || m_plume ) {
         auto const here { location() };
-        m_carried = ( m_lastlocationset ? snow_wake_carried( *m_owner.vehicle, m_lastlocation, here, Timedelta ) : glm::vec3{ 0.f } );
+        m_carried = ( m_lastlocationset ? carried( m_lastlocation, here, Timedelta ) : glm::vec3{ 0.f } );
         m_lastlocation = here;
         m_lastlocationset = true;
+    }
+    else {
+        m_carried = glm::vec3{ 0.f };
+        m_lastlocationset = false;
     }
     accumulate_spawns( Timedelta, Onlydespawn );
     
@@ -402,6 +435,8 @@ smoke_source::initialize( smoke_particle &Particle ) {
     m_emitter.initialize( Particle );
 
     Particle.position = location();
+    Particle.soot = m_soot;
+    Particle.blue = m_blue;
 
     if( m_snowwake ) {
         // born anywhere along the vehicle, beside its wheels, and thrown out across it to either side
@@ -465,7 +500,13 @@ smoke_source::update( smoke_particle &Particle, bounding_box &Boundingbox, doubl
         Particle.size = std::min( Particle.size + m_spread * glm::length( Particle.velocity ) * static_cast<float>( Timedelta ), m_sizemodifier.limit( value_limit::max ) );
     }
 
-    if( m_settles ) {
+    if( m_plume ) {
+        // the drag of the air takes all of the velocity towards the wind; the hot gas rises, less as it mixes with the air
+        auto const share { static_cast<float>( 1.0 - std::exp( -PLUME_DRAG * Timedelta ) ) };
+        Particle.velocity += ( glm::vec3{ simulation::Environment.wind() } - Particle.velocity ) * share;
+        Particle.velocity.y += m_buoyancy * std::exp( -PLUME_COOLING * Particle.age ) * static_cast<float>( Timedelta );
+    }
+    else if( m_settles ) {
         // the drag of the air takes the particle towards the velocity it settles at
         auto const share { static_cast<float>( 1.0 - std::exp( -m_drag * Timedelta ) ) };
         Particle.velocity += ( glm::vec3{ 0.f, m_settling, 0.f } - Particle.velocity ) * share;
@@ -485,7 +526,8 @@ smoke_source::update( smoke_particle &Particle, bounding_box &Boundingbox, doubl
 	}
     
     auto const climb { Particle.velocity * static_cast<float>( Timedelta ) };
-    auto const drift { 0.1f * Particle.age * simulation::Environment.wind() * static_cast<float>( Timedelta ) };
+    // the exhaust goes with the wind by its velocity already
+    auto const drift { ( m_plume ? 0.f : 0.1f * Particle.age ) * simulation::Environment.wind() * static_cast<float>( Timedelta ) };
     if( auto const &body { world_geometry::current_body() }; body.curved() ) {
         // the velocities and the wind are in the local axes of the body (x to the west, y up, z to the north), the position in
         // the world's
@@ -520,6 +562,7 @@ smoke_source::update_gpu( double const Timedelta, bool const Onlydespawn ) {
         return;
     }
 
+    update_plume();
     accumulate_spawns( Timedelta, Onlydespawn );
     // the cpu fills the free places, then replaces the oldest; a full source can't take more than its size in an update and
     // drops the rest of whole particles, as the cpu does
@@ -532,7 +575,7 @@ smoke_source::update_gpu( double const Timedelta, bool const Onlydespawn ) {
     m_gpu.previous = ( m_gpu.started ? m_gpu.location : here );
     m_gpu.location = here;
     m_gpu.started = true;
-    m_gpu.carried = ( m_snowwake ? snow_wake_carried( *m_owner.vehicle, m_gpu.previous, m_gpu.location, Timedelta ) : glm::vec3{ 0.f } );
+    m_gpu.carried = carried( m_gpu.previous, m_gpu.location, Timedelta );
     // the fine ice of the powder scatters more of the light it gets than smoke does. it takes the colour of the light around as
     // the haze of the snow in the fog does: blue in the shade and at dusk, not white whatever the light
     m_gpu.brightness = ( m_snowwake ? 1.4f : 1.f );
@@ -571,6 +614,11 @@ smoke_source::update_gpu( double const Timedelta, bool const Onlydespawn ) {
     m_gpu.settling = m_settling;
     m_gpu.drag = m_drag;
     m_gpu.color = m_emitter.color;
+    m_gpu.plumedrag = ( m_plume ? PLUME_DRAG : 0.f );
+    m_gpu.buoyancy = m_buoyancy;
+    m_gpu.cooling = PLUME_COOLING;
+    m_gpu.soot = m_soot;
+    m_gpu.blue = m_blue;
 
     // the renderer culls the particles one by one; the area is where they come from, for the distance of the source
     m_area.center = here;

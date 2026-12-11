@@ -170,6 +170,26 @@ TEST_CASE("diesel model: the oil pressure follows the revolutions and the viscos
 	CHECK(cold.OilPressure() > 0.3);
 }
 
+TEST_CASE("diesel model: a worn engine burns its oil, at idle most, and loses power and oil pressure")
+{
+	Run fresh;
+	Run worn;
+	worn.engine.config.wear = 0.5;
+	fresh.For(30.0, idle, 0.0);
+	worn.For(30.0, idle, 0.0);
+	// a new engine burns a few per cent of its fuel's weight in oil at idle, a worn one many times more
+	CHECK(fresh.engine.OilBurnt() / fresh.engine.FuelFlow() < 0.05);
+	CHECK(worn.engine.OilBurnt() / worn.engine.FuelFlow() > 0.1);
+	CHECK(worn.engine.OilPressure() < 0.9 * fresh.engine.OilPressure());
+
+	fresh.For(180.0, nominal, 1545.0);
+	worn.For(180.0, nominal, 1545.0);
+	CHECK(worn.engine.ShaftPower() < 0.97 * fresh.engine.ShaftPower());
+	// under load less of its oil against the fuel than at idle
+	CHECK(worn.engine.OilBurnt() / worn.engine.FuelFlow() < 0.05);
+	CHECK(worn.engine.OilVolume() < fresh.engine.OilVolume());
+}
+
 TEST_CASE("diesel model: the grade of the oil sets its viscosity")
 {
 	auto pressureWith{[](std::string_view const Grade, double const Temperature) {

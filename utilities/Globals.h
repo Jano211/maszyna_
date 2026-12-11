@@ -637,6 +637,10 @@ struct global_settings {
     float CatenaryArcingScale { 1.f };
     bool gfx_smoke_gpu = true;
     bool gfx_smoke_lighting = true;
+    // gfx.smoke.exhaust: the exhaust of an engine of the DieselModel: section (physics/components/dieselmodel.h) leaves the stack
+    // with the speed of its vehicle, is slowed by the air towards the wind, rises as hot as the engine makes it and is as sooty as
+    // it burns; off, the smoke moves as before
+    bool gfx_smoke_exhaust = false;
     // (opengl 4.6) the particles of the gpu fade where they near what is behind them, over this share of their size (smoke) or of
     // a few decimetres (rain, snow), instead of being cut by it; 0: cut, as before
     float gfx_particles_soft = 1.f;

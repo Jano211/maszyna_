@@ -53,7 +53,13 @@ bool advance(inout smoke_particle_s particle, smoke_source_s source, float secon
 	// the jet widens with the way it goes
 	if (source.sizechange.w > 0.0)
 		particle.velocity.w = min(particle.velocity.w + source.sizechange.w * length(particle.velocity.xyz) * seconds, source.sizechange.z);
-	if (source.settling.z > 0.5)
+	if (source.opacitychange.w > 0.0)
+	{
+		// the exhaust: the drag of the air takes all of the velocity towards the wind; the hot gas rises, less as it mixes
+		particle.velocity.xyz += (wind.xyz - particle.velocity.xyz) * (1.0 - exp(-source.opacitychange.w * seconds));
+		particle.velocity.y += source.axis_x.w * exp(-source.axis_y.w * particle.state.y) * seconds;
+	}
+	else if (source.settling.z > 0.5)
 	{
 		// the drag of the air takes the particle towards the velocity it settles at
 		particle.velocity.xyz += (vec3(0.0, source.settling.x, 0.0) - particle.velocity.xyz) * (1.0 - exp(-source.settling.y * seconds));
@@ -66,7 +72,9 @@ bool advance(inout smoke_particle_s particle, smoke_source_s source, float secon
 		particle.velocity.y = max(source.motion.z, particle.velocity.y);
 	}
 	particle.position.xyz += to_world(source, particle.velocity.xyz * seconds);
-	particle.position.xyz += to_world(source, 0.1 * particle.state.y * wind.xyz * seconds);
+	// the exhaust goes with the wind by its velocity already
+	if (source.opacitychange.w <= 0.0)
+		particle.position.xyz += to_world(source, 0.1 * particle.state.y * wind.xyz * seconds);
 	particle.state.y += seconds;
 	return true;
 }
@@ -107,7 +115,7 @@ void main()
 		particle.velocity.xyz += vec3(source.location.w, source.previous.w, source.motion.w);
 		particle.position.w = radians(mix(0.0, 360.0, particle_random(state)));
 		particle.velocity.w = mix(source.initial.x, source.initial.y, particle_random(state));
-		particle.state = vec4(mix(source.initial.z, source.initial.w, particle_random(state)), 0.0, 0.0, 0.0);
+		particle.state = vec4(mix(source.initial.z, source.initial.w, particle_random(state)), 0.0, source.oldcolor.w, source.axis_z.w);
 		// the births spread over the update: where the emitter was then, and the time since
 		float share = (float(order) + 0.5) / float(source.pool.w);
 		particle.position.xyz = mix(source.previous.xyz, source.location.xyz, share);

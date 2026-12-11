@@ -37,6 +37,8 @@ struct smoke_particle {
 //    glm::vec2 uv_offset; // 0-1 range, uv space; for texture animation
     float age; // seconds; time elapsed since creation
 //    double distance; // meters; distance between particle and camera
+    float soot { 0.f }; // of the exhaust it was born from, 0-1, for its colour (smoke_source::plume())...
+    float blue { 0.f }; // ...and its blue-white
 };
 
 enum value_limit {
@@ -123,6 +125,14 @@ public:
         glm::vec3 span { 0.f };
         // launched across the span, to either side, instead of all around (m_snowwake)
         bool across { false };
+        // the exhaust of an engine of the DieselModel: section (plume()): the drag of the air on the whole velocity, per second,
+        // which takes it to the wind in place of the motion above, 0 for the other smoke; the upward acceleration of the hot gas
+        // at the stack, m/s2, and how fast it goes as the gas mixes with the air, per second; the soot of the particles born now
+        float plumedrag { 0.f };
+        float buoyancy { 0.f };
+        float cooling { 0.f };
+        float soot { 0.f };
+        float blue { 0.f };
     };
 // methods
     bool
@@ -157,6 +167,15 @@ public:
     glm::vec3 const &
         color() const {
             return m_emitter.color; }
+    // the source lets out the exhaust of an engine of the DieselModel: section (gfx.smoke.exhaust): its particles go with the
+    // velocity of the vehicle, the air slows them towards the wind, the hot gas rises, and each is as sooty as it was born
+    bool
+        plume() const {
+            return m_plume; }
+    // the colour of a particle of such a source: a grey haze when the engine burns cleanly, the colour of the source when black,
+    // blue-white when cold or burning oil
+    static glm::vec3
+        plume_color( glm::vec3 const &Sooty, float const Soot, float const Blue );
     glm::dvec3
         location() const;
     // provides access to bounding area data
@@ -248,6 +267,17 @@ private:
     glm::dvec3 m_lastlocation { 0.0 };
     bool m_lastlocationset { false };
     glm::vec3 m_carried { 0.f };
+    // the exhaust of an engine of the DieselModel: section, see plume(), as the vehicle gave it in the last update
+    bool m_plume { false };
+    float m_buoyancy { 0.f }; // m/s2 at the stack
+    float m_soot { 0.f };
+    float m_blue { 0.f };
+    // updates the above from the owner
+    void
+        update_plume();
+    // the velocity the particles born now are carried with, m/s along the world axes, by the way the source went in the update
+    glm::vec3
+        carried( glm::dvec3 const &From, glm::dvec3 const &To, double const Timedelta ) const;
     // current state
     float m_spawncount { 0.f }; // number of particles to spawn during next update
     particle_sequence m_particles; // collection of spawned particles

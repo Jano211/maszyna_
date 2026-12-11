@@ -53,11 +53,12 @@ opengl46_particles::update( opengl_camera const &Camera ) {
 	particle_vertex vertex;
 	for( auto const &[sourcekey, sourcedata] : sources ) {
 
+		auto const light {
+			( glm::vec3 { Global.DayLight.ambient }
+			+ 0.35f * glm::vec3{ Global.DayLight.diffuse } ) * simulation::Environment.light_intensity() };
 		auto const particlecolor {
 			glm::clamp(
-			    sourcedata.color()
-			    * ( glm::vec3 { Global.DayLight.ambient }
-                + 0.35f * glm::vec3{ Global.DayLight.diffuse } ) * simulation::Environment.light_intensity(),
+			    sourcedata.color() * light,
 			    glm::vec3{ 0.f }, glm::vec3{ 1.f } ) };
 		auto const &particles { sourcedata.sequence() };
 		// TODO: put sanity cap on the overall amount of particles that can be drawn
@@ -66,9 +67,14 @@ opengl46_particles::update( opengl_camera const &Camera ) {
 		    static_cast<std::size_t>( sizestep * std::ceil( static_cast<double>(m_particlevertices.size()) + ( static_cast<double>(particles.size() * billboard_vertices.size()) ) / sizestep ) ) );
 		for( auto const &particle : particles ) {
 			// TODO: particle color support
-			vertex.color[ 0 ] = particlecolor.r;
-			vertex.color[ 1 ] = particlecolor.g;
-			vertex.color[ 2 ] = particlecolor.b;
+			// the exhaust is as sooty as it was born
+			auto const color { (
+				sourcedata.plume() ?
+					glm::clamp( smoke_source::plume_color( sourcedata.color(), particle.soot, particle.blue ) * light, glm::vec3{ 0.f }, glm::vec3{ 1.f } ) :
+					particlecolor ) };
+			vertex.color[ 0 ] = color.r;
+			vertex.color[ 1 ] = color.g;
+			vertex.color[ 2 ] = color.b;
 			vertex.color.a = std::clamp(particle.opacity, 0.0f, 1.0f) * sourcedata.fade_in(particle.age);
 
 			auto const offset { glm::vec3{ particle.position - Camera.position() } };

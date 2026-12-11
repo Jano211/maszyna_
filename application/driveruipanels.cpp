@@ -933,10 +933,10 @@ debug_panel::update_section_vehicle( std::vector<text_line> &Output ) {
         textline += std::format(
             "\nDiesel model:\n rack: {:.2f} (governor {:.2f}, limiter {:.2f}), boost: {:.2f} bar, lambda: {:.2f}"
             "\n fuel: {:.1f} kg/h, shaft: {:.0f} kW, excitation: {:.2f}, soot: {:.2f}, exhaust: {:.2f}"
-            "\n oil: {:.3f} MPa, {:.0f} l{}{}",
+            "\n oil: {:.3f} MPa, {:.0f} l, burnt {:.2f} kg/h, wear: {:.2f}{}{}",
             engine.Rack(), engine.RackDemand(), engine.RackLimit(), engine.Boost(), std::min( engine.Lambda(), 99.0 ),
             engine.FuelFlow() * 3600.0, engine.ShaftPower(), engine.Excitation(), engine.Soot(), engine.ExhaustShare(),
-            engine.OilPressure(), engine.OilVolume(),
+            engine.OilPressure(), engine.OilVolume(), engine.OilBurnt() * 3600.0, engine.config.wear,
             physics.DieselModelIdles() ? ", EMERGENCY IDLE" : "",
             engine.IsOverspeedTripped() ? ", OVERSPEED" : "" );
     }

@@ -31,6 +31,11 @@ constexpr double cleanLambda{2.0}; // the exhaust is clear at this air to fuel r
 constexpr double blackLambda{1.2}; // and black at this one and under
 constexpr double cleanBurnShare{0.8}; // of the fuel's heat the pistons get at the stoichiometric ratio, against plentiful air
 constexpr double oilDensity{0.89}; // [kg/l]
+// what a worn out engine (Wear=1) does against a new one, estimated: it burns this much more of its oil (by the square of the
+// wear), loses this share of the work of its pistons with the compression and this share of its oil pressure
+constexpr double wornOilBurn{6.0};
+constexpr double wornCompression{0.12};
+constexpr double wornBearings{0.35};
 // the oil the papers give the pressures and the friction for: SAE 30, about 100 cSt at 40 °C and 11 cSt at 100 °C
 constexpr double referenceViscosity40{100.0};
 constexpr double referenceViscosity100{11.0};
@@ -132,7 +137,13 @@ void DieselModel::Reset()
 	exhaustFlow = 0.0;
 	oilPressure = 0.0;
 	oilVolume = config.oilCapacity;
+	oilBurnt = 0.0;
 	overspeedTripped = false;
+}
+
+double DieselModel::Wear() const
+{
+	return std::clamp(config.wear, 0.0, 1.0);
 }
 
 // the viscosity of the oil of the definition at the temperature, against that of the SAE 30 at 70 °C
@@ -166,7 +177,8 @@ double DieselModel::IndicatedMoment(Charge const &Fuel, double const Revolutions
 	{
 		return 0.0;
 	}
-	auto const power{Fuel.fuel * fuelHeatingValue * indicatedEfficiency * combustionShare(Fuel.lambda)};
+	auto const compression{1.0 - wornCompression * Wear()};
+	auto const power{Fuel.fuel * fuelHeatingValue * indicatedEfficiency * compression * combustionShare(Fuel.lambda)};
 	return power * 1000.0 / angular(Revolutions);
 }
 
@@ -216,13 +228,17 @@ void DieselModel::UpdateOil(double const Revolutions, double const OilTemperatur
 		pressure = config.oilIdlePressure * Revolutions / idle;
 	}
 	pressure *= std::clamp(std::sqrt(ViscosityRatio(OilTemperature)), 0.3, 2.5);
+	pressure *= 1.0 - wornBearings * Wear();
 	// the relief valve, a little over the nominal pressure
 	pressure = std::min(pressure, 1.08 * config.oilPressure);
 	auto const minimum{(config.oilMinimum > 0.0 ? config.oilMinimum : 0.6 * config.oilCapacity)};
 	oilPressure = pressure * std::clamp((oilVolume - minimum) / (0.1 * config.oilCapacity), 0.0, 1.0);
 
-	auto const work{std::max(shaftPower, 0.0) + 0.2 * config.nominalPower * Revolutions / nominal}; // [kW]
-	oilVolume = std::max(0.0, oilVolume - config.oilConsumption * work / 3.6e6 / oilDensity * Timestep);
+	// worn rings let the oil past at light load too, sucked into the cylinders short of boost
+	auto const wear{Wear()};
+	auto const work{std::max(shaftPower, 0.0) + (0.2 + 0.4 * wear) * config.nominalPower * Revolutions / nominal}; // [kW]
+	oilBurnt = (oilVolume > 0.0 ? config.oilConsumption * (1.0 + wornOilBurn * wear * wear) * work / 3.6e6 : 0.0);
+	oilVolume = std::max(0.0, oilVolume - oilBurnt / oilDensity * Timestep);
 }
 
 void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)

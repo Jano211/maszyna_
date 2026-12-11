@@ -1480,6 +1480,7 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.oilCapacity, "OilCapacity", Input, "");
 	extract_value(config.oilMinimum, "OilMinimum", Input, "");
 	extract_value(config.oilConsumption, "OilConsumption", Input, "");
+	extract_value(config.wear, "Wear", Input, "");
 	if (auto const grade{extract_value("OilGrade", Input)}; false == grade.empty() && false == dieselModel.SetOilGrade(grade))
 	{
 		ErrorLog(std::format("Bad fiz: unknown OilGrade={} in {}, SAE30 taken", grade, TypeName));

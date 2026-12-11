@@ -10,7 +10,7 @@ struct smoke_particle_s
 {
 	vec4 position; // xyz: metres from the origin of the particles (world axes), w: rotation, radians
 	vec4 velocity; // xyz: m/s, w: size of the billboard, metres
-	vec4 state; // x: opacity, y: age, seconds
+	vec4 state; // x: opacity, y: age, seconds, z: soot of the exhaust it was born from (smoke_source::plume()), w: its blue-white
 };
 
 // a source of smoke as the last update of the simulation left it (smoke_source::gpu_state)
@@ -22,18 +22,25 @@ struct smoke_source_s
 	vec4 launch; // xy: inclination, radians, zw: speed, m/s
 	vec4 initial; // xy: size, zw: opacity
 	vec4 sizechange; // x: per second, y: min, z: max, w: per metre the particle goes through the air (spread:)
-	vec4 opacitychange; // x: per second, y: min, z: max
+	vec4 opacitychange; // x: per second, y: min, z: max, w: the drag of the air on the exhaust of a DieselModel engine, per second (in place of motion and the drift); 0, other smoke
 	vec4 motion; // x: rise, y: damping (per second, of the vertical velocity), z: least vertical velocity
 	vec4 settling; // x: velocity the particles settle at, m/s upwards, y: drag, per second, z: 1 when they settle (in place of motion), w: seconds they take to show up (fade_in:)
 	vec4 color; // rgb: colour of the smoke, lit by the lights of the pass
-	vec4 oldcolor; // rgb: colour lit as the cpu does it, without the lights (gfx.smoke.lighting off)
+	vec4 oldcolor; // rgb: colour lit as the cpu does it, without the lights (gfx.smoke.lighting off); of the exhaust, the light alone. w: soot of the exhaust born in the update
 	vec4 span; // xyz: the births are spread along this vector, half of it to either side of the emitter, w: 1 when they're launched across it, to either side
 	// xyz: the local axes of the body at the emitter (x to the west, y up, z to the north) in the world, which the velocities of the
 	// particles and the wind are in; the axes of the world on the plane
+	// w of the exhaust: the upward acceleration of the hot gas at the stack, m/s2 (x), how fast it goes, per second (y), the
+	// blue-white of the exhaust born in the update (z)
 	vec4 axis_x;
 	vec4 axis_y;
 	vec4 axis_z;
 };
+
+// the haze of a diesel engine burning cleanly; the soot takes the exhaust to the colour of its source (smoke_source::plume_color())
+const vec3 PLUME_CLEAN = vec3(0.55, 0.56, 0.58);
+// the smoke of a cold engine or of one burning oil, covered by the soot
+const vec3 PLUME_BLUE = vec3(0.65, 0.71, 0.80);
 
 // what a draw of a particle reads, as attributes of an instance
 struct particle_draw_s
