@@ -33,6 +33,7 @@ http://mozilla.org/MPL/2.0/.
 #include <format>
 #include <random>
 #include <iterator>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string_view>
@@ -1081,7 +1082,8 @@ bool TDynamicObject::loadSoundsEngineKeyword( cParser &parser, std::string &toke
 				else if( token == "engine:"
 					  && physics->Power > 0 ) {
 					// plik z dzwiekiem silnika, mnozniki i ofsety amp. i czest.
-                    m_powertrainsounds.engine.deserialize( parser, sound_type::single, sound_parameters::range | sound_parameters::amplitude | sound_parameters::frequency );
+                    // the last sample of the table keeps playing above its threshold, so revolutions a little past the top entry don't silence the engine
+                    m_powertrainsounds.engine.deserialize( parser, sound_type::single, sound_parameters::range | sound_parameters::amplitude | sound_parameters::frequency, std::numeric_limits<int>::max() );
                     m_powertrainsounds.engine.owner( this );
 
                     auto const amplitudedivisor = static_cast<float>( physics->EngineType == TEngineType::DieselEngine   ? 1 :
