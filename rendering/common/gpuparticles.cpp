@@ -79,6 +79,13 @@ void followCamera(glm::dvec3 &Velocity, glm::dvec3 const &Step, double const Sec
 		Velocity = glm::mix(Velocity, velocity, 1.0 - std::exp(-10.0 * Seconds));
 }
 
+// the white of a cold engine and the blue of the oil of the exhaust in one float, as the particles keep them: the white in 255ths
+// in the whole part, the blue in the fraction (plume_light() of particle_common.glsl unpacks them)
+float plumeLight(float const White, float const Blue)
+{
+	return std::round(std::clamp(White, 0.f, 1.f) * 255.f) + std::clamp(Blue, 0.f, 0.999f);
+}
+
 } // namespace
 
 bool gpu_particles::init()
@@ -226,8 +233,8 @@ void gpu_particles::simulate_smoke(particle_manager &Particles, glm::dvec3 const
 		// w of the first two: the upward acceleration of the hot exhaust at the stack and how fast it goes (smoke_source::gpu_state)
 		record.axis_x = glm::vec4{glm::vec3{toworld[0]}, state.buoyancy};
 		record.axis_y = glm::vec4{glm::vec3{toworld[1]}, state.cooling};
-		// w: the blue-white of the exhaust born in the update
-		record.axis_z = glm::vec4{glm::vec3{toworld[2]}, state.blue};
+		// w: the white and the blue of the exhaust born in the update, packed as the particles keep them (particle_common.glsl)
+		record.axis_z = glm::vec4{glm::vec3{toworld[2]}, plumeLight(state.white, state.blue)};
 		if (pool.size > 0)
 		{
 			pool.head = (pool.head + spawns) % pool.size;

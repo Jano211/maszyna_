@@ -84,9 +84,9 @@ TEST_CASE("diesel model: the ST43 engine at full power gives its papers' figures
 	CHECK(engine.Boost() == doctest::Approx(1.08).epsilon(0.05));
 	// the main generator gives 1350 kW at its terminals, 140 KM going to the auxiliaries
 	CHECK(run.generatorPower == doctest::Approx(1350.0).epsilon(0.03));
-	// burning cleanly
+	// burning cleanly, the exhaust a light haze
 	CHECK(engine.Lambda() > 1.9);
-	CHECK(engine.Soot() < 0.05);
+	CHECK(engine.Soot() < 0.15);
 	CHECK(engine.ExhaustShare() == doctest::Approx(1.0).epsilon(0.05));
 }
 
@@ -110,7 +110,7 @@ TEST_CASE("diesel model: notched up from idle the engine smokes until the turboc
 
 	run.highestSoot = 0.0;
 	run.For(120.0, nominal, 1545.0);
-	CHECK(run.engine.Soot() < 0.05);
+	CHECK(run.engine.Soot() < 0.15);
 }
 
 TEST_CASE("diesel model: with the fuel cut the engine stops")
@@ -182,12 +182,39 @@ TEST_CASE("diesel model: a worn engine burns its oil, at idle most, and loses po
 	CHECK(worn.engine.OilBurnt() / worn.engine.FuelFlow() > 0.1);
 	CHECK(worn.engine.OilPressure() < 0.9 * fresh.engine.OilPressure());
 
+	auto const idleShare{worn.engine.OilBurnt() / worn.engine.FuelFlow()};
+
 	fresh.For(180.0, nominal, 1545.0);
 	worn.For(180.0, nominal, 1545.0);
 	CHECK(worn.engine.ShaftPower() < 0.97 * fresh.engine.ShaftPower());
 	// under load less of its oil against the fuel than at idle
-	CHECK(worn.engine.OilBurnt() / worn.engine.FuelFlow() < 0.05);
+	CHECK(worn.engine.OilBurnt() / worn.engine.FuelFlow() < 0.5 * idleShare);
 	CHECK(worn.engine.OilVolume() < fresh.engine.OilVolume());
+}
+
+TEST_CASE("diesel model: a worn out engine burns more oil than fuel at idle, its oil pressure just over the switch")
+{
+	Run worn;
+	worn.engine.config.wear = 1.0;
+	worn.For(30.0, idle, 0.0);
+	CHECK(worn.engine.OilBurnt() > worn.engine.FuelFlow());
+	CHECK(worn.engine.OilPressure() > worn.engine.config.oilTripPressure);
+	CHECK(worn.engine.OilPressure() < 1.2 * worn.engine.config.oilTripPressure);
+	worn.For(180.0, nominal, 1545.0);
+	CHECK(worn.engine.ShaftPower() < 0.75 * 1545.0);
+}
+
+TEST_CASE("diesel model: without its turbocharger the boost protection holds the engine back, smoking")
+{
+	Run dead;
+	dead.engine.config.turbocharger = false;
+	dead.For(30.0, idle, 0.0);
+	dead.For(180.0, nominal, 1545.0);
+	CHECK(dead.engine.Boost() == doctest::Approx(0.0));
+	CHECK(dead.limited);
+	CHECK(dead.engine.Lambda() == doctest::Approx(dead.engine.config.lambdaLimit).epsilon(0.02));
+	CHECK(dead.engine.Soot() > 0.4);
+	CHECK(dead.engine.ShaftPower() < 0.75 * 1545.0);
 }
 
 TEST_CASE("diesel model: the grade of the oil sets its viscosity")

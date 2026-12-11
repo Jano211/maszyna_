@@ -38,7 +38,8 @@ struct smoke_particle {
     float age; // seconds; time elapsed since creation
 //    double distance; // meters; distance between particle and camera
     float soot { 0.f }; // of the exhaust it was born from, 0-1, for its colour (smoke_source::plume())...
-    float blue { 0.f }; // ...and its blue-white
+    float white { 0.f }; // ...its white of a cold engine...
+    float blue { 0.f }; // ...and its blue of the oil burnt
 };
 
 enum value_limit {
@@ -132,6 +133,7 @@ public:
         float buoyancy { 0.f };
         float cooling { 0.f };
         float soot { 0.f };
+        float white { 0.f };
         float blue { 0.f };
     };
 // methods
@@ -172,10 +174,10 @@ public:
     bool
         plume() const {
             return m_plume; }
-    // the colour of a particle of such a source: a grey haze when the engine burns cleanly, the colour of the source when black,
-    // blue-white when cold or burning oil
+    // the colour of a particle of such a source: a grey haze when the engine burns cleanly, brown-black when sooty, white when
+    // cold and blue when burning oil
     static glm::vec3
-        plume_color( glm::vec3 const &Sooty, float const Soot, float const Blue );
+        plume_color( float Soot, float White, float Blue );
     glm::dvec3
         location() const;
     // provides access to bounding area data
@@ -271,6 +273,7 @@ private:
     bool m_plume { false };
     float m_buoyancy { 0.f }; // m/s2 at the stack
     float m_soot { 0.f };
+    float m_white { 0.f };
     float m_blue { 0.f };
     // updates the above from the owner
     void

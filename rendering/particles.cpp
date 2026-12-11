@@ -195,19 +195,27 @@ float constexpr PLUME_COOLING { 1.f };
 } // namespace
 
 glm::vec3
-smoke_source::plume_color( glm::vec3 const &Sooty, float const Soot, float const Blue ) {
+smoke_source::plume_color( float const Soot, float const White, float const Blue ) {
 
-    // the haze of an engine burning cleanly, and the smoke of one cold or burning oil; the soot covers the blue
-    glm::vec3 const clean { 0.55f, 0.56f, 0.58f };
-    glm::vec3 const blue { 0.65f, 0.71f, 0.80f };
+    // the haze of an engine burning cleanly (#9A9C9E), its soot (#2E2A26), the unburnt fuel of a cold one (#D8D8D4) and the oil
+    // burnt (#A6B5CC); the light smoke takes their hues weighted by the two, and the soot covers it. the same in
+    // particle_common.glsl of the shaders
+    glm::vec3 const clean { 0.604f, 0.612f, 0.620f };
+    glm::vec3 const sooty { 0.180f, 0.165f, 0.149f };
+    glm::vec3 const white { 0.847f, 0.847f, 0.831f };
+    glm::vec3 const blue { 0.651f, 0.710f, 0.800f };
     auto const soot { std::clamp( Soot, 0.f, 1.f ) };
-    return glm::mix( glm::mix( clean, Sooty, soot ), blue, std::clamp( Blue, 0.f, 1.f ) * ( 1.f - soot ) );
+    auto const whiteshare { std::clamp( White, 0.f, 1.f ) };
+    auto const blueshare { std::clamp( Blue, 0.f, 1.f ) };
+    auto const light { std::max( whiteshare, blueshare ) };
+    auto const hue { light > 0.f ? glm::mix( blue, white, whiteshare / ( whiteshare + blueshare ) ) : white };
+    return glm::mix( glm::mix( clean, sooty, soot ), hue, light * ( 1.f - soot ) );
 }
 
 void
 smoke_source::update_plume() {
 
-    m_plume = ( m_ownertype == owner_type::vehicle ) && ( false == m_snowwake ) && m_owner.vehicle->ExhaustPlume( m_buoyancy, m_soot, m_blue );
+    m_plume = ( m_ownertype == owner_type::vehicle ) && ( false == m_snowwake ) && m_owner.vehicle->ExhaustPlume( m_buoyancy, m_soot, m_white, m_blue );
 }
 
 // the velocity the particles born now are carried with: none over a jump (the vehicle placed elsewhere); for the cloud of snow a
@@ -436,6 +444,7 @@ smoke_source::initialize( smoke_particle &Particle ) {
 
     Particle.position = location();
     Particle.soot = m_soot;
+    Particle.white = m_white;
     Particle.blue = m_blue;
 
     if( m_snowwake ) {
@@ -618,6 +627,7 @@ smoke_source::update_gpu( double const Timedelta, bool const Onlydespawn ) {
     m_gpu.buoyancy = m_buoyancy;
     m_gpu.cooling = PLUME_COOLING;
     m_gpu.soot = m_soot;
+    m_gpu.white = m_white;
     m_gpu.blue = m_blue;
 
     // the renderer culls the particles one by one; the area is where they come from, for the distance of the source

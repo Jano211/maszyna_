@@ -51,9 +51,8 @@ void main()
 	vec3 color = source.oldcolor.rgb;
 	if (source.opacitychange.w > 0.0)
 	{
-		// the exhaust, as sooty and as blue as it was born
-		float soot = clamp(particle.state.z, 0.0, 1.0);
-		tint = mix(mix(PLUME_CLEAN, source.color.rgb, soot), PLUME_BLUE, clamp(particle.state.w, 0.0, 1.0) * (1.0 - soot));
+		// the exhaust, as sooty, as white and as blue as it was born
+		tint = plume_color(particle.state.z, particle.state.w);
 		color = min(tint * source.oldcolor.rgb, vec3(1.0));
 	}
 	if (options.x > 0.5)

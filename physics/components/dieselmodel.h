@@ -77,6 +77,9 @@ class DieselModel
 		// of the engine, 0 (new) .. 1 (worn out), estimated in its effects: the worn rings let the oil past into the cylinders,
 		// at light load most, and the compression out; the worn bearings let the oil pressure down
 		double wear{0.0};
+		// the turbocharger works (Turbo=no: a dead one, the engine breathes the air around and the boost protection holds the
+		// rack back to it)
+		bool turbocharger{true};
 		// its kinematic viscosity at 40 and 100 °C [cSt], SAE 30 unless the definition names another grade (OilGrade)
 		double oilViscosity40{100.0};
 		double oilViscosity100{11.0};

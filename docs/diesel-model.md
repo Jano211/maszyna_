@@ -65,7 +65,8 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilStartPressure` | MPa | the engine starts only over it (instead of `OilMinPressure`) |
 | `OilCapacity`, `OilMinimum` | l | of the sump; the pump draws air under the minimum (60 % of the capacity) |
 | `OilConsumption` | g/kWh | burnt at the nominal power |
-| `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 7 times as much burnt and more of it at light load, and up to 12 % of the work of the pistons out; the bearings up to 35 % of the oil pressure. Worn out the ST43 gives 1345 kW at the shaft, burns 8.6 kg/h of oil at idle and holds 0.24 MPa at 750 rpm |
+| `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 21 times as much burnt and more of it at light load, and up to 30 % of the work of the pistons out; the bearings up to 60 % of the oil pressure. Worn out the ST43 gives 1045 kW at the shaft, burns 26 kg/h of oil at idle, more than its fuel, and holds 0.09 MPa there, just over its pressure switch |
+| `Turbo` | yes/no | `no`: the turbocharger is dead (yes). The engine breathes the air around, and the boost protection holds the rack back to it: the ST43 gives about 1060 kW at the shaft at 690 rpm, smoking all the time it is loaded |
 | `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
 
 ## ST43
@@ -102,11 +103,14 @@ With `gfx.smoke.exhaust yes` in `eu07.ini` (off by default) the smoke of a vehic
   of the old damping of the vertical velocity and the drift of 0.1 x age x wind;
 - the hot gas rises: g (T - T_air) / T at the stack, fading by exp(-age) as it mixes (estimated). T is the
   `ExhaustTemperature` at a full rack, a third as much over the air at idle, in between with the rack;
-- each particle keeps the soot it was born with: a grey haze (#8C8F94) when the engine burns cleanly, the `color:` of the
-  template when black;
-- and its blue-white (#A6B5CC, covered by the soot, as thick as 0.6 of the soot): of a cold engine, from the oil at 50 °C
-  to all of it at 10 °C, 0.3 of that at a full rack; and of the oil burnt with the fuel, from 5 % of it to all of it at
-  25 % (a new engine burns 1-3 %). Estimated.
+- each particle keeps the soot, the white and the blue it was born with (`plume_color()`, the same in the shaders): a light
+  grey haze (#9A9C9E) when the engine burns cleanly, brown-black (#2E2A26) as it soots. The exhaust is seen clear from an air
+  to fuel ratio of 2.5, so that the old engine leaves a light haze at its nominal power (about 0.1 of the soot), and black at
+  1.2 and under (estimated);
+- the white (#D8D8D4) of a cold engine, the fuel it doesn't burn all of: from the oil at 50 °C to all of it at 10 °C, 0.3 of
+  that at a full rack; the blue (#A6B5CC) of the oil burnt with the fuel, from 5 % of it to all of it at 25 % (a new engine
+  burns 1-3 %). The light smoke takes their hues weighted by the two, the soot covers it, and it is as thick as 0.6 of the
+  soot; the clean haze is thinner than before. Estimated.
 
 Off, the smoke moves and looks as before.
 - The faults from their causes and the fuel consumption of the engine are still those of the `Engine:` section.

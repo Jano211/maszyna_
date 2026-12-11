@@ -9,7 +9,13 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - dym: cząsteczki dziedziczą prędkość pojazdu, opór 1,2/s ku wiatrowi zamiast starego hamowania pionu i dryfu, wypór g·ΔT/T słabnący exp(−wiek); kolor z chwili wylotu: szara mgiełka #8C8F94, kolor szablonu od sadzy, niebiesko-biały #A6B5CC od zimnego oleju (<50 °C) i spalanego oleju (od 5 % paliwa, pełny przy 25 %); bufor GPU bez zmiany układu (wolne pola w); CPU i GPU, ogl46 i vk14
   - zużycie: pierścienie do 7× oleju (więcej na jałowym), −12 % pracy tłoków; panewki −35 % ciśnienia oleju; zajechany ST43: 1345 kW, 8,6 kg/h oleju na jałowym, 0,24 MPa przy 750
   - 8 testów modelu przechodzi z GCC (7 starych + zużyty silnik); reszta zmienionych plików przechodzi `g++ -fsyntax-only`
-- **nie przetestowane w grze**: exe zbudował się u Jana w `build-gl46` 2026-12-11 ok. 22:25, testu w grze jeszcze nie było
+- test w grze 2026-12-11 (exe z ~22:25): dźwięk nad 750 działa, olej (ciśnienie, spalanie) działa; dym szary na jałowym (olej z `Wear=0.5`), czarny tylko śladowo przy turbolagu
+- kolejny commit (po teście): kolory dymu i tuning, `Turbo=no`, mocniejsze `Wear=1` — **nie przetestowane w grze**
+  - kolory: czysty #9A9C9E (cieńszy, krycie od 0,08), sadza stała #2E2A26 (zamiast koloru szablonu), zimny silnik biały #D8D8D4 (paliwo), olej niebieski #A6B5CC; biały i niebieski osobno, na GPU spakowane w state.w (biały w 255-tych w części całkowitej, niebieski w ułamku)
+  - widoczny dym od lambdy 2,5 (`smokeLambda`, tylko wygląd, spalanie bez zmian): na pełnej mocy lekka mgiełka, sadza ok. 0,1
+  - `Turbo=no`: doładowanie 0, ogranicznik (Rumun go ma, DTR s. 59–65) przycina dawkę: ok. 1060 kW przy 690 obr/min, sadza 0,48 przy LambdaLimit 1,6 (więcej przy 1,3)
+  - `Wear=1`: olej ×21, kompresja −30 %, ciśnienie oleju −60 %: 1045 kW, 26 kg/h oleju na jałowym (więcej niż paliwa), 0,09 MPa na jałowym — tuż nad wyłącznikiem 0,083, gorący olej może go wyłączyć
+  - 10 testów modelu przechodzi z GCC, zmienione .cpp przechodzą `g++ -fsyntax-only`; shadery nie sprawdzone kompilatorem
 
 ## Budowanie (ważne)
 - zawsze `build-gl46`, nigdy `build`: `cmake -S . -B build-gl46 -DUSE_LTO=OFF -DWITH_TESTS=OFF`, potem `cmake --build build-gl46 --config Release --target eu07 --parallel` (z konsoli GitHub Desktop)
@@ -45,7 +51,7 @@ W linii `DieselModel:` wszystkich pięciu: testowe `LambdaLimit=1.3 TurboLag=5 W
 - Jan: „synteza brzmi spoko”; problem: słychać przejścia między samplami (inny charakter pierdzenia w każdym nagraniu); zgranie cykli (`align.py`) daje niewiele, wąska strefa przejścia (±20 obr/min) pomaga; wariant z 3 samplami (352, 595, 723) w `variant3.py`; Jan nie ocenił jeszcze, który lepszy
 - skrypty mają ścieżki z czatu (`/mnt/user-data/uploads/...`, `/home/claude/snd`) — do poprawienia przy użyciu
 
-## Engine Simulator (`enginesim/`)
+## Engine Simulator (`enginesim/`) — ODŁOŻONE (2026-12-11, decyzja Jana)
 - właściwy: `C:\Program Files (x86)\Steam\steamapps\common\Engine Simulator Playtest` (dostęp patrona); `Downloads\atg-engine-sim-ui-v0.1.0-alpha.5_b29` to sama piaskownica brył, bez silników
 - silnik = scena JSON (`fileVersion` 5): `model` (specyfikacje), `state`, `reset`; części: Component (drzewo parent/children, `type`: 0 Assembly, 1 Instance, 2 AttachmentPoint, 3 RigidBody, 4 RigidBodyElement, 5 GasReservoir, 6 Tube, 7 Valve, 8 SparkSource, 9 EngineController, 10 Connection), `detail` → id w liście specyfikacji danego typu; stan: `Component::Instance` mapuje komponent → id stanu
 - pliki pisać z wcięciem 4 i CRLF, bez notacji wykładniczej (`fmt.py`)
@@ -61,11 +67,10 @@ W linii `DieselModel:` wszystkich pięciu: testowe `LambdaLimit=1.3 TurboLag=5 W
 - plan: generator Rumuna jako 12 cylindrów w jednej linii na wspólnym wale: 1–6 rząd A (wykorbienia co 120°, kolejność 1-5-3-6-2-4), 7–12 rząd B przesunięty o 60° wału; dwa kolektory schodzą się w jeden wydech; dwa sterowniki po 6 cylindrów, przesunięte o 30° wałka; turbo pominąć (nie ma takiej części); cylinder ×1,5; wzorzec okablowania: `i4_flatplane_engine.json` (wszystkie 4 palą); potem obroty 350–750, nagrania przez Audacity z pętli zwrotnej Windowsa
 
 ## Następne
-1. test exe: dym (`gfx.smoke.exhaust yes`), olej, `Wear=0.5`, dźwięk nad 750
-2. generator 12-cylindrowca do Engine Simulatora
-3. dym: zimny silnik ma dymić na biało (paliwo), niebieski tylko od oleju — rozdzielić
-4. dźwięk silnika w exe (strumieniowo, z obrotów, listwy i zapłonów modelu) — osobna gałąź, dopiero na „dawaj”
-5. awarie z przyczyn (zatarcie, filtry, turbo, wtryskiwacze, woda w oleju, wybuch skrzyni korbowej, przewrócony Rumun)
+1. test exe: nowe kolory dymu, `Turbo=no`, `Wear=1`
+2. wiatrak chłodnicy: obroty już są (`heat.rpmwz`/`rpmwz2`, `WaterCoolingFanSpeed`, dźwięk `radiatorfan1:`/`radiatorfan2:`), animacji w .mmd brak; model ST43 nie ma wiatraków jako submodeli, ST44 chyba ma; do tego ciepłe powietrze z wiatraka: falowanie (refrakcja, nowy efekt w obu rendererach) i lekka para w zimie
+3. dźwięk silnika w exe (strumieniowo, z obrotów, listwy i zapłonów modelu) — osobna gałąź, dopiero na „dawaj”
+4. awarie z przyczyn (zatarcie, filtry, turbo, wtryskiwacze, woda w oleju, wybuch skrzyni korbowej, przewrócony Rumun)
 
 ## Zasady
 - małe poprawki: pytać przed zmianą i przed commitem/pushem; poprawki zepsutej kompilacji od razu commit + push

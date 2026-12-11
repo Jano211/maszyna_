@@ -10,7 +10,7 @@ struct smoke_particle_s
 {
 	vec4 position; // xyz: metres from the origin of the particles (world axes), w: rotation, radians
 	vec4 velocity; // xyz: m/s, w: size of the billboard, metres
-	vec4 state; // x: opacity, y: age, seconds, z: soot of the exhaust it was born from (smoke_source::plume()), w: its blue-white
+	vec4 state; // x: opacity, y: age, seconds, z: soot of the exhaust it was born from (smoke_source::plume()), w: its white and blue, packed (plume_color())
 };
 
 // a source of smoke as the last update of the simulation left it (smoke_source::gpu_state)
@@ -31,16 +31,31 @@ struct smoke_source_s
 	// xyz: the local axes of the body at the emitter (x to the west, y up, z to the north) in the world, which the velocities of the
 	// particles and the wind are in; the axes of the world on the plane
 	// w of the exhaust: the upward acceleration of the hot gas at the stack, m/s2 (x), how fast it goes, per second (y), the
-	// blue-white of the exhaust born in the update (z)
+	// white and blue of the exhaust born in the update, packed (z, plume_color())
 	vec4 axis_x;
 	vec4 axis_y;
 	vec4 axis_z;
 };
 
-// the haze of a diesel engine burning cleanly; the soot takes the exhaust to the colour of its source (smoke_source::plume_color())
-const vec3 PLUME_CLEAN = vec3(0.55, 0.56, 0.58);
-// the smoke of a cold engine or of one burning oil, covered by the soot
-const vec3 PLUME_BLUE = vec3(0.65, 0.71, 0.80);
+// the exhaust of a diesel engine (smoke_source::plume_color()): the haze of one burning cleanly (#9A9C9E), its soot (#2E2A26),
+// the unburnt fuel of a cold one (#D8D8D4) and the oil burnt (#A6B5CC); the light smoke takes their hues weighted by the two, and
+// the soot covers it
+const vec3 PLUME_CLEAN = vec3(0.604, 0.612, 0.620);
+const vec3 PLUME_SOOTY = vec3(0.180, 0.165, 0.149);
+const vec3 PLUME_WHITE = vec3(0.847, 0.847, 0.831);
+const vec3 PLUME_BLUE = vec3(0.651, 0.710, 0.800);
+
+// the colour of a particle of the exhaust from its soot and its white and blue, packed in one float: the white in 255ths in the
+// whole part, the blue in the fraction (gfx::gpu_particles)
+vec3 plume_color(float soot, float light)
+{
+	float white = floor(light) / 255.0;
+	float blue = fract(light);
+	float amount = max(white, blue);
+	vec3 hue = (amount > 0.0) ? mix(PLUME_BLUE, PLUME_WHITE, white / (white + blue)) : PLUME_WHITE;
+	soot = clamp(soot, 0.0, 1.0);
+	return mix(mix(PLUME_CLEAN, PLUME_SOOTY, soot), hue, amount * (1.0 - soot));
+}
 
 // what a draw of a particle reads, as attributes of an instance
 struct particle_draw_s

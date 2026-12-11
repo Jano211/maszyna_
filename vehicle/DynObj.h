@@ -1043,9 +1043,9 @@ public:
     // the shares of the launch velocity and of the opacity of the smoke of the engine's exhaust, from the engine
     void ExhaustScales( float &Velocity, float &Opacity ) const;
     // the exhaust of an engine of the DieselModel: section as it leaves the stack, with gfx.smoke.exhaust: the upward acceleration
-    // of the hot gas in the air around [m/s2], its soot, 0 (clear) .. 1 (black), and its blue-white of a cold engine or of the oil
+    // of the hot gas in the air around [m/s2], its soot, 0 (clear) .. 1 (black), its white of a cold engine and its blue of the oil
     // burnt, 0..1. false, the smoke moves as before
-    bool ExhaustPlume( float &Buoyancy, float &Soot, float &Blue ) const;
+    bool ExhaustPlume( float &Buoyancy, float &Soot, float &White, float &Blue ) const;
     // the low voltage circuits have their power, for the lights
     bool LowVoltagePowered() const;
     // the lights switched on at an end, as the bits of light::

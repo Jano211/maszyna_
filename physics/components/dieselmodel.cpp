@@ -29,13 +29,15 @@ constexpr double oilReference{70.0}; // the oil temperature the papers give the 
 constexpr double turbineCooling{0.85}; // of the absolute temperature of the exhaust left after the turbine, estimated
 constexpr double cleanLambda{2.0}; // the exhaust is clear at this air to fuel ratio and over
 constexpr double blackLambda{1.2}; // and black at this one and under
+// the exhaust is seen clear only from this ratio: an old engine at its nominal power leaves a light haze (estimated)
+constexpr double smokeLambda{2.5};
 constexpr double cleanBurnShare{0.8}; // of the fuel's heat the pistons get at the stoichiometric ratio, against plentiful air
 constexpr double oilDensity{0.89}; // [kg/l]
 // what a worn out engine (Wear=1) does against a new one, estimated: it burns this much more of its oil (by the square of the
 // wear), loses this share of the work of its pistons with the compression and this share of its oil pressure
-constexpr double wornOilBurn{6.0};
-constexpr double wornCompression{0.12};
-constexpr double wornBearings{0.35};
+constexpr double wornOilBurn{20.0};
+constexpr double wornCompression{0.3};
+constexpr double wornBearings{0.6};
 // the oil the papers give the pressures and the friction for: SAE 30, about 100 cSt at 40 °C and 11 cSt at 100 °C
 constexpr double referenceViscosity40{100.0};
 constexpr double referenceViscosity100{11.0};
@@ -193,6 +195,10 @@ double DieselModel::FrictionMoment(double const Revolutions, double const OilTem
 // more fuel the cylinders burn
 double DieselModel::BoostTarget(Charge const &Fuel) const
 {
+	if (false == config.turbocharger)
+	{
+		return 0.0;
+	}
 	return config.boostPressure * Fuel.fuel / nominalFuelFlow;
 }
 
@@ -326,7 +332,7 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	shaftPower = (indicated - friction) * angular(revolutions) / 1000.0;
 	revolutions = std::max(0.0, revolutions + (indicated + starter - friction - load) / (config.shaftInertia * angular(1.0)) * Timestep);
 
-	auto const black{std::clamp((cleanLambda - lambda) / (cleanLambda - blackLambda), 0.0, 1.0)};
+	auto const black{std::clamp((smokeLambda - lambda) / (smokeLambda - blackLambda), 0.0, 1.0)};
 	soot = black * black;
 	exhaustFlow = ExhaustFlowOf(charge, Inputs.ambientTemperature);
 	UpdateOil(revolutions, Inputs.oilTemperature, Timestep);

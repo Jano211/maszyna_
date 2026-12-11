@@ -70,7 +70,7 @@ opengl46_particles::update( opengl_camera const &Camera ) {
 			// the exhaust is as sooty as it was born
 			auto const color { (
 				sourcedata.plume() ?
-					glm::clamp( smoke_source::plume_color( sourcedata.color(), particle.soot, particle.blue ) * light, glm::vec3{ 0.f }, glm::vec3{ 1.f } ) :
+					glm::clamp( smoke_source::plume_color( particle.soot, particle.white, particle.blue ) * light, glm::vec3{ 0.f }, glm::vec3{ 1.f } ) :
 					particlecolor ) };
 			vertex.color[ 0 ] = color.r;
 			vertex.color[ 1 ] = color.g;

@@ -59,15 +59,20 @@ http://mozilla.org/MPL/2.0/.
 
 namespace {
 
-// the blue-white of the exhaust of an engine of the DieselModel: section, 0..1: of a cold engine, which doesn't burn all of its
-// fuel, most at idle and gone with the oil at 50 °C; and of the oil burnt with the fuel, seen from 5 % of it, thick at 25 %
-// (estimated). a new engine burns 1-3 % and smokes blue only cold; a worn one (Wear=) at idle first
+// the white of the exhaust of a cold engine of the DieselModel: section, 0..1: the fuel it doesn't burn all of, most at idle and
+// gone with the oil at 50 °C (estimated)
+double exhaust_white( physics::Vehicle const &Vehicle ) {
+
+    auto const &engine { Vehicle.DieselModelState() };
+    return std::clamp( ( 50.0 - Vehicle.diesel.heat.To ) / 40.0, 0.0, 1.0 ) * ( 1.0 - 0.7 * std::clamp( engine.Rack(), 0.0, 1.0 ) );
+}
+
+// the blue of the exhaust of an engine of the DieselModel: section, 0..1: the oil burnt with the fuel, seen from 5 % of it, thick
+// at 25 % (estimated). a new engine burns 1-3 % and doesn't smoke blue; a worn one (Wear=) at idle first
 double exhaust_blue( physics::Vehicle const &Vehicle ) {
 
     auto const &engine { Vehicle.DieselModelState() };
-    auto const cold { std::clamp( ( 50.0 - Vehicle.diesel.heat.To ) / 40.0, 0.0, 1.0 ) * ( 1.0 - 0.7 * std::clamp( engine.Rack(), 0.0, 1.0 ) ) };
-    auto const oil { engine.FuelFlow() > 0.0 ? std::clamp( ( engine.OilBurnt() / engine.FuelFlow() - 0.05 ) / 0.2, 0.0, 1.0 ) : 0.0 };
-    return std::max( cold, oil );
+    return engine.FuelFlow() > 0.0 ? std::clamp( ( engine.OilBurnt() / engine.FuelFlow() - 0.05 ) / 0.2, 0.0, 1.0 ) : 0.0;
 }
 
 } // namespace
@@ -285,9 +290,14 @@ void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
         // the engine of the DieselModel: section: the exhaust as thick as its soot, a haze when it burns cleanly, and as
         // fast as it leaves the stack, the scale of the old smoke at the nominal power
         auto const &engine { physics->DieselModelState() };
-        // the blue smoke thick too, with gfx.smoke.exhaust (ExhaustPlume())
-        auto const thickness { Global.gfx_smoke_exhaust ? std::max( engine.Soot(), 0.6 * exhaust_blue( *physics ) ) : engine.Soot() };
-        Opacity = static_cast<float>( std::lerp( 0.15, 1.0, thickness ) );
+        // the white and the blue smoke thick too, with gfx.smoke.exhaust (ExhaustPlume()), and the haze of a clean one thinner
+        if( Global.gfx_smoke_exhaust ) {
+            auto const light { std::max( exhaust_white( *physics ), exhaust_blue( *physics ) ) };
+            Opacity = static_cast<float>( std::lerp( 0.08, 1.0, std::max( engine.Soot(), 0.6 * light ) ) );
+        }
+        else {
+            Opacity = static_cast<float>( std::lerp( 0.15, 1.0, engine.Soot() ) );
+        }
         // with gfx.smoke.exhaust the air slows the jet and it rises by itself (ExhaustPlume()): it leaves the stack at idle too,
         // instead of standing over it
         Velocity = static_cast<float>(
@@ -310,7 +320,7 @@ void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
     }
 }
 
-bool TDynamicObject::ExhaustPlume( float &Buoyancy, float &Soot, float &Blue ) const {
+bool TDynamicObject::ExhaustPlume( float &Buoyancy, float &Soot, float &White, float &Blue ) const {
     if( ( false == Global.gfx_smoke_exhaust ) || ( false == physics->DieselModelActive() ) ) { return false; }
     auto const &engine { physics->DieselModelState() };
     // the papers give the temperature before the turbine at the nominal power only; at idle the exhaust is estimated at a third
@@ -321,6 +331,7 @@ bool TDynamicObject::ExhaustPlume( float &Buoyancy, float &Soot, float &Blue ) c
     // the gas lighter than the air by as much as it's hotter
     Buoyancy = static_cast<float>( 9.81 * ( exhaust - ambient ) / ( exhaust + 273.15 ) );
     Soot = static_cast<float>( engine.Soot() );
+    White = static_cast<float>( exhaust_white( *physics ) );
     Blue = static_cast<float>( exhaust_blue( *physics ) );
     return true;
 }
