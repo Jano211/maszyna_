@@ -22,6 +22,24 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
   obwodów sterowania (m.in. +24 V przewodu 440a do wyłącznika 73). Zakres 135–170 V silnika to napięcie sieci 144 V: od samej
   baterii do ładowania z prądnicy pomocniczej. [pewne]
 
+## Skrzynka sterownicza na pulpicie (rys. 6-25, cz. 1, s. 167, `6-25-skrzynka-sterownicza.png`) [pewne]
+
+Sześć przełączników dźwigienkowych, od lewej:
+
+| lokomotywy do nr 45 (a) | od nr 46 (b), m.in. 354 |
+|---|---|
+| Ogrzewanie i wentylacja (Wył./Zał.) | Ogrzewanie i wentylacja (Wył./Zał.) |
+| Oświetlenie (Wył./Zał.) | Ref. światła czerwonego (Wył./Zał.) |
+| Reflektor (Wył./Zał.) | Reflektory (Górny / Wył. / Boczne białe) |
+| Wentylacja siln. trakc. (Wył./Zał.) = **45c** | Wentylacja siln. trakc. (Wył./Zał.) = **45c** |
+| Sprężarka (Zał. ręczne / Wył. / Zał. samocz.) = **45b** | Sprężarka (Zał. ręczne / Wył. / Zał. samocz.) = **45b** |
+| Obwód rozrządu (Wył./Zał.) = **45a** | Obwód rozrządu (Wył./Zał.) = **45a** |
+
+- Klucz blokujący 1, obrót o 140° Odryglowane / Zaryglowane. Zaryglowany: listwa 2 blokuje nastawnik jazdy 41a, a listwa 3
+  dźwigienki przełączników. Klucz to więc aktywacja kabiny.
+- Do zrobienia w modelu kabiny: sprawdzić, czy wszystkie sześć dźwigienek i klucz są osobnymi submodelami (dziś w .mmd jest
+  `sw-wentylatory` jako 45c).
+
 ## Elementy (legenda rysunku)
 
 | oznaczenie | co to jest | gdzie | styki na rysunku (litery przy 88.1, 88/2 i 94 odczytane przybliżenie) |
@@ -44,7 +62,7 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
 | 94 | stycznik silnika sprężarki | szafa | cewka i–k, styki m–l, a–b |
 | 100 (×2) | wyłącznik ciśnieniowy wentylacji silników trakcyjnych (po jednym na wentylator) | kanały | szeregowo, przewody 114, 48a |
 | 101.1 | lampka sygnalizacyjna wentylacji silników trakcyjnych | każda kabina | między przewodami 10 i 50 |
-| 121 | przełącznik wentylatorów silników trakcyjnych LATO – ZIMA | | c–d: przewód 90 → 26 (LATO); ZIMA: przewód 51 prosto na 34 |
+| 121 | przełącznik wentylatorów silników trakcyjnych LATO – ZIMA | przedział maszynowy, jeden na lokomotywę | c–d: przewód 90 → 26 (LATO); ZIMA: przewód 51 prosto na 34 |
 | 150 | wyłącznik samoczynny obwodów sterowania 25 A | | |
 
 ## Sprężarka (opis 9.9.2, s. 251) [pewne]
@@ -108,8 +126,17 @@ Obwody główne silników wentylatorów (9.4.2, s. 228, `9-4-2-silniki-wentylato
 - Prędkość wentylatorów zależy od napięcia prądnicy pomocniczej, nie od obrotów diesla. Prądnicę pomocniczą trzyma regulator
   napięcia **AB4/0** na **175 V ±5 %** od biegu jałowego po maksymalne obroty (6.3.7, s. 165, `6-3-7-regulatory-napiecia.png`),
   więc przy chodzącym dieslu wentylatory kręcą się prawie stale: szeregowo (ZIMA, ok. połowa napięcia na silnik) wolniej,
-  równolegle (LATO) z pełną prędkością. [pewne; prędkości znamionowe silników 90/1 i 90/2 do znalezienia]
+  równolegle (LATO) z pełną prędkością. [pewne]
+- Silnik wentylatora (6.1.1, s. 144, `6-1-1-silnik-wentylatora.png`): GCa 74-s, 4-biegunowy, wał wyprowadzony z obu stron na dwa
+  wentylatory; **16,2 kW, 2450 obr/min, 170 V, 115 A**, obroty w lewo od strony komutatora. Praca równoległa (LATO) ≈ 2450
+  obr/min. Szeregowo (ZIMA) każdy dostaje ok. połowę napięcia: ok. 1200 obr/min [szacunek: wentylator obciąża ∝ n², silnik
+  szeregowo-bocznikowy, więc obroty ok. ∝ napięciu].
 - Regulator przetwornicy **1B1/0** trzyma 24 V ±5 %. [pewne]
+- Budowa regulatora (6.3.7, s. 163–165): elektromechaniczny, zespół obrotowy (cewka napięciowa i prądowa, moment ∝ kwadratowi
+  napięcia) przeciw dwóm sprężynom, obrót do 60° przesuwa zwieracz po wycinkach stykowych i zwiera więcej lub mniej oporników w
+  obwodzie wzbudzenia prądnicy. Tarcza aluminiowa w polu magnesów tłumi wahania, a sprężyna zwrotna pozwala na chwilowe
+  „przeregulowanie” przy nagłej zmianie obciążenia. Dla symulacji: stałe napięcie z krótkim dochodzeniem po skoku obciążenia.
+  [pewne; `6-3-7-regulator-napiecia-s163-164.png`, `…-s164-165.png`]
 
 Do sprawdzenia:
 - LATO, pozycja 0: według 9.9.1 wentylatory pracują szeregowo na pozycjach 0 i 1, ale według obwodu z s. 251 prąd idzie przez
@@ -122,7 +149,7 @@ Do sprawdzenia:
 - `Switches: MotorBlowers=Common`: przełącznik wentylatorów w kabinie załącza oba (45c).
 - `i-motorblowersoff:`: lampka świeci, gdy któryś wentylator nie pracuje (101.1, uproszczone).
 - Brak: zależności od 45a i 73b, od nastawnika, przełącznika 121 LATO/ZIMA, dwóch prędkości (88.1/88.2).
-- Wentylatory w .fiz mają `MotorBlowersSpeed=1`, czyli kręcą się razem z dieslem. Według opisu to silniki elektryczne z
+- Wentylatory w .fiz mają od 2026-12-12 `MotorBlowersSpeed=-2450` (stałe obroty, jak LATO od 2. pozycji); wcześniej `1`, czyli kręciły się razem z dieslem. Według opisu to silniki elektryczne z
   prądnicy pomocniczej, w dwóch prędkościach (szeregowo / równolegle), więc to do zmiany. To, że bez chodzącego diesla stoją,
   się zgadza.
 - `EmergencyContactor: Blowers=Yes` trzyma diesla na jałowym bez wentylatorów, co odpowiada zaworowi EP 69.
