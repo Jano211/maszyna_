@@ -67,3 +67,69 @@ Uwagi:
 - Legenda podaje „53b — przekaźnik pomocniczy PRACA — WYŁĄCZENIE”, a rys. 9-8 „53 — stycznik pomocniczy PRACA — WYŁĄCZENIE”.
   To pewnie ten sam aparat. [do sprawdzenia]
 - Wyłączniki samoczynne (150, 151, 154 …) to w grze naturalne miejsca na awarie (wybicie) i ręczne kasowanie w szafie.
+
+# Pozostałe strony szafy (rys. 6-8 do 6-11)
+
+Źródło: `rys-6-8-6-9-szafa.png`, `rys-6-10-6-11-szafa-zewn.png`. Spis z legend [pewne].
+
+## Rys. 6-8. Od strony przedziału maszynowego
+
+| poz. | element |
+|---|---|
+| 6 | stycznik rozruchowy (6.1, 6.2) |
+| 8 | odłącznik baterii akumulatorów (dźwignia, z boku szafy) |
+| 16 | wyłączniki grupy silników trakcyjnych |
+| 18 | regulator napięcia prądnicy pomocniczej (AB4/0, 175 V) |
+| 22 | styczniki główne silników trakcyjnych (1+4, 2+5, 3+6) |
+| 28 | dzielnik napięcia przekaźnika poślizgu |
+| 54 | przekaźniki nadmiarowo-prądowe grupy silników trakcyjnych |
+| 89/1, 89/2 | oporniki regulacyjne wzbudzenia silników wentylatorów |
+| 92a | opornik regulacyjny wzbudzenia silnika pompy wody |
+| 95 | opornik wstępny sprężarki |
+| 99b | opornik regulacyjny wzbudzenia bocznikowego prądnicy przetwornicy |
+| 108 | opornik regulacyjny wzbudzenia pompy paliwa i oleju |
+
+## Rys. 6-9. Od strony przedziału sterowniczego
+
+| poz. | element |
+|---|---|
+| 8 | odłącznik baterii akumulatorów |
+| 13 | stycznik wzbudzenia obcego prądnicy głównej |
+| 26.1, 26.2, 26.3 | styczniki bocznikowania wzbudzenia silników trakcyjnych (stopnie 1, 2, 3) |
+| 53 | stycznik pomocniczy PRACA — WYŁĄCZ. |
+| 53a | opornik wstępny stycznika pomocniczego (do poz. 53) |
+| 76 | stycznik awaryjny PRACA — BIEG JAŁOWY |
+| 76a | opornik dodatkowy (do poz. 76) |
+| 82 | stycznik ładowania baterii |
+| 88.1 | stycznik pracy równoległej silników wentylatorów |
+| 88.2 | stycznik pracy szeregowej silników wentylatorów |
+| 91 | stycznik silnika pompy wody, paliwa i oleju [tak w legendzie; 106 osobno] |
+| 94 | stycznik silnika sprężarki |
+| 95 | opornik rozruchowy sprężarki |
+| 106 | stycznik silnika pompy paliwa i oleju |
+| 161 | regulator napięcia przetwornicy |
+| 170.1, 170.2 | styczniki ograniczenia wzbudzenia obcego prądnicy głównej |
+
+## Rys. 6-10 i 6-11. Strona zewnętrzna lokomotywy (oporniki)
+
+| poz. | element |
+|---|---|
+| 1g | opornik nastawny wzbudzenia bocznikowego prądnicy głównej |
+| 14a | opornik rozruchowy wzbudzenia obcego prądnicy głównej (zwarty od 2. pozycji nastawnika) |
+| 14b | opornik rozruchowy wzbudzenia obcego prądnicy głównej (zwarty od 3. pozycji nastawnika) |
+| 15a | opornik awaryjny w obwodzie wzbudzenia obcego prądnicy głównej |
+| 15b | opornik wstępny w obwodzie wzbudzenia obcego prądnicy głównej |
+| 24 | oporniki ograniczające wzbudzenie silników trakcyjnych |
+| 27 | opornik bocznikowania wzbudzenia silników trakcyjnych |
+| 83 | opornik ładowania baterii akumulatorów |
+| 89a/1, 89a/2 | oporniki wstępne silnika wentylatorów silników trakcyjnych |
+| 92 | opornik wstępny silnika pompy wody |
+| 95 | opornik wstępny silnika sprężarki |
+| 99 | opornik nastawny silnika przetwornicy |
+| 107 | opornik wstępny silnika pompy paliwa i oleju |
+
+Uwagi:
+- 76 „stycznik awaryjny PRACA — BIEG JAŁOWY” to pewnie aparat, który w grze robi `EmergencyContactor` (bez wentylatorów
+  diesel tylko na jałowym). [do sprawdzenia na schemacie]
+- 53 (rys. 6-9, 9-8: stycznik) i 53b (rys. 6-7: przekaźnik pomocniczy) to chyba dwa różne aparaty PRACA — WYŁĄCZENIE.
+  [do sprawdzenia]
