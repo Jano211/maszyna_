@@ -91,6 +91,18 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
 - **Bez wentylatorów:** zawór EP biegu jałowego silnika **69** (rys. 9-7) nie dostaje zasilania i diesel może pracować tylko na
   biegu jałowym.
 
+Obwody główne silników wentylatorów (9.4.2, s. 228, `9-4-2-silniki-wentylatorow.png`):
+- Silniki wentylatorów **90/1** i **90/2** zasila **wyłącznie prądnica pomocnicza 10** (na wale diesla): przy stojącym
+  dieslu wentylatory nie pracują.
+- Silniki szeregowo-bocznikowe: uzwojenie szeregowe wzbudzenia E–F i bocznikowe C–D, na wejściu bezpiecznik **141** i opornik
+  wstępny **89a/1** (przewody 512, 542, 545, 547).
+- **ZIMA (szeregowo):** 141 → 512 → 542 → 89a/1 → wirnik 90/1 → E–F → 545 → zamknięty stycznik **88/2** → 547 → silnik 90/2 →
+  minus. Bocznikowe C–D z przewodu 542.
+- **LATO (równolegle, poza pozycjami 0 i 1 nastawnika):** z przewodu 512 na oba silniki; 90/1 przez górny przewód 545 i styk
+  d–c stycznika **88.1** do minusa 50; 90/2 przez styki b–a stycznika 88.1 i przewód 547 do minusa 50.
+- Prędkość wentylatorów zależy od napięcia prądnicy pomocniczej, nie wprost od obrotów diesla. [do sprawdzenia: czy prądnica
+  pomocnicza ma regulator napięcia i jakie daje napięcie na jałowym]
+
 Do sprawdzenia:
 - LATO, pozycja 0: według 9.9.1 wentylatory pracują szeregowo na pozycjach 0 i 1, ale według obwodu z s. 251 prąd idzie przez
   k–g nastawnika, które zwiera dopiero przy przejściu z 0 na 1. Czy w LATO na pozycji 0 wentylatory stoją?
@@ -102,8 +114,9 @@ Do sprawdzenia:
 - `Switches: MotorBlowers=Common`: przełącznik wentylatorów w kabinie załącza oba (45c).
 - `i-motorblowersoff:`: lampka świeci, gdy któryś wentylator nie pracuje (101.1, uproszczone).
 - Brak: zależności od 45a i 73b, od nastawnika, przełącznika 121 LATO/ZIMA, dwóch prędkości (88.1/88.2).
-- Wentylatory w .fiz mają `MotorBlowersSpeed=1`, czyli kręcą się razem z dieslem. Według opisu mają własne silniki
-  elektryczne w dwóch prędkościach, więc to do zmiany.
+- Wentylatory w .fiz mają `MotorBlowersSpeed=1`, czyli kręcą się razem z dieslem. Według opisu to silniki elektryczne z
+  prądnicy pomocniczej, w dwóch prędkościach (szeregowo / równolegle), więc to do zmiany. To, że bez chodzącego diesla stoją,
+  się zgadza.
 - `EmergencyContactor: Blowers=Yes` trzyma diesla na jałowym bez wentylatorów, co odpowiada zaworowi EP 69.
 - Sprężarka: brak 45b S/O/R, brak blokady przez 6.1, brak zasilania z baterii przy stojącym dieslu.
 - Styczniki rozruchowe: brak wymogu powietrza 5–6 kG/cm² do rozruchu i 73/73b przy 3,7 kG/cm².
