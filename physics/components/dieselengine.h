@@ -33,6 +33,8 @@ struct EngineHeat
 	double kfs{80.0};
 	double kfo{25.0};
 	double kfo2{25.0};
+	// HeatLoss: the heat the water circuits lose to the air standing, shutters shut and fans still [kW/K]; -1, the old constants
+	double kloss{-1.0};
 	// system parts
 	struct fluid_circuit_t
 	{

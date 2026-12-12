@@ -101,8 +101,11 @@ void physics::Vehicle::FuelPumpCheck(double const /*Timestep*/)
 void physics::Vehicle::OilPumpCheck(double const Timestep)
 {
 
+	// the engine of the DieselModel: section too cold to start (StartTemperature): its thermostat holds the oil pump, so the
+	// engine doesn't start (the ST43, under 40 °C of water); the fuel pump runs
+	auto const tooCold{DieselModelActive() && dieselModel.config.startTemperature > 0.0 && diesel.heat.Twy < dieselModel.config.startTemperature};
 	OilPump.is_active = true == (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()) && false == lineBreaker.IsClosed() && false == OilPump.is_disabled &&
-	                    (OilPump.is_active || pumpDemanded(OilPump.start_type, OilPump.is_enabled, diesel.startupRequested));
+	                    false == tooCold && (OilPump.is_active || pumpDemanded(OilPump.start_type, OilPump.is_enabled, diesel.startupRequested));
 
 	auto const minpressure{OilPump.pressure_minimum > 0.f ? OilPump.pressure_minimum : 0.15f}; // arbitrary fallback value
 
@@ -417,7 +420,6 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	}
 	inputs.ambientTemperature = diesel.heat.Te;
 	inputs.oilTemperature = diesel.heat.To;
-	inputs.waterTemperature = diesel.heat.Twy;
 	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
 	inputs.starter = diesel.spinningUp;
 	// the auxiliary oil pump of the ST43 runs on with the engine and feeds the governor (Bonta 2003, p. 187), though the
@@ -1667,7 +1669,7 @@ void auxiliaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double con
 	heat.zaluzje2 = control.shutters > 0.0;
 	auto const zaluzje2{control.shutters};
 	// auxiliary water circuit heat transfer values
-	auto const kf2{kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje2) * heat.rpmw2 + heat.kv * (0.3 + 0.7 * zaluzje2) * step.velocity / 3.6) + 2};
+	auto const kf2{kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje2) * heat.rpmw2 + heat.kv * (0.3 + 0.7 * zaluzje2) * step.velocity / 3.6) + (heat.kloss >= 0.0 ? heat.kloss : 2.0)};
 	auto const dTs2{heat.kfo2 * (heat.To - heat.Tsr2) / (gw2 * Cw)};
 	// przy otwartym kurku B ma³y obieg jest dogrzewany przez du¿y - stosujemy przy korzystaniu z podgrzewacza oraz w zimie
 	auto const Qch2{-kf2 * (heat.Tsr2 - heat.Te) + 80 * (true == circuitsLinked ? 1 : 0) * (heat.Twy - heat.Tsr2)};
@@ -1691,7 +1693,9 @@ void primaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double const
 	heat.zaluzje1 = control.shutters > 0.0;
 	auto const zaluzje1{control.shutters};
 	// primary water circuit heat transfer values
-	auto const kf{obieg * kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje1) * heat.rpmw + heat.kv * (0.3 + 0.7 * zaluzje1) * step.velocity / 3.6 + 3) + 2};
+	// with HeatLoss the standing loss is that, in place of the old constants
+	auto const kf{heat.kloss >= 0.0 ? obieg * kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje1) * heat.rpmw + heat.kv * (0.3 + 0.7 * zaluzje1) * step.velocity / 3.6) + heat.kloss :
+	                                  obieg * kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje1) * heat.rpmw + heat.kv * (0.3 + 0.7 * zaluzje1) * step.velocity / 3.6 + 3) + 2};
 	auto const dTs{(heat.auxiliary_water_circuit ? heat.kfs * (heat.Ts - heat.Tsr) / (gw * Cw) :
 	                                               (heat.kfs * (heat.Ts - heat.Tsr) + heat.kfo2 * (heat.To - heat.Tsr)) / (gw * Cw))};
 	auto const Qch{-kf * (heat.Tsr - heat.Te) + Qp};
@@ -2019,11 +2023,12 @@ void physics::Vehicle::dizel_Heat(double const dt)
 	        Qp = (float)( podgrzewacz and ( true == WaterPump.is_active ) and ( Twy < 55 ) and ( Twy2 < 55 ) ) * 1000;
 	    else
 	*/
-	auto Qp{(true == WaterHeater.is_active && true == WaterPump.is_active && diesel.heat.Twy < 60 && diesel.heat.Twy2 < 60 ? 1.0 : 0.0) * WaterHeater.config.power};
+	auto const heaterPower{WaterHeater.config.power * Global.physics_heaterpower};
+	auto Qp{(true == WaterHeater.is_active && true == WaterPump.is_active && diesel.heat.Twy < 60 && diesel.heat.Twy2 < 60 ? 1.0 : 0.0) * heaterPower};
 	if (WaterHeater.config.own_pump)
 	{
 		// its own thermostat (HeaterMaxTemperature) switches the burner off
-		Qp = (WaterHeater.is_active ? 1.0 : 0.0) * WaterHeater.config.power;
+		Qp = (WaterHeater.is_active ? 1.0 : 0.0) * heaterPower;
 	}
 
 	CoolingStep const step{dt, rpm, Vel, true == lineBreaker.IsClosed() && lowVoltage.BatteryVoltage() > 0.75 * lowVoltage.config.nominalBatteryVoltage /* && !bezpompy && !awaria_chlodzenia && !WS10 */};

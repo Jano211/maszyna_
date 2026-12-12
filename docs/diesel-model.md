@@ -73,7 +73,7 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilConsumption` | g/kWh | burnt at the nominal power |
 | `OilReliefPressure` | MPa | the relief valve lets the oil back to the sump over it (a little over `OilPressure`) |
 | `OilIdleTemperature` | °C | the oil thermostat sets the engine to idling over it, and lets it work again 4 K under (estimated); none |
-| `StartTemperature` | °C | the cooling water the engine fires at at once; colder, the starter has to turn it a while first (see below); none |
+| `StartTemperature` | °C | under it the thermostat holds the oil pump (the fuel pump runs), so the engine doesn't start; none |
 | `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 21 times as much burnt and more of it at light load, and up to 30 % of the work of the pistons out; the bearings up to 60 % of the oil pressure. Worn out the ST43 gives 1045 kW at the shaft, burns 26 kg/h of oil at idle, more than its fuel, and holds 0.09 MPa there, just over its pressure switch |
 | `Turbo` | yes/no | `no`: the turbocharger is dead (yes). The engine breathes the air around, and the boost protection holds the rack back to it: the ST43 gives about 1060 kW at the shaft at 690 rpm, smoking all the time it is loaded |
 | `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
@@ -108,10 +108,7 @@ The papers since the first edition of these notes:
 - The papers give no mass nor inertia of the main generator GCE 1100/10, the flywheel of the engine (Bonta p. 149);
   `ShaftInertia` stays estimated: DC main generators of 1200 to 1350 kW have about 400 to 600 kg m² (GD² 1.6 to 2.4 t m²),
   1.44² times that at the crankshaft, 830 to 1250 kg m²; the default 1000 lies in it.
-- Estimated: the starter
-  turning a cold engine warms its cylinders by 2 K a second at the idle revolutions, losing it to the water in 60 s, and
-  the engine fires once the water and that warmth make `StartTemperature`: about 10 s on the starter at 35 °C of water,
-  30 s at 25 °C, 90 s at 5 °C, over 3 minutes at -5 °C, and never much colder.
+- The ST43 doesn't start under 40 °C of the cooling water: the oil pump doesn't run then, only the fuel pump.
 
 - p. 28: Sulzer 12LDA28 (12LDS28B from engine no. 730, loco no. 156): 12 cylinders in two rows, 280 × 360 mm, 2100 KM at
   750 rpm, idling 350 rpm, 1.1 kG/cm² of boost at most, about 475 °C of exhaust, 173 g/KMh of fuel, at most 2 g/KMh of oil.
@@ -175,8 +172,12 @@ its own pump (2200 l/h) runs with it, and its thermostats switch the burner off 
 | `HeaterOwnPump` | yes/no | the heater has a water pump of its own: it circulates the water itself, needs no water pump of the vehicle and doesn't burn out without one; its burner is switched by `HeaterMinTemperature` and `HeaterMaxTemperature` alone (no) |
 | `HeaterPower` | | the heat the heater gives the water, in the units of the cooling model (1000) |
 
-The cooling model loses its heat much faster than a standing locomotive with its shutters closed would (about 6 units a
-kelvin over the air), so `HeaterPower` isn't the heat of the boiler: 300 for the ST43, so that the water goes from 25 to
-40 °C in about 40 minutes at 0 °C, from 0 °C in about 70 minutes, and at -10 °C hardly reaches 40 °C in 4 to 5 hours
-(the real boiler should do from 25 to 40 °C in 40 to 60 minutes, from 0 °C in 3 to 5 hours; estimated). The default 1000
-heats from 25 to 40 °C in about 3 minutes.
+The old cooling model loses its heat much faster than a standing locomotive with its shutters closed would (about 6 a
+kelvin over the air); `HeatLoss` below makes it real, and `HeaterPower` the heat of the boiler. The default 1000 heats
+from 25 to 40 °C in about 3 minutes.
+
+With `HeatLoss=` (kW/K) the water circuits lose that much to the air standing, shutters shut and fans still, in place of
+the old constants (about 5); the fans and the run of the vehicle cool as before. For the ST43 0.3 and `HeatKFE=0.2` for
+the engine block (estimated: the boiler of 37 kW keeps the standing engine warm in frost), with the real `HeaterPower=36.6`:
+from 25 to 40 °C in about 3 hours at 0 °C, from 0 °C in about 7, and from 80 to 40 °C cooling in about 6 hours. `physics.heaterpower`
+in `eu07.ini` multiplies the heat of every heater (1).

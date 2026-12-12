@@ -45,8 +45,6 @@ constexpr double referenceViscosity100{11.0};
 constexpr double oilThermostatHysteresis{4.0};
 // a cold engine turned by the starter: the compression warms its cylinders by this much a second at the idle revolutions
 // [K/s], and they lose the warmth to the cooling water in this time [s], estimated
-constexpr double crankingWarmthRate{2.0};
-constexpr double crankingWarmthLoss{60.0};
 
 double angular(double const Revolutions)
 {
@@ -149,9 +147,6 @@ void DieselModel::Reset()
 	oilBurnt = 0.0;
 	overspeedTripped = false;
 	oilHot = false;
-	fires = true;
-	running = false;
-	crankingWarmth = 0.0;
 }
 
 double DieselModel::Wear() const
@@ -233,7 +228,7 @@ double DieselModel::BoostTarget(Charge const &Fuel) const
 		return 0.0;
 	}
 	// the fuel a cold engine doesn't fire gives the turbine nothing
-	return (fires ? config.boostPressure * Fuel.fuel / nominalFuelFlow : 0.0);
+	return config.boostPressure * Fuel.fuel / nominalFuelFlow;
 }
 
 double DieselModel::ExhaustFlowOf(Charge const &Fuel, double const Ambient) const
@@ -347,31 +342,6 @@ void DieselModel::UpdateExcitation(DieselModelInputs const &Inputs, double const
 	excitation = std::clamp(excitation + config.excitationRate * error * Timestep, 0.0, 1.0);
 }
 
-// a cold engine fires only once the starter has turned it long enough for the compression to warm its cylinders; one that has
-// fired and run up keeps them warm
-void DieselModel::UpdateFiring(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)
-{
-	if (config.startTemperature <= 0.0)
-	{
-		fires = true;
-		return;
-	}
-	auto const idle{config.idleRevolutions / 60.0};
-	if (Revolutions < 0.1 * idle)
-	{
-		running = false;
-	}
-	if (running)
-	{
-		fires = true;
-		crankingWarmth = 0.0;
-		return;
-	}
-	crankingWarmth += (crankingWarmthRate * Revolutions / idle - crankingWarmth / crankingWarmthLoss) * Timestep;
-	fires = Inputs.waterTemperature + crankingWarmth >= config.startTemperature;
-	running = fires && Revolutions >= 0.6 * idle;
-}
-
 double DieselModel::Update(DieselModelInputs const &Inputs, double const Timestep)
 {
 	if (false == IsFitted() || Timestep <= 0.0)
@@ -394,7 +364,6 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 			oilHot = false;
 		}
 	}
-	UpdateFiring(Inputs, revolutions, Timestep);
 	UpdateGovernor(Inputs, revolutions, Timestep);
 	UpdateExcitation(Inputs, Timestep);
 
@@ -407,7 +376,7 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	boost += (boostTarget - boost) * std::min(1.0, Timestep / lag);
 
 	auto const nominal{config.nominalRevolutions / 60.0};
-	auto const indicated{(fires ? IndicatedMoment(charge, revolutions) : 0.0)};
+	auto const indicated{IndicatedMoment(charge, revolutions)};
 	auto const friction{FrictionMoment(revolutions, Inputs.oilTemperature)};
 	auto const share{revolutions / nominal};
 	auto const auxiliary{config.auxiliaryPower * share * share};

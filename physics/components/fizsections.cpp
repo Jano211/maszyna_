@@ -1780,6 +1780,7 @@ void physics::Vehicle::LoadFIZ_EngineDieselShared(std::string const &Input)
 	extract_value(diesel.heat.kfs, "HeatKFS", Input, "");
 	extract_value(diesel.heat.kfo, "HeatKFO", Input, "");
 	extract_value(diesel.heat.kfo2, "HeatKFO2", Input, "");
+	extract_value(diesel.heat.kloss, "HeatLoss", Input, "");
 	// engine cooling systems
 	extract_value(diesel.heat.water.config.temp_min, "WaterMinTemperature", Input, "");
 	extract_value(diesel.heat.water.config.temp_max, "WaterMaxTemperature", Input, "");

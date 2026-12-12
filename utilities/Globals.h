@@ -245,6 +245,7 @@ struct global_settings {
     bool physics_snow{ false }; // physics.snow: the snow lying on the tracks holds the vehicles back (TTrack::snow_at()); off (the default) as before
     weather_physics::settings physics_weather; // physics.weather.*: the weather in the physics of the vehicles (physics/weatherphysics.h)
     bool physics_fixedstep{ true }; // the physics in steps of 10 ms whatever the frame rate, the vehicles drawn between steps, see simulation/fixedstep.h
+    double physics_heaterpower{ 1.0 }; // physics.heaterpower: a multiplier of the heat of the heaters of the engines' water, for a faster warm-up than the real one
     bool physics_dieselmodel{ true }; // physics.dieselmodel: the diesel-electrics with the DieselModel: section of their .fiz run their engine by it (physics/components/dieselmodel.h); off, by the WWList as before
     bool physics_roadlod{ false }; // road vehicles far from the camera go by one step of the physics in a frame, see vehicle_table::update()
     // physics.lod: AI consists running a train order farther than this from the player's train and the camera [m] go
