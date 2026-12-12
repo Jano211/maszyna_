@@ -415,6 +415,9 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	inputs.waterTemperature = diesel.heat.Twy;
 	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
 	inputs.starter = diesel.spinningUp;
+	// the auxiliary oil pump of the ST43 runs on with the engine and feeds the governor (Bonta 2003, p. 187), though the
+	// simulator stops the pump once the line breaker closes; without it the engine's own circuit feeds the governor
+	inputs.governorOil = OilPump.is_active || (lineBreaker.IsClosed() && false == OilPump.is_disabled && (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()));
 	enrot = dieselModel.Update(inputs, dt);
 	diesel.fill = dieselModel.Rack();
 }
@@ -1256,16 +1259,52 @@ void updateTemperatureFlags(EngineHeat &heat, bool const lineBreakerClosed)
 	heat.PA = /* ( ( !zamkniecie or niedomkniecie ) and !WBD ) || */ PPT /* || nurnik || ( woda < 7 ) */;
 }
 
+// the fan of a water circuit and its shutters: how fast the fan runs and how far the shutters are open, of their most
+struct FanControl
+{
+	double fan{0.0};
+	double shutters{0.0};
+};
+
+// with a cooling range the thermostat runs the fan up with the water temperature over the range. the shutters open on the
+// least pressure of its oil: their cylinder moves from 0.7 to 2.7 kgf/cm2, at about 125 at the full fan speed (the
+// hydrostatic fan of the ST43, Bonta 2003, p. 209-214); the pressure rising with the square of the fan speed, the shutters
+// are open at 0.15 of it. without the range the fan and the shutters are on or off
+constexpr double shuttersOpenFan{0.15};
+
+FanControl fanControl(EngineHeat::fluid_circuit_t &Circuit, double const Temperature, bool const Cooling, bool const FansPowered)
+{
+	auto const &config{Circuit.config};
+	FanControl control;
+	if (config.temp_cooling_range > 0)
+	{
+		if (Cooling)
+		{
+			control.fan = 1.0;
+		}
+		else if (FansPowered && config.temp_cooling > 0)
+		{
+			control.fan = std::clamp((Temperature - config.temp_cooling) / config.temp_cooling_range, 0.0, 1.0);
+		}
+		Circuit.is_warm = control.fan > 0.0;
+		control.shutters = config.shutters ? std::clamp(control.fan / shuttersOpenFan, 0.0, 1.0) : 1.0;
+		return control;
+	}
+	Circuit.is_warm = Cooling || (FansPowered && config.temp_cooling > 0 && Temperature > config.temp_cooling - (Circuit.is_warm ? 8 : 0));
+	control.fan = Circuit.is_warm ? 1.0 : 0.0;
+	// no shutters is an equivalent to having them open
+	control.shutters = (false == config.shutters || Circuit.is_warm) ? 1.0 : 0.0;
+	return control;
+}
+
 // the auxiliary water circuit: its fan and shutters, the heat it takes from the oil and gives off
 void auxiliaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double const gw2, bool const circuitsLinked)
 {
 	// auxiliary water circuit setup
-	heat.water_aux.is_warm = true == heat.cooling ||
-	                         (step.fansPowered && heat.water_aux.config.temp_cooling > 0 && heat.temperatura2 > heat.water_aux.config.temp_cooling - (heat.water_aux.is_warm ? 8 : 0));
-	auto const PTC2{(heat.water_aux.is_warm /*or PTC2p*/ ? 1 : 0)};
-	heat.rpmwz2 = static_cast<float>(PTC2 * (heat.fan_speed >= 0 ? step.rpm * heat.fan_speed : heat.fan_speed * -1));
-	heat.zaluzje2 = heat.water_aux.config.shutters ? PTC2 == 1 : true; // no shutters is an equivalent to having them open
-	auto const zaluzje2{(heat.zaluzje2 ? 1 : 0)};
+	auto const control{fanControl(heat.water_aux, heat.temperatura2, heat.cooling, step.fansPowered)};
+	heat.rpmwz2 = static_cast<float>(control.fan * (heat.fan_speed >= 0 ? step.rpm * heat.fan_speed : heat.fan_speed * -1));
+	heat.zaluzje2 = control.shutters > 0.0;
+	auto const zaluzje2{control.shutters};
 	// auxiliary water circuit heat transfer values
 	auto const kf2{kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje2) * heat.rpmw2 + heat.kv * (0.3 + 0.7 * zaluzje2) * step.velocity / 3.6) + 2};
 	auto const dTs2{heat.kfo2 * (heat.To - heat.Tsr2) / (gw2 * Cw)};
@@ -1286,12 +1325,10 @@ void primaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double const
 	// primary water circuit setup
 	heat.water.is_flowing = heat.water.config.temp_flow < 0 || heat.temperatura1 > heat.water.config.temp_flow - (heat.water.is_flowing ? 5 : 0);
 	auto const obieg{(heat.water.is_flowing ? 1 : 0)};
-	heat.water.is_warm =
-	    true == heat.cooling || (step.fansPowered && heat.water.config.temp_cooling > 0 && heat.temperatura1 > heat.water.config.temp_cooling - (heat.water.is_warm ? 8 : 0));
-	auto const PTC1{(heat.water.is_warm /*or PTC1p*/ ? 1 : 0)};
-	heat.rpmwz = static_cast<float>(PTC1 * (heat.fan_speed >= 0 ? step.rpm * heat.fan_speed : heat.fan_speed * -1));
-	heat.zaluzje1 = heat.water.config.shutters ? PTC1 == 1 : true; // no shutters is an equivalent to having them open
-	auto const zaluzje1{(heat.zaluzje1 ? 1 : 0)};
+	auto const control{fanControl(heat.water, heat.temperatura1, heat.cooling, step.fansPowered)};
+	heat.rpmwz = static_cast<float>(control.fan * (heat.fan_speed >= 0 ? step.rpm * heat.fan_speed : heat.fan_speed * -1));
+	heat.zaluzje1 = control.shutters > 0.0;
+	auto const zaluzje1{control.shutters};
 	// primary water circuit heat transfer values
 	auto const kf{obieg * kurek07 * (heat.kw * (0.3 + 0.7 * zaluzje1) * heat.rpmw + heat.kv * (0.3 + 0.7 * zaluzje1) * step.velocity / 3.6 + 3) + 2};
 	auto const dTs{(heat.auxiliary_water_circuit ? heat.kfs * (heat.Ts - heat.Tsr) / (gw * Cw) :

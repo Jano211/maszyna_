@@ -19,7 +19,11 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - wypchnięte jako `5229c4e`; w .fiz `Wear=0`
 - commit „dane z papierów” (lokalny, **nie przetestowany w grze**): ochrona doładowania z rys. 11.19 Bonty (`BoostProtection=`, `RackZero=`, `RackNominal=`; bez nich stary `LambdaLimit`), zawór przelewowy oleju 3,8 kG/cm² (`OilReliefPressure=`), termostat oleju 89 °C → jałowy (`OilIdleTemperature=`, powrót 4 K niżej, szacunek), zimny start (`StartTemperature=40`: poniżej rozrusznik musi grzać cylindry, 2 K/s przy obrotach jałowych, strata w 60 s, szacunek: 11 s przy 35 °C, 28 s przy 25, 87 s przy 5, 200 s przy −5, przy −15 nie odpala), `ExhaustTemperature=600` przed turbiną (komin ok. 470 °C, dym liczy wypór z komina)
   - przebieg na nominał z krzywą: listwa idzie z doładowaniem, pełna moc po ok. 25 s; `Turbo=no` trzyma listwę na S_R 4 (ok. 45 % dawki)
-  - 13 testów przechodzi z GCC
+  - 13 testów przechodzi z GCC; wypchnięte jako `d97d660`
+- commit „regulator i wiatrak” (lokalny, **nie przetestowany w grze**): histereza ochrony doładowania 0,7 S_R (`BoostProtectionHysteresis=`), olej regulatora (`GovernorOilPressure=0.177`: zawór 1,8 kgf/cm² z obiegu silnika, pompa pomocnicza liczona jako pracująca z silnikiem, gdy jest niskie napięcie i nie jest wyłączona; bez oleju serwo zamyka paliwo), wiatrak chłodnicy z termostatem proporcjonalnym (`WaterCoolingRange=` w `Engine:`, żaluzje otwarte przy 0,15 obrotów wiatraka, szacunek z ciśnień); w .fiz ST43 `WaterCoolingTemperature=60 WaterCoolingRange=10 WaterShutters=Yes` (było 75, wiatrak włącz/wyłącz)
+  - masy wirnika prądnicy GCE 1100/10 nie ma ani w DTR, ani u Bonty (silnik bez wody i oleju 21 000 kg) — `ShaftInertia` dalej szacowane
+  - 15 testów przechodzi z GCC
+- OCR polskiego DTR ST43 cz. 1 i 2 (skany `E:\SYF\INNE\PDF\PDF Kolej`) był robiony w czacie, tekst nie jest w repo; tam też są ST44 cz. 1, 2, schematy i Vademecum (skany bez tekstu)
 
 ## Budowanie (ważne)
 - zawsze `build-gl46`, nigdy `build`: `cmake -S . -B build-gl46 -DUSE_LTO=OFF -DWITH_TESTS=OFF`, potem `cmake --build build-gl46 --config Release --target eu07 --parallel` (z konsoli GitHub Desktop)
@@ -37,7 +41,7 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
 | `st43-272.fiz` | bez SHP, inny rozstaw osi | — |
 | `st43-r004.fiz` | SHP, oświetlenie 110 V | `060da-149.fiz`, `060da-2335.fiz` |
 
-W linii `DieselModel:` wszystkich pięciu: `TurboLag=5 Wear=0`, nowe klucze z commita „dane z papierów” (wartości jak w `docs/diesel-model.md`). Do testu dymu w `eu07.ini` (profil): `gfx.smoke.exhaust yes`.
+W linii `DieselModel:` wszystkich pięciu: `TurboLag=5 Wear=0`, nowe klucze z commitów „dane z papierów” i „regulator i wiatrak” (wartości jak w `docs/diesel-model.md`). Do testu dymu w `eu07.ini` (profil): `gfx.smoke.exhaust yes`.
 
 ## 12LDA28
 - dwie rzędowe szóstki w jednym bloku, dwa wały, przestawione o 60° (wał do wału na przekładni głównej 1:1.44); 750 obr/min to obroty wałów (zgadza się z widmem sampli)

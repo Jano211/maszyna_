@@ -62,6 +62,8 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `LambdaLimit` | | the least air to fuel ratio over the stoichiometric one the limiter allows (1.6), without `BoostProtection` |
 | `BoostProtection` | bar:indicator\|... | the boost protection of the governor: the boost and the most of the power indicator of the governor it lets the rack go to, the boost rising |
 | `RackZero`, `RackNominal` | | the power indicator of the governor with no fuel and at the fill of the nominal power, the scale of `BoostProtection` |
+| `BoostProtectionHysteresis` | | the boost protection follows a falling boost only this much of the power indicator behind its table (0) |
+| `GovernorOilPressure` | MPa | the governor moves the rack only with oil of this pressure from the engine's circuit, unless the auxiliary oil pump feeds it; without it the fuel is shut (0, always oil) |
 | `FrictionShare` | | of the nominal moment lost to friction at the nominal revolutions (0.08) |
 | `StarterMoment` | N m | of the generator turning the engine from rest; worked out if not given |
 | `OilPressure`, `OilIdlePressure` | MPa | of the pump driven by the engine at the nominal and idle revolutions, oil at 70 °C; without them the oil is as before |
@@ -98,7 +100,14 @@ The papers since the first edition of these notes:
 - Gronowicz, Obremski (the photographed pages): the relief valve of the oil opens at 3.8 kG/cm², the oil thermostat sets the engine to idling at 89 °C,
   the cooling water thermostat at 92 °C; 475 °C of exhaust past the turbine.
 - ICL manual (Softronic, 2010): 0.2 to 0.4 kg/min of fuel at idle, 5.6 to 6.2 at full load, 165 to 175 g/KMh.
-- Estimated: the hysteresis of the boost protection (0.7 of the indicator in fig. 11.19) isn't modelled; the starter
+- The governor gets its oil from the auxiliary oil pump, which runs on with the engine, or from the engine's own circuit
+  through a valve opening at 1.8 kgf/cm² (`GovernorOilPressure=0.177`, Bonta p. 186-189). The simulator stops the auxiliary
+  pump once the line breaker closes, so the model counts it as running with the engine while the low voltage is up and
+  the pump isn't cut out.
+- The boost protection lets a falling boost go 0.7 of the indicator (fig. 11.19, `BoostProtectionHysteresis=0.7`).
+- The papers give no mass nor inertia of the main generator GCE 1100/10, the flywheel of the engine (Bonta p. 149);
+  `ShaftInertia` stays estimated.
+- Estimated: the starter
   turning a cold engine warms its cylinders by 2 K a second at the idle revolutions, losing it to the water in 60 s, and
   the engine fires once the water and that warmth make `StartTemperature`: about 10 s on the starter at 35 °C of water,
   30 s at 25 °C, 90 s at 5 °C, over 3 minutes at -5 °C, and never much colder.
@@ -142,3 +151,14 @@ Off, the smoke moves and looks as before.
 - The faults from their causes and the fuel consumption of the engine are still those of the `Engine:` section.
 - A snapshot of the simulation doesn't keep the state of the model (rack, boost, excitation): a restored train runs its
   engine up again from idle.
+
+## The fan of the radiator
+
+With `WaterCoolingRange` (and `WaterAuxCoolingRange`) in the `Engine:` section a thermostat runs the fan of the circuit up
+with its water over that many degrees from `WaterCoolingTemperature`, in place of the fan being on or off. With
+`WaterShutters` the shutters open first: on the hydrostatic drive of the ST43 (Bonta 2003, p. 209-214; Gronowicz,
+Obremski p. 87-88: the shutters open from about 1 to 3 kG/cm²) the thermostat
+lets the oil to the fan and the shutters between 60 and 70 °C, the shutters' cylinder moves from 0.7 to 2.7 kgf/cm² and the
+fan takes about 125 kgf/cm² at its full speed; the pressure rising with the square of the fan speed, the shutters are
+open at 0.15 of it (estimated). The fan runs as fast as `WaterCoolingFanSpeed` gives at the full share. For the ST43:
+`WaterCoolingTemperature=60 WaterCoolingRange=10 WaterShutters=yes`. Without the range the fan works as before.

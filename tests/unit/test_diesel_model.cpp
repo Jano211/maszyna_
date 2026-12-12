@@ -4,6 +4,7 @@
 #include "physics/components/dieselmodel.h"
 
 #include <algorithm>
+#include <cmath>
 
 // the working of a turbocharged diesel engine (physics/components/dieselmodel.h), on the engine of the ST43: the Sulzer
 // 12LDA28 of "Lokomotywy spalinowe serii ST43" (WKŁ 1975), p. 28 (the engine), 59-65 (the governor), 89 (the boost),
@@ -338,4 +339,43 @@ TEST_CASE("diesel model: under 40 °C of the cooling water the engine fires only
 	CHECK(cold > cool + 20.0);
 	// frozen, the starter can't warm it enough
 	CHECK(startAt(-20.0) >= 300.0);
+}
+
+TEST_CASE("diesel model: the boost protection follows a falling boost only past its hysteresis")
+{
+	Run run;
+	boostProtection(run.engine);
+	run.engine.config.boostProtectionHysteresis = 0.7;
+	run.For(30.0, idle, 0.0);
+	run.For(180.0, nominal, 1545.0);
+	// the load taken off at the nominal revolutions: the boost runs down, the protection lags behind it
+	run.For(3.0, nominal, 0.0);
+	auto const boost{run.engine.Boost()};
+	auto const indicator{run.engine.config.rackZero + run.engine.RackLimit() * (run.engine.config.rackNominal - run.engine.config.rackZero)};
+	// the indicator the table gives at that boost
+	auto const curveAt{[&run](double const Boost) {
+		auto const &table{run.engine.config.boostProtection};
+		auto const next{std::ranges::find_if(table, [Boost](auto const &Point) { return Point.first > Boost; })};
+		auto const &previous{*(next - 1)};
+		return std::lerp(previous.second, next->second, (Boost - previous.first) / (next->first - previous.first));
+	}};
+	CHECK(boost < 0.9);
+	CHECK(indicator > curveAt(boost) + 0.1);
+	// the boost runs on a step after the governor read it
+	CHECK(indicator <= curveAt(boost) + 0.7 + 0.02);
+}
+
+TEST_CASE("diesel model: without oil for the governor its servo shuts the fuel")
+{
+	Run run;
+	run.engine.config.governorOilPressure = 0.177; // the valve to the governor opens at 1.8 kgf/cm2
+	run.For(30.0, idle, 0.0);
+	// the engine's own circuit feeds the governor at idle (2.3 kG/cm2)
+	CHECK(run.engine.Rack() > 0.05);
+	CHECK(run.revolutions == doctest::Approx(idle).epsilon(0.02));
+	// worn bearings let the pressure down under the valve: the engine stops
+	run.engine.config.wear = 1.0;
+	run.For(60.0, idle, 0.0);
+	CHECK(run.engine.Rack() == doctest::Approx(0.0));
+	CHECK(run.revolutions < 0.5 * idle);
 }

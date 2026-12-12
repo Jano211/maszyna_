@@ -1502,6 +1502,7 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 		config.boostProtection = readBoostProtection(protection);
 		extract_value(config.rackZero, "RackZero", Input, "");
 		extract_value(config.rackNominal, "RackNominal", Input, "");
+		extract_value(config.boostProtectionHysteresis, "BoostProtectionHysteresis", Input, "");
 		if (config.boostProtection.empty() || config.rackNominal <= config.rackZero)
 		{
 			config.boostProtection.clear();
@@ -1519,6 +1520,7 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.oilConsumption, "OilConsumption", Input, "");
 	extract_value(config.oilReliefPressure, "OilReliefPressure", Input, "");
 	extract_value(config.oilIdleTemperature, "OilIdleTemperature", Input, "");
+	extract_value(config.governorOilPressure, "GovernorOilPressure", Input, "");
 	extract_value(config.startTemperature, "StartTemperature", Input, "");
 	extract_value(config.wear, "Wear", Input, "");
 	extract_value(config.turbocharger, "Turbo", Input, "");
@@ -1549,11 +1551,13 @@ void physics::Vehicle::LoadFIZ_EngineDieselShared(std::string const &Input)
 	extract_value(diesel.heat.water.config.temp_max, "WaterMaxTemperature", Input, "");
 	extract_value(diesel.heat.water.config.temp_flow, "WaterFlowTemperature", Input, "");
 	extract_value(diesel.heat.water.config.temp_cooling, "WaterCoolingTemperature", Input, "");
+	extract_value(diesel.heat.water.config.temp_cooling_range, "WaterCoolingRange", Input, "");
 	extract_value(diesel.heat.water.config.shutters, "WaterShutters", Input, "");
 	extract_value(diesel.heat.auxiliary_water_circuit, "WaterAuxCircuit", Input, "");
 	extract_value(diesel.heat.water_aux.config.temp_min, "WaterAuxMinTemperature", Input, "");
 	extract_value(diesel.heat.water_aux.config.temp_max, "WaterAuxMaxTemperature", Input, "");
 	extract_value(diesel.heat.water_aux.config.temp_cooling, "WaterAuxCoolingTemperature", Input, "");
+	extract_value(diesel.heat.water_aux.config.temp_cooling_range, "WaterAuxCoolingRange", Input, "");
 	extract_value(diesel.heat.water_aux.config.shutters, "WaterAuxShutters", Input, "");
 	extract_value(diesel.heat.oil.config.temp_min, "OilMinTemperature", Input, "");
 	extract_value(diesel.heat.oil.config.temp_max, "OilMaxTemperature", Input, "");

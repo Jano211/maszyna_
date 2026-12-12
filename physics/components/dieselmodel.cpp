@@ -135,6 +135,7 @@ void DieselModel::Reset()
 	rack = 0.0;
 	rackDemand = 0.0;
 	rackLimit = 0.0;
+	protectionIndicator = 0.0;
 	governorIntegral = 0.0;
 	boost = 0.0;
 	lambda = 0.0;
@@ -169,13 +170,13 @@ double DieselModel::NominalStackTemperature() const
 	return (config.exhaustTemperature + zeroCelsius) * turbineCooling - zeroCelsius;
 }
 
-// the fill the boost protection of the governor lets the rack go to at the boost, by its table of the power indicator
-double DieselModel::BoostProtectionLimit(double const Boost) const
+// the power indicator the boost protection of the governor lets the rack go to at the boost, by its table
+double DieselModel::BoostProtectionIndicator(double const Boost) const
 {
 	auto const &table{config.boostProtection};
 	if (Boost >= table.back().first)
 	{
-		return config.rackMax;
+		return config.rackZero + config.rackMax * (config.rackNominal - config.rackZero);
 	}
 	auto indicator{table.front().second};
 	if (auto const next{std::ranges::find_if(table, [Boost](auto const &Point) { return Point.first > Boost; })}; next != table.begin())
@@ -183,7 +184,7 @@ double DieselModel::BoostProtectionLimit(double const Boost) const
 		auto const &previous{*(next - 1)};
 		indicator = std::lerp(previous.second, next->second, (Boost - previous.first) / (next->first - previous.first));
 	}
-	return (indicator - config.rackZero) / (config.rackNominal - config.rackZero);
+	return indicator;
 }
 
 double DieselModel::ChargeAirDensity(double const Boost, double const Ambient) const
@@ -282,7 +283,8 @@ void DieselModel::UpdateOil(double const Revolutions, double const OilTemperatur
 
 void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)
 {
-	if (false == Inputs.fuel || overspeedTripped || Inputs.targetRevolutions <= 0.0)
+	auto const governorOil{Inputs.governorOil || oilPressure >= config.governorOilPressure};
+	if (false == Inputs.fuel || overspeedTripped || Inputs.targetRevolutions <= 0.0 || false == governorOil)
 	{
 		governorIntegral = 0.0;
 		rackDemand = 0.0;
@@ -302,7 +304,10 @@ void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const R
 	}
 	if (false == config.boostProtection.empty())
 	{
-		rackLimit = BoostProtectionLimit(boost);
+		// its servo follows a rising boost at once and a falling one only past its hysteresis
+		auto const indicator{BoostProtectionIndicator(boost)};
+		protectionIndicator = std::clamp(protectionIndicator, indicator, indicator + config.boostProtectionHysteresis);
+		rackLimit = (protectionIndicator - config.rackZero) / (config.rackNominal - config.rackZero);
 	}
 	else
 	{

@@ -36,6 +36,7 @@ struct DieselModelInputs
 	double waterTemperature{70.0}; // of the cooling water [°C]
 	bool fuel{false}; // the injection pumps get fuel and the governor isn't tripped
 	bool starter{false}; // the main generator turns the engine as a starter motor
+	bool governorOil{false}; // the auxiliary oil pump feeds the governor
 };
 
 class DieselModel
@@ -66,6 +67,11 @@ class DieselModel
 		// the governor's power indicator with no fuel and at the fill of the nominal power, the scale of the boost protection
 		double rackZero{0.0};
 		double rackNominal{1.0};
+		// the boost protection follows a falling boost only this much of the power indicator behind its table
+		double boostProtectionHysteresis{0.0};
+		// the governor moves the rack only with oil of this pressure [MPa], from the auxiliary oil pump or the engine's own
+		// circuit; without it the servo's spring shuts the fuel. 0, it always has oil
+		double governorOilPressure{0.0};
 		double frictionShare{0.08}; // of the nominal moment lost to friction at the nominal revolutions, oil at 70 °C
 		double volumetricEfficiency{0.95}; // of the cylinders, against the charge air density
 		double compressorEfficiency{0.75}; // isentropic, heats the charge air (no charge air cooler)
@@ -174,7 +180,7 @@ class DieselModel
 	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
 	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
 	double ViscosityRatio(double OilTemperature) const;
-	double BoostProtectionLimit(double Boost) const;
+	double BoostProtectionIndicator(double Boost) const;
 	void UpdateFiring(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
 	double Wear() const;
 
@@ -190,6 +196,7 @@ class DieselModel
 	double rack{0.0};
 	double rackDemand{0.0};
 	double rackLimit{0.0};
+	double protectionIndicator{0.0}; // where the servo of the boost protection holds the power indicator
 	double governorIntegral{0.0};
 	double boost{0.0};
 	double lambda{0.0};
