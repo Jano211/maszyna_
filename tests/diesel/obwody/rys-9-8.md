@@ -17,6 +17,11 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
   odpadnięty) nie ma więc ani rozrządu, ani wentylatorów.
 - Przewód 20 zasila też bezpośrednio przełącznik sprężarki 45b (s. 251). [pewne]
 
+- **Przetwornica** (6.1.5, s. 146, `6-1-5-przetwornica.png`): silnik GCXe-32a 1,0–1,1 kW, 2200 obr/min, **135–170 V**,
+  8,2–10,9 A, na wspólnym wale z prądnicą GNMe-32 0,71–0,78 kW, **24 V**, 29,7–32,5 A, regulator napięcia 161. Daje 24 V
+  obwodów sterowania (m.in. +24 V przewodu 440a do wyłącznika 73). Zakres 135–170 V silnika to napięcie sieci 144 V: od samej
+  baterii do ładowania z prądnicy pomocniczej. [pewne]
+
 ## Elementy (legenda rysunku)
 
 | oznaczenie | co to jest | gdzie | styki na rysunku (litery przy 88.1, 88/2 i 94 odczytane przybliżenie) |
@@ -100,8 +105,11 @@ Obwody główne silników wentylatorów (9.4.2, s. 228, `9-4-2-silniki-wentylato
   minus. Bocznikowe C–D z przewodu 542.
 - **LATO (równolegle, poza pozycjami 0 i 1 nastawnika):** z przewodu 512 na oba silniki; 90/1 przez górny przewód 545 i styk
   d–c stycznika **88.1** do minusa 50; 90/2 przez styki b–a stycznika 88.1 i przewód 547 do minusa 50.
-- Prędkość wentylatorów zależy od napięcia prądnicy pomocniczej, nie wprost od obrotów diesla. [do sprawdzenia: czy prądnica
-  pomocnicza ma regulator napięcia i jakie daje napięcie na jałowym]
+- Prędkość wentylatorów zależy od napięcia prądnicy pomocniczej, nie od obrotów diesla. Prądnicę pomocniczą trzyma regulator
+  napięcia **AB4/0** na **175 V ±5 %** od biegu jałowego po maksymalne obroty (6.3.7, s. 165, `6-3-7-regulatory-napiecia.png`),
+  więc przy chodzącym dieslu wentylatory kręcą się prawie stale: szeregowo (ZIMA, ok. połowa napięcia na silnik) wolniej,
+  równolegle (LATO) z pełną prędkością. [pewne; prędkości znamionowe silników 90/1 i 90/2 do znalezienia]
+- Regulator przetwornicy **1B1/0** trzyma 24 V ±5 %. [pewne]
 
 Do sprawdzenia:
 - LATO, pozycja 0: według 9.9.1 wentylatory pracują szeregowo na pozycjach 0 i 1, ale według obwodu z s. 251 prąd idzie przez
