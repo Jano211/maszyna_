@@ -394,11 +394,11 @@ bool physics::Vehicle::DieselModelActive() const
 }
 
 // the emergency contactor of the engine of the DieselModel: section (PRACA-BIEG JAŁOWY of the ST43): the alerter braking, the
-// cooling water over its highest temperature or the overcurrent relay set the engine to idling, as the low pressure of the
-// brake pipe does on every diesel-electric
+// cooling water over its highest temperature, the oil thermostat or the overcurrent relay set the engine to idling, as the low
+// pressure of the brake pipe does on every diesel-electric
 bool physics::Vehicle::DieselModelIdles() const
 {
-	return DieselModelActive() && (SecuritySystem.is_braking() || diesel.heat.water.is_hot || FuseFlag);
+	return DieselModelActive() && (SecuritySystem.is_braking() || diesel.heat.water.is_hot || dieselModel.IsOilHot() || FuseFlag);
 }
 
 // the revolutions of the crankshaft (enrot) and the fill of the injection pumps (diesel.fill) the engine of the DieselModel:
@@ -412,6 +412,7 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	inputs.generatorPower = std::max(0.0, EnginePower) + (trainHeating.IsOn() ? trainHeating.config.power : 0.0);
 	inputs.ambientTemperature = diesel.heat.Te;
 	inputs.oilTemperature = diesel.heat.To;
+	inputs.waterTemperature = diesel.heat.Twy;
 	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
 	inputs.starter = diesel.spinningUp;
 	enrot = dieselModel.Update(inputs, dt);

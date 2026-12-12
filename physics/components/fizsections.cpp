@@ -209,6 +209,32 @@ void physics::Vehicle::LoadFIZ_Wheels(std::string const &line)
 namespace
 {
 
+// a number of a .fiz table; false if it isn't one
+bool readNumber(std::string_view const Text, double &Value)
+{
+	auto const [end, error]{std::from_chars(Text.data(), Text.data() + Text.size(), Value)};
+	return error == std::errc{} && end == Text.data() + Text.size();
+}
+
+// the BoostProtection= table of the DieselModel: section, boost:indicator|boost:indicator..., the boost rising; empty if
+// it isn't one
+std::vector<std::pair<double, double>> readBoostProtection(std::string_view const Text)
+{
+	std::vector<std::pair<double, double>> table;
+	for (auto const &entry : Split(Text, '|'))
+	{
+		auto const values{Split(entry, ':')};
+		auto boost{0.0};
+		auto indicator{0.0};
+		if (values.size() != 2 || false == readNumber(values[0], boost) || false == readNumber(values[1], indicator) || (false == table.empty() && boost <= table.back().first))
+		{
+			return {};
+		}
+		table.emplace_back(boost, indicator);
+	}
+	return table;
+}
+
 // the Brake section of a vehicle with brake cylinders: their pressures and sizes, the rigging and the kind of the brake
 void readBrakeCylinders(physics::Braking &brakes, std::string const &line)
 {
@@ -1471,6 +1497,17 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.shaftInertia, "ShaftInertia", Input, "");
 	extract_value(config.turboLag, "TurboLag", Input, "");
 	extract_value(config.lambdaLimit, "LambdaLimit", Input, "");
+	if (auto const protection{extract_value("BoostProtection", Input)}; false == protection.empty())
+	{
+		config.boostProtection = readBoostProtection(protection);
+		extract_value(config.rackZero, "RackZero", Input, "");
+		extract_value(config.rackNominal, "RackNominal", Input, "");
+		if (config.boostProtection.empty() || config.rackNominal <= config.rackZero)
+		{
+			config.boostProtection.clear();
+			ErrorLog(std::format("Bad fiz: BoostProtection, RackZero or RackNominal of {} not read, LambdaLimit taken", TypeName));
+		}
+	}
 	extract_value(config.frictionShare, "FrictionShare", Input, "");
 	extract_value(config.starterMoment, "StarterMoment", Input, "");
 	extract_value(config.oilPressure, "OilPressure", Input, "");
@@ -1480,6 +1517,9 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.oilCapacity, "OilCapacity", Input, "");
 	extract_value(config.oilMinimum, "OilMinimum", Input, "");
 	extract_value(config.oilConsumption, "OilConsumption", Input, "");
+	extract_value(config.oilReliefPressure, "OilReliefPressure", Input, "");
+	extract_value(config.oilIdleTemperature, "OilIdleTemperature", Input, "");
+	extract_value(config.startTemperature, "StartTemperature", Input, "");
 	extract_value(config.wear, "Wear", Input, "");
 	extract_value(config.turbocharger, "Turbo", Input, "");
 	if (auto const grade{extract_value("OilGrade", Input)}; false == grade.empty() && false == dieselModel.SetOilGrade(grade))

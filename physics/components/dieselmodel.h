@@ -18,6 +18,8 @@ http://mozilla.org/MPL/2.0/.
 #pragma once
 
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace physics
 {
@@ -31,6 +33,7 @@ struct DieselModelInputs
 	double generatorPower{0.0}; // the main generator gives the traction motors [kW]
 	double ambientTemperature{15.0}; // of the air the engine takes in [°C]
 	double oilTemperature{70.0}; // [°C]
+	double waterTemperature{70.0}; // of the cooling water [°C]
 	bool fuel{false}; // the injection pumps get fuel and the governor isn't tripped
 	bool starter{false}; // the main generator turns the engine as a starter motor
 };
@@ -57,6 +60,12 @@ class DieselModel
 		double shaftInertia{1000.0}; // of the engine with the generator, at the crankshaft [kg m2]
 		double turboLag{2.5}; // the time constant of the turbocharger running up [s]; it runs down at half of it
 		double lambdaLimit{1.6}; // the least air to fuel ratio (over the stoichiometric one) the smoke limiter lets the rack give
+		// the boost protection of the governor from its papers, in place of lambdaLimit: the boost [bar] and the most of the
+		// governor's power indicator it lets the rack go to, rising; over the last boost it lets the rack go. empty, none
+		std::vector<std::pair<double, double>> boostProtection;
+		// the governor's power indicator with no fuel and at the fill of the nominal power, the scale of the boost protection
+		double rackZero{0.0};
+		double rackNominal{1.0};
 		double frictionShare{0.08}; // of the nominal moment lost to friction at the nominal revolutions, oil at 70 °C
 		double volumetricEfficiency{0.95}; // of the cylinders, against the charge air density
 		double compressorEfficiency{0.75}; // isentropic, heats the charge air (no charge air cooler)
@@ -74,6 +83,12 @@ class DieselModel
 		double oilCapacity{0.0}; // of the sump [l]
 		double oilMinimum{0.0}; // the pump draws air under this much oil [l]; 0, at 60 % of the capacity (estimated)
 		double oilConsumption{0.0}; // burnt at the nominal power [g/kWh]
+		double oilReliefPressure{0.0}; // the relief valve lets the oil back to the sump over it [MPa]; 0, a little over oilPressure
+		// the oil thermostat sets the engine to idling over it [°C]; 0, none
+		double oilIdleTemperature{0.0};
+		// the cooling water the engine starts at at once [°C]; colder, it fires only after the starter has turned it a while
+		// (estimated) and wears its cylinders; 0, it always fires
+		double startTemperature{0.0};
 		// of the engine, 0 (new) .. 1 (worn out), estimated in its effects: the worn rings let the oil past into the cylinders,
 		// at light load most, and the compression out; the worn bearings let the oil pressure down
 		double wear{0.0};
@@ -131,6 +146,12 @@ class DieselModel
 	double OilBurnt() const { return oilBurnt; }
 	// the soot of the exhaust, 0 (clear) .. 1 (black)
 	double Soot() const { return soot; }
+	// the oil thermostat has set the engine to idling
+	bool IsOilHot() const { return oilHot; }
+	// whether the engine fires: a cold one only after the starter has turned it a while
+	bool Fires() const { return fires; }
+	// the exhaust leaving the stack at the nominal power, past the turbine [°C]
+	double NominalStackTemperature() const;
 	// the flow of the exhaust against the one at the nominal power
 	double ExhaustShare() const { return exhaustFlow / nominalExhaustFlow; }
 	bool IsOverspeedTripped() const { return overspeedTripped; }
@@ -153,6 +174,8 @@ class DieselModel
 	void UpdateExcitation(DieselModelInputs const &Inputs, double Timestep);
 	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
 	double ViscosityRatio(double OilTemperature) const;
+	double BoostProtectionLimit(double Boost) const;
+	void UpdateFiring(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
 	double Wear() const;
 
 	// worked out by Setup() from the definition
@@ -179,6 +202,10 @@ class DieselModel
 	double oilVolume{0.0};
 	double oilBurnt{0.0};
 	bool overspeedTripped{false};
+	bool oilHot{false};
+	bool fires{true};
+	bool running{false}; // fired and run up: the cylinders are warm
+	double crankingWarmth{0.0}; // the starter turning the cold engine warms its cylinders by this much [K]
 };
 
 } // namespace physics

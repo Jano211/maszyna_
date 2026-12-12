@@ -28,8 +28,8 @@ physics::DieselModel st43()
 	config.idleRevolutions = 350.0;
 	config.overspeedRevolutions = 885.0;
 	config.fuelConsumption = 235.2; // 173 g/KMh
-	config.boostPressure = 1.08; // 1.1 kG/cm2
-	config.exhaustTemperature = 475.0;
+	config.boostPressure = 1.08; // 1.1 kG/cm2; the boost protection lets the rack go a little under it (Bonta, fig. 11.19)
+	config.exhaustTemperature = 600.0; // before the turbine (Bonta, p. 224); 475 °C past it (DTR)
 	config.auxiliaryPower = 103.0; // 140 KM
 	// p. 70-78: 3.8 and 2.3 kG/cm2 at 750 and 350 rpm with the oil at 70 °C, the switch at 0.85, 840 l, at most 2 g/KMh
 	config.oilPressure = 0.373;
@@ -38,6 +38,7 @@ physics::DieselModel st43()
 	config.oilStartPressure = 0.113;
 	config.oilCapacity = 840.0;
 	config.oilConsumption = 2.7;
+	config.oilReliefPressure = 0.373; // the relief valve opens at 3.8 kG/cm2
 	engine.Setup();
 	return engine;
 }
@@ -82,6 +83,11 @@ TEST_CASE("diesel model: the ST43 engine at full power gives its papers' figures
 	CHECK(engine.ShaftPower() == doctest::Approx(1545.0).epsilon(0.03));
 	CHECK(engine.FuelFlow() * 3.6e6 / engine.ShaftPower() == doctest::Approx(235.2).epsilon(0.03));
 	CHECK(engine.Boost() == doctest::Approx(1.08).epsilon(0.05));
+	// 5.6 to 6.2 kg/min of fuel (ICL manual)
+	CHECK(engine.FuelFlow() * 60.0 > 5.6);
+	CHECK(engine.FuelFlow() * 60.0 < 6.2);
+	// the exhaust leaves the stack at about 475 °C (DTR)
+	CHECK(engine.NominalStackTemperature() == doctest::Approx(475.0).epsilon(0.03));
 	// the main generator gives 1350 kW at its terminals, 140 KM going to the auxiliaries
 	CHECK(run.generatorPower == doctest::Approx(1350.0).epsilon(0.03));
 	// burning cleanly, the exhaust a light haze
@@ -241,4 +247,95 @@ TEST_CASE("diesel model: the grade of the oil sets its viscosity")
 
 	physics::DieselModel engine;
 	CHECK_FALSE(engine.SetOilGrade("castrol"));
+}
+
+namespace
+{
+
+// the boost protection of the governor of the ST43 (Bonta, fig. 11.19): the boost [bar] against the power indicator
+void boostProtection(physics::DieselModel &Engine)
+{
+	Engine.config.boostProtection = {{0.06, 4.0}, {0.1, 4.6}, {0.18, 4.9}, {0.25, 5.25}, {0.34, 5.7}, {0.44, 6.05},
+	                                 {0.56, 6.45}, {0.67, 6.85}, {0.77, 7.25}, {0.88, 7.65}, {1.02, 8.0}};
+	Engine.config.rackZero = 0.5;
+	Engine.config.rackNominal = 8.2;
+}
+
+} // namespace
+
+TEST_CASE("diesel model: the boost protection from the governor's papers holds a dead turbocharger's engine to half a rack")
+{
+	Run dead;
+	boostProtection(dead.engine);
+	dead.engine.config.turbocharger = false;
+	dead.For(30.0, idle, 0.0);
+	dead.For(180.0, nominal, 1545.0);
+	// no boost lets the power indicator go to 4 of the 8.2 of the nominal fill
+	CHECK(dead.engine.RackLimit() == doctest::Approx((4.0 - 0.5) / (8.2 - 0.5)).epsilon(0.01));
+	CHECK(dead.engine.Rack() == doctest::Approx(dead.engine.RackLimit()).epsilon(0.02));
+	CHECK(dead.engine.ShaftPower() < 0.5 * 1545.0);
+
+	Run healthy;
+	boostProtection(healthy.engine);
+	healthy.For(30.0, idle, 0.0);
+	healthy.For(180.0, nominal, 1545.0);
+	// at the nominal boost it lets the rack go and the engine gives its power
+	CHECK(healthy.engine.ShaftPower() == doctest::Approx(1545.0).epsilon(0.03));
+}
+
+TEST_CASE("diesel model: the oil relief valve and the oil thermostat")
+{
+	Run run;
+	run.For(30.0, idle, 0.0);
+	run.For(60.0, 820.0 / 60.0, 0.0);
+	// over the nominal revolutions the valve holds the pressure at 3.8 kG/cm2
+	CHECK(run.engine.OilPressure() <= 0.373 + 1.0e-6);
+
+	physics::DieselModel engine{st43()};
+	engine.config.oilIdleTemperature = 89.0;
+	physics::DieselModelInputs inputs;
+	inputs.revolutions = idle;
+	inputs.targetRevolutions = idle;
+	inputs.fuel = true;
+	inputs.oilTemperature = 90.0;
+	engine.Update(inputs, step);
+	CHECK(engine.IsOilHot());
+	inputs.oilTemperature = 87.0;
+	engine.Update(inputs, step);
+	CHECK(engine.IsOilHot());
+	inputs.oilTemperature = 84.0;
+	engine.Update(inputs, step);
+	CHECK_FALSE(engine.IsOilHot());
+}
+
+TEST_CASE("diesel model: under 40 °C of the cooling water the engine fires only after a long while on the starter")
+{
+	// the starter turning the engine at about 150 rpm until it fires and runs up past 60 % of the idle revolutions
+	auto const startAt{[](double const Water) {
+		physics::DieselModel engine{st43()};
+		engine.config.startTemperature = 40.0;
+		engine.Reset();
+		auto revolutions{0.0};
+		auto time{0.0};
+		while (time < 300.0 && revolutions < 0.6 * idle)
+		{
+			physics::DieselModelInputs inputs;
+			inputs.revolutions = revolutions;
+			inputs.targetRevolutions = idle;
+			inputs.fuel = true;
+			inputs.starter = true;
+			inputs.waterTemperature = Water;
+			revolutions = engine.Update(inputs, step);
+			time += step;
+		}
+		return time;
+	}};
+	auto const warm{startAt(45.0)};
+	auto const cool{startAt(25.0)};
+	auto const cold{startAt(5.0)};
+	CHECK(warm < 10.0);
+	CHECK(cool > warm + 10.0);
+	CHECK(cold > cool + 20.0);
+	// frozen, the starter can't warm it enough
+	CHECK(startAt(-20.0) >= 300.0);
 }

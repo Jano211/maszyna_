@@ -41,6 +41,12 @@ constexpr double wornBearings{0.6};
 // the oil the papers give the pressures and the friction for: SAE 30, about 100 cSt at 40 °C and 11 cSt at 100 °C
 constexpr double referenceViscosity40{100.0};
 constexpr double referenceViscosity100{11.0};
+// the oil thermostat lets the engine work again this much under its temperature [K], estimated
+constexpr double oilThermostatHysteresis{4.0};
+// a cold engine turned by the starter: the compression warms its cylinders by this much a second at the idle revolutions
+// [K/s], and they lose the warmth to the cooling water in this time [s], estimated
+constexpr double crankingWarmthRate{2.0};
+constexpr double crankingWarmthLoss{60.0};
 
 double angular(double const Revolutions)
 {
@@ -141,6 +147,10 @@ void DieselModel::Reset()
 	oilVolume = config.oilCapacity;
 	oilBurnt = 0.0;
 	overspeedTripped = false;
+	oilHot = false;
+	fires = true;
+	running = false;
+	crankingWarmth = 0.0;
 }
 
 double DieselModel::Wear() const
@@ -152,6 +162,28 @@ double DieselModel::Wear() const
 double DieselModel::ViscosityRatio(double const OilTemperature) const
 {
 	return viscosityAt(config.oilViscosity40, config.oilViscosity100, OilTemperature) / viscosityAt(referenceViscosity40, referenceViscosity100, oilReference);
+}
+
+double DieselModel::NominalStackTemperature() const
+{
+	return (config.exhaustTemperature + zeroCelsius) * turbineCooling - zeroCelsius;
+}
+
+// the fill the boost protection of the governor lets the rack go to at the boost, by its table of the power indicator
+double DieselModel::BoostProtectionLimit(double const Boost) const
+{
+	auto const &table{config.boostProtection};
+	if (Boost >= table.back().first)
+	{
+		return config.rackMax;
+	}
+	auto indicator{table.front().second};
+	if (auto const next{std::ranges::find_if(table, [Boost](auto const &Point) { return Point.first > Boost; })}; next != table.begin())
+	{
+		auto const &previous{*(next - 1)};
+		indicator = std::lerp(previous.second, next->second, (Boost - previous.first) / (next->first - previous.first));
+	}
+	return (indicator - config.rackZero) / (config.rackNominal - config.rackZero);
 }
 
 double DieselModel::ChargeAirDensity(double const Boost, double const Ambient) const
@@ -199,7 +231,8 @@ double DieselModel::BoostTarget(Charge const &Fuel) const
 	{
 		return 0.0;
 	}
-	return config.boostPressure * Fuel.fuel / nominalFuelFlow;
+	// the fuel a cold engine doesn't fire gives the turbine nothing
+	return (fires ? config.boostPressure * Fuel.fuel / nominalFuelFlow : 0.0);
 }
 
 double DieselModel::ExhaustFlowOf(Charge const &Fuel, double const Ambient) const
@@ -235,8 +268,8 @@ void DieselModel::UpdateOil(double const Revolutions, double const OilTemperatur
 	}
 	pressure *= std::clamp(std::sqrt(ViscosityRatio(OilTemperature)), 0.3, 2.5);
 	pressure *= 1.0 - wornBearings * Wear();
-	// the relief valve, a little over the nominal pressure
-	pressure = std::min(pressure, 1.08 * config.oilPressure);
+	// the relief valve
+	pressure = std::min(pressure, (config.oilReliefPressure > 0.0 ? config.oilReliefPressure : 1.08 * config.oilPressure));
 	auto const minimum{(config.oilMinimum > 0.0 ? config.oilMinimum : 0.6 * config.oilCapacity)};
 	oilPressure = pressure * std::clamp((oilVolume - minimum) / (0.1 * config.oilCapacity), 0.0, 1.0);
 
@@ -267,9 +300,16 @@ void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const R
 		}
 		rackDemand = std::clamp(config.governorGain * error + governorIntegral, 0.0, config.rackMax);
 	}
-	// the boost protection lets the rack give only as much fuel as the charge air burns cleanly
-	auto const charge{ChargeAt(std::max(Revolutions, 1.0e-3), 1.0, boost, Inputs.ambientTemperature)};
-	rackLimit = charge.air / (stoichiometricRatio * config.lambdaLimit * fuelPerRevolution * std::max(Revolutions, 1.0e-3));
+	if (false == config.boostProtection.empty())
+	{
+		rackLimit = BoostProtectionLimit(boost);
+	}
+	else
+	{
+		// the boost protection lets the rack give only as much fuel as the charge air burns cleanly
+		auto const charge{ChargeAt(std::max(Revolutions, 1.0e-3), 1.0, boost, Inputs.ambientTemperature)};
+		rackLimit = charge.air / (stoichiometricRatio * config.lambdaLimit * fuelPerRevolution * std::max(Revolutions, 1.0e-3));
+	}
 	auto const target{std::min(rackDemand, rackLimit)};
 	auto const step{config.rackRate * Timestep};
 	rack = std::clamp(target, rack - step, rack + step);
@@ -294,6 +334,31 @@ void DieselModel::UpdateExcitation(DieselModelInputs const &Inputs, double const
 	excitation = std::clamp(excitation + config.excitationRate * error * Timestep, 0.0, 1.0);
 }
 
+// a cold engine fires only once the starter has turned it long enough for the compression to warm its cylinders; one that has
+// fired and run up keeps them warm
+void DieselModel::UpdateFiring(DieselModelInputs const &Inputs, double const Revolutions, double const Timestep)
+{
+	if (config.startTemperature <= 0.0)
+	{
+		fires = true;
+		return;
+	}
+	auto const idle{config.idleRevolutions / 60.0};
+	if (Revolutions < 0.1 * idle)
+	{
+		running = false;
+	}
+	if (running)
+	{
+		fires = true;
+		crankingWarmth = 0.0;
+		return;
+	}
+	crankingWarmth += (crankingWarmthRate * Revolutions / idle - crankingWarmth / crankingWarmthLoss) * Timestep;
+	fires = Inputs.waterTemperature + crankingWarmth >= config.startTemperature;
+	running = fires && Revolutions >= 0.6 * idle;
+}
+
 double DieselModel::Update(DieselModelInputs const &Inputs, double const Timestep)
 {
 	if (false == IsFitted() || Timestep <= 0.0)
@@ -305,6 +370,18 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	{
 		overspeedTripped = true;
 	}
+	if (config.oilIdleTemperature > 0.0)
+	{
+		if (Inputs.oilTemperature >= config.oilIdleTemperature)
+		{
+			oilHot = true;
+		}
+		else if (Inputs.oilTemperature < config.oilIdleTemperature - oilThermostatHysteresis)
+		{
+			oilHot = false;
+		}
+	}
+	UpdateFiring(Inputs, revolutions, Timestep);
 	UpdateGovernor(Inputs, revolutions, Timestep);
 	UpdateExcitation(Inputs, Timestep);
 
@@ -317,7 +394,7 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	boost += (boostTarget - boost) * std::min(1.0, Timestep / lag);
 
 	auto const nominal{config.nominalRevolutions / 60.0};
-	auto const indicated{IndicatedMoment(charge, revolutions)};
+	auto const indicated{(fires ? IndicatedMoment(charge, revolutions) : 0.0)};
 	auto const friction{FrictionMoment(revolutions, Inputs.oilTemperature)};
 	auto const share{revolutions / nominal};
 	auto const auxiliary{config.auxiliaryPower * share * share};

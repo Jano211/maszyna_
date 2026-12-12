@@ -1,4 +1,4 @@
-# Rumun (ST43 / 060DA): zrzutka do nowego czatu (2026-12-11 wieczór)
+# Rumun (ST43 / 060DA): zrzutka do nowego czatu (2026-12-12)
 
 Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego folderu nie idą do PR-a.
 
@@ -16,11 +16,15 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - `Turbo=no`: doładowanie 0, ogranicznik (Rumun go ma, DTR s. 59–65) przycina dawkę: ok. 1060 kW przy 690 obr/min, sadza 0,48 przy LambdaLimit 1,6 (więcej przy 1,3)
   - `Wear=1`: olej ×21, kompresja −30 %, ciśnienie oleju −60 %: 1045 kW, 26 kg/h oleju na jałowym (więcej niż paliwa), 0,09 MPa na jałowym — tuż nad wyłącznikiem 0,083, gorący olej może go wyłączyć
   - 10 testów modelu przechodzi z GCC, zmienione .cpp przechodzą `g++ -fsyntax-only`; shadery nie sprawdzone kompilatorem
+  - wypchnięte jako `5229c4e`; w .fiz `Wear=0`
+- commit „dane z papierów” (lokalny, **nie przetestowany w grze**): ochrona doładowania z rys. 11.19 Bonty (`BoostProtection=`, `RackZero=`, `RackNominal=`; bez nich stary `LambdaLimit`), zawór przelewowy oleju 3,8 kG/cm² (`OilReliefPressure=`), termostat oleju 89 °C → jałowy (`OilIdleTemperature=`, powrót 4 K niżej, szacunek), zimny start (`StartTemperature=40`: poniżej rozrusznik musi grzać cylindry, 2 K/s przy obrotach jałowych, strata w 60 s, szacunek: 11 s przy 35 °C, 28 s przy 25, 87 s przy 5, 200 s przy −5, przy −15 nie odpala), `ExhaustTemperature=600` przed turbiną (komin ok. 470 °C, dym liczy wypór z komina)
+  - przebieg na nominał z krzywą: listwa idzie z doładowaniem, pełna moc po ok. 25 s; `Turbo=no` trzyma listwę na S_R 4 (ok. 45 % dawki)
+  - 13 testów przechodzi z GCC
 
 ## Budowanie (ważne)
 - zawsze `build-gl46`, nigdy `build`: `cmake -S . -B build-gl46 -DUSE_LTO=OFF -DWITH_TESTS=OFF`, potem `cmake --build build-gl46 --config Release --target eu07 --parallel` (z konsoli GitHub Desktop)
 - `build-gl46/` nie jest w `.gitignore` (jest tylko `build/`), więc „Discard all changes” w GitHub Desktop zjada `CMakeCache.txt` i .obj z `build-gl46` — tak się stało 2026-12-11, trzeba było budować od zera. Zaproponowane dopisanie `build-gl46/` do `.gitignore`, bez odpowiedzi
-- w tym czacie nie było powłoki na komputerze Jana (tylko kopiowanie plików); commity szły przez klon w chmurze i push, Jan robi pull w GitHub Desktop; przy pullu odrzucać tylko pliki z commita, nie wszystko
+- w czacie nie było powłoki na komputerze z grą (tylko kopiowanie plików); commity szły przez klon w chmurze i push, pull w GitHub Desktop; przy pullu odrzucać tylko pliki z commita, nie wszystko
 
 ## Dane gry (lokalnie, nie SVN)
 `G:\Maszyna2510\dynamic\pkp\st43_v1`, prawdziwe definicje to 5 plików, reszta to `include`:
@@ -33,25 +37,30 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
 | `st43-272.fiz` | bez SHP, inny rozstaw osi | — |
 | `st43-r004.fiz` | SHP, oświetlenie 110 V | `060da-149.fiz`, `060da-2335.fiz` |
 
-W linii `DieselModel:` wszystkich pięciu: testowe `LambdaLimit=1.3 TurboLag=5 Wear=0.5` — do usunięcia później. Do testu dymu w `eu07.ini` (profil): `gfx.smoke.exhaust yes`.
+W linii `DieselModel:` wszystkich pięciu: `TurboLag=5 Wear=0`, nowe klucze z commita „dane z papierów” (wartości jak w `docs/diesel-model.md`). Do testu dymu w `eu07.ini` (profil): `gfx.smoke.exhaust yes`.
 
-## 12LDA28 (od Jana)
+## 12LDA28
 - dwie rzędowe szóstki w jednym bloku, dwa wały, przestawione o 60° (wał do wału na przekładni głównej 1:1.44); 750 obr/min to obroty wałów (zgadza się z widmem sampli)
 - jeden wydech, jedno turbo
 - każdy rząd pali co 120°, razem równo co 60° (6 zapłonów na obrót); składowe co 3. rząd w nagraniach = rzędy brzmią inaczej (wydech, odległość mikrofonu), stąd charakterystyczne „pierdzenie”
 - po podgrzaniu (40 °C wody, bez tego nie odpali) pali od pierwszego obrotu, więc wypadające zapłony na zimno u Rumuna mało sensowne; kręcenie bez zapłonów tylko przy pustym układzie paliwowym / odciętym paliwie — nie ma takiego nagrania
-- stopień sprężania i fazy rozrządu: do oszacowania (Jan nie podał)
+- stopień sprężania i fazy rozrządu: do oszacowania (brak w papierach)
+- papiery (źródła w `docs/diesel-model.md`): DTR Gronowicz/Obremski 1975 (zdjęcia stron), Bonta 2003 (PDF, rumuński), SBZ 1960 (najstarsze, doładowanie 1,75 abs pomijane), instrukcja ICL Softronic, „Ghid de depanare” (skan, rozdziały awarii — do „awarii z przyczyn”), 5305lt.org.uk (Class 45: 12LDA28-B, LAG 46-20)
+- turbo LAG 46-20: 10 300–14 200 obr/min, max 15 000, 13 000 m³/h, 600 °C na wlocie, 760 kg; regulator: zrzut obciążenia ≤814 obr/min, wyłącznik nadobrotów 890 ± 10
+- brak koła zamachowego, rolę pełni wirnik prądnicy głównej — jego masy brak (do `shaftInertia`)
+- wiatrak chłodnicy hydrostatyczny: <60 °C stoi, 60–70 °C termostat, żaluzje 0,7→2,7 kgf/cm², potem wiatrak do maksimum; pompa PH25
+- histereza ochrony doładowania (0,7 S_R) i wymóg ciśnienia oleju regulatora (SBZ) niezrobione
 
 ## Dźwięk z sampli (`dzwiek/`)
-- sample w `G:\Maszyna2510\sounds` (listing urywa się na 2000 plikach, przed `697_…`; nazwy brać z .mmd albo od Jana)
+- sample w `G:\Maszyna2510\sounds` (listing urywa się na 2000 plikach, przed `697_…`; nazwy brać z .mmd)
 - `697_st43-idle-1..4` (44 kHz, 3,5–7,7 s): naprawdę 352, 496, 592, 723 obr/min (etykieta „750” to 723); 350 bardzo powtarzalny (64 %), reszta mniej (zmienność spalania)
-- `20786_st43-idle-1..6` (22 kHz, 2–3 s, inny mikrofon: −4..7 dB basu, +5..7 dB średnicy): ok. 434, 532, 584, 595, 611, 713; Jan: 2, 3, 4 brzmią spoko, 5 i 6 słabo; po wyrównaniu korektorem (`eqmatch.py`) różnica ~1 dB
+- `20786_st43-idle-1..6` (22 kHz, 2–3 s, inny mikrofon: −4..7 dB basu, +5..7 dB średnicy): ok. 434, 532, 584, 595, 611, 713; odsłuch: 2, 3, 4 brzmią spoko, 5 i 6 słabo; po wyrównaniu korektorem (`eqmatch.py`) różnica ~1 dB
 - starty: `697_st43-start`, `24150_st43_start`, `4135_st43_start`, `4198_st43-333-start`, `20786_st43-idle-start`; podziału na rozrusznik / kręcenie / zapłon nie ustalono
 - metoda (`synth.py`): cykl 720° dzielony na 12 kawałków po 60°, TD-PSOLA — kawałki grają w naturalnym tempie, przesuwane w czasie na zadane obroty, rezonanse zostają; kolejne prawdziwe cykle, nie średnia; sample mieszane równą mocą; test tożsamości 0,9999
-- Jan: „synteza brzmi spoko”; problem: słychać przejścia między samplami (inny charakter pierdzenia w każdym nagraniu); zgranie cykli (`align.py`) daje niewiele, wąska strefa przejścia (±20 obr/min) pomaga; wariant z 3 samplami (352, 595, 723) w `variant3.py`; Jan nie ocenił jeszcze, który lepszy
+- odsłuch: synteza brzmi dobrze; problem: słychać przejścia między samplami (inny charakter pierdzenia w każdym nagraniu); zgranie cykli (`align.py`) daje niewiele, wąska strefa przejścia (±20 obr/min) pomaga; wariant z 3 samplami (352, 595, 723) w `variant3.py`; nie oceniono jeszcze, który lepszy
 - skrypty mają ścieżki z czatu (`/mnt/user-data/uploads/...`, `/home/claude/snd`) — do poprawienia przy użyciu
 
-## Engine Simulator (`enginesim/`) — ODŁOŻONE (2026-12-11, decyzja Jana)
+## Engine Simulator (`enginesim/`) — ODŁOŻONE (2026-12-11)
 - właściwy: `C:\Program Files (x86)\Steam\steamapps\common\Engine Simulator Playtest` (dostęp patrona); `Downloads\atg-engine-sim-ui-v0.1.0-alpha.5_b29` to sama piaskownica brył, bez silników
 - silnik = scena JSON (`fileVersion` 5): `model` (specyfikacje), `state`, `reset`; części: Component (drzewo parent/children, `type`: 0 Assembly, 1 Instance, 2 AttachmentPoint, 3 RigidBody, 4 RigidBodyElement, 5 GasReservoir, 6 Tube, 7 Valve, 8 SparkSource, 9 EngineController, 10 Connection), `detail` → id w liście specyfikacji danego typu; stan: `Component::Instance` mapuje komponent → id stanu
 - pliki pisać z wcięciem 4 i CRLF, bez notacji wykładniczej (`fmt.py`)
@@ -63,14 +72,15 @@ W linii `DieselModel:` wszystkich pięciu: testowe `LambdaLimit=1.3 TurboLag=5 W
   - wszystko ×2,76 (280 mm): cofki; wszystko ×1,5: też cofki → winne było skalowanie dolotu/wydechu
   - tylko układ korbowy (`scale_crank.py`): pali; ×2,76 nie zwalnia po zamknięciu przepustnicy (bezwładność rośnie s⁵, pompowanie s³, tarcie łożysk 0)
   - lekki wał (masa ×s zamiast ×s³): zwalnia jak oryginał, ale ×2,76 nie ma siły; większe porty/rury nic nie dają (tylko „wiadro” w akustyce) → najpewniej płomień nie zdąży w 280 mm
-  - **×1,5 (152 mm), tylko korbowy, lekki wał (`build15.py`): „zapierdalają aż miło”, oba warianty (z przepływem ×1,5 i bez)**
+  - **×1,5 (152 mm), tylko korbowy, lekki wał (`build15.py`): kręcą się bardzo dobrze, oba warianty (z przepływem ×1,5 i bez)**
 - plan: generator Rumuna jako 12 cylindrów w jednej linii na wspólnym wale: 1–6 rząd A (wykorbienia co 120°, kolejność 1-5-3-6-2-4), 7–12 rząd B przesunięty o 60° wału; dwa kolektory schodzą się w jeden wydech; dwa sterowniki po 6 cylindrów, przesunięte o 30° wałka; turbo pominąć (nie ma takiej części); cylinder ×1,5; wzorzec okablowania: `i4_flatplane_engine.json` (wszystkie 4 palą); potem obroty 350–750, nagrania przez Audacity z pętli zwrotnej Windowsa
 
 ## Następne
-1. test exe: nowe kolory dymu, `Turbo=no`, `Wear=1`
-2. wiatrak chłodnicy: obroty już są (`heat.rpmwz`/`rpmwz2`, `WaterCoolingFanSpeed`, dźwięk `radiatorfan1:`/`radiatorfan2:`), animacji w .mmd brak; model ST43 nie ma wiatraków jako submodeli, ST44 chyba ma; do tego ciepłe powietrze z wiatraka: falowanie (refrakcja, nowy efekt w obu rendererach) i lekka para w zimie
-3. dźwięk silnika w exe (strumieniowo, z obrotów, listwy i zapłonów modelu) — osobna gałąź, dopiero na „dawaj”
-4. awarie z przyczyn (zatarcie, filtry, turbo, wtryskiwacze, woda w oleju, wybuch skrzyni korbowej, przewrócony Rumun)
+1. test exe: kolory dymu, `Turbo=no`, `Wear=1`, ochrona doładowania, termostat oleju, zimny start
+2. ST44 (dwusuw): `Strokes=2` z przepłukaniem, dmuchawa od wału + turbo, ew. chłodnica powietrza; potrzebne DTR ST44/M62 (dane silnika z głowy: Kołomna 14D40, V12 ok. 230×300 — niesprawdzone)
+3. wiatrak chłodnicy: obroty już są (`heat.rpmwz`/`rpmwz2`, `WaterCoolingFanSpeed`, dźwięk `radiatorfan1:`/`radiatorfan2:`), animacji w .mmd brak; model ST43 nie ma wiatraków jako submodeli, ST44 chyba ma; do tego ciepłe powietrze z wiatraka: falowanie (refrakcja, nowy efekt w obu rendererach) i lekka para w zimie
+4. dźwięk silnika w exe (strumieniowo, z obrotów, listwy i zapłonów modelu) — osobna gałąź, dopiero na „dawaj”
+5. awarie z przyczyn (zatarcie, filtry, turbo, wtryskiwacze, woda w oleju, wybuch skrzyni korbowej, przewrócony Rumun)
 
 ## Zasady
 - małe poprawki: pytać przed zmianą i przed commitem/pushem; poprawki zepsutej kompilacji od razu commit + push

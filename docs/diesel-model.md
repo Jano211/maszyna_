@@ -14,8 +14,10 @@ It works only for a vehicle whose `.fiz` has the `DieselModel:` section, and onl
 - **Governor.** The master controller sets the revolutions (`WWList`, as before). The governor moves the rack by how far
   the engine is under them, its compensation takes up the rest of the error; it doesn't run on while the rack lags behind
   or sits at its stop, so the engine doesn't overshoot.
-- **Smoke limiter** (the boost protection of the governor). The rack may give only as much fuel as the charge air burns
-  at `LambdaLimit` times the stoichiometric ratio. Held back, the engine keeps its revolutions and gives less moment.
+- **Smoke limiter** (the boost protection of the governor). With the table of the governor's papers (`BoostProtection`)
+  the rack may go only as far as the table gives for the boost; over its last boost the protection lets the rack go.
+  Without it, the rack may give only as much fuel as the charge air burns at `LambdaLimit` times the stoichiometric
+  ratio. Held back, the engine keeps its revolutions and gives less moment.
 - **Charge air.** The cylinders take in their swept volume every second revolution at the density of the charge air: the
   ambient air compressed to the boost, heated by the compressor (no charge air cooler).
 - **Turbocharger.** It runs up to a boost in proportion to the fuel burnt, the nominal boost at the nominal fuel, with the
@@ -52,12 +54,14 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OverspeedRPM` | rpm | the safety switch trips over it; none if not given |
 | `FuelConsumption` | g/kWh | specific, at the nominal power |
 | `Boost` | bar | of the charge air over the atmosphere at the nominal power |
-| `ExhaustTemperature` | °C | before the turbine at the nominal power (450) |
+| `ExhaustTemperature` | °C | before the turbine at the nominal power (450); past the turbine 0.85 of it absolute (estimated) |
 | `AuxiliaryPower` | kW | the auxiliaries take from the engine at the nominal revolutions |
 | `GeneratorEfficiency` | | of the main generator (0.93) |
 | `ShaftInertia` | kg m² | of the engine and the generator, at the crankshaft (1000) |
 | `TurboLag` | s | the time constant of the turbocharger (2.5) |
-| `LambdaLimit` | | the least air to fuel ratio over the stoichiometric one the limiter allows (1.6) |
+| `LambdaLimit` | | the least air to fuel ratio over the stoichiometric one the limiter allows (1.6), without `BoostProtection` |
+| `BoostProtection` | bar:indicator\|... | the boost protection of the governor: the boost and the most of the power indicator of the governor it lets the rack go to, the boost rising |
+| `RackZero`, `RackNominal` | | the power indicator of the governor with no fuel and at the fill of the nominal power, the scale of `BoostProtection` |
 | `FrictionShare` | | of the nominal moment lost to friction at the nominal revolutions (0.08) |
 | `StarterMoment` | N m | of the generator turning the engine from rest; worked out if not given |
 | `OilPressure`, `OilIdlePressure` | MPa | of the pump driven by the engine at the nominal and idle revolutions, oil at 70 °C; without them the oil is as before |
@@ -65,6 +69,9 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilStartPressure` | MPa | the engine starts only over it (instead of `OilMinPressure`) |
 | `OilCapacity`, `OilMinimum` | l | of the sump; the pump draws air under the minimum (60 % of the capacity) |
 | `OilConsumption` | g/kWh | burnt at the nominal power |
+| `OilReliefPressure` | MPa | the relief valve lets the oil back to the sump over it (a little over `OilPressure`) |
+| `OilIdleTemperature` | °C | the oil thermostat sets the engine to idling over it, and lets it work again 4 K under (estimated); none |
+| `StartTemperature` | °C | the cooling water the engine fires at at once; colder, the starter has to turn it a while first (see below); none |
 | `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 21 times as much burnt and more of it at light load, and up to 30 % of the work of the pistons out; the bearings up to 60 % of the oil pressure. Worn out the ST43 gives 1045 kW at the shaft, burns 26 kg/h of oil at idle, more than its fuel, and holds 0.09 MPa there, just over its pressure switch |
 | `Turbo` | yes/no | `no`: the turbocharger is dead (yes). The engine breathes the air around, and the boost protection holds the rack back to it: the ST43 gives about 1060 kW at the shaft at 690 rpm, smoking all the time it is loaded |
 | `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
@@ -74,8 +81,27 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 From *Lokomotywy spalinowe serii ST43*, J. Gronowicz, J. Obremski, WKŁ 1975, 3rd edition:
 
 ```
-DieselModel: Cylinders=12 Bore=280 Stroke=360 Power=1545 RPM=750 IdleRPM=350 OverspeedRPM=885 FuelConsumption=235.2 Boost=1.08 ExhaustTemperature=475 AuxiliaryPower=103 OilPressure=0.373 OilIdlePressure=0.226 OilTripPressure=0.083 OilStartPressure=0.113 OilCapacity=840 OilConsumption=2.7
+DieselModel: Cylinders=12 Bore=280 Stroke=360 Power=1545 RPM=750 IdleRPM=350 OverspeedRPM=885 FuelConsumption=235.2 Boost=1.08 ExhaustTemperature=600 AuxiliaryPower=103 OilPressure=0.373 OilIdlePressure=0.226 OilTripPressure=0.083 OilStartPressure=0.113 OilCapacity=840 OilConsumption=2.7 OilReliefPressure=0.373 OilIdleTemperature=89 StartTemperature=40 BoostProtection=0.06:4.0|0.1:4.6|0.18:4.9|0.25:5.25|0.34:5.7|0.44:6.05|0.56:6.45|0.67:6.85|0.77:7.25|0.88:7.65|1.02:8.0 RackZero=0.5 RackNominal=8.2
 ```
+
+The papers since the first edition of these notes:
+
+- D. Bonta, *Locomotiva diesel electrică 060-DA de 2100 CP*, ASAB 2003: the boost protection (fig. 11.19, p. 253, read
+  off the figure: the boost in m of water, taken as 0.1 bar a metre) against the power indicator of the governor (S_R), 8.1
+  to 8.3 at the nominal power with at least 0.9 kG/cm² of boost (p. 255-256); the turbocharger LAG 46-20 (p. 224):
+  10 300 to 14 200 rpm, 15 000 at most, 13 000 m³/h of air, 600 °C before the turbine, 760 kg; the governor lets the
+  revolutions rise to 814 rpm at most when the load goes, the overspeed switch 890 ± 10 rpm (p. 249, 257); no flywheel,
+  the rotor of the main generator is one (p. 149); the cooling water warmed to 40 °C at least before starting, colder
+  starts wear the cylinders (p. 214); the fan of the radiator on its hydrostatic drive (p. 210-214).
+- The injection pumps (Gronowicz, Obremski, p. 218): 3, 5, 7 and 9.5 of the rack give 0.56, 1.06, 1.46 and 2.0 cm³ a stroke, about 0.5 of
+  the indicator with no fuel (`RackZero`); the governor's 8.2 (`RackNominal`) gives about 1.7 cm³, the nominal power.
+- Gronowicz, Obremski (the photographed pages): the relief valve of the oil opens at 3.8 kG/cm², the oil thermostat sets the engine to idling at 89 °C,
+  the cooling water thermostat at 92 °C; 475 °C of exhaust past the turbine.
+- ICL manual (Softronic, 2010): 0.2 to 0.4 kg/min of fuel at idle, 5.6 to 6.2 at full load, 165 to 175 g/KMh.
+- Estimated: the hysteresis of the boost protection (0.7 of the indicator in fig. 11.19) isn't modelled; the starter
+  turning a cold engine warms its cylinders by 2 K a second at the idle revolutions, losing it to the water in 60 s, and
+  the engine fires once the water and that warmth make `StartTemperature`: about 10 s on the starter at 35 °C of water,
+  30 s at 25 °C, 90 s at 5 °C, over 3 minutes at -5 °C, and never much colder.
 
 - p. 28: Sulzer 12LDA28 (12LDS28B from engine no. 730, loco no. 156): 12 cylinders in two rows, 280 × 360 mm, 2100 KM at
   750 rpm, idling 350 rpm, 1.1 kG/cm² of boost at most, about 475 °C of exhaust, 173 g/KMh of fuel, at most 2 g/KMh of oil.
@@ -102,7 +128,7 @@ With `gfx.smoke.exhaust yes` in `eu07.ini` (off by default) the smoke of a vehic
 - the drag of the air takes all of its velocity towards the wind, 1 - exp(-1.2 t) of the difference (estimated), in place
   of the old damping of the vertical velocity and the drift of 0.1 x age x wind;
 - the hot gas rises: g (T - T_air) / T at the stack, fading by exp(-age) as it mixes (estimated). T is the
-  `ExhaustTemperature` at a full rack, a third as much over the air at idle, in between with the rack;
+  exhaust past the turbine at a full rack, a third as much over the air at idle, in between with the rack;
 - each particle keeps the soot, the white and the blue it was born with (`plume_color()`, the same in the shaders): a light
   grey haze (#9A9C9E) when the engine burns cleanly, brown-black (#2E2A26) as it soots. The exhaust is seen clear from an air
   to fuel ratio of 2.5, so that the old engine leaves a light haze at its nominal power (about 0.1 of the soot), and black at

@@ -323,11 +323,11 @@ void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
 bool TDynamicObject::ExhaustPlume( float &Buoyancy, float &Soot, float &White, float &Blue ) const {
     if( ( false == Global.gfx_smoke_exhaust ) || ( false == physics->DieselModelActive() ) ) { return false; }
     auto const &engine { physics->DieselModelState() };
-    // the papers give the temperature before the turbine at the nominal power only; at idle the exhaust is estimated at a third
-    // as much over the air, and in between it goes with the rack
+    // the papers give the temperatures at the nominal power only; the stack gets the exhaust past the turbine. at idle it's
+    // estimated at a third as much over the air, and in between it goes with the rack
     double const ambient { Global.AirTemperature };
     auto const load { std::lerp( 0.35, 1.0, std::clamp( engine.Rack(), 0.0, 1.0 ) ) };
-    auto const exhaust { std::max( std::lerp( ambient, engine.config.exhaustTemperature, load ), ambient ) };
+    auto const exhaust { std::max( std::lerp( ambient, engine.NominalStackTemperature(), load ), ambient ) };
     // the gas lighter than the air by as much as it's hotter
     Buoyancy = static_cast<float>( 9.81 * ( exhaust - ambient ) / ( exhaust + 273.15 ) );
     Soot = static_cast<float>( engine.Soot() );
