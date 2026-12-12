@@ -27,7 +27,7 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
 - commit „dym przy zgaszonym” (`dc67a91`, wypchnięty): bez paliwa komin nic nie wypuszcza (wcześniej zgaszony zimny silnik kopcił na biało)
 - commit „kocioł Vapor”: `HeaterOwnPump=Yes` (własna pompa, nie pali się bez pompy wody lokomotywy, palnik tylko z termostatu 35/45 °C), `HeaterPower=` w jednostkach modelu chłodzenia (straty modelu ok. 6 j./K, więc 300 zamiast 37 kW; 25→40 °C ok. 40 min przy 0 °C); paliwa kotła nie liczymy (diesel nie ma zbiornika w symulatorze)
 - commit „straty i blokada”: `HeatLoss=` (straty na postoju kW/K, ST43 0,3) + `HeatKFE=0.2` + `HeaterPower=36.6` (prawdziwe 37 kW): 25→40 °C ok. 3 h przy 0 °C, stygnięcie 80→40 ok. 6 h; `physics.heaterpower` w eu07.ini mnoży grzanie; blokada startu od zimnej wody (flaga PA z WaterMinTemperature) nie dotyczy `DieselModel:` — zimny odpala po dłuższym kręceniu (StartTemperature), blokują tylko flagi przegrzania
-- wentylatory silników trakcyjnych ST43 (DTR cz. 2, 9.9.1): bez nich silnik tylko na jałowym (to robi EmergencyContactor Blowers=Yes z PR #768 — u Pola od poz. 4 znika samo wzbudzenie, wg DTR powinien trzymać jałowy); w kabinie brak przycisku: jeden wyłącznik 45e ma włączać oba (MaSzyna ma osobno przednie/tylne, Shift+N/Shift+M); kontrolka 101.1 = wentylator stoi (wyłącznik ciśnieniowy w kanale), nie „wyłączone”; do zrobienia: przypisać 45e w kabinie, dopisać wentylatory do pomocnika (lista uruchamiania), sprawdzić AI; stycznik awaryjny trzyma jałowy, aż nastawnik wróci na 0 (np. przewód główny < 1 bar przy ruszaniu)
+- wentylatory silników trakcyjnych ST43 (DTR cz. 2, 9.9.1): bez nich silnik tylko na jałowym (to robi EmergencyContactor Blowers=Yes z PR #768 — u Pola od poz. 4 znika samo wzbudzenie, wg DTR powinien trzymać jałowy); w kabinie brak przycisku: jeden wyłącznik 45c (w każdej kabinie, rys. 9-8; „45e” było pomyłką) ma włączać oba (MaSzyna ma osobno przednie/tylne, Shift+N/Shift+M); kontrolka 101.1 = wentylator stoi (wyłącznik ciśnieniowy w kanale), nie „wyłączone”; do zrobienia: przypisać 45c w kabinie, dopisać wentylatory do pomocnika (lista uruchamiania), sprawdzić AI; stycznik awaryjny trzyma jałowy, aż nastawnik wróci na 0 (np. przewód główny < 1 bar przy ruszaniu)
 - OCR polskiego DTR ST43 cz. 1 i 2 (skany `E:\SYF\INNE\PDF\PDF Kolej`) był robiony w czacie, tekst nie jest w repo; tam też są ST44 cz. 1, 2, schematy i Vademecum (skany bez tekstu)
 
 - commit „zbiornik, wentylatory, dymy” (2026-12-12, **nie przetestowany w grze**):
@@ -40,6 +40,8 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - wpis node: parametr `D` po kropce przy sprzęgu (jak `B…`, `TA`): `W` zużycie silnika, `F` paliwo w głównym, oba w %, np. `3.DW50F60`; pomocniczy zostaje pełny (nie przetestowane w grze)
   - wszystkie 5 .fiz i 10 .mmd na G: zapisane i sprawdzone po zapisie, plus `G:\Maszyna2510\data\smokesource_vapor.txt`
   - 20 testów modelu i zbiorników przechodzi z GCC, zmienione .cpp przechodzą `g++ -fsyntax-only`
+
+- elektryka ze schematów (pomysł 2026-12-12): rozpisany pierwszy obwód — `tests/diesel/obwody/rys-9-8.md` (wentylatory, sprężarka, styczniki EP, 73/73b), z oznaczeniem, co pewne, a co do sprawdzenia; rozważana architektura: logika lokomotywy w skrypcie (Lua w istniejącej piaskownicy albo WASM), w exe tylko fizyka i interfejs — pilot: obwód rozruchu i sprężarki; nic jeszcze nie zaczęte
 
 ## Budowanie (ważne)
 - zawsze `build-gl46`, nigdy `build`: `cmake -S . -B build-gl46 -DUSE_LTO=OFF -DWITH_TESTS=OFF`, potem `cmake --build build-gl46 --config Release --target eu07 --parallel` (z konsoli GitHub Desktop)
@@ -96,7 +98,7 @@ W linii `DieselModel:` wszystkich pięciu: `TurboLag=5 Wear=0`, nowe klucze z co
 - plan: generator Rumuna jako 12 cylindrów w jednej linii na wspólnym wale: 1–6 rząd A (wykorbienia co 120°, kolejność 1-5-3-6-2-4), 7–12 rząd B przesunięty o 60° wału; dwa kolektory schodzą się w jeden wydech; dwa sterowniki po 6 cylindrów, przesunięte o 30° wałka; turbo pominąć (nie ma takiej części); cylinder ×1,5; wzorzec okablowania: `i4_flatplane_engine.json` (wszystkie 4 palą); potem obroty 350–750, nagrania przez Audacity z pętli zwrotnej Windowsa
 
 ## Następne
-1. test exe: wentylatory (45e, pomocnik, AI), zbiornik i kocioł, dym przy odpaleniu, dymek kotła; kolory dymu, `Turbo=no`, `Wear=1`, ochrona doładowania, termostat oleju, zimny start
+1. test exe: wentylatory (45c, pomocnik, AI), zbiornik i kocioł, dym przy odpaleniu, dymek kotła; kolory dymu, `Turbo=no`, `Wear=1`, ochrona doładowania, termostat oleju, zimny start
 2. ST44 (dwusuw): `Strokes=2` z przepłukaniem, dmuchawa od wału + turbo, ew. chłodnica powietrza; potrzebne DTR ST44/M62 (dane silnika z głowy: Kołomna 14D40, V12 ok. 230×300 — niesprawdzone)
 3. wiatrak chłodnicy: obroty już są (`heat.rpmwz`/`rpmwz2`, `WaterCoolingFanSpeed`, dźwięk `radiatorfan1:`/`radiatorfan2:`), animacji w .mmd brak; model ST43 nie ma wiatraków jako submodeli, ST44 chyba ma; do tego ciepłe powietrze z wiatraka: falowanie (refrakcja, nowy efekt w obu rendererach) i lekka para w zimie
 4. dźwięk silnika w exe (strumieniowo, z obrotów, listwy i zapłonów modelu) — osobna gałąź, dopiero na „dawaj”

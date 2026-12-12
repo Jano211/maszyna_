@@ -218,7 +218,7 @@ in `eu07.ini` multiplies the heat of every heater (1).
 
 ## The blowers of the traction motors of the ST43
 
-The ST43 has one switch for the blowers of both bogies (45e, DTR part 2, 9.9.1). `Switches: MotorBlowers=Common` makes
+The ST43 has one switch for the blowers of both bogies (45c in each cab, DTR part 2, 9.9.1, fig. 9-8). `Switches: MotorBlowers=Common` makes
 `MotorBlowersSwitch()` and `MotorBlowersSwitchOff()` of either end work both: the cab's `motorblowersfront_sw:` (Shift+N) and
 `motorblowersrear_sw:` (Shift+M) each switch both, and the driver aid and the AI cue one step, "Switch on motor blowers"
 (new, its Polish text "Włącz wentylatory silników trakcyjnych" goes to `lang/pl.po` of the SVN). With `MotorBlowersStart=Manual`

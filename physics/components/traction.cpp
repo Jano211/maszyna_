@@ -400,7 +400,7 @@ bool physics::Vehicle::MotorBlowersSwitch(bool State, VehicleEnd const Side, ran
 	{
 		return switchMotorBlower(State, Side, Notify);
 	}
-	// one switch for the blowers of both ends (45e of the ST43)
+	// one switch for the blowers of both ends (45c of the ST43, one in each cab)
 	auto const front{switchMotorBlower(State, VehicleEnd::front, Notify)};
 	auto const rear{switchMotorBlower(State, VehicleEnd::rear, Notify)};
 	return front || rear;
