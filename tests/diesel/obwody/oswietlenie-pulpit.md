@@ -51,6 +51,13 @@ Wniosek o reflektorach (8-1b) [odczyt z rysunku, do potwierdzenia]: dźwigienki 
 obwodów (45d wybiera reflektor górny albo dolne, 45e zasila czerwone 239b/240b), a pojedyncze wyłączniki na pulpicie
 (230, 231, 246, 247, przyciemnianie 227) zapalają konkretne lampy w zasilonym obwodzie.
 
+Przypis DTR (`przypis-projektory-1974.png`) [pewne]: zgodnie z poz. 132 Dziennika Urzędowego MK nr 15 z 3.06.1974 ma być
+możliwe równoczesne włączenie i przyciemnienie wszystkich trzech projektorów; przewidziana jest modernizacja układu połączeń
+projektorów. Do zrobienia w skrypcie: wariant fabryczny (8-1b, 45d albo górny, albo dolne) i zmodernizowany (trzy naraz,
+przyciemniane razem), wybierany wg okresu. Jak dokładnie przerobiono połączenia — nieznane.
+Stare lokomotywy (do nr 45, 8-1a): jedna lampa dolna na stronę (239, 240), bez osobnych czerwonych 239b/240b i wyłączników
+246/247; czerwone światło najpewniej przez nasuwany filtr [do sprawdzenia].
+
 ## Rys. 5-5. Rozmieszczenie urządzeń na pulpicie sterowniczym
 
 | poz. | element |
