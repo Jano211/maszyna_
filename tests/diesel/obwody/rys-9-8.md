@@ -1,7 +1,8 @@
 # Rys. 9-8. Obwód sterowania styczników silników wentylatorów i sprężarki powietrza (ST43)
 
-Źródło: DTR „Lokomotywy spalinowe serii ST43”, cz. 2, s. 250 (rysunek, `rys-9-8.png`) i 251 (opis 9.9.2,
-`9-9-2-styczniki-sprezarki.png`); dane styczników EP: cz. 1, s. 155 (PDF s. 157).
+Źródło: DTR „Lokomotywy spalinowe serii ST43”, cz. 2, s. 249–251 (rysunek `rys-9-8.png`, opis 9.9.1
+`9-9-1-styczniki-wentylatorow.png` i `9-9-1-obwody-wentylatorow-s251.png`, opis 9.9.2 `9-9-2-styczniki-sprezarki.png`); dane
+styczników EP: cz. 1, s. 155 (PDF s. 157).
 
 To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
 - **[pewne]** przeczytane wprost z rysunku albo z opisu;
@@ -11,32 +12,34 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
 
 - Bateria akumulatorów 144 V: plus przewodem **515**, minus przewodem **50** (szczegóły na rys. 9-2). [pewne]
 - **150**: wyłącznik samoczynny obwodów sterowania 25 A, z 515 na przewód **20**. [pewne]
-- Przewód **20** zasila wyłączniki 45b i 45c w obu kabinach. Przewód **21** zasila 45a. [do sprawdzenia: przewód 21 wychodzi
-  ze styków 1–2 stycznika 73b, czyli sterowanie rozrządem odcina brak powietrza sterowniczego]
+- Przewód **20** → zamknięte styki **73b** → przewód **21** → zaciski c–f wyłącznika obwodu rozrządu **45a**. Z zacisku a
+  wyłącznika 45a przewód **22** zasila wyłącznik wentylatorów 45c. [pewne, opis s. 251] Bez powietrza sterowniczego (73b
+  odpadnięty) nie ma więc ani rozrządu, ani wentylatorów.
+- Przewód 20 zasila też bezpośrednio przełącznik sprężarki 45b (s. 251). [pewne]
 
 ## Elementy (legenda rysunku)
 
 | oznaczenie | co to jest | gdzie | styki na rysunku (litery przy 88.1, 88/2 i 94 odczytane przybliżenie) |
 |---|---|---|---|
 | 6.1 | stycznik rozruchowy | szafa | h–g (bierny) w obwodzie cewki 94 |
-| 41a | nastawnik jazdy (poz. 0, 1, 2 … 24) | każda kabina | k, g, h, i |
+| 41a | nastawnik jazdy (poz. 0, 1, 2 … 24) | każda kabina | k–g zwiera przy przejściu z 0 na 1 i zostaje zwarte do końca (wg użytkownika); wyjścia 34 (poz. 1) i 90 (od poz. 2) |
 | 45a | wyłącznik obwodu rozrządu (Zał./Wył.) | każda kabina | a–f; dalej rys. 10-1, przewód 48 |
 | 45b | przełącznik sprężarki S / O / R (samoczynnie / wyłączona / ręcznie) | każda kabina | a–d; przewody 32, 33 |
 | 45c | wyłącznik wentylatorów silników trakcyjnych (Zał./Wył.) | każda kabina | a–f; przewody 56 (kabina B) / 55 (kabina A), 25 |
 | 53 | stycznik pomocniczy PRACA – WYŁĄCZENIE | | ao–am na przewodzie 48 |
-| 65 | przełącznik trakcyjny TRAKCJA – WYŁĄCZENIE – PRÓBA | | ae–af |
+| 65 | przełącznik trakcyjny TRAKCJA – WYŁĄCZENIE – PRÓBA | | u–t (34 → 140, praca szeregowa), ad–ac (26 → 88.2, praca równoległa) |
 | 66 | gniazdo sprzęgu sterowania wielokrotnego | oba czoła | przewody 25, 26, 34, 33, 48, 10, 50 |
 | 73 | wyłącznik ciśnieniowy: wyłącza, gdy ciśnienie w przewodach sterowniczych spadnie poniżej 3,7 kG/cm² | | 3–4 w obwodzie +24 V (440a → 440b), rys. 9-2 |
 | 73a | kondensator zwieracza | | |
 | 73b | stycznik wyłączający minimalnego ciśnienia powietrza | | cewka u–v, styki 1–2, 3–4, 5–6, 7–8 |
 | 75 | zwieracz przekaźnika | | |
 | 87 | regulator pracy sprężarki | | 33–32 |
-| 88.1 | stycznik pracy szeregowej wentylatorów silników trakcyjnych | szafa | cewka P–k, styki m–l, o–n, g–s, a–b, c–d |
-| 88/2 | stycznik pracy równoległej wentylatorów silników trakcyjnych | szafa | cewka i–s / k, styki m–l, q–s, o–n, a–b |
+| 88.1 | stycznik pracy **równoległej** wentylatorów silników trakcyjnych | szafa | bierne o–n w obwodzie cewki 88.2; cewka zasilana przewodem 139 |
+| 88.2 (88/2) | stycznik pracy **szeregowej** wentylatorów silników trakcyjnych | szafa | bierne n–o w obwodzie cewki 88.1; cewka zasilana przewodem 140 |
 | 94 | stycznik silnika sprężarki | szafa | cewka i–k, styki m–l, a–b |
 | 100 (×2) | wyłącznik ciśnieniowy wentylacji silników trakcyjnych (po jednym na wentylator) | kanały | szeregowo, przewody 114, 48a |
 | 101.1 | lampka sygnalizacyjna wentylacji silników trakcyjnych | każda kabina | między przewodami 10 i 50 |
-| 121 | przełącznik wentylatorów silników trakcyjnych LATO – ZIMA | | e–f, c–d, a–b |
+| 121 | przełącznik wentylatorów silników trakcyjnych LATO – ZIMA | | c–d: przewód 90 → 26 (LATO); ZIMA: przewód 51 prosto na 34 |
 | 150 | wyłącznik samoczynny obwodów sterowania 25 A | | |
 
 ## Sprężarka (opis 9.9.2, s. 251) [pewne]
@@ -70,29 +73,37 @@ To pierwszy obwód do przepisania elektryki Rumuna ze schematów. Oznaczenia:
   jazdy.
 - 75 (zwieracz) z kondensatorem 73a: prawdopodobnie zwłoka, żeby krótki spadek ciśnienia nie wyłączał od razu.
 
-## Wentylatory silników trakcyjnych [do sprawdzenia, logika do rozczytania]
+## Wentylatory silników trakcyjnych (opis 9.9.1, s. 249 i 251) [pewne, poza zaznaczonym]
 
-Pewne:
-- W każdej kabinie jest wyłącznik **45c**, jeden na oba wentylatory, zasilany z przewodu 20.
-- Wentylatory to silniki elektryczne. Pracują szeregowo (stycznik **88.1**) albo równolegle (stycznik **88/2**), czyli w dwóch
-  prędkościach.
-- Jest przełącznik **121 LATO – ZIMA**.
-- W kanałach są dwa wyłączniki ciśnieniowe **100**, po jednym na wentylator, a w każdej kabinie lampka **101.1**.
+- W każdej kabinie jest wyłącznik **45c**, jeden na oba wentylatory. Wentylatory mają silniki elektryczne, łączone szeregowo
+  (stycznik **88.2**, wolniej) albo równolegle (stycznik **88.1**, pełna wydajność). Rozruch wentylatorów zawsze idzie
+  szeregowo.
+- **Praca szeregowa:** bateria 515 → 150 → 20 → 73b → 21 → 45a (c–f, z zacisku a) → 22 → 45c (c–f, z zacisku d) → 55
+  (kabina A; 56 kabina B) → nastawnik **41a** (k–g) → 34 (też na sprzęg wielokrotny) → 65 (u–t) → 140 → bierne o–n stycznika
+  **88.1** → cewka **88.2** → jej styki własne albo opór → minus. Stycznik 88.2 załączony.
+- **LATO:** praca szeregowa tylko na 1. pozycji nastawnika. Od 2. pozycji nastawnik odcina przewód 34 i podaje prąd na przewód
+  90 → 121 (c–d) → 26 (sprzęg wielokrotny) → 65 (ad–ac) → bierne n–o odpadniętego już 88.2 → 139 → cewka **88.1** → 50.
+  Wentylatory pracują równolegle. Bierne styki 88.1 i 88.2 blokują się wzajemnie.
+- **ZIMA:** przewód 34 dostaje prąd prosto z przewodu 51 (z 45c przez 121, z pominięciem nastawnika), więc wentylatory
+  pracują szeregowo na wszystkich pozycjach nastawnika.
+- **Lampka 101.1** (w kabinie, „w przedziale sterowniczym”): gdy któryś z wentylatorów przestanie pracować, zwierają się styki
+  jego wyłącznika ciśnieniowego **100** (w kanale wentylacyjnym silnika trakcyjnego) i lampka się zapala.
+- **Bez wentylatorów:** zawór EP biegu jałowego silnika **69** (rys. 9-7) nie dostaje zasilania i diesel może pracować tylko na
+  biegu jałowym.
 
-Do rozczytania:
-- Z 45c prąd idzie przewodem 56 (kabina B) albo 55 (kabina A) na styki k–g nastawnika **41a** (kolumny „1 0”) i przewodem 25
-  na gniazdo 66. Któremu położeniu nastawnika odpowiadają te styki?
-- Co dokładnie zmienia 121: czy ZIMA daje stale pracę szeregową (wolniej), a LATO równoległą? Czy wybór zależy też od nastawnika
-  (np. szeregowo na niskich pozycjach, równolegle na wyższych, przewód 90)?
-- Lampka 101.1 wisi między przewodami 10 i 50. Przewód 10 sterują wyłączniki ciśnieniowe 100 (przewody 114, 48a) i styki 88.1
-  / 88/2. Lampka świeci, gdy któryś wentylator nie daje ciśnienia? Czy tylko wtedy, gdy 45c jest załączony?
-- Do czego są tu styki 53 (ao–am) i 65 (ae–af) na przewodzie 48 / 26?
+Do sprawdzenia:
+- LATO, pozycja 0: według 9.9.1 wentylatory pracują szeregowo na pozycjach 0 i 1, ale według obwodu z s. 251 prąd idzie przez
+  k–g nastawnika, które zwiera dopiero przy przejściu z 0 na 1. Czy w LATO na pozycji 0 wentylatory stoją?
+- Zasilanie lampki 101.1 (przewody 10, 114, 48a, styki 53 ao–am): czy lampka świeci tylko z załączonym 45c / stycznikiem
+  pomocniczym 53, czy zawsze, gdy wentylator nie daje ciśnienia (też przy wyłączonych)?
 
 ## Co jest w MaSzynie (gałąź `diesel-fizyka`, stan na 2026-12-12)
 
 - `Switches: MotorBlowers=Common`: przełącznik wentylatorów w kabinie załącza oba (45c).
 - `i-motorblowersoff:`: lampka świeci, gdy któryś wentylator nie pracuje (101.1, uproszczone).
-- Wentylatory w .fiz mają `MotorBlowersSpeed=1`, czyli kręcą się razem z dieslem. Według rysunku mają własne silniki
+- Brak: zależności od 45a i 73b, od nastawnika, przełącznika 121 LATO/ZIMA, dwóch prędkości (88.1/88.2).
+- Wentylatory w .fiz mają `MotorBlowersSpeed=1`, czyli kręcą się razem z dieslem. Według opisu mają własne silniki
   elektryczne w dwóch prędkościach, więc to do zmiany.
+- `EmergencyContactor: Blowers=Yes` trzyma diesla na jałowym bez wentylatorów, co odpowiada zaworowi EP 69.
 - Sprężarka: brak 45b S/O/R, brak blokady przez 6.1, brak zasilania z baterii przy stojącym dieslu.
 - Styczniki rozruchowe: brak wymogu powietrza 5–6 kG/cm² do rozruchu i 73/73b przy 3,7 kG/cm².
