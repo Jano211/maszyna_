@@ -101,11 +101,8 @@ void physics::Vehicle::FuelPumpCheck(double const /*Timestep*/)
 void physics::Vehicle::OilPumpCheck(double const Timestep)
 {
 
-	// the engine of the DieselModel: section too cold to start (StartTemperature): its thermostat holds the oil pump, so the
-	// engine doesn't start (the ST43, under 40 °C of water); the fuel pump runs
-	auto const tooCold{DieselModelActive() && dieselModel.config.startTemperature > 0.0 && diesel.heat.Twy < dieselModel.config.startTemperature};
 	OilPump.is_active = true == (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()) && false == lineBreaker.IsClosed() && false == OilPump.is_disabled &&
-	                    false == tooCold && (OilPump.is_active || pumpDemanded(OilPump.start_type, OilPump.is_enabled, diesel.startupRequested));
+	                    (OilPump.is_active || pumpDemanded(OilPump.start_type, OilPump.is_enabled, diesel.startupRequested));
 
 	auto const minpressure{OilPump.pressure_minimum > 0.f ? OilPump.pressure_minimum : 0.15f}; // arbitrary fallback value
 
@@ -421,6 +418,7 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	inputs.ambientTemperature = diesel.heat.Te;
 	inputs.oilTemperature = diesel.heat.To;
 	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
+	inputs.waterTemperature = diesel.heat.Twy;
 	inputs.starter = diesel.spinningUp;
 	// the auxiliary oil pump of the ST43 runs on with the engine and feeds the governor (Bonta 2003, p. 187), though the
 	// simulator stops the pump once the line breaker closes; without it the engine's own circuit feeds the governor
@@ -1302,8 +1300,11 @@ bool physics::Vehicle::dizel_StartupCheck()
 			diesel.startupRequested = false;
 		}
 	}
-	// test the water circuits and water temperature
-	if (true == diesel.heat.PA)
+	// test the water circuits and water temperature; the engine of the DieselModel: section starts cold too, only harder
+	// (StartTemperature), so only a fluid too hot holds it
+	auto const &heat{diesel.heat};
+	auto const tooHot{heat.water.is_hot || heat.water_aux.is_hot || heat.oil.is_hot || heat.engine_is_hot};
+	if (DieselModelActive() ? tooHot : true == diesel.heat.PA)
 	{
 		engineisready = false;
 		// TBD, TODO: reset startup procedure depending on pump and heater control mode

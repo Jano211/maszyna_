@@ -309,6 +309,38 @@ TEST_CASE("diesel model: the oil relief valve and the oil thermostat")
 	CHECK_FALSE(engine.IsOilHot());
 }
 
+TEST_CASE("diesel model: under 40 °C of the cooling water the engine fires only after a long while on the starter")
+{
+	// the starter turning the engine at about 150 rpm until it fires and runs up past 60 % of the idle revolutions
+	auto const startAt{[](double const Water) {
+		physics::DieselModel engine{st43()};
+		engine.config.startTemperature = 40.0;
+		engine.Reset();
+		auto revolutions{0.0};
+		auto time{0.0};
+		while (time < 300.0 && revolutions < 0.6 * idle)
+		{
+			physics::DieselModelInputs inputs;
+			inputs.revolutions = revolutions;
+			inputs.targetRevolutions = idle;
+			inputs.fuel = true;
+			inputs.starter = true;
+			inputs.waterTemperature = Water;
+			revolutions = engine.Update(inputs, step);
+			time += step;
+		}
+		return time;
+	}};
+	auto const warm{startAt(45.0)};
+	auto const cool{startAt(25.0)};
+	auto const cold{startAt(5.0)};
+	CHECK(warm < 10.0);
+	CHECK(cool > warm + 10.0);
+	CHECK(cold > cool + 20.0);
+	// frozen, the starter can't warm it enough
+	CHECK(startAt(-20.0) >= 300.0);
+}
+
 TEST_CASE("diesel model: the boost protection follows a falling boost only past its hysteresis")
 {
 	Run run;

@@ -73,7 +73,7 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilConsumption` | g/kWh | burnt at the nominal power |
 | `OilReliefPressure` | MPa | the relief valve lets the oil back to the sump over it (a little over `OilPressure`) |
 | `OilIdleTemperature` | °C | the oil thermostat sets the engine to idling over it, and lets it work again 4 K under (estimated); none |
-| `StartTemperature` | °C | under it the thermostat holds the oil pump (the fuel pump runs), so the engine doesn't start; none |
+| `StartTemperature` | °C | the cooling water the engine fires at at once; colder, the starter has to turn it a while first (see below); none |
 | `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 21 times as much burnt and more of it at light load, and up to 30 % of the work of the pistons out; the bearings up to 60 % of the oil pressure. Worn out the ST43 gives 1045 kW at the shaft, burns 26 kg/h of oil at idle, more than its fuel, and holds 0.09 MPa there, just over its pressure switch |
 | `Turbo` | yes/no | `no`: the turbocharger is dead (yes). The engine breathes the air around, and the boost protection holds the rack back to it: the ST43 gives about 1060 kW at the shaft at 690 rpm, smoking all the time it is loaded |
 | `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
@@ -108,7 +108,9 @@ The papers since the first edition of these notes:
 - The papers give no mass nor inertia of the main generator GCE 1100/10, the flywheel of the engine (Bonta p. 149);
   `ShaftInertia` stays estimated: DC main generators of 1200 to 1350 kW have about 400 to 600 kg m² (GD² 1.6 to 2.4 t m²),
   1.44² times that at the crankshaft, 830 to 1250 kg m²; the default 1000 lies in it.
-- The ST43 doesn't start under 40 °C of the cooling water: the oil pump doesn't run then, only the fuel pump.
+- A cold engine fires after a while on the starter (estimated: about 10 s at 35 °C of water, 30 s at 25 °C, 90 s at 5 °C,
+  over 3 minutes at -5 °C, never much colder); the thermostat flags of a fluid too cold (WaterMinTemperature and the like)
+  don't hold its start, only those of one too hot do.
 
 - p. 28: Sulzer 12LDA28 (12LDS28B from engine no. 730, loco no. 156): 12 cylinders in two rows, 280 × 360 mm, 2100 KM at
   750 rpm, idling 350 rpm, 1.1 kG/cm² of boost at most, about 475 °C of exhaust, 173 g/KMh of fuel, at most 2 g/KMh of oil.

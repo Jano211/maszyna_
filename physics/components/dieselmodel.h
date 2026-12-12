@@ -33,6 +33,7 @@ struct DieselModelInputs
 	double generatorPower{0.0}; // the main generator gives the traction motors [kW]
 	double ambientTemperature{15.0}; // of the air the engine takes in [°C]
 	double oilTemperature{70.0}; // [°C]
+	double waterTemperature{70.0}; // of the cooling water [°C]
 	bool fuel{false}; // the injection pumps get fuel and the governor isn't tripped
 	bool starter{false}; // the main generator turns the engine as a starter motor
 	bool governorOil{false}; // the auxiliary oil pump feeds the governor
@@ -91,8 +92,8 @@ class DieselModel
 		double oilReliefPressure{0.0}; // the relief valve lets the oil back to the sump over it [MPa]; 0, a little over oilPressure
 		// the oil thermostat sets the engine to idling over it [°C]; 0, none
 		double oilIdleTemperature{0.0};
-		// the cooling water the engine starts at [°C]; colder, its thermostat holds the oil pump and the engine doesn't start
-		// (physics::Vehicle::OilPumpCheck()); 0, it always starts
+		// the cooling water the engine starts at at once [°C]; colder, it fires only after the starter has turned it a while
+		// (estimated) and wears its cylinders; 0, it always fires
 		double startTemperature{0.0};
 		// of the engine, 0 (new) .. 1 (worn out), estimated in its effects: the worn rings let the oil past into the cylinders,
 		// at light load most, and the compression out; the worn bearings let the oil pressure down
@@ -157,6 +158,8 @@ class DieselModel
 	double Soot() const { return soot; }
 	// the oil thermostat has set the engine to idling
 	bool IsOilHot() const { return oilHot; }
+	// whether the engine fires: a cold one only after the starter has turned it a while
+	bool Fires() const { return fires; }
 	// the exhaust leaving the stack at the nominal power, past the turbine [°C]
 	double NominalStackTemperature() const;
 	// the flow of the exhaust against the one at the nominal power
@@ -182,6 +185,7 @@ class DieselModel
 	void UpdateOil(double Revolutions, double OilTemperature, double Timestep);
 	double ViscosityRatio(double OilTemperature) const;
 	double BoostProtectionIndicator(double Boost) const;
+	void UpdateFiring(DieselModelInputs const &Inputs, double Revolutions, double Timestep);
 	double Wear() const;
 
 	// worked out by Setup() from the definition
@@ -210,6 +214,9 @@ class DieselModel
 	double oilBurnt{0.0};
 	bool overspeedTripped{false};
 	bool oilHot{false};
+	bool fires{true};
+	bool running{false}; // fired and run up: the cylinders are warm
+	double crankingWarmth{0.0}; // the starter turning the cold engine warms its cylinders by this much [K]
 };
 
 } // namespace physics
