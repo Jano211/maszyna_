@@ -60,10 +60,11 @@ http://mozilla.org/MPL/2.0/.
 namespace {
 
 // the white of the exhaust of a cold engine of the DieselModel: section, 0..1: the fuel it doesn't burn all of, most at idle and
-// gone with the oil at 50 °C (estimated)
+// gone with the oil at 50 °C (estimated); none while no fuel goes into the cylinders
 double exhaust_white( physics::Vehicle const &Vehicle ) {
 
     auto const &engine { Vehicle.DieselModelState() };
+    if( engine.FuelFlow() <= 0.0 ) { return 0.0; }
     return std::clamp( ( 50.0 - Vehicle.diesel.heat.To ) / 40.0, 0.0, 1.0 ) * ( 1.0 - 0.7 * std::clamp( engine.Rack(), 0.0, 1.0 ) );
 }
 
@@ -294,6 +295,12 @@ void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
         // the engine of the DieselModel: section: the exhaust as thick as its soot, a haze when it burns cleanly, and as
         // fast as it leaves the stack, the scale of the old smoke at the nominal power
         auto const &engine { physics->DieselModelState() };
+        if( engine.FuelFlow() <= 0.0 ) {
+            // stopped, or turning on without fuel: the stack lets out air only
+            Opacity = 0.f;
+            Velocity = 0.f;
+            return;
+        }
         // the white and the blue smoke thick too, with gfx.smoke.exhaust (ExhaustPlume()), and the haze of a clean one thinner
         if( Global.gfx_smoke_exhaust ) {
             auto const light { std::max( exhaust_white( *physics ), exhaust_blue( *physics ) ) };
