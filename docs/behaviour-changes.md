@@ -76,6 +76,13 @@ existing data.
 - **No multiple-unit control between electric and diesel traction vehicles** (#279): `Attach()` leaves the control
   connection out, also for the scenery and the AI (a Vectron and an SM42 no longer run in multiple); logged.
   `controlcoupling.enginecheck no` in eu07.ini brings the old behaviour back (default yes).
+- **The AI throttles down when the emergency contactor of a diesel-electric's main circuit holds the engine idling**
+  (#768). The latch of `EmergencyContactor:` (the water or the oil too hot, the brake pipe under `PipePressure`, the
+  vigilance device braking, an overcurrent relay of a group) counts as an open motor overload relay: the AI puts the
+  controller back to 0, which drops the latch, and notches up again. Before, only the overcurrent relay reached the AI,
+  and with any other cause it kept the controller up with the engine idling. While the cause lasts, it trips again on
+  the next notch, as for a driver. Notices: only vehicles with `EmergencyContactor:` (none in the SVN until the ST43's
+  file of #768 goes in). Needs: nothing.
 
 ## Cab controls
 
@@ -171,6 +178,23 @@ existing data.
   log tells of such contacts (`flank collision monitor:`) and nothing acts; `physics.trackcheck yes` lists at the start
   the vehicles standing foul of a switch (`trackcheck: <vehicle>: stands foul of the switch ...`). Needs: nothing;
   `physics.collisions.flank no` or `physics.collisions old` bring back the earlier behaviour.
+- **Road collisions** (`physics.collisions.road`, default `yes`): with `physics.collisions new`, a road vehicle and a
+  train meet at a level crossing by their bodies; with `physics.collisions.road.junctions yes` (default `no`, as the
+  traffic of the sceneries doesn't give way at junctions and would wreck there) so do two road vehicles at a crossing
+  of two roads. A train slows down a little and keeps to its rails; its end crushes only under a heavy lorry, and a
+  push across it three times the climbing limit derails it. A car a train runs into, or a car in a hit closing in at 15 km/h
+  or more, is a wreck (new derailment cause `road_collision`, 17): with `physics.derailment new` it leaves its lane thrown
+  by the hit and slides to a stop on its tyres, otherwise it stops where it is; its driver no longer drives it. Two cars
+  meeting slower, or a car running slower into the side of a train, only bump on their lanes. A car and a train closing
+  in slower than 0.1 m/s don't hit (a car waiting with its nose a few cm inside a passing train), nor do a car and a train
+  going along each other within 10 degrees (a tram street, a road beside the rails). A wreck thrown onto the road meets
+  the traffic on its lane by the same rules. A car running into the one ahead on its lane at 15 km/h or more makes wrecks of both, whatever
+  their masses (before, the legacy rule weighed by the masses derailed one or both). Before, road vehicles and trains
+  went through each other. Notices: a train running through a crossing that a car stands on, or through road traffic
+  crossing late. With `monitor` the log tells of the contacts (`road collision monitor: <train> would hit <car> at N
+  km/h`) and nothing acts; `crashdamage no` and the debug mode leave only the log lines too. At the start the log says
+  how many crossings the zones were made for (`road collisions: the crossing zones of ...`). Needs: nothing;
+  `physics.collisions.road no` or `physics.collisions old` bring back the earlier behaviour.
 - **A switch run through from its frog end is told and kept** (#587): `switch <name> run through by <vehicle> at
   <v> km/h` in the log with any `physics.derailment`, the switch keeps it for the rest of the run (and in snapshots),
   and a scenery that declares the memory cell and event `__simulation.runthrough` is told. With `physics.derailment new`
@@ -202,6 +226,14 @@ existing data.
   drives into the station instead of out onto the line, and the free camera starts at rail height).
   The settings dump at the start of log.txt has the new line `physics.fixedstep`. With `test.step` the test mode
   shows it: the physicslog stays the same whatever the length of its frames.
+- **`physics.lod`** (#657, new, off by default, `physics.lod 0`; `physics.lod 5000` turns it on): AI consists on a train run or shunting
+  farther than this many metres from the player's train and from the camera, and from other vehicles, go kinematically:
+  their driver decides as before, but the consist moves at one speed from the sum of its forces in ticks of 0.2 s, without
+  the forces of each vehicle, the couplers and the brakes. Their axles still pass every track, so track events and isolated
+  sections see them as before; in the fidelity checks the trains reach their stations within seconds of the full physics.
+  Off in a network session, whatever eu07.ini says. The settings dump at the start of log.txt has the new line `physics.lod`.
+  Not switchable, as it is a fix: an isolated section entered and left in one step no longer stays occupied for good (its
+  free event waits in the queue behind its busy event).
 - **`world.regions.release yes`** (new, on by default; acts only with `world.regions yes`, which is off by default;
   `world.regions.release no` keeps every region loaded, as before): a region of the logic (8192 m) that no vehicle with
   a driver or in motion has had within one region of it for 300 s of the simulation is let go of. Its tracks, wires,
@@ -220,6 +252,15 @@ existing data.
   l053_poludnie 74 of 76 physicslogs differed from the whole logic from the first frame). The values stay random, but
   are other ones than with `world.regions no` for the same seed; which regions are loaded, and when, no longer
   changes them.
+- **A diesel-electric can have a main circuit of its own parts** (#768): the generator by its windings, the field
+  regulator, the groups of motors with their overcurrent and wheel-slip relays, the relays of the field shunting and the
+  emergency contactor, each from an optional section of the `.fiz` (see the table below and `docs/st43-physics.md`).
+  Without the sections a vehicle runs as before; with some of them but not all it runs as before and the log says what
+  is missing. Notices: nobody until `dynamic/pkp/st43_v1` takes `docs/st43_v1/st43.fiz`. The ST43 then pulls 9 to 16 %
+  less between 20 and 100 km/h (it keeps the book's 1350 kW at the generator, not the engine's whole 2100 KM), its
+  group relays trip at 1250 A when notched up too fast (above about position 9 standing), the motor blowers have to be
+  on, the field shunting follows the current rather than fixed speeds, and on R the brake has two stages. Needs: the
+  `.fiz` and the `hvcurrent1:` line of the `.mmd` of #768, after a build with it is out.
 
 ## Data keys that need new data
 
@@ -240,4 +281,12 @@ All optional; without the key everything is as before. The data files are in the
 | `.mmd` `i-compartmentlights`, `radioon_sw:` etc. | New lamps and radio fuse switches. | Cabs that have them. | #352, #280 |
 | scenery `track`: `bufferstop1` / `bufferstop2 <kind>[;<a>[;<b>[;<setback>]]]` | A buffer stop at the free end 1 or 2 of the track, see Physics and scenery; `none` keeps the models of `physics.bufferstops auto` off the end. | The tracks of the stubs ending in a stop. | feat/buffer-stops |
 | eu07.ini `physics.bufferstops auto\|marked\|off` | Whether the models of the stops at the free ends make them stops too (`auto`), only the marked ends are (`marked`, the default), or none (`off`). | Optional. | feat/buffer-stops |
+| `.fiz` WiperList `Drive=Pneumatic`, `MinPress=<bar>` | A wiper switched off stops where it is instead of going back to park, a new speed applies at once, and the wipers work on the air of the main reservoir above `MinPress` (default 0) instead of the battery. The pressure is only an on/off threshold: the wipers take no air from the reservoir and stroke at full speed at any pressure above `MinPress` (the air they use is not modelled, as for the doors and the pantographs). | Vehicles with pneumatic wipers (SM31, SM42, SM48/TEM2, GE#545). | feat/pneumatic-wipers |
+| `.fiz` WiperList `Control=Single` | Each of the first four wipers has its own switch (a valve or a knob) going through the rows of WiperList; a row with a mask other than 0 runs it, from either cab. Commands `wiper1switchincrease` .. `wiper4switchdecrease`, cab `wiper1_sw:` .. `wiper4_sw:`. Wipers 5 and up stay on the common switch (`wiperswitchincrease` / `wiperswitchdecrease`, `wipers_sw:`), counted from the active cab. Without `Control=Single` the `wiperN` commands move the common switch. The `N` of `wiperN` in the cab labels and the commands numbers the wipers of the model, not of the cab: the second cab of a two-cab vehicle binds the numbers of its own wipers. | Same. | feat/pneumatic-wipers |
+| `.mmd` cab `wiper1cutoff_sw:` .. `wiper4cutoff_sw:`, commands `wiper1cutofftoggle` .. | A valve (or an isolating switch) that cuts one wiper off its drive, electric or pneumatic. A wiper cut off stops where it is; switched off or without the battery, an electric wiper still goes back to park. | 401Da and the like. | feat/pneumatic-wipers |
+| `.mmd` cab `wiper1drive:` .. `wiper4drive:`, commands `wiper1handle` .. , `.fiz` WiperList `ManualTime=<s>` (default 1; zero or less is ignored) | The handle on the drive turns with the wiper; held, it moves a pneumatic wiper its air doesn't drive out and back, one stroke in `ManualTime`, and ends the stroke when let go. No keys are bound by default. | SM42 (`mech_wyc_raczka01..04`). | feat/pneumatic-wipers |
+| `.fiz` WiperList `Angle1` .. `Angle4`, `.mmd` `animwipers: <arm>[\|<arm2>[\|<blade>]] ...` | The sweep of each wiper as given instead of every other one turned the other way; the parts of the wipers by their names in the model instead of `animwiperprefix:`. `animwipers:` needs one entry for each wiper the model animates (their count in `animations:`); with fewer, the next keyword is read as a part name. | SM42 (`wycieraczka01..04`). | feat/pneumatic-wipers |
+| `.mmd` sounds `wiperair:` | Looped while the air moves a pneumatic wiper. | Sound files for the vehicles above. | feat/pneumatic-wipers |
 | eu07.ini `sound.*` | The OpenAL Soft options, each defaulting to what the simulator did before. | Optional. | #404 |
+| `.fiz` `MainGenerator:`, `TractionMotor:`, `MotorGroups:`, `FieldRegulator:`, `FieldRheostat:` ... `END-FRH`, `LoadSchedule:` ... `END-LSCH`, `FieldWeakening:`, `EmergencyContactor:` | The main circuit of a diesel-electric of its own parts, see Physics and scenery. `FieldWeakening:` `ReturnCurrent` (default 0.85 of `DropCurrent`) is the current under which a stage taken out by the current may come in again. | `dynamic/pkp/st43_v1/st43-272.fiz`, `st43-r004.fiz` take `docs/st43_v1/st43.fiz`; the `.mmd` take its `hvcurrent1:`. | #768 |
+| `.fiz` Brake `RapidOnSpeed`, `RapidOffSpeed` (km/h) | The rapid step of an `LSt` valve (only `BrakeValve=LSt`) comes in over the first speed and stays until the speed falls under the second; without them, at 55 km/h either way as before. | The ST43 (60 and 50). | #768 |
