@@ -640,7 +640,7 @@ TEST_CASE("st43: the main circuit without what it needs of the rest of the defin
 		std::string told;
 	};
 	std::array const cases{
-	    missing{"DieselTorqueModel=Yes", "DieselTorqueModel=No", "MainGenerator: the main circuit needs DieselTorqueModel=Yes, the vehicle runs without it"},
+	    missing{"DieselTorqueModel=Yes", "DieselTorqueModel=No", "MainGenerator: the main circuit needs DieselTorqueModel=Yes or DieselModel:, the vehicle runs without it"},
 	    missing{"\nLoadSchedule:\n", "\n// LoadSchedule:\n", "MainGenerator: the main circuit needs LoadSchedule:, the vehicle runs without it"},
 	    missing{"Groups=3 InSeries=2", "Groups=2 InSeries=2", "MainGenerator: the main circuit needs as many motors in MotorGroups: as powered axles, 6, the vehicle runs without it"},
 	};

@@ -754,10 +754,11 @@ std::string physics::Vehicle::dieselCircuitMissing() const
 	{
 		return "TractionMotor:, MotorGroups:, FieldRheostat:";
 	}
-	// the field regulator holds the rack of the governor at the fill of the position
-	if (false == dieselGovernor.config.enabled)
+	// the field regulator holds the rack of the governor at the fill of the position: that of DieselTorqueModel or of the
+	// engine of the DieselModel: section
+	if (false == dieselGovernor.config.enabled && false == DieselModelActive())
 	{
-		return "DieselTorqueModel=Yes";
+		return "DieselTorqueModel=Yes or DieselModel:";
 	}
 	if (dieselCircuit.config.schedule.empty())
 	{
