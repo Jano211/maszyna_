@@ -133,3 +133,26 @@ Uwagi:
   diesel tylko na jałowym). [do sprawdzenia na schemacie]
 - 53 (rys. 6-9, 9-8: stycznik) i 53b (rys. 6-7: przekaźnik pomocniczy) to chyba dwa różne aparaty PRACA — WYŁĄCZENIE.
   [do sprawdzenia]
+
+# Szafa w modelu (`przedzial.t3d`, `cab0model:` w .mmd) — submodele ściany od przejścia
+
+| submodel | aparat (rys. 6-7) | dziś w .mmd |
+|---|---|---|
+| `wlacznik_baterii` | 8, odłącznik baterii | `battery_sw:` |
+| `rozruch_motora` | 44, przełącznik rozruchowo-wyłączający silnika | `main_sw:` (type: return) |
+| `przel_woda` | 91a, pompa wody RĘCZNIE — SAMOCZYNNIE | `waterpump_sw:` |
+| `przel_paliwo_olej` | 106a, pompa paliwa i oleju RĘCZNIE — SAMOCZYNNIE | `oilpump_sw:` |
+| `wolt_pradnicy` | 123, woltomierz baterii / prądnicy pomocniczej | `lvoltage:` |
+| `wolt_pg` | 130, woltomierz prądnicy głównej | `hvoltage:` |
+| `przel_went` | 121, wentylatory ZIMA — LATO | brak |
+| `przel_wolto` | 122, woltomierz BATERIA — PRĄDNICA POMOCNICZA | brak |
+| `amper_aku` | 124, amperomierz baterii (ładowanie i rozładowanie) | brak |
+| `amper_pradnicy` | 129, amperomierz prądnicy pomocniczej | brak |
+| `przek_trakcy` | 65, przełącznik trakcyjny TRAKCJA — WYŁĄCZENIE — PRÓBA | brak |
+| `przel_bocznik` | 35, przełącznik osłabienia pola (2 i 3 stopnia) | brak |
+| `wyl_ziemnozwarciowy`, `wyl_ziemnozwarciowy2` | 34.1, 34.2, wyłączniki przekaźników ziemnozwarciowych | brak |
+| `odlacznik14`, `odlacznik25`, `odlacznik36` | 16, wyłączniki grup silników trakcyjnych 1+4, 2+5, 3+6 [na rys. 6-8 od maszynowni] | brak |
+| `przel_przekaz` | ? [do ustalenia z użytkownikiem] | brak |
+| `hujwieco` | ? | brak |
+
+Wyłączników samoczynnych (150, 151, 154 …) i przełącznika 159 nie ma w modelu jako osobnych submodeli.

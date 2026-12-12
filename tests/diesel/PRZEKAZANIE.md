@@ -41,6 +41,7 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - wszystkie 5 .fiz i 10 .mmd na G: zapisane i sprawdzone po zapisie, plus `G:\Maszyna2510\data\smokesource_vapor.txt`
   - 20 testów modelu i zbiorników przechodzi z GCC, zmienione .cpp przechodzą `g++ -fsyntax-only`
 
+- elektryka ze schematów — DECYZJA 2026-12-12: logika lokomotywy w **Lua** (piaskownica `scripting/luasandbox.*`), w exe tylko fizyka i interfejs; spis aparatów szafy i submodeli modelu w `tests/diesel/obwody/szafa-6-7.md`; nowy model Rumuna będzie miał więcej guzików (m.in. wyłączniki samoczynne); pierwotny wpis:
 - elektryka ze schematów (pomysł 2026-12-12): rozpisany pierwszy obwód — `tests/diesel/obwody/rys-9-8.md` (wentylatory, sprężarka, styczniki EP, 73/73b), z oznaczeniem, co pewne, a co do sprawdzenia; rozważana architektura: logika lokomotywy w skrypcie (Lua w istniejącej piaskownicy albo WASM), w exe tylko fizyka i interfejs — pilot: obwód rozruchu i sprężarki; nic jeszcze nie zaczęte
 
 ## Budowanie (ważne)
