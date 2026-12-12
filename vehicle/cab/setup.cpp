@@ -871,6 +871,7 @@ void TTrain::clear_cab_controls()
 	btLampkaMalfunction.Clear();
 	btLampkaMalfunctionB.Clear();
 	btLampkaMotorBlowers.Clear();
+	motorBlowersOffLamp.Clear();
 	btLampkaCoolingFans.Clear();
 	btLampkaLouvresClosed.Clear();
 	btLampkaTempomat.Clear();
@@ -1267,6 +1268,7 @@ bool TTrain::initialize_button(cParser &Parser, std::string const &Label, int co
 	    {"i-highcurrent:", btLampkaWysRozr},
 	    {"i-vent_trim:", btLampkaWentZaluzje},
 	    {"i-motorblowers:", btLampkaMotorBlowers},
+	    {"i-motorblowersoff:", motorBlowersOffLamp},
 	    {"i-coolingfans:", btLampkaCoolingFans},
 	    {"i-louvresclosed:", btLampkaLouvresClosed},
 	    {"i-tempomat:", btLampkaTempomat},

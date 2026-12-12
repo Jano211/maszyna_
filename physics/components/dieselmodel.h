@@ -159,6 +159,9 @@ class DieselModel
 	double OilBurnt() const { return oilBurnt; }
 	// the soot of the exhaust, 0 (clear) .. 1 (black)
 	double Soot() const { return soot; }
+	// the share of the fuel of a starting engine which leaves unburnt as white smoke, 0..1: all of it at the first firings
+	// at the speed of the starter, none from 3/4 of the idle revolutions (estimated)
+	double StartUnburnt() const { return startUnburnt; }
 	// the oil thermostat has set the engine to idling
 	bool IsOilHot() const { return oilHot; }
 	// whether the engine fires: a cold one only after the starter has turned it a while
@@ -211,6 +214,7 @@ class DieselModel
 	double shaftPower{0.0};
 	double excitation{0.0};
 	double soot{0.0};
+	double startUnburnt{0.0};
 	double exhaustFlow{0.0}; // leaving the stack [m3/s]
 	double oilPressure{0.0};
 	double oilVolume{0.0};

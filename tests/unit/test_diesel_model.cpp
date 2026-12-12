@@ -381,7 +381,7 @@ TEST_CASE("diesel model: without oil for the governor its servo shuts the fuel")
 	CHECK(run.revolutions < 0.5 * idle);
 }
 
-TEST_CASE("diesel model: the starting dose puffs black at the first firings, then the boost protection takes over")
+TEST_CASE("diesel model: the starting dose leaves white at the first firings, then black near idle, then the boost protection takes over")
 {
 	// the starter turning the engine from rest, the fuel on after a second, until it's past 95 % of the idle revolutions
 	auto const start{[](double const StartRack) {
@@ -392,6 +392,8 @@ TEST_CASE("diesel model: the starting dose puffs black at the first firings, the
 		auto revolutions{0.0};
 		auto highestSoot{0.0};
 		auto highestRevolutions{0.0};
+		auto whiteUntil{0.0}; // the last time most of the fuel left unburnt
+		auto sootFrom{-1.0}; // the first time the exhaust sooted
 		for (auto time{0.0}; time < 20.0; time += step)
 		{
 			physics::DieselModelInputs inputs;
@@ -402,15 +404,26 @@ TEST_CASE("diesel model: the starting dose puffs black at the first firings, the
 			inputs.governorOil = true;
 			revolutions = engine.Update(inputs, step);
 			highestSoot = std::max(highestSoot, engine.Soot());
+			if (engine.StartUnburnt() > 0.5)
+			{
+				whiteUntil = time;
+			}
+			if (sootFrom < 0.0 && engine.Soot() > 0.5)
+			{
+				sootFrom = time;
+			}
 			highestRevolutions = std::max(highestRevolutions, revolutions);
 		}
-		return std::array<double, 4>{highestSoot, highestRevolutions, engine.Soot(), revolutions};
+		return std::array<double, 6>{highestSoot, highestRevolutions, engine.Soot(), revolutions, whiteUntil, sootFrom};
 	}};
 	auto const plain{start(0.0)};
 	auto const dosed{start(1.0)};
 	MESSAGE("soot at the start: ", plain[0], " without the dose, ", dosed[0], " with it");
 	CHECK(plain[0] < 0.05);
 	CHECK(dosed[0] > 0.6);
+	// white for a while first, grey as it burns more, black only after it
+	CHECK(dosed[4] > 2.0);
+	CHECK(dosed[5] > dosed[4]);
 	// it settles at idle, clean, without tripping the overspeed switch
 	CHECK(dosed[2] == doctest::Approx(0.0));
 	CHECK(dosed[3] == doctest::Approx(idle).epsilon(0.02));

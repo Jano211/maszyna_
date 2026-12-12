@@ -1196,6 +1196,7 @@ void TTrain::updateTrainLamps()
 	btLampkaWaterAuxOverheat.Turn(controlled->diesel.heat.water_aux.is_hot);
 	btLampkaEngineOverheat.Turn(controlled->diesel.heat.engine_is_hot);
 	btLampkaMotorBlowers.Turn(controlled->MotorBlowers[VehicleEnd::front].is_active && controlled->MotorBlowers[VehicleEnd::rear].is_active);
+	motorBlowersOffLamp.Turn(false == controlled->MotorBlowers[VehicleEnd::front].is_active || false == controlled->MotorBlowers[VehicleEnd::rear].is_active);
 	btLampkaCoolingFans.Turn(controlled->RventRot > 1.0);
 	btLampkaLouvresClosed.Turn(controlled->LouvresClosed());
 	btLampkaTempomat.Turn(occupied->SpeedCtrlUnit.IsActive);
@@ -1291,6 +1292,7 @@ void TTrain::turnOffLamps()
 	// others
 	btLampkaMalfunction.Turn(false);
 	btLampkaMotorBlowers.Turn(false);
+	motorBlowersOffLamp.Turn(false);
 	btLampkaCoolingFans.Turn(false);
 	btLampkaLouvresClosed.Turn(false);
 	btLampkaTempomat.Turn(false);

@@ -962,6 +962,7 @@ public: // reszta może by?publiczna
     TButton btLampkaMalfunction;
     TButton btLampkaMalfunctionB;
     TButton btLampkaMotorBlowers;
+    TButton motorBlowersOffLamp; // i-motorblowersoff: a blower of the motors stands (101.1 of the ST43)
     TButton btLampkaCoolingFans;
     TButton btLampkaLouvresClosed; // ET22, the pneumatic louvres of the motor fans not open yet
     TButton btLampkaTempomat;

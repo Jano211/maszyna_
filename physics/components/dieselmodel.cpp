@@ -143,6 +143,7 @@ void DieselModel::Reset()
 	shaftPower = 0.0;
 	excitation = 0.0;
 	soot = 0.0;
+	startUnburnt = 0.0;
 	exhaustFlow = 0.0;
 	oilPressure = 0.0;
 	oilVolume = config.oilCapacity;
@@ -420,7 +421,15 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	boost += (boostTarget - boost) * std::min(1.0, Timestep / lag);
 
 	auto const nominal{config.nominalRevolutions / 60.0};
-	auto const indicated{(fires ? IndicatedMoment(charge, revolutions) : 0.0)};
+	// the first firings at the speed of the starter burn little of the starting dose: the rest leaves white, and the more of it
+	// burns the nearer the engine gets to its idle revolutions
+	startUnburnt = 0.0;
+	if (config.startRack > 0.0 && false == runUp && fires)
+	{
+		auto const idle{config.idleRevolutions / 60.0};
+		startUnburnt = std::clamp((0.75 * idle - revolutions) / (0.6 * idle), 0.0, 1.0);
+	}
+	auto const indicated{(fires ? IndicatedMoment(charge, revolutions) * (1.0 - startUnburnt) : 0.0)};
 	auto const friction{FrictionMoment(revolutions, Inputs.oilTemperature)};
 	auto const share{revolutions / nominal};
 	auto const auxiliary{config.auxiliaryPower * share * share};
@@ -436,7 +445,7 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 	revolutions = std::max(0.0, revolutions + (indicated + starter - friction - load) / (config.shaftInertia * angular(1.0)) * Timestep);
 
 	auto const black{std::clamp((smokeLambda - lambda) / (smokeLambda - blackLambda), 0.0, 1.0)};
-	soot = black * black;
+	soot = black * black * (1.0 - startUnburnt);
 	exhaustFlow = ExhaustFlowOf(charge, Inputs.ambientTemperature);
 	UpdateOil(revolutions, Inputs.oilTemperature, Timestep);
 	return revolutions;

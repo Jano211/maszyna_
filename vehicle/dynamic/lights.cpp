@@ -65,7 +65,9 @@ double exhaust_white( physics::Vehicle const &Vehicle ) {
 
     auto const &engine { Vehicle.DieselModelState() };
     if( engine.FuelFlow() <= 0.0 ) { return 0.0; }
-    return std::clamp( ( 50.0 - Vehicle.diesel.heat.To ) / 40.0, 0.0, 1.0 ) * ( 1.0 - 0.7 * std::clamp( engine.Rack(), 0.0, 1.0 ) );
+    // the starting dose leaving unburnt at the first firings, whatever the temperature
+    auto const cold { std::clamp( ( 50.0 - Vehicle.diesel.heat.To ) / 40.0, 0.0, 1.0 ) * ( 1.0 - 0.7 * std::clamp( engine.Rack(), 0.0, 1.0 ) ) };
+    return std::max( cold, engine.StartUnburnt() );
 }
 
 // the blue of the exhaust of an engine of the DieselModel: section, 0..1: the oil burnt with the fuel, seen from 5 % of it, thick
@@ -304,7 +306,8 @@ void TDynamicObject::ExhaustScales( float &Velocity, float &Opacity ) const {
         // the white and the blue smoke thick too, with gfx.smoke.exhaust (ExhaustPlume()), and the haze of a clean one thinner
         if( Global.gfx_smoke_exhaust ) {
             auto const light { std::max( exhaust_white( *physics ), exhaust_blue( *physics ) ) };
-            Opacity = static_cast<float>( std::lerp( 0.08, 1.0, std::max( engine.Soot(), 0.6 * light ) ) );
+            // the white cloud of the first firings thick
+            Opacity = static_cast<float>( std::lerp( 0.08, 1.0, std::max( { engine.Soot(), 0.6 * light, engine.StartUnburnt() } ) ) );
         }
         else {
             Opacity = static_cast<float>( std::lerp( 0.15, 1.0, engine.Soot() ) );
