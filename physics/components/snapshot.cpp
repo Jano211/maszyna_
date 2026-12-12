@@ -825,6 +825,11 @@ struct physics::Vehicle::snapshot_members
 		Entry.set("lights0", V.litLights[VehicleEnd::front]);
 		Entry.set("lights1", V.litLights[VehicleEnd::rear]);
 		capture_genset(Entry, V);
+		if (V.fuelTanks.IsFitted())
+		{
+			Entry.set("fuelmain", V.fuelTanks.Main());
+			Entry.set("fuelaux", V.fuelTanks.Auxiliary());
+		}
 	}
 
 	static void apply_devices(Vehicle &V, parts &P, snap::record const &Entry)
@@ -860,6 +865,12 @@ struct physics::Vehicle::snapshot_members
 		Entry.get("lights0", V.litLights[VehicleEnd::front]);
 		Entry.get("lights1", V.litLights[VehicleEnd::rear]);
 		apply_genset(V, Entry);
+		// a snapshot from before the tanks were kept leaves them as they are
+		auto mainfuel{V.fuelTanks.Main()};
+		auto auxiliaryfuel{V.fuelTanks.Auxiliary()};
+		Entry.get("fuelmain", mainfuel);
+		Entry.get("fuelaux", auxiliaryfuel);
+		V.fuelTanks.SetLevels(mainfuel, auxiliaryfuel);
 	}
 
 	// the genset of a dual-mode vehicle and its traction selector. nothing for a vehicle without one, so the entries of

@@ -168,11 +168,15 @@ bool TController::PrepareEngine()
                 if( mvControlling->mainPipe.Pressure() < 4.5 && mvControlling->air.config.mainReservoirVolume > 0.0 ) {
                     cue_action( waitpressuretoolow );
                 }
-                // enable motor blowers
-                if( occupied->MotorBlowers[ VehicleEnd::front ].speed != 0 ) {
+                // enable motor blowers: both with their one switch, where they have it
+                auto const commonblowerswitch { occupied->MotorBlowersCommonSwitch() };
+                if( commonblowerswitch && occupied->MotorBlowers[ VehicleEnd::front ].speed != 0 ) {
+                    cue_action( motorblowerson );
+                }
+                if( false == commonblowerswitch && occupied->MotorBlowers[ VehicleEnd::front ].speed != 0 ) {
                     cue_action( frontmotorblowerson );
                 }
-                if( occupied->MotorBlowers[ VehicleEnd::rear ].speed != 0 ) {
+                if( false == commonblowerswitch && occupied->MotorBlowers[ VehicleEnd::rear ].speed != 0 ) {
                     cue_action( rearmotorblowerson );
                 }
             }

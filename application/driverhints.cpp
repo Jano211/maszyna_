@@ -458,6 +458,19 @@ TController::cue_action( driver_hint const Action, float const Actionparameter )
                     return device.start_type != start_t::manual || (device.is_enabled == true && device.is_disabled == false); } );
             break;
         }
+        case driver_hint::motorblowerson: {
+            // the one switch of the blowers of both ends
+            if( aiControlled ) {
+                occupied->MotorBlowersSwitchOff( false, VehicleEnd::front );
+                occupied->MotorBlowersSwitch( true, VehicleEnd::front );
+            }
+            hint(
+                Action,
+                [this]( float const /*Parameter*/ ) {
+                    return std::ranges::all_of( occupied->MotorBlowers, []( auto const &device ) {
+                        return device.start_type != start_t::manual || (device.is_enabled == true && device.is_disabled == false); } ); } );
+            break;
+        }
         // spring brake
         case driver_hint::springbrakeon: {
             if( aiControlled ) {

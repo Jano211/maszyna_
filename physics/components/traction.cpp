@@ -396,6 +396,18 @@ double physics::Vehicle::ShowCurrent(int AmpN) const
 
 bool physics::Vehicle::MotorBlowersSwitch(bool State, VehicleEnd const Side, range_t const Notify)
 {
+	if (false == motorBlowersCommonSwitch)
+	{
+		return switchMotorBlower(State, Side, Notify);
+	}
+	// one switch for the blowers of both ends (45e of the ST43)
+	auto const front{switchMotorBlower(State, VehicleEnd::front, Notify)};
+	auto const rear{switchMotorBlower(State, VehicleEnd::rear, Notify)};
+	return front || rear;
+}
+
+bool physics::Vehicle::switchMotorBlower(bool State, VehicleEnd const Side, range_t const Notify)
+{
 	using enum Coupling;
 
 	auto &fan{MotorBlowers[Side]};
@@ -420,6 +432,17 @@ bool physics::Vehicle::MotorBlowersSwitch(bool State, VehicleEnd const Side, ran
 }
 
 bool physics::Vehicle::MotorBlowersSwitchOff(bool State, VehicleEnd const Side, range_t const Notify)
+{
+	if (false == motorBlowersCommonSwitch)
+	{
+		return switchOffMotorBlower(State, Side, Notify);
+	}
+	auto const front{switchOffMotorBlower(State, VehicleEnd::front, Notify)};
+	auto const rear{switchOffMotorBlower(State, VehicleEnd::rear, Notify)};
+	return front || rear;
+}
+
+bool physics::Vehicle::switchOffMotorBlower(bool State, VehicleEnd const Side, range_t const Notify)
 {
 	using enum Coupling;
 

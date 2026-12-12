@@ -446,6 +446,23 @@ TEST_CASE("st43: without the blowers of the motors the engine only idles") {
 	CHECK(loco->Ft() < 5000.0);
 }
 
+TEST_CASE("st43: one switch for the blowers of both ends (Switches: MotorBlowers=Common)") {
+	vehicle loco{definition::source(st43_fiz).set("Switches", "MotorBlowers", "Common"), 0.0, "st43", 1};
+	auto const driven{test::driving(loco)};
+	REQUIRE(loco->MotorBlowersCommonSwitch());
+	make_ready(driven);
+	// the switch of the front end switches both off and on, as the one switch 45e of the desk does
+	driven.cab.MotorBlowersSwitch(false, VehicleEnd::front);
+	CHECK_FALSE(loco->MotorBlowers[VehicleEnd::front].is_enabled);
+	CHECK_FALSE(loco->MotorBlowers[VehicleEnd::rear].is_enabled);
+	hold_speed(driven, 0.0, 2.0);
+	CHECK_FALSE(loco->MotorBlowers[VehicleEnd::rear].is_active);
+	driven.cab.MotorBlowersSwitch(true, VehicleEnd::front);
+	hold_speed(driven, 0.0, 2.0);
+	CHECK(loco->MotorBlowers[VehicleEnd::front].is_active);
+	CHECK(loco->MotorBlowers[VehicleEnd::rear].is_active);
+}
+
 TEST_CASE("st43: started from rest alone, it gets away and reaches its top speed") {
 	vehicle loco{definition::source(st43_fiz), 0.0, "st43", 1};
 	auto const driven{test::driving(loco)};

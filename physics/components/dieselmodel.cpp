@@ -151,6 +151,7 @@ void DieselModel::Reset()
 	oilHot = false;
 	fires = true;
 	running = false;
+	runUp = false;
 	crankingWarmth = 0.0;
 }
 
@@ -315,6 +316,10 @@ void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const R
 		auto const charge{ChargeAt(std::max(Revolutions, 1.0e-3), 1.0, boost, Inputs.ambientTemperature)};
 		rackLimit = charge.air / (stoichiometricRatio * config.lambdaLimit * fuelPerRevolution * std::max(Revolutions, 1.0e-3));
 	}
+	if (config.startRack > 0.0 && false == runUp)
+	{
+		rackLimit = std::max(rackLimit, config.startRack);
+	}
 	auto const target{std::min(rackDemand, rackLimit)};
 	auto const step{config.rackRate * Timestep};
 	rack = std::clamp(target, rack - step, rack + step);
@@ -395,6 +400,14 @@ double DieselModel::Update(DieselModelInputs const &Inputs, double const Timeste
 		}
 	}
 	UpdateFiring(Inputs, revolutions, Timestep);
+	if (auto const idle{config.idleRevolutions / 60.0}; revolutions < 0.1 * idle)
+	{
+		runUp = false;
+	}
+	else if (revolutions >= 0.9 * idle)
+	{
+		runUp = true;
+	}
 	UpdateGovernor(Inputs, revolutions, Timestep);
 	UpdateExcitation(Inputs, Timestep);
 

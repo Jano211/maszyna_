@@ -74,6 +74,7 @@ The engine is fitted when the section gives `Cylinders`, `Bore`, `Stroke`, `Powe
 | `OilReliefPressure` | MPa | the relief valve lets the oil back to the sump over it (a little over `OilPressure`) |
 | `OilIdleTemperature` | °C | the oil thermostat sets the engine to idling over it, and lets it work again 4 K under (estimated); none |
 | `StartTemperature` | °C | the cooling water the engine fires at at once; colder, the starter has to turn it a while first (see below); none |
+| `StartRack` | | the starting dose of the governor, of the fill at the nominal power: until the engine first runs up to 90 % of its idle revolutions the rack may go this far past the boost protection (none). The ST43 `1.0` (estimated): the first firings puff black for about a second and a half, soot about 0.8, and it settles at idle without overshooting |
 | `Wear` | 0-1 | of the engine, 0 new (default) .. 1 worn out (estimated): the rings let the oil past, up to 21 times as much burnt and more of it at light load, and up to 30 % of the work of the pistons out; the bearings up to 60 % of the oil pressure. Worn out the ST43 gives 1045 kW at the shaft, burns 26 kg/h of oil at idle, more than its fuel, and holds 0.09 MPa there, just over its pressure switch |
 | `Turbo` | yes/no | `no`: the turbocharger is dead (yes). The engine breathes the air around, and the boost protection holds the rack back to it: the ST43 gives about 1060 kW at the shaft at 690 rpm, smoking all the time it is loaded |
 | `OilGrade` | | SAE30 (the papers' oil, default), SAE40, SAE50, 0W20, 5W30, 5W40, 10W30, 10W40, 10W60, 15W40, 20W50: the viscosity, by the Walther equation from typical values at 40 and 100 °C, sets the oil pressure and the friction |
@@ -163,6 +164,33 @@ fan takes about 125 kgf/cm² at its full speed; the pressure rising with the squ
 open at 0.15 of it (estimated). The fan runs as fast as `WaterCoolingFanSpeed` gives at the full share. For the ST43:
 `WaterCoolingTemperature=60 WaterCoolingRange=10 WaterShutters=yes`. Without the range the fan works as before.
 
+## The fuel tanks
+
+Keys of the `Engine:` section of a diesel-electric (`physics/components/fueltank.h`); without `FuelCapacity` the vehicle has no
+tank and never runs dry, as before.
+
+| key | unit | meaning |
+| --- | --- | --- |
+| `FuelCapacity` | l | of the main tank, full as the vehicle is placed |
+| `FuelAuxCapacity` | l | of the auxiliary (service) tank: the transfer pump, running with the fuel pump of the engine, keeps it full from the main one, and the engine and the heater draw from it (none: they draw from the main one) |
+| `FuelTransfer` | l/h | of the transfer pump (1000, estimated) |
+| `HeaterFuel` | l/h | a fuel-fired water heater burns this while its burner is on, and doesn't light with the tanks empty (none) |
+
+The engine burns what the `DieselModel:` section works out (`FuelFlow()`), and the old counters of the engine show it. Empty,
+the engine stops (logged) and doesn't start again. The ST43: `FuelCapacity=4090 FuelAuxCapacity=240 HeaterFuel=5.5`
+(Gronowicz, Obremski; filled to 3600-3800 l in service, the simulator starts with it full). Standing with the engine off the
+Vapor empties the auxiliary tank in about 44 hours. A snapshot keeps both tanks (`fuelmain`, `fuelaux`).
+
+In the `.mmd` (`models:` section):
+
+- `animfuelgauge: <submodel> <x|y|z> <empty> <full>`: the float gauge of the main tank, its needle turned about its local axis
+  from the angle [deg] of an empty tank to that of a full one, linearly with the fuel in it (the auxiliary tank isn't
+  shown). The ST43's model has no such submodel yet.
+- `heatersmoke: <template> <x> <y> <z>`: the stack of the fuel-fired heater, a smoke source of the template
+  (`data/<template>.txt`) at the place on the vehicle [m] (x to the left, y up, z to the front, as the smoke sources of the
+  model). It smokes at the steady rate of the template while the burner burns, whatever the engine does. The ST43 for now
+  `heatersmoke: smokesource_vapor 0.55 4.25 -3.0`, the engine's stack mirrored across the vehicle (the real place unknown).
+
 ## The heater of the water
 
 The water heater of the `Engine:` section burns out when it works without the water pump of the vehicle, as an electric
@@ -183,3 +211,13 @@ the old constants (about 5); the fans and the run of the vehicle cool as before.
 the engine block (estimated: the boiler of 37 kW keeps the standing engine warm in frost), with the real `HeaterPower=36.6`:
 from 25 to 40 °C in about 3 hours at 0 °C, from 0 °C in about 7, and from 80 to 40 °C cooling in about 6 hours. `physics.heaterpower`
 in `eu07.ini` multiplies the heat of every heater (1).
+
+## The blowers of the traction motors of the ST43
+
+The ST43 has one switch for the blowers of both bogies (45e, DTR part 2, 9.9.1). `Switches: MotorBlowers=Common` makes
+`MotorBlowersSwitch()` and `MotorBlowersSwitchOff()` of either end work both: the cab's `motorblowersfront_sw:` (Shift+N) and
+`motorblowersrear_sw:` (Shift+M) each switch both, and the driver aid and the AI cue one step, "Switch on motor blowers"
+(new, its Polish text "Włącz wentylatory silników trakcyjnych" goes to `lang/pl.po` of the SVN). With `MotorBlowersStart=Manual`
+the blowers run only switched on; without them `EmergencyContactor: Blowers=Yes` holds the engine at idling. The lamp
+101.1 of the desk (a blower standing, the pressure switch in its duct) isn't done: `i-motorblowers:` lights with both
+running, the other way round.

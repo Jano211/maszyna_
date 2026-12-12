@@ -881,6 +881,10 @@ void roadpoint_node::prepare()
 				simulation::Particles.insert(smokesource.first, vehicle, smokesource.second);
 			}
 		}
+		if (auto const &heatersmoke{vehicle->HeaterSmoke()}; heatersmoke.has_value())
+		{
+			simulation::Particles.insert_heater(heatersmoke->first, vehicle, heatersmoke->second);
+		}
 		if (false == simulation::Vehicles.insert(vehicle))
 		{
 			ErrorLog("Bad road point: vehicle name \"" + vehicle->name() + "\" made for spawn \"" + m_name + "\" is taken already");

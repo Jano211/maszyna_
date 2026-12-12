@@ -12,6 +12,8 @@ http://mozilla.org/MPL/2.0/.
 #include <cstdint>
 #include <string>
 #include <functional>
+#include <optional>
+#include <utility>
 
 #include "utilities/Classes.h"
 #include "interfaces/IMaterial.h"
@@ -388,6 +390,17 @@ private:
     std::vector<slottedlever_data> m_slottedlevers;
     static double slottedlever_angle( slottedlever_data const &Lever, double const Wheelangle );
     void update_slottedlevers();
+    // the float gauge of the main fuel tank (animfuelgauge:): its needle turned about its local axis from the angle of an empty
+    // tank to that of a full one, with the fuel in the tank
+    struct fuelgauge_data {
+        TSubModel *submodel { nullptr };
+        glm::vec3 axis { 1.f, 0.f, 0.f };
+        float empty { 0.f }; // [deg]
+        float full { 0.f }; // [deg]
+    };
+    std::vector<fuelgauge_data> m_fuelgauges;
+    std::optional<std::pair<std::string, glm::dvec3>> m_heatersmoke;
+    void update_fuelgauges();
     // Winger 160204 - pantografy
     double pantspeedfactor;
     // animacje typu przesuw
@@ -1111,6 +1124,11 @@ public:
     // of the hot gas in the air around [m/s2], its soot, 0 (clear) .. 1 (black), its white of a cold engine and its blue of the oil
     // burnt, 0..1. false, the smoke moves as before
     bool ExhaustPlume( float &Buoyancy, float &Soot, float &White, float &Blue ) const;
+    // the smoke source of the stack of a fuel-fired water heater (heatersmoke: of the .mmd): its template and place on the
+    // vehicle, as those of the model's smoke sources; none without it
+    std::optional<std::pair<std::string, glm::dvec3>> const &HeaterSmoke() const { return m_heatersmoke; }
+    // the burner of the water heater burns, for the smoke of its stack
+    bool HeaterBurns() const;
     // the low voltage circuits have their power, for the lights
     bool LowVoltagePowered() const;
     // the lights switched on at an end, as the bits of light::

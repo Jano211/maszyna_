@@ -2541,6 +2541,9 @@ state_serializer::deserialize_node( cParser &Input, scene::scratch_data &Scratch
                     smokesource.second );
             }
         }
+        if( auto const &heatersmoke { vehicle->HeaterSmoke() }; heatersmoke.has_value() ) {
+            Particles.insert_heater( heatersmoke->first, vehicle, heatersmoke->second );
+        }
 
         if( false == simulation::Vehicles.insert( vehicle ) ) {
 

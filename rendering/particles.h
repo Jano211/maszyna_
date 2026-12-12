@@ -254,6 +254,8 @@ private:
     // the source throws up the snow lying on the track of its vehicle (particle_manager::insert_snow_wake()) instead of letting out
     // the smoke of its engine: its births and their launch go by the speed and the snow, see vehicle/snowwake.h
     bool m_snowwake { false };
+    // the source lets out the smoke of the stack of the water heater of its vehicle (particle_manager::insert_heater())
+    bool m_heater { false };
     // the births of such a source are spread along its vehicle over this length, m, and launched across it to either side: no
     // single place the cloud comes out of, as it did from under the wheel sets, which showed as jets behind the last vehicle
     float m_span { 0.f };
@@ -315,6 +317,10 @@ public:
     // from the camera and for how many vehicles (snow_wake::DetailOf())
     void
         insert_snow_wake( TDynamicObject const *Vehicle, glm::dvec3 const Location, float const Length, int const Level );
+    // the same as insert() for the stack of the fuel-fired water heater of the vehicle (heatersmoke: of the .mmd): it smokes at
+    // the steady rate of its template while the burner burns, and not at all otherwise, whatever the engine does
+    bool
+        insert_heater( std::string const &Sourcetemplate, TDynamicObject const *Vehicle, glm::dvec3 const Location );
     // the vehicles were moved elsewhere (a snapshot put back): the snow they threw up where they were is gone, and the sources of
     // the particles are taken back from them, to be lent again where they are now
     void

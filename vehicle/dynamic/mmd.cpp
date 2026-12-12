@@ -67,6 +67,13 @@ extern thread_local bool g_model_layout_only_request;
 namespace
 {
 
+// the local axis of the needle of a float gauge (animfuelgauge:): x, y or z, x when it's none of them
+glm::vec3 fuelGaugeAxis( std::string_view const Axis ) {
+
+    if( Axis == "y" ) { return { 0.f, 1.f, 0.f }; }
+    if( Axis == "z" ) { return { 0.f, 0.f, 1.f }; }
+    return { 1.f, 0.f, 0.f };
+}
 
 // a luadestinationsign: or wasmdestinationsign: block, its script in the vehicle folder when it has no path of its own
 void deserialize_script_sign( cParser &Parser, script_screens::screen_config &Sign, std::string const &Folder ) {
@@ -828,6 +835,42 @@ bool TDynamicObject::loadModelsLinkageKeyword( cParser &parser, std::string &tok
 						parser.getTokens( 1, false );
 						parser >> fWahaczeAmp;
 					}
+                }
+
+                else if( token == "animfuelgauge:" ) {
+                    // the float gauge of the main fuel tank: submodel name, its local axis (x, y or z) and its angles [deg] with the
+                    // tank empty and full
+                    std::string axis;
+                    fuelgauge_data gauge;
+                    parser.getTokens( 4, false );
+                    parser
+                        >> asAnimName
+                        >> axis
+                        >> gauge.empty
+                        >> gauge.full;
+                    gauge.axis = fuelGaugeAxis( axis );
+                    gauge.submodel = GetSubmodelFromName( mdModel, asAnimName );
+                    if( gauge.submodel != nullptr ) {
+                        gauge.submodel->WillBeAnimated();
+                        m_fuelgauges.emplace_back( gauge );
+                    }
+                    else {
+                        ErrorLog( "Bad model: " + asFileName + " - missed submodel " + asAnimName, logtype::model );
+                    }
+                }
+
+                else if( token == "heatersmoke:" ) {
+                    // the stack of a fuel-fired water heater: the template of its smoke source and its place on the vehicle [m], as
+                    // a smoke source of the model has it (x to the left, y up, z to the front)
+                    std::string smoketemplate;
+                    glm::dvec3 offset { 0.0 };
+                    parser.getTokens( 4, false );
+                    parser
+                        >> smoketemplate
+                        >> offset.x
+                        >> offset.y
+                        >> offset.z;
+                    m_heatersmoke.emplace( smoketemplate, offset );
                 }
 
                 else if( token == "animslottedlever:" ) {

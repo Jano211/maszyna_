@@ -347,6 +347,10 @@ bool TDynamicObject::ExhaustPlume( float &Buoyancy, float &Soot, float &White, f
     return true;
 }
 
+bool TDynamicObject::HeaterBurns() const {
+    return physics->WaterHeater.is_active;
+}
+
 bool TDynamicObject::LowVoltagePowered() const {
     return ( true == physics->lowVoltage.Is24vAvailable() ) || ( true == physics->lowVoltage.Is110vAvailable() );
 }

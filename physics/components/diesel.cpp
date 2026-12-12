@@ -57,7 +57,9 @@ void physics::Vehicle::WaterPumpCheck(double const /*Timestep*/)
 void physics::Vehicle::WaterHeaterCheck(double const /*Timestep*/)
 {
 
-	WaterHeater.is_active = false == WaterHeater.is_damaged && true == (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()) && true == WaterHeater.is_enabled && true == WaterHeater.breaker &&
+	// a fuel-fired one burns from the fuel tanks
+	auto const fuelled{WaterHeater.config.fuel <= 0.f || fuelTanks.HasFuel()};
+	WaterHeater.is_active = false == WaterHeater.is_damaged && true == (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()) && true == WaterHeater.is_enabled && true == WaterHeater.breaker && fuelled &&
 	                        (WaterHeater.is_active || WaterHeater.config.temp_min < 0 || diesel.heat.temperatura1 < WaterHeater.config.temp_min);
 
 	WaterHeater.is_damaged = true == WaterHeater.is_damaged || (true == WaterHeater.is_active && false == WaterPump.is_active && false == WaterHeater.config.own_pump);
@@ -417,7 +419,7 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	}
 	inputs.ambientTemperature = diesel.heat.Te;
 	inputs.oilTemperature = diesel.heat.To;
-	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && diesel.firingCountdown <= 0.0;
+	inputs.fuel = lineBreaker.IsClosed() && FuelPump.is_active && fuelTanks.HasFuel() && diesel.firingCountdown <= 0.0;
 	inputs.waterTemperature = diesel.heat.Twy;
 	inputs.starter = diesel.spinningUp;
 	// the auxiliary oil pump of the ST43 runs on with the engine and feeds the governor (Bonta 2003, p. 187), though the
@@ -1283,7 +1285,8 @@ bool physics::Vehicle::dizel_StartupCheck()
 
 	// test the fuel pump
 	// TODO: add fuel pressure check
-	if (false == FuelPump.is_active || (EngineType == TEngineType::DieselEngine && RList[mainCtrlPos].R == 0.0))
+	// with its tanks empty the engine gets no fuel either
+	if (false == FuelPump.is_active || false == fuelTanks.HasFuel() || (EngineType == TEngineType::DieselEngine && RList[mainCtrlPos].R == 0.0))
 	{
 		engineisready = false;
 		// the startup procedure is done once per starter switch press, whatever the fuel pump control (the manual-only check was dropped)
@@ -1359,6 +1362,12 @@ bool physics::Vehicle::dizel_Update(double dt)
 	{
 		// the oil pressure switch of the DieselModel: engine stops it
 		WriteLog(std::format("{}: the oil pressure ({:.3f} MPa) fell under the pressure switch, the engine stops", Name, OilPump.pressure));
+		MainSwitch(false, MainSwitchRange());
+	}
+
+	if (true == lineBreaker.IsClosed() && false == fuelTanks.HasFuel())
+	{
+		WriteLog(std::format("{}: the fuel tanks ran dry, the engine stops", Name));
 		MainSwitch(false, MainSwitchRange());
 	}
 
@@ -1972,7 +1981,14 @@ void physics::Vehicle::DieselElectricFuel(double const dt)
 	                     DieselFuelRate(1.0)) /
 	                DieselEngine::fuelDensity};
 	diesel.fuelConsumptionActual = rate * 3600.0;
-	diesel.fuelConsumedTotal += rate * dt;
+	if (DieselModelActive())
+	{
+		// the engine of the DieselModel: section knows what it burns
+		diesel.fuelConsumptionActual = dieselModel.FuelFlow() / DieselEngine::fuelDensity * 3600.0;
+	}
+	diesel.fuelConsumedTotal += diesel.fuelConsumptionActual * dt / 3600.0;
+	// the transfer pump runs with the fuel pump of the engine
+	fuelTanks.Update({.engine = diesel.fuelConsumptionActual, .heater = (WaterHeater.is_active ? WaterHeater.config.fuel : 0.0), .transfer = FuelPump.is_active}, dt);
 }
 
 void physics::Vehicle::dizel_Heat(double const dt)

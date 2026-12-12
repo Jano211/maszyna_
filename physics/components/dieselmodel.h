@@ -72,6 +72,9 @@ class DieselModel
 		// the governor moves the rack only with oil of this pressure [MPa], from the auxiliary oil pump or the engine's own
 		// circuit; without it the servo's spring shuts the fuel. 0, it always has oil
 		double governorOilPressure{0.0};
+		// the starting dose of the governor, of the fill at the nominal power: until the engine first runs up to its idle
+		// revolutions the rack may go this far past the boost protection, and the first firings puff black. 0, none
+		double startRack{0.0};
 		double frictionShare{0.08}; // of the nominal moment lost to friction at the nominal revolutions, oil at 70 °C
 		double volumetricEfficiency{0.95}; // of the cylinders, against the charge air density
 		double compressorEfficiency{0.75}; // isentropic, heats the charge air (no charge air cooler)
@@ -216,6 +219,7 @@ class DieselModel
 	bool oilHot{false};
 	bool fires{true};
 	bool running{false}; // fired and run up: the cylinders are warm
+	bool runUp{false}; // run up to its idle revolutions since it last stood: the starting dose is over
 	double crankingWarmth{0.0}; // the starter turning the cold engine warms its cylinders by this much [K]
 };
 

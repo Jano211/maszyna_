@@ -249,6 +249,7 @@ struct water_heater
 		// needs no water pump of the vehicle and doesn't burn out without one
 		bool own_pump{false};
 		float power{1000.f}; // the heat it gives the water [kW]
+		float fuel{0.f}; // HeaterFuel, a fuel-fired one burns from the fuel tanks of the vehicle while its burner is on [l/h]; 0, none
 	};
 	heater_config_t config;
 	// ld inputs

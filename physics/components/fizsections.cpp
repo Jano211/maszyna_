@@ -1753,6 +1753,7 @@ void physics::Vehicle::LoadFIZ_DieselModel(std::string const &Input)
 	extract_value(config.oilIdleTemperature, "OilIdleTemperature", Input, "");
 	extract_value(config.governorOilPressure, "GovernorOilPressure", Input, "");
 	extract_value(config.startTemperature, "StartTemperature", Input, "");
+	extract_value(config.startRack, "StartRack", Input, "");
 	extract_value(config.wear, "Wear", Input, "");
 	extract_value(config.turbocharger, "Turbo", Input, "");
 	if (auto const grade{extract_value("OilGrade", Input)}; false == grade.empty() && false == dieselModel.SetOilGrade(grade))
@@ -1806,6 +1807,12 @@ void physics::Vehicle::LoadFIZ_EngineDieselShared(std::string const &Input)
 	extract_value(WaterHeater.config.temp_max, "HeaterMaxTemperature", Input, "");
 	extract_value(WaterHeater.config.own_pump, "HeaterOwnPump", Input, "");
 	extract_value(WaterHeater.config.power, "HeaterPower", Input, "");
+	extract_value(WaterHeater.config.fuel, "HeaterFuel", Input, "");
+	// the fuel tanks, full as the vehicle is placed
+	extract_value(fuelTanks.config.mainCapacity, "FuelCapacity", Input, "");
+	extract_value(fuelTanks.config.auxiliaryCapacity, "FuelAuxCapacity", Input, "");
+	extract_value(fuelTanks.config.transferRate, "FuelTransfer", Input, "");
+	fuelTanks.Fill();
 	float pf{1235.f};
 	extract_value(pf, "NominalCoolingPower", Input, "1235");
 	diesel.heat.powerfactor = 1235 / pf;
@@ -1827,6 +1834,7 @@ void physics::Vehicle::LoadFIZ_Switches(std::string const &Input)
 	extract_value(UniversalResetButtonFlag[1], "RelayResetButton2", Input, "");
 	extract_value(UniversalResetButtonFlag[2], "RelayResetButton3", Input, "");
 	extract_value(enableModernDimmerValue, "ModernDimmer", Input, "");
+	motorBlowersCommonSwitch = ToLower(extract_value("MotorBlowers", Input)) == "common";
 	// pantograph presets
 	{
 		auto &presets{pantographCircuit.presets.first};

@@ -27,6 +27,7 @@ http://mozilla.org/MPL/2.0/.
 #include "physics/vehicletypes.h"
 #include "physics/components/dieselengine.h"
 #include "physics/components/dieselmodel.h"
+#include "physics/components/fueltank.h"
 #include "physics/components/inductionmotor.h"
 #include "physics/components/braking.h"
 #include "physics/components/airsupply.h"
@@ -985,6 +986,8 @@ class Vehicle
 	water_heater WaterHeater;
 	bool const &WaterCircuitsLink() const { return waterCircuitsLink; } // optional connection between water circuits
 	ByEnd<cooling_fan> MotorBlowers;
+	// the blowers of both ends have one switch in the cab (Switches: MotorBlowers=Common)
+	bool MotorBlowersCommonSwitch() const { return motorBlowersCommonSwitch; }
 	door_data Doors;
 	float DoorsOpenWithPermitAfter{-1.f}; // remote open if permit button is held for specified time. NOTE: separate from door data as its cab control thing
 	int const &DoorsPermitLightBlinking() const { return doorsPermitLightBlinking; } // when the doors permit signal light is blinking
@@ -1581,6 +1584,8 @@ class Vehicle
 	double DieselModelGeneratorPower(double Power) const;
 	// the working of the engine of the DieselModel: section (physics/components/dieselmodel.h), for the smoke and the cab
 	physics::DieselModel const &DieselModelState() const { return dieselModel; }
+	// the fuel tanks of a diesel-electric (physics/components/fueltank.h), for the float gauge of the model
+	physics::FuelTanks const &FuelTanksState() const { return fuelTanks; }
 	double RampEngineRevolutions(double Current, double Target, double dt) const;
 	void DieselElectricGovernedRevolutions(double Target, double dt);
 	void UpdateVentilators(double dt);
@@ -1991,6 +1996,12 @@ class Vehicle
 	bool atpPersonDriving{false}; // AtpPersonDriving()
 	// the engine of the DieselModel: section of a diesel-electric, fitted only where the .fiz gives it
 	physics::DieselModel dieselModel;
+	// the fuel tanks of a diesel-electric, fitted only where the .fiz gives their capacity
+	physics::FuelTanks fuelTanks;
+	bool motorBlowersCommonSwitch{false};
+	// MotorBlowersSwitch() and MotorBlowersSwitchOff() of the blower of one end
+	bool switchMotorBlower(bool State, VehicleEnd Side, range_t Notify);
+	bool switchOffMotorBlower(bool State, VehicleEnd Side, range_t Notify);
 	double dieselElectricTargetPower() const;
 	// what a derailment switches off (physics/components/collisions.cpp)
 	void switchOffDerailed();

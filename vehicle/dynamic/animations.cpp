@@ -361,6 +361,13 @@ void TDynamicObject::update_slottedlevers() {
         lever.submodel->future_transform = glm::rotate( (float)glm::radians( std::remainder( futureangle - angle, 360.0 ) ), glm::vec3( 1.0f, 0.0f, 0.0f ) );
     }
 }
+void TDynamicObject::update_fuelgauges() {
+
+    auto const share { static_cast<float>( physics->FuelTanksState().MainShare() ) };
+    for( auto const &gauge : m_fuelgauges ) {
+        gauge.submodel->SetRotate( float3( gauge.axis.x, gauge.axis.y, gauge.axis.z ), std::lerp( gauge.empty, gauge.full, share ) );
+    }
+}
 namespace
 {
 

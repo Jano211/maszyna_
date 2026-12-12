@@ -4,6 +4,7 @@
 #include "physics/components/dieselmodel.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 // the working of a turbocharged diesel engine (physics/components/dieselmodel.h), on the engine of the ST43: the Sulzer
@@ -378,4 +379,40 @@ TEST_CASE("diesel model: without oil for the governor its servo shuts the fuel")
 	run.For(60.0, idle, 0.0);
 	CHECK(run.engine.Rack() == doctest::Approx(0.0));
 	CHECK(run.revolutions < 0.5 * idle);
+}
+
+TEST_CASE("diesel model: the starting dose puffs black at the first firings, then the boost protection takes over")
+{
+	// the starter turning the engine from rest, the fuel on after a second, until it's past 95 % of the idle revolutions
+	auto const start{[](double const StartRack) {
+		physics::DieselModel engine{st43()};
+		boostProtection(engine);
+		engine.config.startRack = StartRack;
+		engine.Setup();
+		auto revolutions{0.0};
+		auto highestSoot{0.0};
+		auto highestRevolutions{0.0};
+		for (auto time{0.0}; time < 20.0; time += step)
+		{
+			physics::DieselModelInputs inputs;
+			inputs.revolutions = revolutions;
+			inputs.targetRevolutions = idle;
+			inputs.fuel = time > 1.0;
+			inputs.starter = revolutions < 0.95 * idle && time < 10.0;
+			inputs.governorOil = true;
+			revolutions = engine.Update(inputs, step);
+			highestSoot = std::max(highestSoot, engine.Soot());
+			highestRevolutions = std::max(highestRevolutions, revolutions);
+		}
+		return std::array<double, 4>{highestSoot, highestRevolutions, engine.Soot(), revolutions};
+	}};
+	auto const plain{start(0.0)};
+	auto const dosed{start(1.0)};
+	MESSAGE("soot at the start: ", plain[0], " without the dose, ", dosed[0], " with it");
+	CHECK(plain[0] < 0.05);
+	CHECK(dosed[0] > 0.6);
+	// it settles at idle, clean, without tripping the overspeed switch
+	CHECK(dosed[2] == doctest::Approx(0.0));
+	CHECK(dosed[3] == doctest::Approx(idle).epsilon(0.02));
+	CHECK(60.0 * dosed[1] < 400.0);
 }

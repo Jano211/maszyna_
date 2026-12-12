@@ -215,7 +215,7 @@ smoke_source::plume_color( float const Soot, float const White, float const Blue
 void
 smoke_source::update_plume() {
 
-    m_plume = ( m_ownertype == owner_type::vehicle ) && ( false == m_snowwake ) && m_owner.vehicle->ExhaustPlume( m_buoyancy, m_soot, m_white, m_blue );
+    m_plume = ( m_ownertype == owner_type::vehicle ) && ( false == m_snowwake ) && ( false == m_heater ) && m_owner.vehicle->ExhaustPlume( m_buoyancy, m_soot, m_white, m_blue );
 }
 
 // the velocity the particles born now are carried with: none over a jump (the vehicle placed elsewhere); for the cloud of snow a
@@ -257,6 +257,18 @@ smoke_source::accumulate_spawns( double const Timedelta, bool const Onlydespawn 
             static_cast<float>( m_spawncount + m_spawnrate * throws * snow_wake::RateScale( speed ) * Timedelta * Global.SmokeFidelity ),
             static_cast<float>( m_max_particles ) );
         if( throws <= 0.f ) { m_spawncount = 0.f; }
+        return;
+    }
+
+    if( m_heater ) {
+        // the stack of the water heater: the steady rate of the template while the burner burns
+        auto const burns { spawning && m_owner.vehicle->bEnabled && m_owner.vehicle->HeaterBurns() };
+        m_spawncount = (
+            burns ?
+                std::min<float>(
+                    static_cast<float>( m_spawncount + ( m_spawnrate * Timedelta * Global.SmokeFidelity ) ),
+                    static_cast<float>( m_max_particles ) ) :
+                0.f );
         return;
     }
 
@@ -484,7 +496,7 @@ smoke_source::launch_scales( float &Velocity, float &Opacity ) const {
 
     Velocity = 1.f;
     Opacity = 1.f;
-    if( m_ownertype != owner_type::vehicle ) { return; }
+    if( ( m_ownertype != owner_type::vehicle ) || m_heater ) { return; }
     if( m_snowwake ) {
         // the faster the vehicle, the further the snow flies; as thick as the snow it goes through
         Velocity = snow_wake::VelocityScale( snow_wake_speed( *m_owner.vehicle ) );
@@ -676,6 +688,14 @@ particle_manager::insert( std::string const &Sourcetemplate, TAnimModel const *N
     auto &source { m_sources.back() };
     source.bind( Node );
 
+    return true;
+}
+
+bool
+particle_manager::insert_heater( std::string const &Sourcetemplate, TDynamicObject const *Vehicle, glm::dvec3 const Location ) {
+
+    if( false == insert( Sourcetemplate, Vehicle, Location ) ) { return false; }
+    m_sources.back().m_heater = true;
     return true;
 }
 

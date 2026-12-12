@@ -105,6 +105,7 @@ void TDynamicObject::ABuLittleUpdate(double ObjSqrDist)
             }
         }
         update_slottedlevers();
+        update_fuelgauges();
 
         if( mdModel != nullptr
          && ObjSqrDist < 50 * 50 ) {
