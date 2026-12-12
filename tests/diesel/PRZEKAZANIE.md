@@ -24,6 +24,8 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - masy wirnika prądnicy GCE 1100/10 nie ma ani w DTR, ani u Bonty (silnik bez wody i oleju 21 000 kg) — `ShaftInertia` dalej szacowane: typowe prądnice 1200–1350 kW mają J ≈ 400–600 kg·m², na wale korbowym ×1,44² = 830–1250, domyślne 1000 mieści się
 - PR #768 (obwód główny ST43, miloszunio) zmergowany do `diesel-fizyka` (z nim cały ówczesny staging): obroty liczy `DieselModel:`, potem `DieselTorqueModel`, potem rampa; z obiema sekcjami regulator wzbudzenia z #768 czyta listwę naszego modelu (`RackFor`, `IsBoostLimited`), a silnik bierze obciążenie z jego prądnicy; po pullu potrzebne `git submodule update --init` (nowy `ref/meshoptimizer`), CMake od nowa
   - 15 testów przechodzi z GCC
+- commit „dym przy zgaszonym” (`dc67a91`, wypchnięty): bez paliwa komin nic nie wypuszcza (wcześniej zgaszony zimny silnik kopcił na biało)
+- commit „kocioł Vapor”: `HeaterOwnPump=Yes` (własna pompa, nie pali się bez pompy wody lokomotywy, palnik tylko z termostatu 35/45 °C), `HeaterPower=` w jednostkach modelu chłodzenia (straty modelu ok. 6 j./K, więc 300 zamiast 37 kW; 25→40 °C ok. 40 min przy 0 °C); paliwa kotła nie liczymy (diesel nie ma zbiornika w symulatorze)
 - OCR polskiego DTR ST43 cz. 1 i 2 (skany `E:\SYF\INNE\PDF\PDF Kolej`) był robiony w czacie, tekst nie jest w repo; tam też są ST44 cz. 1, 2, schematy i Vademecum (skany bez tekstu)
 
 ## Budowanie (ważne)

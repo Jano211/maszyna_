@@ -60,7 +60,7 @@ void physics::Vehicle::WaterHeaterCheck(double const /*Timestep*/)
 	WaterHeater.is_active = false == WaterHeater.is_damaged && true == (lowVoltage.Is24vAvailable() || lowVoltage.Is110vAvailable()) && true == WaterHeater.is_enabled && true == WaterHeater.breaker &&
 	                        (WaterHeater.is_active || WaterHeater.config.temp_min < 0 || diesel.heat.temperatura1 < WaterHeater.config.temp_min);
 
-	WaterHeater.is_damaged = true == WaterHeater.is_damaged || (true == WaterHeater.is_active && false == WaterPump.is_active);
+	WaterHeater.is_damaged = true == WaterHeater.is_damaged || (true == WaterHeater.is_active && false == WaterPump.is_active && false == WaterHeater.config.own_pump);
 
 	if (WaterHeater.config.temp_max > 0 && diesel.heat.temperatura1 > WaterHeater.config.temp_max)
 	{
@@ -1681,7 +1681,7 @@ void auxiliaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double con
 }
 
 // the primary water circuit: its flow, its fan and shutters, the heat it takes from the engine and gives off
-void primaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double const gw, int const Qp)
+void primaryWaterCircuit(EngineHeat &heat, CoolingStep const &step, double const gw, double const Qp)
 {
 	// primary water circuit setup
 	heat.water.is_flowing = heat.water.config.temp_flow < 0 || heat.temperatura1 > heat.water.config.temp_flow - (heat.water.is_flowing ? 5 : 0);
@@ -1988,7 +1988,8 @@ void physics::Vehicle::dizel_Heat(double const dt)
 	auto const rpm{enrot * 60};
 	// TODO: calculate this once and cache for further use, instead of doing it repeatedly all over the place
 	auto const revolutionsfactor{EngineRPMRatio()};
-	auto const waterpump{WaterPump.is_active ? 1 : 0};
+	// a heater with a pump of its own circulates the water as the pump of the vehicle does
+	auto const waterpump{WaterPump.is_active || (WaterHeater.is_active && WaterHeater.config.own_pump) ? 1 : 0};
 
 	auto const gw = engineon * std::lerp(gwmin, gwmax, revolutionsfactor) + waterpump * 1000 + engineoff * 200;
 	auto const gw2 = engineon * std::lerp(gwmin2, gwmax2, revolutionsfactor) + waterpump * 1000 + engineoff * 200;
@@ -2018,7 +2019,12 @@ void physics::Vehicle::dizel_Heat(double const dt)
 	        Qp = (float)( podgrzewacz and ( true == WaterPump.is_active ) and ( Twy < 55 ) and ( Twy2 < 55 ) ) * 1000;
 	    else
 	*/
-	auto const Qp = (true == WaterHeater.is_active && true == WaterPump.is_active && diesel.heat.Twy < 60 && diesel.heat.Twy2 < 60 ? 1 : 0) * 1000;
+	auto Qp{(true == WaterHeater.is_active && true == WaterPump.is_active && diesel.heat.Twy < 60 && diesel.heat.Twy2 < 60 ? 1.0 : 0.0) * WaterHeater.config.power};
+	if (WaterHeater.config.own_pump)
+	{
+		// its own thermostat (HeaterMaxTemperature) switches the burner off
+		Qp = (WaterHeater.is_active ? 1.0 : 0.0) * WaterHeater.config.power;
+	}
 
 	CoolingStep const step{dt, rpm, Vel, true == lineBreaker.IsClosed() && lowVoltage.BatteryVoltage() > 0.75 * lowVoltage.config.nominalBatteryVoltage /* && !bezpompy && !awaria_chlodzenia && !WS10 */};
 	if (true == diesel.heat.auxiliary_water_circuit)

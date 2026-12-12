@@ -163,3 +163,20 @@ lets the oil to the fan and the shutters between 60 and 70 °C, the shutters' cy
 fan takes about 125 kgf/cm² at its full speed; the pressure rising with the square of the fan speed, the shutters are
 open at 0.15 of it (estimated). The fan runs as fast as `WaterCoolingFanSpeed` gives at the full share. For the ST43:
 `WaterCoolingTemperature=60 WaterCoolingRange=10 WaterShutters=yes`. Without the range the fan works as before.
+
+## The heater of the water
+
+The water heater of the `Engine:` section burns out when it works without the water pump of the vehicle, as an electric
+heater would. The ST43 has a fuel-fired boiler instead (Vapor, 31 500 kcal/h, 5.5 l/h of fuel, Gronowicz, Obremski p. 96-101):
+its own pump (2200 l/h) runs with it, and its thermostats switch the burner off at 45 °C of water and on again at 35 °C.
+
+| key | unit | meaning |
+| --- | --- | --- |
+| `HeaterOwnPump` | yes/no | the heater has a water pump of its own: it circulates the water itself, needs no water pump of the vehicle and doesn't burn out without one; its burner is switched by `HeaterMinTemperature` and `HeaterMaxTemperature` alone (no) |
+| `HeaterPower` | | the heat the heater gives the water, in the units of the cooling model (1000) |
+
+The cooling model loses its heat much faster than a standing locomotive with its shutters closed would (about 6 units a
+kelvin over the air), so `HeaterPower` isn't the heat of the boiler: 300 for the ST43, so that the water goes from 25 to
+40 °C in about 40 minutes at 0 °C, from 0 °C in about 70 minutes, and at -10 °C hardly reaches 40 °C in 4 to 5 hours
+(the real boiler should do from 25 to 40 °C in 40 to 60 minutes, from 0 °C in 3 to 5 hours; estimated). The default 1000
+heats from 25 to 40 °C in about 3 minutes.

@@ -1803,6 +1803,8 @@ void physics::Vehicle::LoadFIZ_EngineDieselShared(std::string const &Input)
 	// water heater
 	extract_value(WaterHeater.config.temp_min, "HeaterMinTemperature", Input, "");
 	extract_value(WaterHeater.config.temp_max, "HeaterMaxTemperature", Input, "");
+	extract_value(WaterHeater.config.own_pump, "HeaterOwnPump", Input, "");
+	extract_value(WaterHeater.config.power, "HeaterPower", Input, "");
 	float pf{1235.f};
 	extract_value(pf, "NominalCoolingPower", Input, "1235");
 	diesel.heat.powerfactor = 1235 / pf;

@@ -245,6 +245,10 @@ struct water_heater
 	{
 		float temp_min{-1}; // lowest accepted temperature
 		float temp_max{-1}; // highest accepted temperature
+		// a fuel-fired boiler with a water pump of its own (the Vapor of the ST43): it circulates the water itself, so it
+		// needs no water pump of the vehicle and doesn't burn out without one
+		bool own_pump{false};
+		float power{1000.f}; // the heat it gives the water [kW]
 	};
 	heater_config_t config;
 	// ld inputs
