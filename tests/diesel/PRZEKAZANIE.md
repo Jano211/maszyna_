@@ -37,7 +37,7 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - dawka rozruchowa: `StartRack=1.0` w `DieselModel:` (szacunek): do 90 % jałowych rack omija ochronę doładowania, przy pierwszych zapłonach sadza ok. 0,8 przez ok. 1,5 s, potem jałowy bez przerzutu
   - dymek kotła: `heatersmoke: smokesource_vapor 0.55 4.25 -3.0` w `models:` .mmd (lustro wydechu silnika w poprzek, prawdziwe miejsce nieznane), szablon `data/smokesource_vapor.txt` (cienki, szary #96989C) — dymi, gdy pali się palnik
   - poprawka (2026-12-12 wieczór): przy odpaleniu najpierw gęsty biały (niespalona dawka do 0,15 jałowych cała, od 0,75 nic, szacunek), potem siwy i czarny bliżej 350; kontrolka `i-motorblowersoff:` (101.1, świeci, gdy wentylator stoi), w 10 .mmd `i-motorblowers: wentylatory` → `i-motorblowersoff: wentylatory`
-  - pytanie otwarte: zużycie silnika i paliwo z wpisu node (parametry po kropce przy sprzęgu, jak `B…`, `TA`) — dziś tego nie ma, propozycja `D` (np. `.DW50.DF60`), czeka na decyzję
+  - wpis node: parametr `D` po kropce przy sprzęgu (jak `B…`, `TA`): `W` zużycie silnika, `F` paliwo w głównym, oba w %, np. `3.DW50F60`; pomocniczy zostaje pełny (nie przetestowane w grze)
   - wszystkie 5 .fiz i 10 .mmd na G: zapisane i sprawdzone po zapisie, plus `G:\Maszyna2510\data\smokesource_vapor.txt`
   - 20 testów modelu i zbiorników przechodzi z GCC, zmienione .cpp przechodzą `g++ -fsyntax-only`
 

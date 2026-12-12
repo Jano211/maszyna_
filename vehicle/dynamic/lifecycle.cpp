@@ -61,6 +61,26 @@ const float maxrot = (float)(M_PI / 3.0); // 60°
 
 bool TDynamicObject::bDynamicRemove { false };
 
+namespace {
+
+// the D parameter of a vehicle of the scenery, its letters each followed by a number: W the wear of the engine of the
+// DieselModel: section and F the fuel in the main tank, both in per cent (3.DW50F60, or 3.DW50.DF60)
+void apply_diesel_parameter( physics::Vehicle &Vehicle, std::string Parameter ) {
+
+    Parameter.erase( 0, 1 );
+    while( false == Parameter.empty() ) {
+        auto const key { Parameter.front() };
+        auto const end { std::min( Parameter.find_first_not_of( "1234567890", 1 ), Parameter.size() ) };
+        auto const value { end > 1 ? std::atoi( Parameter.substr( 1, end - 1 ).c_str() ) : -1 };
+        Parameter.erase( 0, std::max<std::size_t>( end, 1 ) );
+        if( value < 0 ) { continue; }
+        if( key == 'W' ) { Vehicle.SetDieselWear( value / 100.0 ); }
+        else if( key == 'F' ) { Vehicle.SetFuelShare( value / 100.0 ); }
+    }
+}
+
+} // namespace
+
 // helper, locates submodel with specified name in specified 3d model; returns: pointer to the submodel, or null
 TSubModel *
 GetSubmodelFromName( TModel3d * const Model, std::string const Name ) {
@@ -483,6 +503,11 @@ TDynamicObject::Init(std::string Name, // nazwa pojazdu, np. "EU07-424"
                 physics->dizel_HeatSet( Global.AirTemperature );
             }
         } // temperature
+        else if( ActPar.size() >= 3
+              && ActPar.front() == 'D' ) {
+            // diesel: the wear of the engine, the fuel
+            apply_diesel_parameter( *physics, ActPar );
+        }
         else if( ActPar.size() >= 2
               && ActPar.front() == 'L' ) {
             // load

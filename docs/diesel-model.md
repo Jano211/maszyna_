@@ -181,6 +181,10 @@ the engine stops (logged) and doesn't start again. The ST43: `FuelCapacity=4090 
 (Gronowicz, Obremski; filled to 3600-3800 l in service, the simulator starts with it full). Standing with the engine off the
 Vapor empties the auxiliary tank in about 44 hours. A snapshot keeps both tanks (`fuelmain`, `fuelaux`).
 
+The scenery sets the engine and the fuel of a vehicle with the `D` parameter after its coupling, as `B` the brakes and
+`TA` the temperatures: `W` the wear of the engine and `F` the fuel in the main tank, each in per cent, as `3.DW50F60` (or
+`3.DW50.DF60`); the auxiliary tank stays full. Left out, the engine is as `Wear=` gives it and the tanks are full.
+
 In the `.mmd` (`models:` section):
 
 - `animfuelgauge: <submodel> <x|y|z> <empty> <full>`: the float gauge of the main tank, its needle turned about its local axis

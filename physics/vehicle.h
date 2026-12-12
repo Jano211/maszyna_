@@ -1586,6 +1586,10 @@ class Vehicle
 	physics::DieselModel const &DieselModelState() const { return dieselModel; }
 	// the fuel tanks of a diesel-electric (physics/components/fueltank.h), for the float gauge of the model
 	physics::FuelTanks const &FuelTanksState() const { return fuelTanks; }
+	// as the scenery gives them (the D parameter of the vehicle): the wear of the engine of the DieselModel: section, 0..1,
+	// and the fuel in the main tank, 0..1 of its capacity, the auxiliary one left as it is
+	void SetDieselWear(double const Value) { dieselModel.config.wear = std::clamp(Value, 0.0, 1.0); }
+	void SetFuelShare(double const Value) { fuelTanks.SetLevels(std::clamp(Value, 0.0, 1.0) * fuelTanks.config.mainCapacity, fuelTanks.Auxiliary()); }
 	double RampEngineRevolutions(double Current, double Target, double dt) const;
 	void DieselElectricGovernedRevolutions(double Target, double dt);
 	void UpdateVentilators(double dt);
