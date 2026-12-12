@@ -106,7 +106,8 @@ The papers since the first edition of these notes:
   the pump isn't cut out.
 - The boost protection lets a falling boost go 0.7 of the indicator (fig. 11.19, `BoostProtectionHysteresis=0.7`).
 - The papers give no mass nor inertia of the main generator GCE 1100/10, the flywheel of the engine (Bonta p. 149);
-  `ShaftInertia` stays estimated.
+  `ShaftInertia` stays estimated: DC main generators of 1200 to 1350 kW have about 400 to 600 kg m² (GD² 1.6 to 2.4 t m²),
+  1.44² times that at the crankshaft, 830 to 1250 kg m²; the default 1000 lies in it.
 - Estimated: the starter
   turning a cold engine warms its cylinders by 2 K a second at the idle revolutions, losing it to the water in 60 s, and
   the engine fires once the water and that warmth make `StartTemperature`: about 10 s on the starter at 35 °C of water,

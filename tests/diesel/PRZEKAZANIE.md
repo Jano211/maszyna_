@@ -21,7 +21,8 @@ Repo `Jano211/maszyna_`, gałąź `diesel-fizyka`. Notatki i skrypty z tego fold
   - przebieg na nominał z krzywą: listwa idzie z doładowaniem, pełna moc po ok. 25 s; `Turbo=no` trzyma listwę na S_R 4 (ok. 45 % dawki)
   - 13 testów przechodzi z GCC; wypchnięte jako `d97d660`
 - commit „regulator i wiatrak” (lokalny, **nie przetestowany w grze**): histereza ochrony doładowania 0,7 S_R (`BoostProtectionHysteresis=`), olej regulatora (`GovernorOilPressure=0.177`: zawór 1,8 kgf/cm² z obiegu silnika, pompa pomocnicza liczona jako pracująca z silnikiem, gdy jest niskie napięcie i nie jest wyłączona; bez oleju serwo zamyka paliwo), wiatrak chłodnicy z termostatem proporcjonalnym (`WaterCoolingRange=` w `Engine:`, żaluzje otwarte przy 0,15 obrotów wiatraka, szacunek z ciśnień); w .fiz ST43 `WaterCoolingTemperature=60 WaterCoolingRange=10 WaterShutters=Yes` (było 75, wiatrak włącz/wyłącz)
-  - masy wirnika prądnicy GCE 1100/10 nie ma ani w DTR, ani u Bonty (silnik bez wody i oleju 21 000 kg) — `ShaftInertia` dalej szacowane
+  - masy wirnika prądnicy GCE 1100/10 nie ma ani w DTR, ani u Bonty (silnik bez wody i oleju 21 000 kg) — `ShaftInertia` dalej szacowane: typowe prądnice 1200–1350 kW mają J ≈ 400–600 kg·m², na wale korbowym ×1,44² = 830–1250, domyślne 1000 mieści się
+- PR #768 (obwód główny ST43, miloszunio) zmergowany do `diesel-fizyka` (z nim cały ówczesny staging): obroty liczy `DieselModel:`, potem `DieselTorqueModel`, potem rampa; z obiema sekcjami regulator wzbudzenia z #768 czyta listwę naszego modelu (`RackFor`, `IsBoostLimited`), a silnik bierze obciążenie z jego prądnicy; po pullu potrzebne `git submodule update --init` (nowy `ref/meshoptimizer`), CMake od nowa
   - 15 testów przechodzi z GCC
 - OCR polskiego DTR ST43 cz. 1 i 2 (skany `E:\SYF\INNE\PDF\PDF Kolej`) był robiony w czacie, tekst nie jest w repo; tam też są ST44 cz. 1, 2, schematy i Vademecum (skany bez tekstu)
 
