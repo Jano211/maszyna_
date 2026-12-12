@@ -320,6 +320,17 @@ void DieselModel::UpdateGovernor(DieselModelInputs const &Inputs, double const R
 	rack = std::clamp(target, rack - step, rack + step);
 }
 
+double DieselModel::RackFor(double const Power, double const Revolutions, double const OilTemperature) const
+{
+	if (Revolutions <= 0.0)
+	{
+		return 0.0;
+	}
+	auto const moment{Power * 1000.0 / angular(Revolutions) + FrictionMoment(Revolutions, OilTemperature)};
+	auto const fullRackMoment{fuelPerRevolution * fuelHeatingValue * 1000.0 * indicatedEfficiency / angular(1.0)};
+	return moment / fullRackMoment;
+}
+
 // the load regulator: it turns the excitation of the main generator down while the governor asks for more fuel than the
 // engine is to burn at the set revolutions, and up while it asks for less, so that the engine settles at the set
 // revolutions with the set power. the boost protection holding the rack back counts as a rack the governor asks for
@@ -330,10 +341,7 @@ void DieselModel::UpdateExcitation(DieselModelInputs const &Inputs, double const
 		excitation = std::max(0.0, excitation - config.excitationRate * Timestep);
 		return;
 	}
-	auto const target{Inputs.targetRevolutions};
-	auto const moment{Inputs.targetPower * 1000.0 / angular(target) + FrictionMoment(target, Inputs.oilTemperature)};
-	auto const fullRackMoment{fuelPerRevolution * fuelHeatingValue * 1000.0 * indicatedEfficiency / angular(1.0)};
-	auto const rackSet{moment / fullRackMoment};
+	auto const rackSet{RackFor(Inputs.targetPower, Inputs.targetRevolutions, Inputs.oilTemperature)};
 	// short of revolutions the governor asks for more than the set rack as well
 	auto const error{std::clamp((rackSet - rackDemand) / rackSet, -1.0, 1.0)};
 	excitation = std::clamp(excitation + config.excitationRate * error * Timestep, 0.0, 1.0);

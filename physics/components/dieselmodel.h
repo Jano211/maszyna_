@@ -140,6 +140,10 @@ class DieselModel
 	double Excitation() const { return excitation; }
 	// the power the main generator may give the traction motors now [kW]
 	double GeneratorPowerLimit(double TargetPower) const { return excitation * TargetPower; }
+	// the rack the engine gives Power [kW] at the crankshaft with at Revolutions [1/s], of the fill at the nominal power
+	double RackFor(double Power, double Revolutions, double OilTemperature) const;
+	// the boost protection holds the rack under what the governor asks for
+	bool IsBoostLimited() const { return rackDemand > rackLimit + 0.01; }
 	// the viscosities at 40 and 100 °C of the oil of the grade (SAE 30, 10W40...); returns whether the grade is known
 	bool SetOilGrade(std::string_view Grade);
 	// whether the definition gives the oil

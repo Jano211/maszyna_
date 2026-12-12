@@ -410,6 +410,11 @@ void physics::Vehicle::UpdateDieselModel(double const dt, double const Target)
 	inputs.targetRevolutions = Target;
 	inputs.targetPower = dieselElectricTargetPower();
 	inputs.generatorPower = std::max(0.0, EnginePower) + (trainHeating.IsOn() ? trainHeating.config.power : 0.0);
+	if (DieselCircuitInCharge())
+	{
+		// the main circuit knows what its generator takes from the shaft; the engine divides by the efficiency again
+		inputs.generatorPower = 0.001 * dieselCircuit.ShaftPower() * dieselModel.config.generatorEfficiency + (trainHeating.IsOn() ? trainHeating.config.power : 0.0);
+	}
 	inputs.ambientTemperature = diesel.heat.Te;
 	inputs.oilTemperature = diesel.heat.To;
 	inputs.waterTemperature = diesel.heat.Twy;
@@ -678,6 +683,12 @@ void physics::Vehicle::DieselElectricBalance(double const dt)
 // revolutions it has, which the field regulator holds
 double physics::Vehicle::dieselCircuitRackSchedule(int const position) const
 {
+	if (DieselModelActive())
+	{
+		// the engine of the DieselModel: section: its rack for the power of the position at the revolutions it has
+		auto const power{dieselCircuit.Schedule(std::max(position, dieselCircuit.regulator.config.firstPosition))};
+		return std::clamp(dieselModel.RackFor(power, enrot, diesel.heat.To), 0.0, dieselModel.config.rackMax);
+	}
 	auto const rpm{60.0 * enrot};
 	auto const omega{Pirazy2 * enrot};
 	auto const friction{dieselGovernor.FrictionMoment(rpm)};
@@ -811,9 +822,9 @@ void physics::Vehicle::DieselElectricCircuitStep(double const dt)
 	    .position = position,
 	    .contactors = lineContactors.IsClosed() && lineBreaker.IsClosed() && DirAbsolute != 0,
 	    .engineRevolutions = enrot,
-	    .rack = dieselGovernor.Rack(),
+	    .rack = DieselModelActive() ? dieselModel.Rack() : dieselGovernor.Rack(),
 	    .rackSchedule = dieselCircuitRackSchedule(position),
-	    .boostLimited = dieselCircuitBoostLimited(),
+	    .boostLimited = DieselModelActive() ? dieselModel.IsBoostLimited() : dieselCircuitBoostLimited(),
 	    .idleCauses = dieselCircuitIdleCauses(),
 	    .excitationCut = excitationProtection.IsCut(),
 	    // without blowers of its own in the definition the motors count as cooled
