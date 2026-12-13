@@ -621,6 +621,9 @@ drivermouse_input::default_bindings() {
         { "maxcurrent_sw:", {
             motoroverloadrelaythresholdtoggle,
             none } },
+        { "emergencymotors_sw:", {
+            emergencymotorstoggle,
+            none } },
         { "autorelay_sw:", {
             notchingrelaytoggle,
             none } },
@@ -1225,6 +1228,42 @@ drivermouse_input::default_bindings() {
 			wiperswitchincrease,
 			wiperswitchdecrease
          } },
+        { "wiper1_sw:",{
+			wiper1switchincrease,
+			wiper1switchdecrease } },
+        { "wiper1cutoff_sw:",{
+			wiper1cutofftoggle,
+			none } },
+        { "wiper1drive:",{
+			wiper1handle,
+			none } },
+        { "wiper2_sw:",{
+			wiper2switchincrease,
+			wiper2switchdecrease } },
+        { "wiper2cutoff_sw:",{
+			wiper2cutofftoggle,
+			none } },
+        { "wiper2drive:",{
+			wiper2handle,
+			none } },
+        { "wiper3_sw:",{
+			wiper3switchincrease,
+			wiper3switchdecrease } },
+        { "wiper3cutoff_sw:",{
+			wiper3cutofftoggle,
+			none } },
+        { "wiper3drive:",{
+			wiper3handle,
+			none } },
+        { "wiper4_sw:",{
+			wiper4switchincrease,
+			wiper4switchdecrease } },
+        { "wiper4cutoff_sw:",{
+			wiper4cutofftoggle,
+			none } },
+        { "wiper4drive:",{
+			wiper4handle,
+			none } },
 
     };
 }
