@@ -12,6 +12,7 @@ ci_shadervalidator/validateshaders
 
 # CMake build output
 build/
+build-gl46/
 bin/
 
 #Visual Studio [Code] folders
