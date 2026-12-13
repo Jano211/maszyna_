@@ -13,6 +13,7 @@ http://mozilla.org/MPL/2.0/.
 #include "rendering/vulkan14/vulkan14commands.h"
 #include "rendering/vulkan14/vulkan14device.h"
 #include "rendering/vulkan14/vulkan14tasks.h"
+#include "rendering/vulkan14/vulkan14texturebudget.h"
 #include "utilities/Globals.h"
 #include "utilities/Logs.h"
 
@@ -260,6 +261,50 @@ bool copy_by_host(VkDevice const Device, image &Image, image_desc const &Desc, s
 	}
 	Image.state = image_state{VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT};
 	return true;
+}
+
+// the levels of a texture which go to its image: the first Skipped ones left out, the offsets of the rest counted from the first one
+// kept
+struct TextureLevels
+{
+	std::vector<uploader::level> levels;
+	std::uint8_t const *source{nullptr};
+	VkDeviceSize size{0};
+};
+
+TextureLevels withoutFirstLevels(TextureLevels const &Full, std::uint32_t const Skipped)
+{
+	if (Skipped == 0)
+	{
+		return Full;
+	}
+	auto const start{Full.levels[Skipped].offset};
+	TextureLevels result;
+	result.source = Full.source + start;
+	result.size = Full.size - start;
+	result.levels.assign(Full.levels.begin() + Skipped, Full.levels.end());
+	for (auto &level : result.levels)
+	{
+		level.offset -= start;
+	}
+	return result;
+}
+
+// how many of the first levels of the texture are left out to stay within the budget of the device memory, at least AtLeast
+// (gfx.vulkan.texturebudget; 0 without it)
+std::uint32_t budgetedSkip(allocator const &Memory, TextureLevels const &Full, std::uint32_t const AtLeast)
+{
+	if ((false == Global.gfx_vulkan_texturebudget) || Full.levels.empty())
+	{
+		return 0;
+	}
+	TextureBudget texture;
+	Memory.budget(texture.usage, texture.budget);
+	texture.bytes = Full.size;
+	texture.levels = static_cast<std::uint32_t>(Full.levels.size());
+	texture.width = Full.levels.front().extent.width;
+	texture.height = Full.levels.front().extent.height;
+	return TextureLevelsSkipped(texture, AtLeast);
 }
 
 } // namespace
@@ -1168,7 +1213,7 @@ vulkan14_texture::make_result vulkan14_texture::make_image(texture_format const 
 	}
 	auto const &levels{texels.levels};
 	auto const uploadSize{texels.bytes};
-	std::uint8_t const *source{texels.expanded.empty() ? data.data() : texels.expanded.data()};
+	std::uint8_t const *const source{texels.expanded.empty() ? data.data() : texels.expanded.data()};
 	if (auto const available{texels.expanded.empty() ? data.size() : texels.expanded.size()}; levels.empty() || (uploadSize > available) || (data_width == 0) || (data_height == 0))
 	{
 		ErrorLog("Bad texture: \"" + name + "\" holds less data than its size needs", logtype::texture);
@@ -1181,24 +1226,45 @@ vulkan14_texture::make_result vulkan14_texture::make_image(texture_format const 
 	// a single level is made into the whole chain on the gpu, as glGenerateMipmap() does for the opengl renderer
 	auto const generate{(levels.size() == 1) && (false == format.compressed) && m_resources.uploads->can_blit(format.format)};
 	// the levels the file gives are filled by the host where it can, by a background thread (what the gpu makes goes through the
-	// commands of a frame)
+	// commands of a frame): without the largest ones when the device memory runs short, and smaller still when the image
+	// couldn't be made (a single level made into its chain on the gpu goes whole)
+	TextureLevels const full{levels, source, uploadSize};
+	auto kept{full};
+	auto skipped{generate ? 0u : budgetedSkip(*m_resources.memory, full, 0)};
 	image_desc desc;
-	desc.format = format.format;
-	desc.extent = {data_width, data_height, 1};
-	desc.mips = (generate ? static_cast<std::uint32_t>(std::floor(std::log2(std::max(data_width, data_height)))) + 1 : static_cast<std::uint32_t>(levels.size()));
-	auto hostcopy{Background && (false == generate) && m_resources.uploads->can_host_copy(format.format, desc.extent, desc.mips)};
-	desc.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (generate ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0) | (hostcopy ? VK_IMAGE_USAGE_HOST_TRANSFER_BIT : 0);
-	desc.components = format.components;
+	auto hostcopy{false};
 	auto image{std::make_shared<vk14::image>()};
-	if (false == createTextureImage(*image, *m_resources.memory, *m_resources.uploads, desc, name, hostcopy))
+	while (true)
 	{
-		ErrorLog("Bad texture: no gpu image for \"" + name + "\"", logtype::texture);
-		return failed();
+		kept = withoutFirstLevels(full, skipped);
+		desc = image_desc{};
+		desc.format = format.format;
+		desc.extent = kept.levels.front().extent;
+		desc.mips = (generate ? static_cast<std::uint32_t>(std::floor(std::log2(std::max(data_width, data_height)))) + 1 : static_cast<std::uint32_t>(kept.levels.size()));
+		hostcopy = Background && (false == generate) && m_resources.uploads->can_host_copy(format.format, desc.extent, desc.mips);
+		desc.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (generate ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0) | (hostcopy ? VK_IMAGE_USAGE_HOST_TRANSFER_BIT : 0);
+		desc.components = format.components;
+		if (createTextureImage(*image, *m_resources.memory, *m_resources.uploads, desc, name, hostcopy))
+		{
+			break;
+		}
+		auto const smaller{generate ? 0u : budgetedSkip(*m_resources.memory, full, skipped + 1)};
+		if (smaller <= skipped)
+		{
+			ErrorLog("Bad texture: no gpu image for \"" + name + "\"", logtype::texture);
+			return failed();
+		}
+		skipped = smaller;
+		image = std::make_shared<vk14::image>();
+	}
+	if (skipped > 0)
+	{
+		log_info(std::format("the texture {} goes to the gpu at {}x{}, without its {} largest levels: the device memory runs short", name, desc.extent.width, desc.extent.height, skipped));
 	}
 	auto staged{false};
 	if (hostcopy)
 	{
-		if (false == copy_by_host(m_resources.gpu->handle(), *image, desc, levels, source))
+		if (false == copy_by_host(m_resources.gpu->handle(), *image, desc, kept.levels, kept.source))
 		{
 			ErrorLog("Bad texture: \"" + name + "\" couldn't be copied to its gpu image", logtype::texture);
 			return failed();
@@ -1207,14 +1273,14 @@ vulkan14_texture::make_result vulkan14_texture::make_image(texture_format const 
 	else if (Background)
 	{
 		// the staging buffer filled here, the copies recorded by the thread of the renderer
-		if (false == m_resources.uploads->prepare(image, source, uploadSize, levels, generate, m_madeupload))
+		if (false == m_resources.uploads->prepare(image, kept.source, kept.size, kept.levels, generate, m_madeupload))
 		{
 			ErrorLog("Bad texture: \"" + name + "\" couldn't be uploaded", logtype::texture);
 			return failed();
 		}
 		staged = true;
 	}
-	else if (false == m_resources.uploads->upload(image, source, uploadSize, levels, generate))
+	else if (false == m_resources.uploads->upload(image, kept.source, kept.size, kept.levels, generate))
 	{
 		// never filled, so never sampled
 		ErrorLog("Bad texture: \"" + name + "\" couldn't be uploaded", logtype::texture);
