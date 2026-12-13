@@ -319,6 +319,8 @@ struct GlobalGraphics : GlobalSimulation {
     // (vulkan) the pipelines and the textures a draw needs first made by the background threads, the draw left out till then (the
     // cab waits for them); the pipelines of the last session made ahead at the start
     bool gfx_vulkan_asyncresources { true };
+    // the textures leave out their largest levels when the device memory runs short (gfx.vulkan.texturebudget)
+    bool gfx_vulkan_texturebudget { true };
     // (vulkan) the textures unused the longest let go of when the memory of the gpu runs short, and read again when they're drawn
     // (gfx.vulkan.releasetextures); off, only the resource sweep lets go of them
     bool gfx_vulkan_releasetextures { true };

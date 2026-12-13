@@ -2684,6 +2684,11 @@ global_settings::ConfigParse_gfx_vulkan( cParser &Parser, std::string_view const
         Parser.getTokens(1);
         Parser >> gfx_vulkan_releasetextures;
     }
+    else if (Token == "gfx.vulkan.texturebudget")
+    {
+        Parser.getTokens(1);
+        Parser >> gfx_vulkan_texturebudget;
+    }
     else if (Token == "gfx.vulkan.parallelpasses")
     {
         Parser.getTokens(1);
@@ -3376,6 +3381,7 @@ global_settings::export_picture_as_text( std::ostream &Output ) const {
     export_as_text( Output, "gfx.threads", gfx_threads );
     export_as_text( Output, "gfx.vulkan.asyncresources", gfx_vulkan_asyncresources );
     export_as_text( Output, "gfx.vulkan.releasetextures", gfx_vulkan_releasetextures );
+    export_as_text( Output, "gfx.vulkan.texturebudget", gfx_vulkan_texturebudget );
     export_as_text( Output, "gfx.vulkan.parallelpasses", gfx_vulkan_parallelpasses );
     export_as_text( Output, "gfx.vulkan.parallelmodels", gfx_vulkan_parallelmodels );
     export_as_text( Output, "gfx.vulkan.asynccompute", gfx_vulkan_asynccompute );
