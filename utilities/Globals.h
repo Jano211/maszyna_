@@ -370,6 +370,10 @@ struct global_settings {
 	// the flashlight of the player is on: a cone of light from the camera where it looks (gfx::local_lights), switched with
 	// flashlighttoggle (Ctrl+Shift+F). off at the start, not kept between the runs
 	bool flashlight{false};
+	// the vodka of the driver (simulation/vicesplayer.h): "vices yes" in eu07.ini, off by default
+	bool vices{false};
+	// the shutter of the motion blur multiplied by this (the promille of the driver; 1 sober)
+	float gfx_motionblur_scale{1.0f};
     struct shadowtune_t {
         unsigned int map_size{ 2048 };
         float range{ 250.f };

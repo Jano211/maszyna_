@@ -2576,6 +2576,12 @@ global_settings::ConfigParse_gfx( cParser &Parser, std::string_view const Token 
         Parser.getTokens(1);
         Parser >> gfx_postfx_motionblur_enabled;
     }
+    else if (Token == "vices")
+    {
+        // the vodka of the driver in the cab (simulation/vicesplayer.h); off by default
+        Parser.getTokens(1);
+        Parser >> vices;
+    }
     else if (Token == "gfx.postfx.motionblur.shutter")
     {
         Parser.getTokens(1);
@@ -3611,6 +3617,7 @@ global_settings::export_as_text( std::ostream &Output ) const {
     export_as_text( Output, "gfx.bufferstreaming", gfx_bufferstreaming );
     export_as_text( Output, "gfx.postfx.motionblur.enabled", gfx_postfx_motionblur_enabled );
     export_as_text( Output, "gfx.postfx.motionblur.shutter", gfx_postfx_motionblur_shutter );
+    export_as_text( Output, "vices", vices );
     export_as_text( Output, "gfx.postfx.motionblur.format", format_name( gfx_postfx_motionblur_format ) );
     export_as_text( Output, "gfx.postfx.chromaticaberration.enabled", gfx_postfx_chromaticaberration_enabled );
     export_as_text( Output, "gfx.format.color", format_name( gfx_format_color ) );

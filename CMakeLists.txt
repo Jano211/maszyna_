@@ -326,6 +326,8 @@ set(SOURCES
 "scene/scenenode.cpp"
 "scene/farterrain.cpp"
 "simulation/simulation.cpp"
+"simulation/vices.cpp"
+"simulation/vicesplayer.cpp"
 "simulation/scenerystations.cpp"
 "simulation/blackboxrecorder.cpp"
 "model/vertex.cpp"

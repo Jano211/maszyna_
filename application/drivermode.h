@@ -144,6 +144,7 @@ private:
     double m_fixedstepaccumulator { 0.0 }; // with physics.fixedstep: the simulation time not yet taken by a step of the physics
     double m_drawnleftover { 0.0 }; // with physics.fixedstep: the accumulator as of the moment the frame is drawn, see fixed_step::drawn_leftover()
 	command_relay m_relay;
+	double m_swaypitch{0.0}; // the pitch of the sway of the vodka (vices) added to the view of the cab
 	std::string change_train; // train name awaiting entering
 	bool m_editorpending { false }; // scenery was opened for editing, switch to the editor after the initial update
     audio::rail_singing_effect m_railsinging; // the rail by the listener hissing with the trains coming along it

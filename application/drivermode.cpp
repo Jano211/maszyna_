@@ -8,6 +8,7 @@ http://mozilla.org/MPL/2.0/.
 */
 
 #include "stdafx.h"
+#include "simulation/vicesplayer.h"
 #include "application/drivermode.h"
 #include "application/driveruilayer.h"
 
@@ -387,6 +388,8 @@ bool driver_mode::update()
 	// drawn by it
 	m_drawnleftover = simulation::fixed_step::drawn_leftover(m_fixedstepaccumulator, Timer::GetSinceUpdate(), Global.iPause != 0 ? 0.0 : Global.fTimeSpeed);
 
+	// the vodka of the driver: the promille go on with the time of the simulation, the sway and the delayed commands with the real one
+	vices::player::get().update(deltatime, Timer::GetRenderTime());
 	Timer::subsystem.sim_camera.start();
 	update_camera(deltarealtime);
 	Timer::subsystem.sim_camera.stop();
@@ -1048,6 +1051,15 @@ void driver_mode::update_camera(double const Deltatime)
 				auto const shakeangles{Camera.m_owner->shake_angles(shake)};
 				Camera.Angle.x -= 0.5 * shakeangles.second; // hustanie kamery przod tyl
 				Camera.Angle.z = shakeangles.first; // hustanie kamery na boki
+				// the vodka of the driver: the head sways on its own, the more the more promille
+				if (false == FreeFlyModeFlag)
+				{
+					// the pitch goes on from the frame before (it's kept with the view angle of the cab): only its change is added
+					auto const sway{vices::player::get().now()};
+					Camera.Angle.x += sway.pitch - m_swaypitch;
+					m_swaypitch = sway.pitch;
+					Camera.Angle.z += sway.roll;
+				}
 			}
 			if (simulation::Train->Occupied()->CabOccupied() == 0)
 			{
