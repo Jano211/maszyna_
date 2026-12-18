@@ -8,6 +8,7 @@ http://mozilla.org/MPL/2.0/.
 */
 
 #include "stdafx.h"
+#include "simulation/vicesplayer.h"
 #include "input/command.h"
 
 #include "utilities/Globals.h"
@@ -480,6 +481,8 @@ std::unordered_map<std::string, user_command> const commandMap = {
     {"watershutterstoggle", user_command::watershutterstoggle},
     {"oilshutterstoggle", user_command::oilshutterstoggle},
     {"radiatorfantoggle", user_command::radiatorfantoggle},
+    {"vodkapour", user_command::vodkapour},
+    {"vodkadrink", user_command::vodkadrink},
 	{"none", user_command::none}};
 
 } // namespace simulation
@@ -592,5 +595,11 @@ command_relay::post(user_command const Command, double const Param1, double cons
 	if (Payload)
 		commanddata.payload = *Payload;
 
+	// the vodka of the driver (vices): the commands of the vehicle go after a while, the longer the more promille
+	if (command.target == command_target::vehicle && vices::player::get().hold(commanddata, combined_recipient))
+		return;
+	// the vodka itself goes to its own entity (vices::player::update()), not to the camera
+	if (Command == user_command::vodkapour || Command == user_command::vodkadrink)
+		combined_recipient = vices::kRecipient;
 	simulation::Commands.push(commanddata, combined_recipient);
 }

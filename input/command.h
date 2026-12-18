@@ -488,6 +488,10 @@ enum class user_command
 	watershutterstoggle, // the shutters of the water radiator by hand
 	oilshutterstoggle, // the shutters of the oil radiator by hand
 	radiatorfantoggle, // the fan of the radiators by hand
+	// the vodka of the driver (vices in eu07.ini, simulation/vicesplayer.h): a glass poured from the bottle, the glass drunk. entity
+	// commands as the flashlight: this player's alone, not sent to the other machines of a network game
+	vodkapour,
+	vodkadrink,
 	none = -1
 };
 

@@ -2198,7 +2198,7 @@ if (!Global.gfx_skippipeline)
 				{
 					if (taa)
 						gpupart("motion blur");
-					model_ubs.param[0].x = moving ? m_framerate / (1.0 / Global.gfx_postfx_motionblur_shutter) : 0.0;
+					model_ubs.param[0].x = moving ? m_framerate / (1.0 / (Global.gfx_postfx_motionblur_shutter * Global.gfx_motionblur_scale)) : 0.0;
 					model_ubo->update(model_ubs);
 					m_pfx_motionblur->apply({image, vp.main_texv.get(), vp.main_texd.get()}, vp.main2_fb.get());
 				}

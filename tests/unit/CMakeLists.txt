@@ -131,6 +131,8 @@ add_executable(${UNIT_TESTS_NAME}
 	"${CMAKE_SOURCE_DIR}/input/keyboardinput.cpp"
 	"${CMAKE_SOURCE_DIR}/input/driverkeyboardinput.cpp"
 	"${CMAKE_SOURCE_DIR}/input/commanddescriptions.cpp"
+	# the vodka of the driver: the alcohol and its effects (test_vices.cpp)
+	"${CMAKE_SOURCE_DIR}/simulation/vices.cpp"
 	${UNIT_TEST_CASES})
 
 # the core library brings the game's build settings along

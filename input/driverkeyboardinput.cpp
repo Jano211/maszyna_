@@ -17,6 +17,9 @@ driverkeyboard_input::init() {
     recall_bindings();
     // the flashlight came after the players wrote their bindings: it takes no key from a command of their file
     yield_default( user_command::flashlighttoggle );
+    // and so did the vodka
+    yield_default( user_command::vodkapour );
+    yield_default( user_command::vodkadrink );
 	bind();
 
     return true;
@@ -273,6 +276,9 @@ driverkeyboard_input::default_bindings() {
         { interiorlightdimtoggle, {GLFW_KEY_APOSTROPHE | keymodifier::control, ""} },
         // Ctrl+Shift+F: no command has it in the eu07_input-keyboard.ini the game ships with (Ctrl+Shift+L there is motorconnectorsclose)
         { flashlighttoggle, {GLFW_KEY_F | keymodifier::control | keymodifier::shift, ""} },
+        // the vodka (vices in eu07.ini): Ctrl+Shift+V pours a glass, Ctrl+Shift+K drinks it (the glass: kieliszek)
+        { vodkapour, {GLFW_KEY_V | keymodifier::control | keymodifier::shift, ""} },
+        { vodkadrink, {GLFW_KEY_K | keymodifier::control | keymodifier::shift, ""} },
         // interiorlightdimenable,
         // interiorlightdimdisable,
         // compartmentlightstoggle,
