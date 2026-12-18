@@ -43,6 +43,22 @@ inline constexpr int kFoundationVariants { 4 };
 bool parse_foundation( std::vector<std::string> const &Values, int &Variant, int &Skin );
 std::string write_foundation( int Variant, int Skin );
 
+// numer konstrukcji wsporczej na tablicy numerowej (BN-69/9317-75, karta 23-0092; użytkownik 2026-12-17): kilometr linii i kolejny
+// numer konstrukcji na nim - ID słupa, nie hektometr. Wpis "number <km> <kolejny> [manual]"; manual - wpisany ręcznie, edytor przy
+// numerowaniu go nie zmienia. Bez wpisu (km < 0) - bez tablicy
+struct pole_number {
+    int  km { -1 };
+    int  sequence { 0 };
+    bool manual { false };
+    bool set() const { return km >= 0 && sequence > 0; }
+};
+inline constexpr int kPoleNumberKmMax { 9999 };
+inline constexpr int kPoleNumberMax { 999 };
+// wartości wpisu "number"; false - zły zapis (Number bez zmian)
+bool parse_pole_number( std::vector<std::string> const &List, pole_number &Number );
+// " number <km> <kolejny> [manual]" albo nic
+std::string write_pole_number( pole_number const &Number );
+
 // jeden wpis "node <max> <min> <nazwa> suspension ... endsuspension"
 struct suspension {
     std::string name;                       // nazwa wpisu
@@ -136,7 +152,8 @@ struct suspension {
     double arrester_lead_at { 1.0 };
     // rozbiórka sieci na tym słupie (użytkownik 2026-11-23): -1 - jak łańcuch, 0 - kompletny, 1 - bez drutów, 2 - rozkradziony,
     // 3 - sam słup, 4 - w budowie (wysięgnik kompletny, odciąg pomocniczy podwiązany pod ukośnikiem, drutów jeszcze nie ma). Wpis
-    // "dismantled intact|wires|looted|poles|construction|messenger_only"; bez wpisu - jak łańcuch
+    // "dismantled intact|wires|looted|poles|construction|messenger_only|bare"; bez wpisu - jak łańcuch. 6 - goły słup albo zwis, bez
+    // mocowań ("bare", użytkownik 2026-12-17: nietypowe konstrukcje z terenu); same mocowania - "poles", z izolatorami - z "dismantled_insulators"
     int    dismantled { -1 };
     // ustawienia rozbiórki na tym słupie (użytkownik 2026-11-24): odciąg pomocniczy -1 - jak wypadnie (rozkradziona - losowo), 0 - zwisa,
     // 1 - zdjęty ("dismantled_steady hang|off"); izolatory zwisające z mocowań, gdy wysięgnik zdjęty: 0 - żadne, 1 - ukośnika, 2 - odciągu,
@@ -160,10 +177,17 @@ struct suspension {
     // nad ukośnikiem, do odciągu ukośnika (dopisek "above"; Jan 2026-12-06: katalogowego, pod ukośnikiem, w terenie prawie nie ma):
     // dół w uchwycie 4760-01 na ukośniku, góra na rurze odciągu w drugim, na pręcie odciągu płaskownik zagięty w hak
     bool   sign_above { false };
+    // drugi wskaźnik, licem w drugą stronę niż pierwszy (użytkownik 2026-12-17: wskaźniki po obu stronach wysięgnika, niezależne od
+    // siebie, każdy pod ukośnikiem albo nad nim): wpis "sign2 <wskaźnik> [<wariant>] [above]"; w tym samym miejscu co pierwszy -
+    // na jednym płaskowniku, tyłem do niego. Bez pierwszego - sam, licem w -X wysięgnika (jak pierwszy z "back")
+    std::string sign2;
+    int    sign2_skin { 1 };
+    bool   sign2_above { false };
     // słup wyżej (+) albo niżej (−) względem główki szyny, m (Jan 2026-12-01; słup na nasypie / w wykopie): model słupa i fundamentu,
     // wierzch i najwyższe mocowanie idą o tyle, wysięgnik dalej na wysokości przewodów. Wpis "pole_lift <m>" (do ±kPoleLiftMax);
     // tylko wpis, który stawia słup
     double pole_lift { 0.0 };
+    pole_number number;                 // tablica numerowa słupa (tylko wpis, który słup stawia)
     // odciągi słupa do ziemi (pole_guy); tylko wpis, który stawia słup
     std::vector<pole_guy> guys;
     // wykonanie i tekstura fundamentu wylewanego (parse_foundation); tylko wpis, który stawia słup
@@ -319,7 +343,7 @@ struct chain {
 std::string const &messenger_holder( chain const &Chain, std::string const &Listed );
 
 // kotwienie ciężarowe (urządzenie naprężające z pliku traction_tensioners.txt) na słupie kotwowym, wpis
-// "node <max> <min> <nazwa> anchor device <karta> network <symbol typu> pole <słup> x y z [on <podwieszenie>] toward x y z distance <m>
+// "node <max> <min> <nazwa> anchor device <karta> network <symbol typu> pole <słup> x y z [on <podwieszenie>] [file <plik>] toward x y z distance <m>
 //  [color <kolor>] [top_color <kolor>] [elongation <m>] [missing <n>] [ground <m>] [height <m>] [rope_height <m>] [insulators <rodzaj>] [guide new|old]
 //  [dismantled intact|cut|looted|gone|construction] [dismantled_weights guide|scattered|scrapped] [dismantled_lift <m>] [skin <tekstura>] endanchor".
 // pole: oś słupa na wysokości główki szyny; toward: punkt, z którego przychodzą druty (urządzenie leży w tym kierunku od
@@ -333,10 +357,13 @@ struct anchor {
     std::string network;                    // symbol typu sieci (traction_<symbol>.txt): numer typu i liczba przewodów jezdnych
     std::string pole_type;
     double      pole[ 3 ] { 0.0, 0.0, 0.0 };
-    std::string on;                         // kotwienie na istniejącym słupie: nazwa podwieszenia (z tego pliku), którego słup to
+    std::string on;                         // kotwienie na istniejącym słupie: nazwa podwieszenia (z tego pliku albo z "file"), którego słup to
                                             // jest; słupa nie stawia, typ i punkt bierze z tamtego wpisu (pole tylko zapasowo)
     std::string gantry;                     // kotwienie na nodze bramki (wpis "gantry <bramka> <1|2>"): bramka z tego pliku i jej słup
     int         mast { 0 };                 // (0, 1); słupa nie stawia, typ i punkt z bramki (pole tylko zapasowo)
+    // słup "on" albo bramka "gantry" w innym pliku sieci (użytkownik 2026-12-16: sieć podzielona na pliki kotwi się do słupów, które
+    // już stoją w sąsiednim pliku), ścieżka jak w dyrektywie "catenary"; puste - plik kotwienia. Wpis "file <ścieżka>"
+    std::string file;
     std::array<double, 3> toward { 0.0, 0.0, 0.0 };
     double      distance { 700.0 };
     std::string color;
@@ -366,6 +393,7 @@ struct anchor {
     // własny słup kotwowy (bez "on" i "gantry"): wysokość względem główki szyny i odciągi do ziemi, jak w podwieszeniu ("pole_lift",
     // "guy"). Edytor przy stawianiu kotwienia dodaje odciąg w przedłużeniu kotwienia (na istniejącym słupie - do jego podwieszenia)
     double      pole_lift { 0.0 };
+    pole_number number;                     // tablica numerowa własnego słupa kotwowego
     std::vector<pole_guy> guys;
     int         foundation_variant { 0 };   // fundament wylewany własnego słupa, jak w podwieszeniu ("foundation")
     int         foundation_skin { 0 };
@@ -391,6 +419,7 @@ struct gantry {
     // odciągi prętowe nóg bramki do ziemi (Jan 2026-12-03; "guy <słup 1|2> <sześć liczb jak w podwieszeniu>", do kGuysMax na słup):
     // tylko ręcznie, na obejmie 1550 (słupy bramek nie mają w danych otworów); bez wpisu bramka jak dotąd
     std::array<std::vector<pole_guy>, 2> guys;
+    pole_number number;                     // tablica numerowa bramki: na obu nogach, od wewnątrz
 };
 
 // uszynienie grupowe (karta 0805, Jan 2026-10-25): lina uszynienia po konstrukcjach wsporczych, niezależna od sieci. Wpis

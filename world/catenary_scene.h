@@ -114,8 +114,9 @@ std::vector<std::string> catenary_scene_entries( std::string const &File );
 std::size_t catenary_scene_file_layer( std::string const &File );
 void catenary_scene_file_layer( std::string const &File, std::size_t Layer );
 // przenosi podwieszenie do innego pliku sieci razem ze wszystkim, co jest z nim powiązane nazwami (łańcuchy, które je mają,
-// ich podwieszenia, kotwienia, bramki z kotwieniami na nogach, uszynienia) - ten sam ciąg; nazwy zajęte w pliku docelowym dostają
-// nowe. Nowy plik jest zakładany. Apply == false: tylko liczy, co poszłoby. Ten sam plik albo zły numer - nic
+// ich podwieszenia, kotwienia, uszynienia) - ten sam ciąg; nazwy zajęte w pliku docelowym dostają nowe. Słup albo bramka, na której
+// stoi kotwienie, zostaje w swoim pliku: kotwienie wskazuje go wtedy wpisem "file" (2026-12-16; dawniej szła z nim). Nowy plik
+// jest zakładany. Apply == false: tylko liczy, co poszłoby. Ten sam plik albo zły numer - nic
 // plik, do którego edytor wstawia teraz nowe słupy (pokazuje go panel warstw); panel może poprosić o inny - edytor odbiera prośbę raz
 std::string const &catenary_scene_target();
 void catenary_scene_target( std::string const &File );
@@ -291,6 +292,10 @@ std::string catenary_scene_new_disconnector_name( std::string const &File );
 std::size_t catenary_anchor_size();
 catenary::anchor const *catenary_anchor_get( std::size_t Index );
 std::string catenary_anchor_file( std::size_t Index );
+// słup kotwienia na istniejącym słupie albo nodze bramki (2026-12-17): ok - jest (albo kotwienie ma własny słup), no_file - plik z "file"
+// nie jest w scenerii, missing - pliku nie brak, ale słupa albo bramki w nim nie ma
+enum class catenary_anchor_pole { ok, no_file, missing };
+catenary_anchor_pole catenary_anchor_pole_state( std::size_t Index );
 std::size_t catenary_anchor_parts( std::size_t Index );
 // wynik solvera ostatniego złożenia (b, s, ciężary, naciągi, uwagi); nullptr gdy usunięte
 catenary::tensioner_result const *catenary_anchor_result( std::size_t Index );

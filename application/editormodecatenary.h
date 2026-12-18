@@ -82,6 +82,14 @@ struct catenary_editor
 		std::optional<catenary::gantry> gantry_before; // none: the gantry was added
 		bool anchor{false}; // a change of an anchor
 		std::optional<catenary::anchor> anchor_before; // none: the anchor was added
+		// earthing sections, reinforcing feeders and LPNs, disconnectors, substations (the user 2026-12-18: they weren't taken back)
+		bool earthing{false};
+		std::optional<catenary::earthing> earthing_before; // none: it was added
+		bool disconnector{false};
+		std::optional<catenary::disconnector> disconnector_before;
+		bool substation{false};
+		std::optional<catenary::substation> substation_before;
+		int frame{-1}; // the frame of the interface the change was recorded in: a drag of a slider goes on as one change
 	};
 	struct catenary_tool
 	{
@@ -155,6 +163,8 @@ struct catenary_editor
 		int selected{-1};
 		// chains: the poles placed one after another are joined by spans
 		bool stagger_own{false}; // the stagger slider moved since the group / family was chosen: it counts, not the stagger of the catalogue
+		bool remarks_window{false}; // the remarks of all the chains in a window of their own (the user 2026-12-18)
+		std::size_t remark_next{0}; // the remark "next remark" flies to
 		bool checks{true}; // the remarks of Iet-107 and the spans over their limit in red (off: no checks, Jan 2026-10-30)
 		bool pole_insert{false}; // the Poles page: LMB by a track places a pole; off (default, the user 2026-11-30) - the poles are only selected and changed
 		bool chaining{true};
@@ -174,6 +184,10 @@ struct catenary_editor
 		bool anchor_pick_contact{false}; // ... the contact wires only (anchored apart from the messenger)
 		int anchor_move{-1}; // this anchor with a pole of its own goes onto the pole clicked next (one already standing)
 		int span_selected{-1}; // the span of the chain shown clicked in the view (from its pole k to k + 1 of the list)
+		// the numbers of the supports (BN-69/9317-75, the user 2026-12-17): 0 by the side of the line (right of the growing km odd, left
+		// even), 1 in order, 2 odd only, 3 even only, 4 by hand; gantries in order, in a pool of their own
+		int numbering{0};
+		bool numbers_shown{true}; // the numbers written by the poles in the view
 		int anchor_selected{-1}; // the anchor picked in the view: its chain is shown, the panel marks it, Del removes it
 		int disconnector_selected{-1}; // the disconnector picked on the Power page or in the view
 		// a new disconnector on the Power page (the user 2026-12-13: placing them had to be simpler): feeder (to the cable of a feeder)
@@ -203,6 +217,9 @@ struct catenary_editor
 		bool dismantled_hangers{true}; // the messenger only: the hangers on it
 		std::map<std::size_t, catenary_spot> spots; // where the suspensions are by the track, by their numbers
 		std::vector<catenary_change> undo;
+		std::vector<catenary_change> redo; // the changes taken back, to be done again (the newest at the back)
+		std::size_t undo_mark{0}; // the length of the undo after the last undo or redo: longer - a new change, the redo goes
+		std::map<int, std::string> history_names; // the names of the steps of the undo, by their group
 		int group{0};
 		// the undo group a control of the panel opened: its next changes join it only while nothing else came between
 		int slider_group{0};
@@ -254,10 +271,14 @@ struct catenary_editor
 		// the described catalogue (data/traction_catalog.txt): the group the user picks, the family and the card in it
 		// (empty / 0: chosen by the track, the stagger and the distance A)
 		std::string catalog_kind;
+		std::array<char, 64> catalog_find{}; // the words searched for in the catalogue (colleagues 2026-12-17: a card couldn't be found by its group)
 		std::string catalog_group;
 		std::string catalog_family;
 		int catalog_card{0};
 		double catalog_card_reach{-1000.0}; // A of the pole it was taken from
+		int gantry_page{1}; // of the gantries the last open: 1 the gantries, 4 the semi-gantries
+		// the page the element clicked is edited on, when another one is open: the panel offers it instead of a jump (the user 2026-12-18)
+		int page_hint{-1};
 		int page{0}; // the page of the catenary field of work: 0 poles, 1 gantries, 2 wires, 3 earthing, 4 semi-gantries, 5 anchors
 		int semi_mast{-1}; // the semi-gantry chosen on its page (in masts)
 		bool gantry_hanging{true}; // LMB by a track hangs a cantilever on the selected gantry; off - only the gantries are placed (Jan 2026-12-06)
@@ -281,6 +302,55 @@ struct catenary_editor
 			int card{0};
 		};
 		std::optional<pick_choice> pick_user;
+		// the next pole placed (the user 2026-12-16: the face A, the cards and the type of the pole of the last one placed stuck to
+		// the next one, changing them changed that one): while placing poles with a pole selected, the panel shows that pole and these
+		// are set apart, under "Next pole"; with none selected the panel is the next pole
+		struct next_pole
+		{
+			int pole{0};
+			float clearance{2.50f};
+			std::string kind;
+			std::string group;
+			std::string family;
+			int card{0};
+		};
+		std::optional<next_pole> next;
+		// what "Copy to:" copies from the selected pole (2026-12-16); the first five as it always was
+		struct copy_scope
+		{
+			bool pole{true};
+			bool face{true};
+			bool cards{true};
+			bool height{true};
+			bool insulators{true};
+			bool lift{false};
+			bool lean{false};
+			bool pole_skin{false};
+			bool foundation{false};
+		};
+		copy_scope copy;
+		bool next_apart{false}; // a pole was selected while placing: the panel shows it, not the next pole
+		// the panel takes the next pole / gives it its settings
+		void next_to_panel()
+		{
+			if (false == next.has_value())
+				return;
+			pole = next->pole;
+			clearance = next->clearance;
+			catalog_kind = next->kind;
+			catalog_group = next->group;
+			catalog_family = next->family;
+			catalog_card = next->card;
+		}
+		void panel_to_next()
+		{
+			next = next_pole{pole, clearance, catalog_kind, catalog_group, catalog_family, catalog_card};
+		}
+		// placing now goes by the next pole, not by the panel (the Poles page, placing poles, a pole selected)
+		bool next_used() const
+		{
+			return page == 0 && pole_insert && selected >= 0 && gantry_selected < 0 && anchor_cantilever < 0 && umbrella_from < 0 && next.has_value();
+		}
 		// the family and the card of the user again; in another group than he had, by the track and A
 		void pick_by_user()
 		{
@@ -421,6 +491,7 @@ struct catenary_editor
 		std::size_t pole{std::numeric_limits<std::size_t>::max()}; // the suspension it's about; max: the whole chain
 		std::string text;
 		bool error{false};
+		std::string rule; // the point of Iet-107 it comes from ("3.3.4.4"), empty: none named; a muted one isn't reported
 	};
 	struct chain_report
 	{
@@ -450,6 +521,9 @@ struct catenary_editor
 	void catenary_earthing_make();
 	void catenary_earthing_make_manual();
 	void render_catenary_chain_report(std::size_t const Chain);
+	void render_catenary_remarks_window();
+	void catenary_fly_to_remark(std::size_t Pole);
+	void catenary_next_remark();
 	// a pole of this type can't stand there: its group doesn't stand by switches and a switch is by it
 	bool catenary_switch_error(std::string const &Pole, glm::dvec3 const &Foot, TTrack const *Track) const;
 	bool catenary_switch_error(std::size_t const Index) const; // of a placed pole, remembered until it moves or changes type
@@ -462,7 +536,7 @@ struct catenary_editor
 	// the place stands by a switch: on one, or within kSwitchRange of a path of one
 	bool catenary_by_switch(glm::dvec3 const &Foot, TTrack const *Track) const;
 	static bool at_switch(catenary_spot const &Spot);
-	bool earthing_join(std::size_t Index, std::size_t Other) const;
+	bool earthing_join(std::size_t Index, std::size_t Other);
 	void render_earthing_join(std::size_t Index, catenary::earthing const &Earthing);
 	static double span_track_radius(catenary_spot const &A, catenary_spot const &B);
 	struct SwitchCache
@@ -490,7 +564,13 @@ struct catenary_editor
 	// the spot put into the suspension at Index (what the panel doesn't set stays), without an undo step
 	void catenary_apply_to(std::size_t Index, catenary_spot const &Spot);
 	void catenary_copy(std::vector<std::size_t> const &Targets);
+	// the cantilever of one pole composed again with what the scope of copying takes from Source (the panel of the selected pole)
+	bool catenary_copy_cantilever(std::size_t Index, panel_settings const &Source);
+	void render_catenary_copy_scope();
 	bool catenary_propose_toward(bool &Toward);
+	// the stagger the family chosen by hand sets (its cards are drawn only towards or only away from the pole); nothing: free
+	std::optional<bool> catenary_forced_toward() const;
+	std::string catenary_forced_toward_text() const;
 	void catenary_place(catenary_spot const &Spot);
 	// the second cantilever of an umbrella on the pole (or drop) of tool.umbrella_from, towards this track; false when it can't
 	// be put there (Spot.problem says why when Spot.card is 0)
@@ -554,7 +634,7 @@ struct catenary_editor
 	bool catenary_connection_to_line();
 	void render_catenary_connections_ui();
 	void render_catenary_dismantled_ui(std::size_t Index, catenary::suspension const &Data);
-	void render_disconnector_lead_sliders(std::size_t Index, catenary::disconnector const &Data) const;
+	void render_disconnector_lead_sliders(std::size_t Index, catenary::disconnector const &Data);
 	void render_disconnector_row(std::size_t Index, catenary::disconnector const &Data);
 	void render_new_disconnector();
 	void render_catenary_insulator_list();
@@ -598,8 +678,29 @@ struct catenary_editor
 	// the whole chain at once: its poles (those no other chain uses), its anchors and the chain itself, one step of the undo
 	void catenary_chain_delete_all(std::size_t Chain);
 	bool catenary_undo();
+	bool catenary_redo(); // false: nothing taken back to do again
+	void catenary_apply_change(catenary_change const &Change);
+	void catenary_after_history();
+	void catenary_forget_redo();
+	void catenary_record(catenary_change Change);
+	// the changes of earthing sections, disconnectors and substations, recorded for the undo
+	void earthing_change(std::size_t Index, catenary::earthing const &Data);
+	std::size_t earthing_add(std::string const &File, catenary::earthing const &Data);
+	void earthing_remove(std::size_t Index);
+	void disconnector_change(std::size_t Index, catenary::disconnector const &Data);
+	std::size_t disconnector_add(std::string const &File, catenary::disconnector const &Data);
+	void disconnector_remove(std::size_t Index);
+	void substation_change(std::size_t Index, catenary::substation const &Data);
+	std::size_t substation_add(std::string const &File, catenary::substation const &Data);
+	void substation_remove(std::size_t Index);
+	void render_catenary_history();
 	void render_catenary_ui();
 	bool render_catenary_catalog_ui();
+	bool render_catenary_pole_face(bool NewPole);
+	// while placing poles with a pole selected: the pole, the face and the cards of the next one apart from the selected one
+	void render_catenary_next_pole();
+	// the panel and the next pole placed: kept apart while a pole is selected (placing poles), the same while none is
+	void catenary_follow_next_pole();
 	void render_catenary_chain_ui();
 	// the network the PKP PLK papers have at the selected chain (else at the last pole), and the list of a line; true: a network taken
 	bool render_catenary_lines_ui();
@@ -609,6 +710,13 @@ struct catenary_editor
 	// the anchor of the chain at its start (Start) or end; catenary_anchor_size() when none
 	std::size_t catenary_anchor_of(catenary::chain const &Chain, std::string_view File, bool Start, bool Contact = false) const;
 	// anchors the start or the end of the chain: on a new pole past the last one, or (On >= 0) on that existing pole
+	void catenary_hang_toggle();
+	void catenary_suggest_page(int Page);
+	void render_catenary_page_hint();
+	void catenary_number_supports(bool Clear);
+	void render_catenary_numbers();
+	bool render_catenary_catalog_find();
+	void catenary_earthing_holder_spread(std::size_t Section, catenary::earthing_holder const &Holder, bool AllOfLine);
 	bool catenary_anchor_create(std::size_t Chain, bool Start, int On, bool Contact = false);
 	// removes the anchor at the start or the end of the chain (one undo step with the chain)
 	void catenary_anchor_delete(std::size_t Chain, bool Start, bool Contact = false);

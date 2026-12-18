@@ -229,6 +229,9 @@ enum class command : std::uint16_t
 	// the power lines
 	power_pole,
 	power_wire,
+	// added later, at the end: the numbers of the commands before it stay (self-test scripts)
+	catenary_hang,
+	catenary_next_remark,
 	count
 };
 
