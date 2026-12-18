@@ -162,8 +162,9 @@ glm::vec2 texel_occlusion(glm::vec4 const &Heights, glm::vec4 const &Occlusion, 
 }
 
 // the geometry of a section made (and its binary terrain loaded) as the walk of the scene makes it when the section is drawn first,
-// so what is gathered and signed is the scenery as it's drawn. the radii of the shapes are worked out before, from their vertices,
-// which go to the geometry bank (a radius asked for after that would be 0)
+// so what is gathered and signed is the scenery as it's drawn; the shapes which stream (world.streaming) are made at once if they
+// aren't yet. the radii of the shapes are worked out before, from their vertices, which go to the geometry bank (a radius asked for
+// after that would be 0)
 void ready_section(scene::basic_section *Section)
 {
 	if (false == Section->m_geometrycreated)
@@ -177,6 +178,7 @@ void ready_section(scene::basic_section *Section)
 		}
 	}
 	Section->create_geometry();
+	Section->MakeShapesNow();
 }
 
 // the reach of a shape for the tests against a tile: none known (0, the radius worked out too late) means the shape is tested
@@ -851,7 +853,7 @@ std::uint64_t sky_occlusion::signature(scene::basic_region *Region, glm::ivec2 c
 			if (false == overlaps(cell.area(), static_cast<double>(cell.area().radius)))
 				continue;
 			hash = hash_mix(hash, static_cast<std::uint64_t>(cell.m_shapesopaque.size()));
-			hash = hash_mix(hash, static_cast<std::uint64_t>(cell.m_instancesopaque.size()));
+			hash = hash_mix(hash, static_cast<std::uint64_t>(std::ranges::count_if(cell.m_instancesopaque, [](TAnimModel const *Instance) { return false == Instance->m_animal; })));
 			if (m_tunnels)
 			{
 				for (auto const *path : cell.m_paths)
@@ -885,6 +887,11 @@ std::uint64_t sky_occlusion::instances_signature(scene::basic_cell const &Cell)
 		std::uint64_t hash{0x1a57a2ce};
 		for (auto const *instance : Cell.m_instancesopaque)
 		{
+			if (instance->m_animal)
+			{
+				// it moves about and comes and goes: the sky stays as the scenery leaves it
+				continue;
+			}
 			hash = hash_mix(hash, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(instance)) ^ static_cast<std::uint64_t>(instance->visible() ? 1 : 0));
 			auto const location{instance->location()};
 			hash = hash_mix_double(hash, location.x);
@@ -986,7 +993,7 @@ void sky_occlusion::gather(scene::basic_region *Region, glm::ivec2 const &Tile, 
 				shape(entry);
 			for (auto *instance : cell.m_instancesopaque)
 			{
-				if ((instance == nullptr) || (false == instance->visible()) || (instance->pModel == nullptr))
+				if ((instance == nullptr) || instance->m_animal || (false == instance->visible()) || (instance->pModel == nullptr))
 					continue;
 				if (false == overlaps(instance->m_area, static_cast<double>(instance->radius())))
 					continue;

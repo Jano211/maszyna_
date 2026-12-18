@@ -230,7 +230,7 @@ void speckLayer(float gridSize, float density, float tcPix, float bugsPix, vec2 
     p = vec2(cos(ang) * p.x + sin(ang) * p.y, (-sin(ang) * p.x + cos(ang) * p.y) / el);
     // irregular outline: a few lobes
     float th  = atan(p.y, p.x);
-    float lob = 1.0 + 0.18 * sin(3.0 * th + RandF(seed) * 6.28) + 0.10 * sin(5.0 * th + RandF(seed) * 6.28);
+    float lob = 1.0 + 0.18 * sin(3.0 * th + RandF(seed) * 6.2831853) + 0.10 * sin(5.0 * th + RandF(seed) * 6.2831853);
     float d   = length(p) / lob;
     if (d >= 1.0)
         return;
@@ -389,7 +389,7 @@ void main()
     Tgl *= invmax;
     Bgl *= invmax;
 
-    vec4 tex_color = texture(diffuse, f_coord);
+    vec4 tex_color = surface_texture(diffuse, f_coord);
     // No discard on a (nearly) clear glass texture: clean glass between patches of faint dirt would
     // otherwise be "bald" - no bugs, no halo.
 

@@ -10,6 +10,7 @@ http://mozilla.org/MPL/2.0/.
 #include "stdafx.h"
 #include "application/application.h"
 #include "application/drivermode.h"
+#include "application/framebuffersize.h"
 #include "application/editormode.h"
 #include "application/scenarioloadermode.h"
 #include "launcher/launchermode.h"
@@ -25,6 +26,8 @@ http://mozilla.org/MPL/2.0/.
 #include "utilities/dictionary.h"
 #include "scene/sceneeditor.h"
 #include "scene/farterrain.h"
+#include "scene/grassclumps.h"
+#include "scene/grassground.h"
 #include "rendering/renderer.h"
 #include "rendering/geometrystreamer.h"
 #include "rendering/common/modelprefetch.h"
@@ -34,16 +37,18 @@ http://mozilla.org/MPL/2.0/.
 #include "world/SleeperWorker.h"
 #include "rendering/screenshot.h"
 #include "utilities/translation.h"
-#include "vehicle/Train.h"
 #include "utilities/Timer.h"
 #include "utilities/memorystats.h"
 #include "utilities/framepacer.h"
 #include "utilities/hardwareprobe.h"
-#include "utilities/dictionary.h"
 #include "version_info.h"
 #include "simulation/simulationtest.h"
 #include "simulation/simulationsnapshotworld.h"
 #include "utilities/physicslog.h"
+#include "utilities/crashdump.h"
+#include "utilities/sessionstate.h"
+#include "utilities/gpupolicy.h"
+#include "utilities/hardwareinfo.h"
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -52,16 +57,12 @@ http://mozilla.org/MPL/2.0/.
 #include <set>
 #include <string>
 #include <vector>
-#include "utilities/translation.h"
 #include "physics/vehicle.h"
 
 #if WITH_DISCORD_RPC
 #include "ref/discord-rpc/include/discord_rpc.h"
 #include <discord_rpc.h>
 #endif
-
-#include <chrono>
-#include "utilities/translation.h"
 
 #ifdef _WIN32
 #pragma comment(lib, "dsound.lib")
@@ -70,6 +71,10 @@ http://mozilla.org/MPL/2.0/.
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "version.lib")
 #include <timeapi.h>
+#endif
+
+#ifdef __APPLE__
+#include "application/macoswindow.h"
 #endif
 
 #ifdef __unix__
@@ -191,16 +196,26 @@ void focus_callback(GLFWwindow *window, int focus)
 	Application.on_focus_change(focus != 0);
 }
 
+// the close button of the window, Alt+F4: the mode may keep the window open to ask first
+void close_callback(GLFWwindow *window)
+{
+	if (Application.hold_quit())
+		glfwSetWindowShouldClose(window, GLFW_FALSE);
+}
+
 void cursor_enter_callback(GLFWwindow *window, int entered)
 {
-	if (scripted_input::driving())
+	if (scripted_input::HoldsMouse())
 		return;
 	ui_layer::cursor_enter_callback(entered);
 }
 
-void framebuffer_resize_callback(GLFWwindow *, int w, int h)
+void framebuffer_resize_callback(GLFWwindow *window, int, int)
 {
-	Global.fb_size = glm::ivec2(w, h);
+	int width{0};
+	int height{0};
+	GetFramebufferSize(window, &width, &height);
+	Global.fb_size = glm::ivec2(width, height);
 }
 
 void window_resize_callback(GLFWwindow *, int w, int h)
@@ -211,7 +226,7 @@ void window_resize_callback(GLFWwindow *, int w, int h)
 
 void cursor_pos_callback(GLFWwindow *window, double x, double y)
 {
-	if (scripted_input::driving())
+	if (scripted_input::HoldsMouse())
 		return;
 	ui_layer::cursor_pos_callback(x, y);
 	Global.cursor_pos = glm::ivec2(x, y);
@@ -220,14 +235,14 @@ void cursor_pos_callback(GLFWwindow *window, double x, double y)
 
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
 {
-	if (scripted_input::driving())
+	if (scripted_input::HoldsMouse())
 		return;
 	Application.on_mouse_button(button, action, mods);
 }
 
 void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 {
-	if (scripted_input::driving())
+	if (scripted_input::HoldsMouse())
 		return;
 	Application.on_scroll(xoffset, yoffset);
 }
@@ -290,6 +305,17 @@ void mark_gfx_start(bool const Starting)
 #endif
 }
 
+// the crash made on purpose for Moment, if armed; -crashtest fatal reports an error first, as a device lost is reported
+// before the crash it leads to
+void trigger_crash_test(crashdump::CrashTestMoment const Moment)
+{
+	if (crashdump::CrashTestReportsFirst(Moment))
+	{
+		crashdump::ReportFatal("crash_test", "crash test: an error reported before the crash");
+	}
+	crashdump::TriggerCrashTest(Moment);
+}
+
 // the question about the report of the last crash, asked before the renderer starts when that crash came while it started: the window
 // of the question is drawn by the renderer (run_crashgui()), so a crash in its start, which repeats at every start, would never let it
 // show. a box of the system asks instead, on Windows, where the reports are made
@@ -321,9 +347,10 @@ void ask_crash_report_before_gfx()
 
 // public:
 
-void eu07_application::queue_screenshot()
+void eu07_application::queue_screenshot(bool const withInterface)
 {
 	m_screenshot_queued = true;
+	screenshotInterface = withInterface;
 }
 
 int eu07_application::run_crashgui()
@@ -546,6 +573,29 @@ int eu07_application::init(int Argc, char *Argv[])
 	}
 	// fpslimit is known now
 	begin_timer_period();
+	// the crashes the simulator can't report itself go to eu07_wer.dll, unless crashdump.wer says no; not for a test run,
+	// which leaves nothing behind in the registry of whoever runs it
+	crashdump::EnableWerHelper(Global.crashdump_wer && (false == Global.test.enabled));
+	// the marker of the start, which the starter reads when the start doesn't get to the first frame: it offers the safe mode.
+	// a test run starts no marker, nobody is to recover it
+	if (false == Global.test.enabled)
+	{
+		crashdump::SessionInfo session;
+		session.folder = std::filesystem::current_path() / "crashdumps";
+		session.sessionId = crashdump::ReportUuid();
+		session.shortId = crashdump::ShortId();
+		session.gitSha = GIT_SHA;
+		session.renderer = Global.GfxRenderer;
+		auto const *launcherName{std::getenv("EU07_LAUNCHER")};
+		session.launcher = launcherName != nullptr ? launcherName : "";
+		auto const *safemode{std::getenv("EU07_SAFE_MODE")};
+		session.safeMode = (safemode != nullptr) && (std::string_view{safemode} == "1");
+		crashdump::BeginSession(session);
+		if (session.safeMode)
+			WriteLog("Started in the safe mode of the starter");
+	}
+	// a crash made on purpose at the start (-crashtest <kind> startup), the log already being written
+	trigger_crash_test(crashdump::CrashTestMoment::startup);
 
 	// the run's seed, settled once and kept in Globals: the engines come out of it.
 	// narrowed on purpose - mt19937 and seed_of() both work on 32 bits, and that is
@@ -666,6 +716,7 @@ int eu07_application::init(int Argc, char *Argv[])
 
 	if (!init_network())
 		return -1;
+	diagnostics.Open();
 
 	// glfw's errors are told to explain a failed start. once the simulator runs they would only repeat what the
 	// platform can't do (no setting of the cursor position on Wayland) or what a scenery asks for in vain (old key
@@ -694,8 +745,24 @@ double eu07_application::generate_sync()
 	return sync;
 }
 
+bool eu07_application::hold_quit()
+{
+	if (m_modestack.empty())
+		return false;
+	auto const top{m_modestack.top()};
+	if (m_modes[top] != nullptr && m_modes[top]->hold_quit())
+		return true;
+	// the editor left for the driving keeps what it changed in the scenery: it comes back over the driving to ask about it
+	if (top != driver || m_modes[driver] == nullptr || m_modes[editor] == nullptr || false == m_modes[editor]->hold_quit())
+		return false;
+	static_cast<driver_mode &>(*m_modes[driver]).push_editor();
+	return true;
+}
+
 void eu07_application::queue_quit(bool direct)
 {
+	if (hold_quit())
+		return;
 	if (direct || !m_modes[m_modestack.top()]->is_command_processor())
 	{
 		glfwSetWindowShouldClose(m_windows[0], GLFW_TRUE);
@@ -704,12 +771,6 @@ void eu07_application::queue_quit(bool direct)
 
 	command_relay relay;
 	relay.post(user_command::quitsimulation, 0.0, 0.0, GLFW_PRESS, 0);
-}
-
-bool eu07_application::is_server() const
-{
-
-	return m_network && m_network->servers;
 }
 
 bool eu07_application::is_client() const
@@ -887,18 +948,38 @@ int eu07_application::run()
 			// the spans of the power lines over the chunks just loaded hang as the air is now
 			simulation::PowerLines.Update();
 		}
+		else if (simulation::is_ready && (scene::ClassicGrassClumps::Wanted() || scene::ClassicGrassGround::Wanted()) && (GfxRenderer != nullptr))
+		{
+			// the clumps of grass of the classic scenery (gfx.grass.classic) and the grass of its ground (gfx.grass.ground), which
+			// the heightmap terrain hands over with its own
+			std::vector<gfx::grass_kind> kinds;
+			std::vector<gfx::grass_chunk> chunks;
+			if (scene::ClassicGrassClumps::Wanted())
+				scene::GrassClumps.Publish(Global.pCamera.Pos, scene::ClassicGrassClumps::Reach(), kinds, chunks);
+			if (scene::ClassicGrassGround::Wanted())
+				scene::GrassGround.Publish(Global.pCamera.Pos, scene::ClassicGrassClumps::Reach(), kinds, chunks);
+			GfxRenderer->Terrain_Grass(kinds, chunks);
+		}
 		// the tiles of the far terrain the walk of the scene asked for (gfx.terrain.far)
 		if (simulation::is_ready && scene::FarTerrain.Active())
 			scene::FarTerrain.Update();
 		Timer::subsystem.loop_terrain.stop();
 
 		// the geometry of the streamed scenery models (modelstreaming): asked for around the camera ahead of its drawing, handed to the
-		// banks it was read for, and let go of where it's unused. the textures read ahead (gfx.textures.streaming) go by their own setting
+		// banks it was read for, and let go of where it's unused. the textures read ahead (gfx.textures.streaming) go by their own setting.
+		// the shapes of the sections streamed (world.streaming) go the same way, asked for in a ring around the camera and along the route
+		// of the player's train ahead of it, and the geometry of their tracks and traction is made between frames, a millisecond a frame
 		{
 			auto const streamsgeometry{GfxRenderer->Streams_Geometry()};
+			auto const streamsshapes{scene::basic_section::StreamsShapes()};
 			if (simulation::is_ready && (streamsgeometry || GfxRenderer->Prefetches_Textures()))
 				gfx::model_prefetch::instance().update(Global.pCamera.Pos, false);
-			if (streamsgeometry)
+			if (simulation::is_ready && streamsshapes)
+			{
+				auto const route{simulation::Region->RouteAhead(simulation::Train != nullptr ? simulation::Train->Dynamic() : nullptr)};
+				simulation::Region->PrefetchShapes(Global.pCamera.Pos, route, std::chrono::milliseconds{1});
+			}
+			if (streamsgeometry || streamsshapes)
 				gfx::geometry_streamer::instance().update();
 		}
 
@@ -921,12 +1002,23 @@ int eu07_application::run()
 		if (m_modestack.empty())
 			break;
 
+		// the first frame of the simulation or of the editor is on the screen: the start went well
+		if (auto const shown{m_modestack.top()}; (shown == mode::driver) || (shown == mode::editor))
+		{
+			crashdump::MarkFirstFrame();
+			trigger_crash_test(crashdump::CrashTestMoment::afterLoad);
+		}
+
+		diagnostics.Pump();
 		m_modes[m_modestack.top()]->on_event_poll();
 
 		if (m_screenshot_queued)
 		{
 			m_screenshot_queued = false;
-			GfxRenderer->MakeScreenshot();
+			if (screenshotInterface)
+				GfxRenderer->MakeInterfaceScreenshot();
+			else
+				GfxRenderer->MakeScreenshot();
 		}
 
 		if (m_network)
@@ -943,21 +1035,6 @@ int eu07_application::run()
 			std::this_thread::sleep_until(*nextframe);
 		}
 	}
-	// Handled by application.exit
-	// Global.applicationQuitOrder = true;
-	// auto it = Global.threads.find("LogService");
-	// if (it != Global.threads.end())
-	// {
-	// 	if (it->second.joinable())
-	// 		it->second.join();
-	// }
-	//
-	// it = Global.threads.find("DiscordRPC");
-	// if (it != Global.threads.end())
-	// {
-	// 	if (it->second.joinable())
-	// 		it->second.join();
-	// }
 	return 0;
 }
 
@@ -973,23 +1050,10 @@ bool eu07_application::request(python_taskqueue::task_request const &Task)
 	return result;
 }
 
-// ensures the main thread holds the python gil and can safely execute python calls
-void eu07_application::acquire_python_lock()
-{
-
-	m_taskqueue.acquire_lock();
-}
-
-// frees the python gil and swaps out the main thread
-void eu07_application::release_python_lock()
-{
-
-	m_taskqueue.release_lock();
-}
-
 void eu07_application::exit()
 {
 	Global.applicationQuitOrder = true;
+	crashdump::SetPhase(crashdump::Phase::exit);
 	// each step of the closing in the log, to tell from it where a closing that hangs stops
 	auto const closing{std::chrono::steady_clock::now()};
 	auto const step = [closing](char const *What) {
@@ -997,6 +1061,12 @@ void eu07_application::exit()
 	};
 	// with debug.memorystats: what the run keeps in memory as it closes, the renderer's part with what it sent to the card
 	log_memory_report("as the program closes");
+	if (scene::basic_section::StreamsShapes())
+	{
+		// world.streaming: how often a section in view wasn't there yet, drawn by the far terrain (docs/world-streaming.md, S4)
+		auto const [frames, sections]{scene::basic_section::Waiting()};
+		WriteLog(std::format("Shape cache: sections in view not made yet in {} frames, {} sections in all (world.streaming)", frames, sections));
+	}
 	// the files found in another case, counted over the whole run: the vehicles, sounds and textures loaded after the scenery
 	// count as well as those loaded with it
 	LogFilesInAnotherCase();
@@ -1018,7 +1088,10 @@ void eu07_application::exit()
 	GfxRenderer->Shutdown();
 	m_network.reset();
 
-	//    SafeDelete( simulation::Train );
+	step("the screenshots being written");
+	// a screenshot is encoded on its own thread; the process must not end under it, or the file is left cut short
+	screenshot_manager::WaitForWriters();
+
 	step("the odometers");
 	simulation::Vehicles.save_odometers();
 	step("the scenery");
@@ -1038,8 +1111,8 @@ void eu07_application::exit()
 	glfwPollEvents(); // TODO: This fixes a segfault on Wayland when closing. Remove after updating glfw to 3.5.
 	glfwTerminate();
 
-	if (!Global.exec_on_exit.empty())
-		system(Global.exec_on_exit.c_str());
+	if (!Global.exec_on_exit.empty() && std::system(Global.exec_on_exit.c_str()) != 0)
+		WriteLog("The command run on exit returned an error: " + Global.exec_on_exit);
 
 	end_timer_period();
 	step("done");
@@ -1169,17 +1242,6 @@ void eu07_application::set_cursor_pos(double const Horizontal, double const Vert
 	glfwSetCursorPos(m_windows.front(), Horizontal, Vertical);
 }
 
-/*
-// provides keyboard mapping associated with specified control item
-std::string
-eu07_application::get_input_hint( user_command const Command ) const {
-
-    if( m_modestack.empty() ) { return ""; }
-
-    return m_modes[ m_modestack.top() ]->get_input_hint( Command );
-}
-*/
-
 void eu07_application::on_key(int const Key, int const Scancode, int const Action, int const Mods)
 {
 
@@ -1286,6 +1348,10 @@ GLFWwindow *eu07_application::window(int const Windowindex, bool visible, int wi
 	}
 
 	glfwWindowHint(GLFW_VISIBLE, visible);
+#ifdef __APPLE__
+	// the scale of the layer is the game's (gfx.retina no, a resolution of its own in full screen): glfw keeps off it
+	glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, macos::HasFramebufferScale() ? GLFW_FALSE : GLFW_TRUE);
+#endif
 
 	if (share_ctx && (m_gfxbackend != nullptr) && (false == m_gfxbackend->gl_context))
 	{
@@ -1502,12 +1568,15 @@ int eu07_application::init_settings(int Argc, char *Argv[])
 	Global.test.build_caches = false == testcommandline.build_caches.empty();
 	Global.test.keep_binary_terrain = testcommandline.keep_binary_terrain;
 	Global.test.reuse_segments = testcommandline.reuse_segments;
+	Global.test.world_source_only = testcommandline.world_source_only;
+	if (Global.test.build_caches)
+		Global.test.arguments.assign(Argv + 1, Argv + Argc);
 
 	// the simulation snapshots to load and to take (--load-snapshot, --snapshot-at)
 	auto const snapshotcommandline{simulation::snapshot::parse_command_line(arguments)};
 	if (false == snapshotcommandline.error.empty())
 	{
-		std::cerr << snapshotcommandline.error << std::endl;
+		std::cerr << snapshotcommandline.error << '\n';
 		simulation::test().conclude(simulation::test_result::error, snapshotcommandline.error);
 		return -1;
 	}
@@ -1595,7 +1664,7 @@ int eu07_application::init_settings(int Argc, char *Argv[])
 			// taken from the command line above, with its value
 			++i;
 		}
-		else if (token == "--test-no-assets" || token == "--keep-binary-terrain" || token == "--reuse-segments" || token == "--player-settings")
+		else if (token == "--test-no-assets" || token == "--keep-binary-terrain" || token == "--reuse-segments" || token == "--player-settings" || token == "--world-source-only")
 		{
 			// taken from the command line above, applied once the settings files are read
 		}
@@ -1612,6 +1681,21 @@ int eu07_application::init_settings(int Argc, char *Argv[])
 		{
 			// taken from the command line above, with their values
 			i += simulation::snapshot::option_value_count(token);
+		}
+		else if (token == "-crashtest")
+		{
+			// a crash made on purpose, to try the crash report on a build as people get it: -crashtest <kind> [startup|afterload]
+			auto const kind{(i + 1 < Argc) ? std::string_view{Argv[i + 1]} : std::string_view{}};
+			auto const moment{(i + 2 < Argc) ? std::string_view{Argv[i + 2]} : std::string_view{}};
+			auto const withmoment{crashdump::ParseCrashTest(kind, moment)};
+			auto const test{withmoment ? withmoment : crashdump::ParseCrashTest(kind, {})};
+			if (false == test.has_value())
+			{
+				std::cerr << "-crashtest takes av, cpp, abort, stack or fastfail, then startup or afterload" << std::endl;
+				return -1;
+			}
+			i += withmoment ? 2 : 1;
+			crashdump::ArmCrashTest(*test);
 		}
 		else if (token == "-ini")
 		{
@@ -1636,6 +1720,7 @@ int eu07_application::init_settings(int Argc, char *Argv[])
 			          << " [-edit [sceneryfilepath]]"
 			          << " [-seed number|word]"
 			          << " [-ini settingsfile]"
+			          << " [-crashtest av|cpp|abort|stack|fastfail [startup|afterload]]"
 			          << " [--test [--test-timeout seconds] [--test-wall-timeout seconds] [--test-no-assets]]"
 			          << " [--load-snapshot file [--load-snapshot-force]] [--snapshot-at seconds file]"
 			          << " [--build-caches scenariofile [--keep-binary-terrain] [--reuse-segments] (exit code 16: it wrote the .sbt, run it again)]" << std::endl;
@@ -1722,9 +1807,118 @@ int eu07_application::init_glfw()
 		}
 	}
 
+	crashdump::SetPhase(crashdump::Phase::gfxInit);
+	apply_gpu_policy();
 	select_gfx_backend();
 
 	return create_main_window();
+}
+
+namespace
+{
+
+// the card the renderer will most likely run on: of the adapters the system lists, the one with the most memory of its own
+hardware::gpu_adapter const *main_adapter()
+{
+	hardware::gpu_adapter const *best{nullptr};
+	for (auto const &adapter : hardware::adapters())
+	{
+		if (!adapter.software && ((best == nullptr) || (adapter.dedicated_video_memory > best->dedicated_video_memory)))
+		{
+			best = &adapter;
+		}
+	}
+	return best;
+}
+
+std::string running_system()
+{
+#ifdef _WIN32
+	auto const ntdll{::GetModuleHandleW(L"ntdll.dll")};
+	return (ntdll != nullptr) && (::GetProcAddress(ntdll, "wine_get_version") != nullptr) ? "wine" : "windows";
+#else
+	return "linux";
+#endif
+}
+
+#ifdef __APPLE__
+// the scale of the layers of the windows (macos::SetFramebufferScale()): the pixels of the screen for a point, or 1 with
+// gfx.retina no. in full screen the window takes the whole screen, and the resolution picked, in points as the size of the
+// screen is, is the size it is drawn at: the scale shrinks by it and the system scales the image up. glfw's own scale where it
+// comes to the backing scale of the screen
+void setFramebufferScale(GLFWmonitor *monitor, bool const fullScreen)
+{
+	if (monitor == nullptr)
+	{
+		// no display (a test runner without one): no screen to take the scale from
+		macos::SetFramebufferScale(1.f);
+		WriteLog("main window: 1 pixel for a point, no screen");
+		return;
+	}
+	float backing{1.f};
+	glfwGetMonitorContentScale(monitor, &backing, nullptr);
+	auto scale{Global.gfxRetina ? backing : 1.f};
+	auto own{false == Global.gfxRetina};
+	if (auto const *mode{glfwGetVideoMode(monitor)}; fullScreen && (mode != nullptr))
+	{
+		if ((Global.window_size.x > 0) && (Global.window_size.x < mode->width))
+		{
+			scale *= static_cast<float>(Global.window_size.x) / static_cast<float>(mode->width);
+			own = true;
+		}
+		Global.window_size = {mode->width, mode->height};
+	}
+	macos::SetFramebufferScale(own ? scale : 0.f);
+	WriteLog(std::format("main window: {} pixels for a point of the screen{}", scale, own ? "" : " (the screen's)"));
+}
+#endif
+
+} // namespace
+
+void eu07_application::apply_gpu_policy()
+{
+	if (false == Global.gpu_policy)
+	{
+		return;
+	}
+	std::vector<std::string> problems;
+	// the starter's copy, checked against its signature, and the one of the installation: the newer counts
+	auto const policy{gpupolicy::LoadNewest({"starter/gpupolicy.json", "gpupolicy.json"}, problems)};
+	for (auto const &problem : problems)
+	{
+		WriteLog("gpu policy: " + problem + ", not used");
+	}
+	if (!policy)
+	{
+		return;
+	}
+	crashreport_add_info("gpu_policy", std::to_string(policy->version));
+	auto const *adapter{main_adapter()};
+	if (adapter == nullptr)
+	{
+		WriteLog(std::format("gpu policy {}: no graphics adapter listed before the renderer starts, nothing checked", policy->version));
+		return;
+	}
+	gpupolicy::Gpu const gpu{adapter->vendor_id, adapter->device_id, crashdump::DriverVersionFromWindows(adapter->vendor_id, adapter->driver_version),
+	                         Global.GfxRenderer == "vulkan" ? "vulkan" : "opengl", running_system()};
+	auto const verdict{gpupolicy::Evaluate(*policy, gpu)};
+	for (auto const *rule : verdict.matched)
+	{
+		WriteLog(std::format("gpu policy {}: {}, driver {}: rule {} ({}){}{}{}{}", policy->version, adapter->description, gpu.driverVersion, rule->id,
+		                     gpupolicy::ActionName(rule->action), rule->note.empty() ? "" : ": ", rule->note, rule->link.empty() ? "" : " ", rule->link));
+	}
+	// the reports of this run say it ran on a card the project doesn't support, so they don't weigh as the simulator's own bugs
+	if (auto const *unsupported{gpupolicy::FirstOf(verdict, gpupolicy::Action::unsupported)}; unsupported != nullptr)
+	{
+		crashreport_add_info("gpu_unsupported", unsupported->id);
+	}
+	// moved to opengl, the run is on a renderer the project supports: not marked for that
+	if (auto const *opengl{gpupolicy::FirstOf(verdict, gpupolicy::Action::useOpenGl)}; (opengl != nullptr) && (Global.GfxRenderer == "vulkan"))
+	{
+		WriteLog("gfxrenderer vulkan: not used on this card (gpu policy rule " + opengl->id + "), using opengl");
+		crashreport_add_info("gfxrenderer_fallback", "gpu policy rule " + opengl->id);
+		Global.GfxRenderer = "default";
+	}
 }
 
 void eu07_application::select_gfx_backend()
@@ -1767,7 +1961,7 @@ void eu07_application::select_gfx_backend()
 	}
 	else if (Global.GfxRenderer == "null")
 	{
-		// draws nothing and loads no textures (test mode)
+		// draws nothing (test mode): reads the materials and what the texture files say of them, with no texture made
 		m_gfxbackend = factory->backend("null");
 	}
 
@@ -1811,7 +2005,14 @@ int eu07_application::create_main_window()
 	// test mode keeps its window hidden: glfw, the ui and the input still need one, but nothing is shown in it.
 	// so does a selftest of the editor run while the computer is in use for something else: never shown nor focused
 	bool const shown{false == Global.test.enabled && selftest_script("EU07_EDITOR_SELFTEST_HIDDEN") == nullptr};
-	auto *mainwindow = window(-1, shown, Global.window_size.x, Global.window_size.y, Global.bFullScreen && shown ? monitor : nullptr, true, false);
+	auto *fullscreenmonitor{Global.bFullScreen && shown ? monitor : nullptr};
+#ifdef __APPLE__
+	// the system's full screen rather than glfw's: a window on the monitor picked, which the system then takes whole
+	auto const systemfullscreen{fullscreenmonitor != nullptr};
+	fullscreenmonitor = nullptr;
+	setFramebufferScale(monitor, systemfullscreen);
+#endif
+	auto *mainwindow = window(-1, shown, Global.window_size.x, Global.window_size.y, fullscreenmonitor, true, false);
 
 	if (mainwindow == nullptr)
 	{
@@ -1829,10 +2030,21 @@ int eu07_application::create_main_window()
 		return -1;
 	}
 
+#ifdef __APPLE__
+	if (systemfullscreen)
+	{
+		int x{0};
+		int y{0};
+		glfwGetMonitorPos(monitor, &x, &y);
+		glfwSetWindowPos(mainwindow, x, y);
+		macos::EnterFullScreen(mainwindow);
+	}
+#endif
+
 	{
 		int width, height;
 
-		glfwGetFramebufferSize(mainwindow, &width, &height);
+		GetFramebufferSize(mainwindow, &width, &height);
 		framebuffer_resize_callback(mainwindow, width, height);
 
 		glfwGetWindowSize(mainwindow, &width, &height);
@@ -1878,6 +2090,7 @@ void eu07_application::init_callbacks()
 	glfwSetFramebufferSizeCallback(window, framebuffer_resize_callback);
 	glfwSetWindowFocusCallback(window, focus_callback);
 	glfwSetCursorEnterCallback(window, cursor_enter_callback);
+	glfwSetWindowCloseCallback(window, close_callback);
 	if (Global.test.enabled)
 	{
 		// a test takes no input: keys and clicks sent to its hidden window would change the run
@@ -2017,13 +2230,9 @@ bool eu07_application::init_network()
 		// we're simulation master
 		// TODO: sort out this timezone mess
 		std::time_t utc_now = std::time(nullptr);
-
-		std::tm const tm_local = local_tm(utc_now);
-		std::tm const tm_utc = utc_tm(utc_now);
-
-		int64_t offset = tm_local.tm_hour * 3600 + tm_local.tm_min * 60 + tm_local.tm_sec - (tm_utc.tm_hour * 3600 + tm_utc.tm_min * 60 + tm_utc.tm_sec);
-
-		Global.starting_timestamp = utc_now + offset;
+		// the local clock's reading, kept as if it were UTC (utc_tm() takes it apart); with the date of the local
+		// clock, which around midnight isn't the one of UTC
+		Global.starting_timestamp = utc_now + clock_offset(local_tm(utc_now), utc_tm(utc_now));
 		Global.ready_to_load = true;
 	}
 

@@ -50,7 +50,8 @@ bool opengl46_grass::init()
 	try
 	{
 		gl::shader const vertex("grass.vert");
-		gl::shader const fragment("grass.frag");
+		// gfx.grass.light: the blades lit as the pbr materials
+		gl::shader const fragment(Global.gfx_grass_light ? "grass_pbr.frag" : "grass.frag");
 		m_program = std::make_unique<gl::program>(std::vector<std::reference_wrapper<const gl::shader>>{vertex, fragment});
 	}
 	catch (gl::shader_exception const &e)
@@ -72,6 +73,10 @@ bool opengl46_grass::init()
 	m_uniforms.share = 18;
 	m_uniforms.dry = 19;
 	m_uniforms.season = 23;
+	m_uniforms.head = 24;
+	m_uniforms.headshape = 28;
+	m_uniforms.light = 32;
+	m_uniforms.lods = 36;
 	m_state = 1;
 	return true;
 }
@@ -177,7 +182,7 @@ std::size_t opengl46_grass::render(opengl_camera const &Camera, glm::mat4 const 
 	::glUniform4fv(m_uniforms.season, 1, glm::value_ptr(frame.season));
 	::glUniform4fv(m_uniforms.wind, 1, glm::value_ptr(frame.wind));
 
-	auto const &tiles{tile_draws()};
+	auto const &tileDraws{tile_draws()};
 	for (auto const &chunk : chunk_draws())
 	{
 		// the chunk is drawn relative to its corner, the heights as they are
@@ -189,15 +194,19 @@ std::size_t opengl46_grass::render(opengl_camera const &Camera, glm::mat4 const 
 		::glUniform4fv(m_uniforms.shape, 4, glm::value_ptr(chunk.shape[0]));
 		::glUniform4fv(m_uniforms.share, 1, glm::value_ptr(chunk.share));
 		::glUniform4fv(m_uniforms.dry, 4, glm::value_ptr(chunk.dry[0]));
+		::glUniform4fv(m_uniforms.head, 4, glm::value_ptr(chunk.head[0]));
+		::glUniform4fv(m_uniforms.headshape, 4, glm::value_ptr(chunk.headshape[0]));
+		::glUniform4fv(m_uniforms.light, 4, glm::value_ptr(chunk.light[0]));
+		::glUniform4fv(m_uniforms.lods, 4, glm::value_ptr(chunk.lods[0]));
 		auto const &textures{m_textures[chunk.id]};
-		GLuint const units[]{textures.heights, textures.density, textures.holes};
-		::glBindTextures(0, 3, units);
+		std::array<GLuint, 3> const units{textures.heights, textures.density, textures.holes};
+		::glBindTextures(0, 3, units.data());
 		for (auto i = chunk.first; i < chunk.first + chunk.count; ++i)
 		{
-			auto const &tile{tiles[i]};
+			auto const &tile{tileDraws[i]};
 			::glUniform4fv(m_uniforms.tile, 1, glm::value_ptr(tile.tile));
 			::glUniform4fv(m_uniforms.part, 1, glm::value_ptr(tile.part));
-			::glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, tile.segments * 2 + 1, tile.count);
+			::glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, tile.vertices, tile.count);
 		}
 	}
 

@@ -157,7 +157,8 @@ void minimap_tool::go_to(station &Station)
 		if (auto const *segment{track_ride_walk::segment(place)})
 		{
 			place.s = track_ride_walk::nearest_distance(*segment, stop.point);
-			glm::dvec3 point, forward;
+			glm::dvec3 point;
+			glm::dvec3 forward;
 			if (track_ride_walk::frame(place, point, forward))
 			{
 				on = point;
@@ -231,13 +232,12 @@ void minimap_tool::render_search()
 		// the field lets the keys go, they drive the ride from there; a click on the station goes on to its next stop
 		go_to(m_stations[shown.front()]);
 	}
-	if (ImGui::BeginChild("##stations", ImVec2(0.0f, (rows + 0.3f) * ImGui::GetTextLineHeightWithSpacing()), ImGuiChildFlags_Borders))
+	if (ImGui::BeginChild("##stations", ImVec2(0.0f, (static_cast<float>(rows) + 0.3f) * ImGui::GetTextLineHeightWithSpacing()), ImGuiChildFlags_Borders))
 	{
 		for (auto const index : shown)
 		{
 			auto &station{m_stations[index]};
-			auto const label{station.stops.size() > 1 ? format("%s  (%d)##%d", station.name.c_str(), static_cast<int>(station.stops.size()), index) : format("%s##%d", station.name.c_str(), index)};
-			if (ImGui::Selectable(label.c_str(), station.key == m_marked))
+			if (auto const label{station.stops.size() > 1 ? format("%s  (%d)##%d", station.name.c_str(), static_cast<int>(station.stops.size()), index) : format("%s##%d", station.name.c_str(), index)}; ImGui::Selectable(label.c_str(), station.key == m_marked))
 				go_to(station);
 			if (ImGui::IsItemHovered() && station.stops.size() > 1)
 				ImGui::SetTooltip("%s", STR_C("Click again for the next W4"));
@@ -277,7 +277,7 @@ void minimap_tool::render_map(float const Height)
 	// in the scenery x grows to the west and z to the north, so both are turned round
 	auto const turn{-1.0};
 	auto const to_world = [&](glm::vec2 const &Screen) { return glm::dvec2{m_centre.x + turn * (Screen.x - middle.x) * m_scale, m_centre.y + turn * (Screen.y - middle.y) * m_scale}; };
-	auto const to_screen = [&](glm::dvec2 const &World) { return ImVec2(static_cast<float>(middle.x + turn * (World.x - m_centre.x) / m_scale), static_cast<float>(middle.y + turn * (World.y - m_centre.y) / m_scale)); };
+	auto const to_screen = [this, &middle, &turn](glm::dvec2 const &World) { return ImVec2(static_cast<float>(middle.x + turn * (World.x - m_centre.x) / m_scale), static_cast<float>(middle.y + turn * (World.y - m_centre.y) / m_scale)); };
 	if (hovered && io.MouseWheel != 0.0f)
 	{
 		auto const under{to_world(mouse)};
@@ -494,8 +494,7 @@ editor_selftest_result minimap_tool::selftest(std::string const &Command, std::i
 		std::getline(Words >> std::ws, text);
 		gather_stations();
 		auto const wanted{timetable::station_key(utf8_to_win1250(text))};
-		auto const found{std::find_if(m_stations.begin(), m_stations.end(), [&](station const &Station) { return Station.key.find(wanted) != std::string::npos; })};
-		if (found == m_stations.end())
+		if (auto const found{std::ranges::find_if(m_stations, [&](station const &Station) { return Station.key.find(wanted) != std::string::npos; })}; found == m_stations.end())
 			WriteLog("SELFTEST station " + text + ": none");
 		else
 		{

@@ -259,6 +259,7 @@ void vulkan14_renderer::resume_rendering()
 	auto const shadows{draw.shadows};
 	auto const blending{draw.blending};
 	auto const cullface{draw.cullface};
+	auto const twosided{draw.twosided};
 	auto const glare{draw.glare};
 	auto const additive{draw.additive};
 	auto const depthmask_off{draw.depthmask_off};
@@ -269,6 +270,7 @@ void vulkan14_renderer::resume_rendering()
 	start_draws(*draw.targets, static_cast<int>(draw.extent.width), static_cast<int>(draw.extent.height), set, shadows);
 	draw.blending = blending;
 	draw.cullface = cullface;
+	draw.twosided = twosided;
 	draw.glare = glare;
 	draw.additive = additive;
 	draw.depthmask_off = depthmask_off;
@@ -371,8 +373,7 @@ vk14::scene_program *vulkan14_renderer::program_variant(vk14::scene_program &Pro
 		return (Program.*kind.slot).get();
 	}
 	Program.*kind.tried = true;
-	auto const scene{(Program.vertices == vk14::vertex_kind::scene) || ((false == Compact) && (Program.vertices == vk14::vertex_kind::scene_compact))};
-	if (Program.vertex_name.empty() || Program.fragment_name.empty() || (false == scene))
+	if (auto const scene{(Program.vertices == vk14::vertex_kind::scene) || ((false == Compact) && (Program.vertices == vk14::vertex_kind::scene_compact))}; Program.vertex_name.empty() || Program.fragment_name.empty() || (false == scene))
 	{
 		return nullptr;
 	}
@@ -438,7 +439,11 @@ bool vulkan14_renderer::draw_indirect(vk14::instance_cull const &Cull, command_s
 	}
 	// the prepass draws the triangles of the draws (draw_indirect_depth())
 	auto const triangles{(first.type == GL_TRIANGLES) || (first.type == GL_TRIANGLE_STRIP) || (first.type == GL_TRIANGLE_FAN)};
+	// the faces culled as the walk had them for the draws; the walk goes on with its own
+	auto const twosided{draw.twosided};
+	draw.twosided = first.twosided;
 	apply_draw_state(triangles);
+	draw.twosided = twosided;
 	// the blocks of the draws, one after another in the window of the blocks: the multi draw picks them by the number of the draw
 	std::uint32_t block{~0u};
 	if (Count == 1)
@@ -592,7 +597,7 @@ vulkan14_renderer::indirect_counts vulkan14_renderer::draw_indirect_depth(vk14::
 	auto const count{m_indirectdraws.size()};
 	auto const longest{static_cast<std::size_t>(scene.draws.window / scene.draws.stride)};
 	// whether the prepass of the class draws the draw, and with which diffuse texture (class 2)
-	auto const prepass_texture = [this](std::size_t const Index, int const Prepassclass, texture_handle &Texture) -> bool {
+	auto const prepass_texture = [this](std::size_t const Index, int const Prepassclass, texture_handle &Texture) {
 		auto const &entry{m_indirectdraws[Index]};
 		if ((entry.blending) || (entry.ubs.opacity < 0.f))
 		{
@@ -662,7 +667,8 @@ vulkan14_renderer::indirect_counts vulkan14_renderer::draw_indirect_depth(vk14::
 				// material doesn't matter to the depth
 				texture_handle othertexture;
 				while ((last < count) && (last - index < longest) && (m_indirectdraws[last].group == entry.group) && (m_indirectdraws[last].type == entry.type) &&
-				       (m_indirectcommands[last].indexed == m_indirectcommands[index].indexed) && (prepass_texture(last, prepassclass, othertexture)) && (othertexture == texture))
+				       (m_indirectdraws[last].twosided == entry.twosided) && (m_indirectcommands[last].indexed == m_indirectcommands[index].indexed) &&
+				       (prepass_texture(last, prepassclass, othertexture)) && (othertexture == texture))
 				{
 					++last;
 				}
@@ -714,7 +720,8 @@ vulkan14_renderer::indirect_counts vulkan14_renderer::draw_indirect_shadow(vk14:
 		{
 			// the draws which follow in the same bank and of the same primitive, with the same texture for the alpha test
 			while ((last < count) && (last - index < longest) && (m_indirectdraws[last].group == entry.group) && (m_indirectdraws[last].type == entry.type) &&
-			       (m_indirectcommands[last].indexed == m_indirectcommands[index].indexed) && (Indirect_Shadow_Texture(m_indirectdraws[last].material) == texture) &&
+			       (m_indirectdraws[last].twosided == entry.twosided) && (m_indirectcommands[last].indexed == m_indirectcommands[index].indexed) &&
+			       (Indirect_Shadow_Texture(m_indirectdraws[last].material) == texture) &&
 			       (own_shadow_program(m_indirectdraws[last].material) == own) && ((own == nullptr) || (m_indirectdraws[last].material == entry.material)))
 			{
 				++last;
@@ -930,7 +937,7 @@ void vulkan14_renderer::render_instances_indirect_pending()
 
 char const *vulkan14_renderer::shadow_fit_unavailable(viewport_config const &Viewport) const
 {
-	auto const shadowviews{std::count_if(m_viewports.begin(), m_viewports.end(), [](viewport_config const &View) { return View.shadow; })};
+	auto const shadowviews{std::ranges::count_if(m_viewports, [](viewport_config const &View) { return View.shadow; })};
 	return gfx::shadow_fit::unavailable(false == Global.gfx_skippipeline, Viewport.shadow, static_cast<std::size_t>(shadowviews));
 }
 
@@ -959,8 +966,7 @@ void vulkan14_renderer::measure_shadow_fit(std::size_t const Viewport)
 	auto &ctx{*m_context};
 	auto &scene{ctx.scene};
 	auto &cull{scene.cull};
-	auto const &vp{m_viewports[Viewport]};
-	if ((false == vp.main) || (false == Global.gfx_shadow_sdsm) || (shadow_fit_unavailable(vp) != nullptr) || (Viewport >= scene.targets.size()) || (false == bool(scene.targets[Viewport].depth)))
+	if (auto const &vp{m_viewports[Viewport]}; (false == vp.main) || (false == Global.gfx_shadow_sdsm) || (shadow_fit_unavailable(vp) != nullptr) || (Viewport >= scene.targets.size()) || (false == bool(scene.targets[Viewport].depth)))
 	{
 		return;
 	}

@@ -625,7 +625,7 @@ void main()
     float uvPerPx = max(length(duv1), length(duv2));
     vec3  Ngl     = normalize(f_normal);
 
-    vec4 tex_color = texture(diffuse, f_coord);
+    vec4 tex_color = surface_texture(diffuse, f_coord);
     float glassA   = tex_color.a * alpha_mult;
 
     float gridSize = ceil(param[2].x);
@@ -669,7 +669,7 @@ void main()
     {
         // down the glass in its UV, to the nearest quarter turn (a finer turn would break the rivulets at the seams where a curved
         // glass bends); none on a glass lying flat
-        float turn = round(atan(gravG.x, -gravG.y) / 1.5707963) * 1.5707963;
+        float turn = round(atan(gravG.x, -gravG.y) / 1.57079633) * 1.57079633;
         wsGravCos = round(cos(turn));
         wsGravSin = round(sin(turn));
     }

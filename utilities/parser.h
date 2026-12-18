@@ -11,6 +11,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include "utilities/parsertape.h"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <sstream>
@@ -20,6 +21,7 @@ http://mozilla.org/MPL/2.0/.
 #include <array>
 #include <charconv>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <type_traits>
 
@@ -40,6 +42,13 @@ struct include_substitute
 // asked at each include directive of the file: given the name of the file it includes and the text of the file from the directive
 // on, the text to read instead, or none
 using include_substitution = std::function<std::optional<include_substitute>(std::string const &File, std::string_view Text)>;
+// asked at each include directive of the file which opens a file: given the name of the file, relative to the folder of the file, and
+// the parameters of the include, a tape to replay in place of the file (the tape of that include recorded before), or none
+using include_tape = std::function<std::shared_ptr<parser_tape::reader>(std::string const &File, std::vector<std::string> const &Parameters)>;
+// asked at each include directive which opens a file, of the file and of the files it includes: given the name of the file and the
+// parameters of the include, a text to read in place of that of the file (opened all the same, so its groups, layers and the
+// instances of the editor are as they were), or none
+using include_rewrite = std::function<std::optional<std::string>(std::string const &File, std::vector<std::string> const &Parameters)>;
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 // cParser -- generic class for parsing text data, either from file or provided string
@@ -63,6 +72,14 @@ class cParser //: public std::stringstream
     // asks the substitution at each include directive of this file (not of the files it includes) whether to read another text in
     // place of the run of includes from there on
     void substituteIncludes( include_substitution Substitution ) { mSubstitution = std::move( Substitution ); }
+    // asks the hook at each include directive of this file (not of the files it includes) whether to replay a tape in place of the
+    // file it opens. a tape being recorded gets nothing of what such a tape gives, as if the include weren't there
+    void tapeIncludes( include_tape Tapes ) { mTapes = std::move( Tapes ); }
+    // asks the hook at each include directive of this file and of the files it includes whether to read another text in place of
+    // the file it opens (include_rewrite)
+    void rewriteIncludes( include_rewrite Rewrite ) { mRewrite = std::move( Rewrite ); }
+    // the token read last came from a tape the hook of tapeIncludes() gave
+    bool tapeIncluded() const { return mIncludeTape != nullptr; }
     // destructor:
     virtual ~cParser();
     // methods:
@@ -83,7 +100,7 @@ class cParser //: public std::stringstream
             readToken(out); };
     inline
     bool
-        expectToken( std::string const &Value ) {
+        expectToken( std::string_view const Value ) {
 		std::string out;
 		readToken(out);
             return out == Value; };
@@ -135,6 +152,14 @@ class cParser //: public std::stringstream
 	std::streamoff TokenEnd() const;
 	// true if the most recently read token came straight from a scenery file which isn't an *.inc node template
 	bool InLayerFile() const;
+	// the root template instance the most recently read token comes from, as the text is read (a tape replayed has none): an *.inc
+	// file included by a file which isn't one, numbered from 1 in the order this parser is first asked about them, with the name its
+	// include gave it. number 0 and no name outside any
+	struct TemplateInstance {
+		std::uint64_t number { 0 };
+		std::string_view file;
+	};
+	TemplateInstance RootTemplate();
 	// text which follows the most recently read token, for the readers which take entries of a known kind straight from
 	// the text instead of token by token. empty if the tokens can't be taken that way: some wait to be picked up, there
 	// are parameters of an include to put in them, or comment marks other than the standard ones are in use
@@ -152,7 +177,7 @@ class cParser //: public std::stringstream
 	void startRecording( parser_tape::writer &Tape );
 	// puts the file into the list of files of the tape being recorded, if one is: a file the scenery depends on without a token from
 	// it, as the terrain files of a terrain directive
-	void recordFile( std::string const &Name );
+	void recordFile( std::string const &Name ) const;
 	// moves past the next token equal to Endmark, reading the tokens up to it as getToken() does. a tape being recorded gets only that
 	// last token: for a span the loader passes over whatever it holds (the geometry the binary terrain file stands in for), so that
 	// its replay passes over it in one read
@@ -223,7 +248,7 @@ class cParser //: public std::stringstream
     void readToken(std::string& out, bool ToLower = true, const char *Break = "\n\r\t ;");
 	// what readToken() does without a tape
 	void readTokenSource(std::string &out, bool ToLower, const char *Break);
-	void recordToken(std::string const &Token);
+	void recordToken(std::string const &Token) const;
 	// Name() without a copy: the tape gets it for every token it records
 	std::string const &fullName() const;
 	void replayToken(std::string &out);
@@ -234,7 +259,7 @@ class cParser //: public std::stringstream
 	parser_tape::state const &replayState() const;
 	static std::vector<std::string> readParameters( cParser &Input );
     std::string readQuotes( char const Quote = '\"' );
-    void skipComment( std::string const &Endmark );
+    void skipComment( std::string_view const Endmark );
     bool findQuotes( std::string &String );
     bool trimComments( std::string &String );
     std::size_t count();
@@ -263,19 +288,26 @@ class cParser //: public std::stringstream
     bool mIncFile { false }; // the parser is processing an *.inc file
     bool mLayerFile { false }; // the parser is processing a file registered as scenery layer
     bool mInstanceFile { false }; // the parser is processing a template whose include is registered with the scenery layers
+    std::uint64_t templateNumber { 0 }; // the number RootTemplate() of the outermost parser gave the root template instance this one reads
+    std::uint64_t templatesNumbered { 0 }; // the root template instances RootTemplate() has numbered
     bool mRecordedInclude { false }; // the include which opened the file is on the tape being recorded, its end goes there too
     include_substitution mSubstitution; // asked at each include directive of the file, see substituteIncludes()
+    include_rewrite mRewrite; // asked at each include directive of the file and of the files it includes, see rewriteIncludes()
     std::streamoff mPosition { 0 }; // amount of bytes read from the stream so far
     std::streamoff mTokenBegin { 0 }; // location of the most recently read token
     std::streamoff mTokenEnd { 0 };
     std::streamoff mIncludeBegin { -1 }; // location of the include directive being processed, -1 if unknown
     bool mFirstToken { true }; // processing first token in the current file; helper used when checking for utf bom
-    typedef std::map<std::string, std::string> commentmap;
+    using commentmap = std::map<std::string, std::string, std::less<>>;
     commentmap mComments {
         commentmap::value_type( "/*", "*/" ),
         commentmap::value_type( "//", "\n" ) };
+    include_tape mTapes; // asked at each include directive of the file, see tapeIncludes()
+    std::shared_ptr<parser_tape::reader> mIncludeTape; // the tape the include parser replays, given by mTapes; outlives that parser
     std::shared_ptr<cParser> mIncludeParser; // child class to handle include directives.
     std::vector<std::string> parameters; // parameter list for included file.
+    std::string mPreviousFileActivity; // the file being parsed before this one, for the crash report (crashdump::Activity::file)
+    bool mFileActivitySet { false };
     token_queue tokens;
 	// the recording this outermost parser makes, and how deep in its own reads it is: only the reads made by its reader count
 	std::shared_ptr<parser_tape_recorder> m_recorder;
@@ -317,8 +349,7 @@ cParser::parseNumber( std::string_view const Token, Type_ &Output ) {
         if( digits == last ) { return false; }
         if( ( *digits < '0' || *digits > '9' ) && *digits != '.' ) { return false; }
         type value {};
-        auto const result { std::from_chars( first, last, value ) };
-        if( result.ec != std::errc() || result.ptr != last ) { return false; }
+        if( auto const result { std::from_chars( first, last, value ) }; result.ec != std::errc() || result.ptr != last ) { return false; }
         Output = value;
         return true;
     }

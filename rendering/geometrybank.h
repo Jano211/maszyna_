@@ -119,6 +119,9 @@ public:
     virtual auto name() const -> std::string const & = 0;
     // whether the loads fail till the data is set up anew (the file was replaced since): the bank isn't tried again. any thread
     virtual auto FailsForGood() const -> bool { return false; }
+    // whether the data counts against modelstreaming.budget: not the shapes of the sections (world.streaming), which the ring around the
+    // camera holds whatever the models take. any thread
+    virtual auto Budgeted() const -> bool { return true; }
 };
 
 // whether the data of a streamed bank is there
@@ -145,17 +148,14 @@ struct geometry_handle {
 // methods
     inline
     operator std::uint64_t() const {
-/*
-        return bank << 14 | chunk; }
-*/
         return ( std::uint64_t { bank } << 32 | chunk );
     }
 
 // members
 /*
     std::uint32_t
-        bank  : 18, // 250k banks
-        chunk : 14; // 16k chunks per bank
+        bank  : 18, (250k banks)
+        chunk : 14; (16k chunks per bank)
 */
     std::uint32_t bank;
     std::uint32_t chunk;
@@ -170,7 +170,7 @@ public:
 
 // destructor:
     virtual
-        ~geometry_bank() {}
+        ~geometry_bank() = default;
 
 // methods:
     // creates a new geometry chunk of specified type from supplied data. returns: handle to the chunk or NULL
@@ -250,8 +250,15 @@ public:
     auto ready( float const Priority = 0.f ) -> bool;
     // a streamed bank noted as used, and asked of the streamer without being drawn (the prefetch). any thread
     void touch( float const Priority );
+    // a bank what is drawn with needn't wait for (the shapes of a section, world.streaming), noted as used and asked for as ready() does.
+    // returns: whether its data is there, or its last load failed: what is drawn with it goes without it then, till a load gives it. any
+    // thread
+    auto settled( float const Priority ) -> bool;
     // the data of a streamed bank loaded now by the thread which asks, unless it's there; Pin keeps it for good
     void load_now( bool const Pin );
+    // the data of a streamed bank given by the thread which read it for the bank as it was made (the shapes of a section, world.streaming),
+    // unless the bank has its data. returns: whether it was taken
+    auto supply( bank_data &Data ) -> bool;
     // the streamer: a load begun for an absent bank. returns: false when the bank isn't absent
     auto begin_load( float const Priority ) -> bool;
     // the streamer: the data of a load begun at Epoch taken, unless the bank was let go of or loaded since. returns: whether it was taken
@@ -360,7 +367,6 @@ private:
     mutable std::mutex m_decodemutex;
     mutable std::mutex m_buildmutex; // see build_mutex()
 
-private:
 // methods:
     // create() subclass details
     virtual void create_( gfx::geometry_handle const &Geometry ) = 0;
@@ -380,7 +386,7 @@ private:
         return count; }
     // indirect_source() and draw_indirect() subclass details. by default the bank can't draw indirectly
     virtual auto indirect_source_( gfx::geometry_handle const & /*Geometry*/, gfx::indirect_source & /*Source*/ ) -> bool { return false; }
-    virtual void draw_indirect_( gfx::geometry_handle const & /*Geometry*/, std::intptr_t const /*Offset*/, unsigned int const /*Streams*/ ) {}
+    virtual void draw_indirect_( gfx::geometry_handle const & /*Geometry*/, std::intptr_t const /*Offset*/, unsigned int const /*Streams*/ ) { /* nothing to draw indirectly by default */ }
     virtual auto draw_indirect_multi_( gfx::geometry_handle const & /*Geometry*/, std::intptr_t const /*Offset*/, std::uint32_t const /*Count*/, std::uint32_t const /*Stride*/ ) -> bool { return false; }
     // draw_group() subclass details. by default the bank keeps its geometry to itself
     virtual auto draw_group_() const -> std::uint32_t { return 0; }
@@ -445,11 +451,16 @@ public:
     void pin( gfx::geometrybank_handle const &Bank );
     // a streamed bank noted as used and asked for ahead of its drawing (the prefetch); the lower the Priority, the sooner
     void touch( gfx::geometrybank_handle const &Bank, float const Priority );
+    // whether what is drawn with the bank needn't wait for it: a streamed one is noted as used, and asked for when its data isn't there
+    // (geometry_bank::settled())
+    auto settled( gfx::geometrybank_handle const &Bank, float const Priority ) -> bool;
+    // the data of a streamed bank given by the thread which read it (geometry_bank::supply()). returns: whether it was taken
+    auto supply( gfx::geometrybank_handle const &Bank, bank_data &Data ) -> bool;
     // whether the bank is streamed
     auto streamed( gfx::geometrybank_handle const &Bank ) const -> bool;
     template <typename Iterator_>
     void draw( Iterator_ First, Iterator_ Last, unsigned int const Streams = basic_streams ) {
-            while( First != Last ) { 
+            while( First != Last ) {
                 draw( *First, Streams );
                 ++First; } }
     // provides direct access to index data of specfied chunk

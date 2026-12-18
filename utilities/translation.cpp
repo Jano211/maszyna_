@@ -16,6 +16,7 @@ http://mozilla.org/MPL/2.0/.
 #include "utilities/Logs.h"
 #include "utilities/Globals.h"
 #include "physics/vehicle.h"
+#include <format>
 
 void locale::init()
 {
@@ -31,11 +32,10 @@ void locale::init()
 	while (parse_translation(stream));
 
 	// texts of the scenery editor, kept apart from the translation of the simulator
-	std::fstream editor("lang/editor_" + Global.asLang + ".po", std::ios_base::in | std::ios_base::binary);
-	if (editor.is_open())
+	if (std::fstream editor("lang/editor_" + Global.asLang + ".po", std::ios_base::in | std::ios_base::binary); editor.is_open())
 		while (parse_translation(editor));
 
-	WriteLog("translation: " + std::to_string(lang_mapping.size()) + " strings and " + std::to_string(plural_mapping.size()) + " plural strings loaded");
+	WriteLog(std::format("translation: {} strings and {} plural strings loaded", lang_mapping.size(), plural_mapping.size()));
 }
 
 const std::string& locale::lookup_s(const std::string &msg, bool constant)
@@ -46,8 +46,7 @@ const std::string& locale::lookup_s(const std::string &msg, bool constant)
 			return *(const std::string *)it->second;
 	}
 
-	auto it = lang_mapping.find(msg);
-	if (it != lang_mapping.end()) {
+	if (auto it = lang_mapping.find(msg); it != lang_mapping.end()) {
 		if (constant)
 			pointer_cache.emplace(&msg, &it->second);
 		return it->second;
@@ -66,8 +65,7 @@ const char* locale::lookup_c(const char *msg, bool constant)
 			return (const char*)it->second;
 	}
 
-	auto it = lang_mapping.find(std::string(msg));
-	if (it != lang_mapping.end()) {
+	if (auto it = lang_mapping.find(std::string(msg)); it != lang_mapping.end()) {
 		if (constant)
 			pointer_cache.emplace(msg, it->second.c_str());
 		return it->second.c_str();
@@ -91,7 +89,9 @@ const char* locale::lookup_n(const char *singular, const char *plural, long long
 
 	auto const &forms = *cached->second;
 	auto const form = std::min(plural_form(n), forms.size() - 1);
-	return forms[form].empty() ? (n == 1 ? singular : plural) : forms[form].c_str();
+	if (forms[form].empty())
+		return n == 1 ? singular : plural;
+	return forms[form].c_str();
 }
 
 std::string locale::translated_texts() const
@@ -130,13 +130,13 @@ bool locale::parse_translation(std::istream &stream)
 
 	auto const commit = [&]() {
 		if (!msgid.empty() && !forms.empty())
-			plural_mapping.emplace(msgid, std::move(forms));
+			plural_mapping.try_emplace(msgid, std::move(forms));
 		else if (!msgid.empty() && !msgstr.empty()) {
 			// TODO: context support is incomplete
 			if (!msgctxt.empty())
-				lang_mapping.emplace(msgctxt + "\x1d" + msgid, msgstr);
+				lang_mapping.try_emplace(msgctxt + "\x1d" + msgid, msgstr);
 			else
-				lang_mapping.emplace(msgid, msgstr);
+				lang_mapping.try_emplace(msgid, msgstr);
 		}
 	};
 
@@ -210,8 +210,8 @@ std::string locale::parse_c_literal(const std::string &str)
 			else if (c == '"')
 				out += '"';
 			else if (c == 'x') {
-				char n1 = stream.get() - 48;
-				char n2 = stream.get() - 48;
+				char n1 = static_cast<char>(stream.get() - 48);
+				char n2 = static_cast<char>(stream.get() - 48);
 				if (n1 > 9)
 					n1 -= 7;
 				if (n1 > 16)
@@ -235,7 +235,7 @@ std::string locale::label_cab_control(std::string const &Label)
 {
     if( Label.empty() ) { return ""; }
 
-	static std::unordered_map<std::string, std::string> cabcontrols_labels = {
+	static std::unordered_map<std::string, std::string, string_hash, std::equal_to<>> cabcontrols_labels = {
 	    { "mainctrl:", STRN("master controller") },
 	    { "jointctrl:", STRN("master controller") },
 	    { "scndctrl:", STRN("second controller") },
@@ -271,6 +271,11 @@ std::string locale::label_cab_control(std::string const &Label)
 	    { "brakeopmode_sw", STRN("brake operation mode") },
 	    { "maxcurrent_sw:", STRN("motor overload relay threshold") },
 	    { "emergencymotors_sw:", STRN("running on part of the motors") },
+	    { "emergencyexcitation_sw:", STRN("emergency excitation") },
+	    { "coolingauto_sw:", STRN("automatic control of the radiators") },
+	    { "watershutters_sw:", STRN("water radiator shutters") },
+	    { "oilshutters_sw:", STRN("oil radiator shutters") },
+	    { "radiatorfan_sw:", STRN("radiator fan") },
 	    { "waterpump_sw:", STRN("water pump") },
 	    { "waterpumpbreaker_sw:", STRN("water pump breaker") },
 	    { "waterheater_sw:", STRN("water heater") },
@@ -445,20 +450,21 @@ std::string locale::label_cab_control(std::string const &Label)
 
 const std::string& locale::coupling_name(int c)
 {
+	using enum Coupling;
 	static std::unordered_map<Coupling, std::string> coupling_names =
 	{
-	    { Coupling::none, STRN("faux") },
-	    { Coupling::coupler, STRN("coupler") },
-	    { Coupling::brakeHose, STRN("brake hose") },
-	    { Coupling::control, STRN("control") },
-	    { Coupling::highVoltage, STRN("high voltage") },
-	    { Coupling::gangway, STRN("gangway") },
-	    { Coupling::mainHose, STRN("main hose") },
-	    { Coupling::heating, STRN("heating") },
-	    { Coupling::permanent, STRN("permanent") },
-        { Coupling::power24v, STRN("power 24V") },
-        { Coupling::power110v, STRN("power 110V") },
-        { Coupling::power3x400v, STRN("power 3x400V") },
+	    { none, STRN("faux") },
+	    { coupler, STRN("coupler") },
+	    { brakeHose, STRN("brake hose") },
+	    { control, STRN("control") },
+	    { highVoltage, STRN("high voltage") },
+	    { gangway, STRN("gangway") },
+	    { mainHose, STRN("main hose") },
+	    { heating, STRN("heating") },
+	    { permanent, STRN("permanent") },
+        { power24v, STRN("power 24V") },
+        { power110v, STRN("power 110V") },
+        { power3x400v, STRN("power 3x400V") },
 	};
 
 	static std::string unknown(STRN("unknown"));

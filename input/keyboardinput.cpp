@@ -8,7 +8,11 @@ http://mozilla.org/MPL/2.0/.
 */
 
 #include "stdafx.h"
+#include "utilities/stringhash.h"
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <system_error>
 #include "input/keyboardinput.h"
 #include "input/movementaxis.h"
 #include "utilities/Globals.h"
@@ -122,23 +126,30 @@ std::unordered_map<int, std::string> keyboard_input::keytonamemap =
 };
 namespace fs = std::filesystem;
 
+namespace {
+
+// the file of the user's profile, or the one of the game folder when the profile has none
+std::string bindingsPath() {
+
+    if( auto const iniPath { user_config_path( "eu07_input-keyboard.ini" ) }; !iniPath.empty() && fs::exists( iniPath ) ) {
+        return iniPath.string();
+    }
+    return "eu07_input-keyboard.ini";
+}
+
+} // namespace
+
 bool
 keyboard_input::recall_bindings() {
 
-    fs::path iniPath = user_config_path("eu07_input-keyboard.ini");
-	std::string path = "";
+    return recall_bindings( bindingsPath() );
+}
 
-	if (!iniPath.empty() && fs::exists(iniPath))
-	{
-		// Plik istnieje w AppData / ~/.config
-		path = iniPath.string().c_str();
-	}
-	else
-	{
-		// Fallback � plik w folderze symulatora
-		path = "eu07_input-keyboard.ini";
-	}
-	cParser bindingparser(path, cParser::buffer_FILE);
+bool
+keyboard_input::recall_bindings( std::string_view const path ) {
+
+	bindingsFile = path; // the bindings are saved where they were read from, so that the changes are read back
+	cParser bindingparser(bindingsFile, cParser::buffer_FILE);
 
 	bindingparser.skipComments = false;
     if( false == bindingparser.ok() ) {
@@ -146,7 +157,7 @@ keyboard_input::recall_bindings() {
     }
 
     // build helper translation tables
-    std::unordered_map<std::string, user_command> nametocommandmap;
+    std::unordered_map<std::string, user_command, string_hash, std::equal_to<>> nametocommandmap;
     std::size_t commandid = 0;
     for( auto const &description : simulation::Commands_descriptions ) {
         nametocommandmap.try_emplace(
@@ -154,7 +165,7 @@ keyboard_input::recall_bindings() {
             static_cast<user_command>( commandid ) );
         ++commandid;
     }
-	std::unordered_map<std::string, int> nametokeymap;
+	std::unordered_map<std::string, int, string_hash, std::equal_to<>> nametokeymap;
 
 	for (const std::pair<int, std::string> &key : keytonamemap) {
 		nametokeymap.try_emplace(key.second, key.first);
@@ -252,8 +263,9 @@ void keyboard_input::yield_default( user_command const Command ) {
 
 void keyboard_input::dump_bindings() const
 {
-	std::fstream stream("eu07_input-keyboard.ini",
-	             std::ios_base::binary | std::ios_base::trunc | std::ios_base::out);
+	// written beside the file and moved over it, so that a failed write leaves the old bindings in place
+	auto const temporaryFile { bindingsFile + ".tmp" };
+	std::ofstream stream(temporaryFile, std::ios_base::binary | std::ios_base::trunc);
 
 	if (!stream.is_open()) {
 		ErrorLog("failed to save keyboard config");
@@ -275,9 +287,19 @@ void keyboard_input::dump_bindings() const
 			stream << "none";
 		}
 
-        std::string description = std::get<std::string>(binding.second);
-        if (description.size() > 0)
-            stream << " // " << description << "\r\n";
+        if (std::string description = std::get<std::string>(binding.second); description.size() > 0)
+            stream << " // " << description;
+        stream << "\r\n";
+	}
+
+	stream.close();
+	std::error_code error;
+	if (!stream.fail()) {
+		fs::rename(temporaryFile, bindingsFile, error);
+	}
+	if (stream.fail() || error) {
+		ErrorLog("failed to save keyboard config");
+		fs::remove(temporaryFile, error);
 	}
 }
 

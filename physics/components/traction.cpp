@@ -571,8 +571,8 @@ double physics::Vehicle::TractionForce(double dt)
 	auto const revolutions{UpdateEngineRevolutions(dt, dtrans, dmoment)};
 
 	eAngleValue += enrot * dt;
-	if (eAngleValue > M_PI * 2.0)
-		eAngleValue = std::fmod(eAngleValue, M_PI * 2.0);
+	if (eAngleValue > std::numbers::pi * 2.0)
+		eAngleValue = std::fmod(eAngleValue, std::numbers::pi * 2.0);
 	// hunter-091012: przeniesione z if DirActive<>0 (zeby po zejsciu z kierunku dalej spadala predkosc wentylatorow)
 	// wentylatory rozruchowe
 	// TBD, TODO: move this to update, it doesn't exactly have much to do with traction
@@ -808,6 +808,12 @@ void physics::Vehicle::ShuntFieldRelaysCheck(double const tmpV, double const Pos
 	}
 	case 1:
 	{
+		if (shuntResistanceRelay.Enabled())
+		{
+			// with ShuntResistanceOn the relays of type 4: an older build, without it, shunts by the speed
+			shuntFieldRelaysType4(dt);
+			break;
+		}
 		if (shuntRelay.config.currentBlock > 0.0)
 		{
 			// with the current relay of ShuntCurrentBlock the relays of type 3: an older build, without it, shunts by the speed
@@ -836,6 +842,15 @@ void physics::Vehicle::ShuntFieldRelaysCheck(double const tmpV, double const Pos
 		if (shuntRelay.config.currentBlock > 0.0)
 		{
 			ShuntFieldRelaysType3(tmpV, dt);
+		}
+		break;
+	}
+	case 4:
+	{
+		// without ShuntResistanceOn none, as before the relays of type 4
+		if (shuntResistanceRelay.Enabled())
+		{
+			shuntFieldRelaysType4(dt);
 		}
 		break;
 	}
@@ -1289,8 +1304,6 @@ void physics::Vehicle::InductionMotorDrive(double dt)
 	inductionMotor.state.slipShare = inductionMotor.state.force / inductionMotor.state.absoluteMaxForce;
 	inductionMotor.state.slipFrequency = inductionMotor.state.slipShare * inductionMotor.motor.maxSlipFrequency;
 	inductionMotor.state.supplyFrequency = DirAbsolute * enrot * inductionMotor.motor.polePairs + inductionMotor.state.slipFrequency; // do przemyslenia dzialanie pp z tmpV
-	//         inductionMotor.state.voltage:=std::max(inductionMotor.state.linkVoltage,std::min(inductionMotor.converter.voltsPerHertz*inductionMotor.state.supplyFrequency,inductionMotor.state.linkVoltage));
-	//         inductionMotor.state.flux:=inductionMotor.state.voltage/(inductionMotor.state.supplyFrequency*inductionMotor.motor.voltsPerHertz);
 	if (abs(inductionMotor.state.supplyFrequency) <= inductionMotor.state.criticalFrequency)
 		inductionMotor.state.flux = f_cfu / inductionMotor.motor.voltsPerHertz;
 	else
@@ -1524,7 +1537,7 @@ double physics::Vehicle::v2n(void)
 	double n;
 	double deltan = 0;
 
-	n = travelSpeed / (M_PI * wheelDiameter); // predkosc obrotowa wynikajaca z liniowej [obr/s]
+	n = travelSpeed / (std::numbers::pi * wheelDiameter); // predkosc obrotowa wynikajaca z liniowej [obr/s]
 	deltan = n - nrotValue; //"pochodna" prędkości obrotowej
 	// the slip is not cleared here, that happens elsewhere
 	if (slippingWheels) // nie ma zwiazku z predkoscia liniowa V
@@ -1630,13 +1643,14 @@ void physics::Vehicle::CompleteDieselElectricDefinition()
 		}
 		if (auto const taken{motorDisconnector.Complete(nPoweredAxles, normal, MainCtrlPosNo)}; taken > 0)
 		{
-			WriteLog("WWListEmergency: " + std::to_string(taken) + " rows missing up to position " + std::to_string(MainCtrlPosNo) + ", taken from WWList");
+			WriteLog(std::format("WWListEmergency: {} rows missing up to position {}, taken from WWList", taken, MainCtrlPosNo));
 		}
 	}
 	if (shuntRelay.config.currentBlock > 0.0 && shuntRelay.config.currentRelease <= 0.0)
 	{
 		WriteLog("ShuntCurrentBlock without ShuntCurrentRelease: the current relay of the shunting drops out only at no current");
 	}
+	completeSelectiveDefinition();
 }
 
 int physics::Vehicle::GeneratorPosition() const

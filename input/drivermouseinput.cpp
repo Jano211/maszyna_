@@ -9,10 +9,12 @@ http://mozilla.org/MPL/2.0/.
 
 #include "stdafx.h"
 #include "input/drivermouseinput.h"
+#ifdef __APPLE__
+#include "input/scrollstep.h"
+#endif
 
 #include "utilities/Globals.h"
 #include "application/application.h"
-#include "utilities/Globals.h"
 #include "utilities/Timer.h"
 #include "simulation/simulation.h"
 #include "vehicle/Train.h"
@@ -33,6 +35,7 @@ mouse_slider::bind( user_command const &Command ) {
     m_command = Command;
     m_universal.reset();
     m_universaldrag.reset();
+    knorrBrakeDetent.reset();
 
     auto const *train { simulation::Train };
     physics::Vehicle const *vehicle { nullptr };
@@ -103,6 +106,9 @@ mouse_slider::bind( user_command const &Command ) {
         case user_command::independentbrakeset: {
             m_valuerange = 1.0;
             m_value = vehicle->brakes.IndependentPosition();
+            if (vehicle->brakes.config.independentValveType == TBrakeHandle::Knorr) {
+                knorrBrakeDetent.emplace(m_value);
+            }
             m_analogue = true;
             m_invertrange = true;
             break;
@@ -151,6 +157,7 @@ mouse_slider::release() {
     m_command = user_command::none;
     m_universal.reset();
     m_universaldrag.reset();
+    knorrBrakeDetent.reset();
     Application.set_cursor_pos( m_cursorposition.x, m_cursorposition.y );
     Application.set_cursor( GLFW_CURSOR_NORMAL );
 }
@@ -177,6 +184,9 @@ mouse_slider::on_move( double const Mousex, double const Mousey ) {
     m_value = m_analogue ? (controledge - mousey) / controlsize : std::floor((controledge - mousey) / stepsize);
     if( m_invertrange ) {
         m_value = ( m_analogue ? 1.0 : m_valuerange ) - m_value; }
+    if (knorrBrakeDetent) {
+        m_value = knorrBrakeDetent->Move(m_value);
+    }
     return true;
 }
 
@@ -312,16 +322,26 @@ drivermouse_input::move( double Mousex, double Mousey ) {
 void
 drivermouse_input::scroll( double const /*Xoffset*/, double const Yoffset ) {
 
+#ifdef __APPLE__
+    // a trackpad scrolls by many small steps (GLFW gives a tenth of its precise deltas, ref/glfw/src/cocoa_window.m): one
+    // command per whole notch of them, 0 until then
+    auto const step { input::ScrollStep( scrollGathered, Yoffset, Global.ctrlState ) };
+#else
+    auto const step { Yoffset > 0.0 ? 1 : -1 };
+#endif
     if( Global.ctrlState ) {
         // ctrl + scroll wheel adjusts fov
 		Global.FieldOfView = std::clamp( static_cast<float>( Global.FieldOfView - Yoffset * 20.0 / Timer::subsystem.mainloop_total.average() ), 15.0f, 75.0f );
     }
     else {
+        if( step == 0 ) {
+            return;
+        }
         // scroll adjusts master controller
         // TODO: allow configurable scroll commands
         auto command {
             adjust_command(
-                Yoffset > 0.0 ?
+                step > 0 ?
                     m_wheelbindings.up :
                     m_wheelbindings.down ) };
 
@@ -533,7 +553,10 @@ drivermouse_input::poll() {
 user_command
 drivermouse_input::command() const {
 
-    return m_slider.command() != user_command::none ? m_slider.command() : m_mousecommandleft != user_command::none ? m_mousecommandleft : m_mousecommandright;
+    if( m_slider.command() != user_command::none ) {
+        return m_slider.command();
+    }
+    return m_mousecommandleft != user_command::none ? m_mousecommandleft : m_mousecommandright;
 }
 
 // returns pair of bindings associated with specified cab control
@@ -623,6 +646,21 @@ drivermouse_input::default_bindings() {
             none } },
         { "emergencymotors_sw:", {
             emergencymotorstoggle,
+            none } },
+        { "emergencyexcitation_sw:", {
+            emergencyexcitationtoggle,
+            none } },
+        { "coolingauto_sw:", {
+            coolingautomatictoggle,
+            none } },
+        { "watershutters_sw:", {
+            watershutterstoggle,
+            none } },
+        { "oilshutters_sw:", {
+            oilshutterstoggle,
+            none } },
+        { "radiatorfan_sw:", {
+            radiatorfantoggle,
             none } },
         { "autorelay_sw:", {
             notchingrelaytoggle,
@@ -1290,10 +1328,11 @@ drivermouse_input::adjust_command( user_command Command ) const {
 
 std::optional<int>
 drivermouse_input::universal_index( user_command const Command ) {
+    using enum user_command;
 
-    auto const index { static_cast<int>( Command ) - static_cast<int>( user_command::generictoggle0 ) };
+    auto const index { static_cast<int>( Command ) - static_cast<int>( generictoggle0 ) };
     if( index < 0
-     || index > static_cast<int>( user_command::generictoggle29 ) - static_cast<int>( user_command::generictoggle0 ) ) {
+     || index > static_cast<int>( generictoggle29 ) - static_cast<int>( generictoggle0 ) ) {
         return std::nullopt;
     }
     return index;

@@ -10,6 +10,7 @@ http://mozilla.org/MPL/2.0/.
 #include "stdafx.h"
 #include "application/editormoderide.h"
 #include "application/editoruilayer.h"
+#include "editor/editorCommands.hpp"
 #include "editor/editorFormat.hpp"
 #include "editor/editorKilometrage.hpp"
 #include "simulation/simulation.h"
@@ -19,6 +20,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/Segment.h"
 #include "world/Track.h"
 #include "imgui/imgui.h"
+#include <array>
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
@@ -141,7 +143,7 @@ int switch_path(TTrack const &Switch, int const Choice)
 	if (Switch.eType != tt_Switch || Switch.SwitchExtension == nullptr)
 		return -1;
 	// how much each path turns away from the way in at the blades
-	double turn[2]{0.0, 0.0};
+	std::array<double, 2> turn{0.0, 0.0};
 	for (int path = 0; path < 2; ++path)
 	{
 		auto const *segment{Switch.path_segment(path)};
@@ -172,8 +174,7 @@ halt walk(place &Place, double const Distance, int const Choice, int &Flips, boo
 	for (int joint = 0; joint < 10000; ++joint)
 	{
 		auto const length{segment(Place)->GetLength()};
-		auto const target{Place.s + direction * left};
-		if (target >= 0.0 && target <= length)
+		if (auto const target{Place.s + direction * left}; target >= 0.0 && target <= length)
 		{
 			Place.s = target;
 			return halt::none;
@@ -270,9 +271,11 @@ char const *turn_name(TTrack const &Switch, int const Path)
 	auto const *other{Switch.path_segment(1 - Path)};
 	if (path == nullptr || other == nullptr)
 		return STR_C("straight on");
-	glm::dvec3 start, forward;
+	glm::dvec3 start;
+	glm::dvec3 forward;
 	track_ride_walk::frame({const_cast<TTrack *>(&Switch), Path, 0.0}, start, forward);
-	glm::dvec3 end, ignored;
+	glm::dvec3 end;
+	glm::dvec3 ignored;
 	track_ride_walk::frame({const_cast<TTrack *>(&Switch), Path, path->GetLength()}, end, ignored);
 	glm::dvec3 otherend;
 	track_ride_walk::frame({const_cast<TTrack *>(&Switch), 1 - Path, other->GetLength()}, otherend, ignored);
@@ -317,7 +320,8 @@ void track_ride::leave()
 
 int track_ride::look_direction(glm::dvec3 const &Look) const
 {
-	glm::dvec3 point, forward;
+	glm::dvec3 point;
+	glm::dvec3 forward;
 	if (false == track_ride_walk::frame(m_place, point, forward))
 		return m_direction;
 	auto const along{forward.x * Look.x + forward.z * Look.z};
@@ -329,7 +333,8 @@ int track_ride::look_direction(glm::dvec3 const &Look) const
 
 glm::dvec3 track_ride::rail_point() const
 {
-	glm::dvec3 point{0.0}, forward;
+	glm::dvec3 point{0.0};
+	glm::dvec3 forward;
 	track_ride_walk::frame(m_place, point, forward);
 	return point;
 }
@@ -378,20 +383,16 @@ bool track_ride::key(int const Key, int const Action, int const Mods, glm::dvec3
 		if (press && false == jump_side(Key == GLFW_KEY_A || Key == GLFW_KEY_LEFT ? -1 : 1, Look))
 			Status = STR("No track alongside");
 		return held;
-	case GLFW_KEY_Z:
-		if (shortcut)
-			return false;
-		if (press)
-			cycle_choice();
-		return held;
-	case GLFW_KEY_Y:
-		if (shortcut)
-			return false;
-		if (press)
-			leave();
-		return held;
 	default: return false;
 	}
+}
+
+bool track_ride::choose_way()
+{
+	if (false == active())
+		return false;
+	cycle_choice();
+	return true;
 }
 
 void track_ride::wheel(double const Notches)
@@ -456,7 +457,8 @@ void track_ride::advance(TCamera &Camera, double const Deltatime, bool const Dri
 	{
 		// along the way ahead, a little down to the rails
 		m_orient_pending = false;
-		glm::dvec3 point, forward;
+		glm::dvec3 point;
+		glm::dvec3 forward;
 		track_ride_walk::frame(m_place, point, forward);
 		auto const ahead{forward * static_cast<double>(m_direction)};
 		Camera.Angle.y = static_cast<float>(std::atan2(-ahead.x, -ahead.z));
@@ -483,13 +485,14 @@ void track_ride::advance(TCamera &Camera, double const Deltatime, bool const Dri
 
 bool track_ride::jump_side(int const Side, glm::dvec3 const &Look)
 {
-	glm::dvec3 here, forward;
+	glm::dvec3 here;
+	glm::dvec3 forward;
 	if (false == track_ride_walk::frame(m_place, here, forward))
 		return false;
 	auto const ahead{forward * static_cast<double>(look_direction(Look))};
 	auto const right{plan_right(ahead)};
 	auto const category{m_place.track->iCategoryFlag & 15};
-	auto const parallel{std::cos(30.0 * M_PI / 180.0)};
+	auto const parallel{std::cos(30.0 * std::numbers::pi / 180.0)};
 	track_ride_walk::place best;
 	auto nearest{side_reach};
 	auto bestforward{forward};
@@ -506,11 +509,11 @@ bool track_ride::jump_side(int const Side, glm::dvec3 const &Look)
 			// far off tracks out at once: no point of the path nearer than the reach
 			auto const length{segment->GetLength()};
 			auto const first{segment->FastGetPoint_0()};
-			auto const last{segment->FastGetPoint_1()};
-			if (std::min(std::hypot(first.x - here.x, first.z - here.z), std::hypot(last.x - here.x, last.z - here.z)) > 0.6 * length + side_reach + 1.0)
+			if (auto const last{segment->FastGetPoint_1()}; std::min(std::hypot(first.x - here.x, first.z - here.z), std::hypot(last.x - here.x, last.z - here.z)) > 0.6 * length + side_reach + 1.0)
 				continue;
 			candidate.s = track_ride_walk::nearest_distance(*segment, here);
-			glm::dvec3 point, along;
+			glm::dvec3 point;
+			glm::dvec3 along;
 			track_ride_walk::frame(candidate, point, along);
 			auto const offset{point - here};
 			auto const across{(offset.x * right.x + offset.z * right.z) * Side};
@@ -557,11 +560,11 @@ void track_ride::draw_hud() const
 	line += format("   %.0f km/h   %s %.1f m", std::abs(m_speed) * 3.6, STR_C("height"), m_height);
 	std::string ahead;
 	if (m_switch != nullptr)
-		ahead = format(STR_C("Switch in %.0f m: %s   (Z changes)"), m_switch_distance, turn_name(*m_switch, track_ride_walk::switch_path(*m_switch, m_choice)));
+		ahead = format(STR_C("Switch in %.0f m: %s   (%s changes)"), m_switch_distance, turn_name(*m_switch, track_ride_walk::switch_path(*m_switch, m_choice)), editor_commands::key_text(editor_commands::command::ride_way));
 	// the keys only standing, out of the way while driving
 	std::string keys;
 	if (std::abs(m_speed) < 0.5)
-		keys = STR("RMB held: W/S drive, A/D next track, Q/E height   Y leave");
+		keys = format(STR_C("RMB held: W/S drive, A/D next track, Q/E height   %s leave"), editor_commands::key_text(editor_commands::command::ride_start));
 
 	// over the bottom of the view, above the bar of the keys of the tools; the rows keep their places as the others come and go
 	auto const centre{0.5f * (editor_ui::view_min().x + editor_ui::view_max().x)};
@@ -647,7 +650,8 @@ editor_selftest_result track_ride::selftest(std::string const &Command, std::ist
 		// ridejump <-1|1>: to the track alongside on the left or the right of the way ahead
 		int side{1};
 		Words >> side;
-		glm::dvec3 point, forward;
+		glm::dvec3 point;
+		glm::dvec3 forward;
 		if (false == track_ride_walk::frame(m_place, point, forward))
 		{
 			report("ridejump");

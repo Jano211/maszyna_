@@ -77,6 +77,10 @@ struct file_header {
 	friend bool operator==(file_header const &, file_header const &) = default;
 };
 
+// where the source hash lies in the file: after the magic, the type, the versions, the flags, the body (17 bytes), the package,
+// the layer, the tile level, the count of levels of detail and the engine hash. a little-endian uint64 no CRC covers
+inline constexpr std::size_t source_hash_offset{48};
+
 // a tagged chunk of a tile block, as in the .tch packs: a reader skips a tag it doesn't know
 struct chunk {
 	std::uint32_t tag{0};
@@ -175,6 +179,10 @@ using tile_packer = std::function<std::string(std::size_t Index, PackedTile &Pac
 // of the contents aren't read. returns the empty string on success, the reason of the failure otherwise (that of Pack, or a tile out
 // of the order of the file)
 std::string write(std::ostream &Output, file_contents const &Contents, std::size_t Count, tile_packer const &Pack);
+
+// the threads the packing of the blocks runs now besides the threads which asked for it, of all the blocks being packed at once: a
+// block of many frames is packed in slices on threads of their own, and those of all the blocks share worker_pool::capacity() - 1
+std::size_t PackThreads();
 
 // the CRC-32 (IEEE 802.3, as zlib computes it) of the bytes
 std::uint32_t crc32(std::span<std::byte const> Data);

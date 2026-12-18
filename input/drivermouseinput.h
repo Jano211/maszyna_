@@ -12,6 +12,7 @@ http://mozilla.org/MPL/2.0/.
 #include <optional>
 #include <unordered_map>
 #include "input/command.h"
+#include "input/knorrbrakedetent.h"
 #include "vehicle/universaldrag.h"
 
 // virtual slider; value determined by position of the mouse
@@ -52,6 +53,7 @@ private:
     user_command m_command { user_command::none };
     std::optional<int> m_universal; // the universal control dragged, if any
     std::optional<universal_drag::drag> m_universaldrag;
+    std::optional<knorr_brake::MouseDetent> knorrBrakeDetent;
     double m_value { 0.0 };
     double m_valuerange { 0.0 };
     bool m_analogue { false };
@@ -120,6 +122,9 @@ private:
     mouse_slider m_slider; // virtual control, when active translates intercepted mouse position to a value
     buttonbindings_map m_buttonbindings;
     wheel_bindings m_wheelbindings { user_command::mastercontrollerincrease, user_command::mastercontrollerdecrease }; // commands bound to the scroll wheel
+#ifdef __APPLE__
+    double scrollGathered { 0.0 }; // the scrolling of one direction not yet turned into a command (input::ScrollStep())
+#endif
     user_command m_mousecommandleft { user_command::none }; // last if any command issued with left mouse button
     user_command m_mousecommandright { user_command::none }; // last if any command issued with right mouse button
     double m_updaterate { 0.075 };

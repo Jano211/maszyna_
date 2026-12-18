@@ -83,5 +83,10 @@ class opengl46_grass : public gfx::grass_field
 		GLint share{-1};
 		GLint dry{-1};
 		GLint season{-1};
-	} m_uniforms;
+		GLint head{-1};
+		GLint headshape{-1};
+		GLint light{-1};
+		GLint lods{-1};
+	};
+	locations m_uniforms;
 };
