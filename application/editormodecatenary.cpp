@@ -1622,7 +1622,7 @@ namespace
 {
 // the views by the names they're kept under in the editor settings; a name missing there keeps its default,
 // so a view added later starts as it's set in catenary_view_flags
-std::array<std::pair<char const *, bool catenary_view_flags::*>, 15> const kViewNames{{
+std::array<std::pair<char const *, bool catenary_view_flags::*>, 16> const kViewNames{{
 	{"poles", &catenary_view_flags::poles},
 	{"gantries", &catenary_view_flags::gantries},
 	{"anchors", &catenary_view_flags::anchors},
