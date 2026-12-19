@@ -208,7 +208,9 @@ struct catenary_editor
 		std::array<char, 64> chain_name{}; // the name of the selected chain as typed, taken with Enter
 		int chain_name_of{-1};             // ... and the chain it was taken from
 		int name_poles_of{-1};             // the chain just renamed whose poles may be named after it (asked first: it drops the undo steps)
-		bool anchor_scroll{false}; // the panel scrolls to the anchor picked in the view, once
+		bool anchor_scroll{false};
+		int anchor_panel{-1}; // the anchor whose settings in the panel are under the mouse: lit up in the view
+		int anchor_panel_frame{-10}; // the frame it was // the panel scrolls to the anchor picked in the view, once
 		std::array<char, 64> power{'n', 'o', 'n', 'e'};
 		float voltage{3000.0f};
 		int material{0}; // 0 cu, 1 al
@@ -717,11 +719,11 @@ struct catenary_editor
 	void render_catenary_numbers();
 	bool render_catenary_catalog_find();
 	void catenary_earthing_holder_spread(std::size_t Section, catenary::earthing_holder const &Holder, bool AllOfLine);
-	bool catenary_anchor_create(std::size_t Chain, bool Start, int On, bool Contact = false);
+	bool catenary_anchor_create(std::size_t Chain, bool Start, int On, bool Contact = false, int Gantry = -1, int With = -1);
 	// removes the anchor at the start or the end of the chain (one undo step with the chain)
 	void catenary_anchor_delete(std::size_t Chain, bool Start, bool Contact = false);
 	// the anchor whose tensioning device is under the cursor; -1 if none
-	int catenary_anchor_hit() const;
+	int catenary_anchor_hit(bool OwnPoles = false) const;
 	// the mark of a section insulator under the cursor (Widok > Sieć trakcyjna > Izolatory sekcyjne): its chain, the span in Span
 	int catenary_insulator_hit(int &Span) const;
 	// the mark of a disconnector under the cursor
@@ -741,6 +743,7 @@ struct catenary_editor
 	// the ground under the middle anchor rope left lying, from the ground of the scenery (entry middle_ground); false - none found
 	bool middle_rope_ground(std::size_t Chain, catenary::chain &Data);
 	void render_catenary_second_net(std::size_t Chain);
+	void render_catenary_swap_nets(std::size_t Chain, std::string const &Pole);
 	void catenary_choose_page(int const Page);
 	void draw_catenary_overlay() const;
 	std::string catenary_intent_label(catenary_spot const &Spot) const;
