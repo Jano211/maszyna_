@@ -143,6 +143,7 @@ bool render_pole_guy_ui(catenary::pole_guy &Guy, int const Points, bool const Ex
 		Guy.load = load == 0 ? 22 : 35;
 		changed = true;
 	}
+	item_tooltip("The anchoring of the guy in the ground: 22 kN (card 1560) or 35 kN (cards 1540 / 1550)");
 	if (ImGui::Checkbox(STR_C("Insulated (1570 / 1580)"), &Guy.insulated))
 		changed = true;
 	if (ImGui::IsItemHovered())
@@ -3648,18 +3649,26 @@ void catenary_editor::render_catenary_copy_scope()
 {
 	auto &scope{m_catenary.copy};
 	ImGui::Checkbox(STR_C("type of pole"), &scope.pole);
+	item_tooltip("Copy to: the type of the pole goes over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("face (A)"), &scope.face);
+	item_tooltip("Copy to: the face of the pole, its distance A from the track axis, goes over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("cards and execution"), &scope.cards);
+	item_tooltip("Copy to: the cards of the cantilevers and their execution go over too");
 	ImGui::Checkbox(STR_C("height of the wires"), &scope.height);
+	item_tooltip("Copy to: the heights of the contact wire and of the messenger go over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("insulators"), &scope.insulators);
+	item_tooltip("Copy to: the insulators of the cantilevers go over too");
 	ImGui::Checkbox(STR_C("pole up / down"), &scope.lift);
+	item_tooltip("Copy to: how far the pole is up or down against the rail heads goes over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("lean"), &scope.lean);
+	item_tooltip("Copy to: the lean of the pole towards the track goes over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("texture of the pole"), &scope.pole_skin);
+	item_tooltip("Copy to: the texture of the pole goes over too");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("foundation"), &scope.foundation);
 	if (ImGui::IsItemHovered())
@@ -5808,6 +5817,7 @@ void catenary_editor::render_catenary_overlap_template()
 				tool.overlap_card = index;
 		ImGui::EndCombo();
 	}
+	item_tooltip("The card of the overlap placed next; only the cards of this network type are on the list");
 	ImGui::PopItemWidth();
 	ImGui::Checkbox(STR_C("all cards"), &tool.overlap_all);
 	if (ImGui::IsItemHovered())
@@ -7516,6 +7526,7 @@ void catenary_editor::render_earthing_join(std::size_t const Index, catenary::ea
 				tool.earthing_join_with = static_cast<int>(other);
 		ImGui::EndCombo();
 	}
+	item_tooltip("The earthing this one is joined with at its nearer end; in brackets how far apart they are");
 	ImGui::SameLine();
 	if (ImGui::SmallButton(STR_C("Join with it")))
 		earthing_join(Index, static_cast<std::size_t>(tool.earthing_join_with));
@@ -7540,6 +7551,7 @@ void catenary_editor::render_catenary_earthing_ui()
 			tool.status = STR("LMB the first pole of the run");
 		}
 	}
+	item_tooltip("Click the first and the last pole: the rope goes over the poles between them and is split into sections");
 	// by hand: the way along the chains isn't looked for (over gantries it isn't found, and it makes no sense to force it)
 	if (ImGui::Button(tool.earthing_manual ? STR_C("Give up (Esc)##manual") : STR_C("Earthing by hand: click the poles one after another")))
 	{
@@ -7574,6 +7586,7 @@ void catenary_editor::render_catenary_earthing_ui()
 			}
 			ImGui::EndCombo();
 		}
+		item_tooltip("What goes over the poles: the group earthing or a reinforcing feeder from the list of the network");
 	}
 	auto const *rope{catalog != nullptr ? catalog->earthing_line(tool.earthing_line) : nullptr};
 	auto const feeder{rope != nullptr && rope->feeder};
@@ -7594,9 +7607,11 @@ void catenary_editor::render_catenary_earthing_ui()
 		}
 		ImGui::SetNextItemWidth(260.0f * Global.ui_scale);
 		ImGui::Combo(STR_C("Ends of the run"), &tool.earthing_ends, ends, 2);
+		item_tooltip("How the rope ends on the first and on the last pole of the run");
 		ImGui::BeginDisabled(tool.earthing_poles.size() < 2);
 		if (ImGui::Button(STR_C("Make the earthing (Enter)")))
 			catenary_earthing_make_manual();
+		item_tooltip("Makes the earthing over the poles clicked");
 		ImGui::EndDisabled();
 		ImGui::SameLine();
 		ImGui::BeginDisabled(tool.earthing_poles.empty());
@@ -7610,13 +7625,17 @@ void catenary_editor::render_catenary_earthing_ui()
 		ImGui::TextUnformatted(format(STR_C("%s - %s: %zu poles, %.2f km"), tool.earthing_route.front().c_str(), tool.earthing_route.back().c_str(), tool.earthing_route.size(), total / 1000.0).c_str());
 		ImGui::SetNextItemWidth(160.0f * Global.ui_scale);
 		ImGui::DragFloat(STR_C("Section length"), &tool.earthing_section, 50.0f, 500.0f, 5000.0f, "%.0f m");
+		item_tooltip("The length of one section; the run is split into sections about this long (about 3 km for the group earthing)");
 		ImGui::SetNextItemWidth(260.0f * Global.ui_scale);
 		ImGui::Combo(STR_C("Ends of the run"), &tool.earthing_ends, ends, 2);
+		item_tooltip("How the rope ends on the first and on the last pole of the run");
 		ImGui::SetNextItemWidth(260.0f * Global.ui_scale);
 		ImGui::Combo(STR_C("Between sections"), &tool.earthing_joint, joints, 3);
+		item_tooltip("How two neighbouring sections meet on the pole between them");
 		auto const count{std::max<long>(1, std::lround(total / std::max(100.0f, tool.earthing_section)))};
 		if (ImGui::Button(format(STR_C("Make %ld sections"), count).c_str()))
 			catenary_earthing_make();
+		item_tooltip("Makes the earthing in that many sections of about the length above");
 		ImGui::SameLine();
 		if (ImGui::Button(STR_C("Cancel")))
 			catenary_earthing_finish();
@@ -7671,6 +7690,7 @@ void catenary_editor::render_catenary_earthing_ui()
 						holder.shift = std::max(0.01, std::round(shift * 100.0f) / 100.0);
 						changed = true;
 					}
+					item_tooltip("Where on the beam of the gantry the holder of the rope is");
 					if (holder.shift > 0.0)
 					{
 						ImGui::SameLine();
@@ -7679,6 +7699,7 @@ void catenary_editor::render_catenary_earthing_ui()
 							holder.shift = 0.0;
 							changed = true;
 						}
+						item_tooltip("The holder goes back to its place by the previous pole of the run");
 					}
 					// the other end of the beam (the user 2026-11-17): the holder 1 m from the far end, an arm turned to the other side
 					ImGui::SameLine();
@@ -7696,17 +7717,20 @@ void catenary_editor::render_catenary_earthing_ui()
 				{
 					ImGui::SameLine();
 					changed |= ImGui::Checkbox(STR_C("New insulator"), &holder.fresh);
+					item_tooltip("A new insulator; off - an old, weathered one");
 				}
 				else
 				{
 					ImGui::SameLine();
 					changed |= ImGui::Checkbox(STR_C("Earthing arm 6132"), &holder.arm);
+					item_tooltip("The rope on the arm 6132 on the beam; off - the holder right on the beam");
 				}
 				// the arm on the beam (6132, 4950) to the other side of the beam
 				if (innerFeeder || holder.arm)
 				{
 					ImGui::SameLine();
 					changed |= ImGui::Checkbox(STR_C("Turn around"), &holder.away);
+					item_tooltip("The arm to the other side of the beam");
 				}
 			}
 			else if (innerFeeder)
@@ -7728,8 +7752,10 @@ void catenary_editor::render_catenary_earthing_ui()
 				}
 				ImGui::SameLine();
 				changed |= ImGui::Checkbox(STR_C("New insulator"), &holder.fresh);
+				item_tooltip("A new insulator; off - an old, weathered one");
 				ImGui::SameLine();
 				changed |= ImGui::Checkbox(STR_C("Toward the track"), &holder.away);
+				item_tooltip("The arm on the side of the pole towards the track; off - away from it, on the top of the pole");
 				auto raise{static_cast<float>(holder.raise)};
 				ImGui::SetNextItemWidth(170.0f * Global.ui_scale);
 				if (ImGui::SliderFloat(STR_C("Height"), &raise, -3.0f, 0.0f, "%+.2f m"))
@@ -7737,6 +7763,7 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.raise = std::round(raise * 100.0f) / 100.0;
 					changed = true;
 				}
+				item_tooltip("The height of the arm against its usual place on the pole");
 			}
 			else
 			{
@@ -7748,15 +7775,18 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.arm = (arm == 1);
 					changed = true;
 				}
+				item_tooltip("What holds the earthing rope on this pole: the holder 6120 right on the pole or the arm 6130");
 				if (holder.arm)
 				{
 					ImGui::SameLine();
 					changed |= ImGui::Checkbox(STR_C("Long (6131)"), &holder.longer);
+					item_tooltip("The long arm 6131 in place of 6130");
 				}
 				else
 					holder.longer = false;
 				ImGui::SameLine();
 				changed |= ImGui::Checkbox(STR_C("Away from the track"), &holder.away);
+				item_tooltip("The holder on the side of the pole away from the track");
 				auto raise{static_cast<float>(holder.raise)};
 				ImGui::SetNextItemWidth(170.0f * Global.ui_scale);
 				if (ImGui::SliderFloat(STR_C("Height"), &raise, -3.0f, 0.5f, "%+.2f m"))
@@ -7764,6 +7794,7 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.raise = std::round(raise * 100.0f) / 100.0;
 					changed = true;
 				}
+				item_tooltip("The height of the holder against its usual place on the pole");
 				ImGui::SameLine();
 				auto jumper{false == holder.nojumper};
 				if (ImGui::Checkbox(STR_C("Connection 13-0885"), &jumper))
@@ -7771,6 +7802,7 @@ void catenary_editor::render_catenary_earthing_ui()
 					holder.nojumper = (false == jumper);
 					changed = true;
 				}
+				item_tooltip("The connection 13-0885 of the rope with the pole; off - none on this pole");
 				if (jumper)
 				{
 					ImGui::SameLine();
@@ -7821,6 +7853,7 @@ void catenary_editor::render_catenary_earthing_ui()
 				holder.pole = pole;
 				changed = true;
 			}
+			item_tooltip("The texture back to the default one, that of the cantilever");
 			if (changed)
 			{
 				data.set_holder(holder);
@@ -7884,9 +7917,11 @@ void catenary_editor::render_catenary_earthing_ui()
 			}
 			ImGui::SetNextItemWidth(110.0f * Global.ui_scale);
 			auto changed{ImGui::Combo(STR_C("Start"), &start, shown, shown_count)};
+			item_tooltip("How the section starts on its first pole: nothing, the anchoring 13-0491 (insulated), 13-0492 (not insulated) or the insulating point 13-0493");
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(110.0f * Global.ui_scale);
 			changed |= ImGui::Combo(STR_C("End"), &end, shown, shown_count);
+			item_tooltip("How the section ends on its last pole: nothing, the anchoring 13-0491 (insulated), 13-0492 (not insulated) or the insulating point 13-0493");
 			if (changed)
 			{
 				data.start = kind_name(start);
@@ -7916,9 +7951,11 @@ void catenary_editor::render_catenary_earthing_ui()
 					};
 					if (ImGui::SmallButton(STR_C("Boundary <")))
 						move(-1);
+					item_tooltip("The boundary with the next section one pole back");
 					ImGui::SameLine();
 					if (ImGui::SmallButton(STR_C("Boundary >")))
 						move(1);
+					item_tooltip("The boundary with the next section one pole on");
 					ImGui::SameLine();
 					if (ImGui::SmallButton(STR_C("Join with the next")))
 					{
@@ -7930,6 +7967,7 @@ void catenary_editor::render_catenary_earthing_ui()
 						earthing_remove(static_cast<std::size_t>(next));
 						earthing_change(index, mine);
 					}
+					item_tooltip("This section and the next one become one");
 					ImGui::SameLine();
 				}
 			}
@@ -7956,11 +7994,13 @@ void catenary_editor::render_catenary_earthing_ui()
 					earthing_add(catenary_earthing_file(index), second);
 				}
 			}
+			item_tooltip("Splits this section in two at the pole in the middle");
 			ImGui::SameLine();
 		}
 		render_earthing_join(index, *earthing);
 		if (ImGui::SmallButton(STR_C("Remove")))
 			earthing_remove(index);
+		item_tooltip("Removes this section of the earthing");
 		// the state of the ropes / cables of the whole section (the user 2026-11-29), coloured as the aluminium wires of the catenary
 		// in that state; "default" - the matt AFL as before
 		ImGui::SameLine();
@@ -8165,6 +8205,7 @@ bool chain_point_picker(char const *Id, std::string const &File, std::string &Ch
 		}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The chain at this end");
 	ImGui::SameLine();
 	auto const index{chain_named(File, Chain)};
 	auto const *chain{index < catenary_chain_size() ? catenary_chain_get(index) : nullptr};
@@ -8181,6 +8222,7 @@ bool chain_point_picker(char const *Id, std::string const &File, std::string &Ch
 		}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The pole of the chain at this end");
 	ImGui::PopID();
 	return changed;
 }
@@ -8363,6 +8405,7 @@ void substation_fields(catenary_editor &Editor, std::size_t const Index, std::st
 			changed.voltage = std::round(static_cast<double>(voltage));
 			dirty = true;
 		}
+		item_tooltip("The voltage of the substation with no load");
 		ImGui::SameLine();
 		auto internal{static_cast<float>(station->internal)};
 		ImGui::SetNextItemWidth(110.0f * Global.ui_scale);
@@ -8371,8 +8414,10 @@ void substation_fields(catenary_editor &Editor, std::size_t const Index, std::st
 			changed.internal = std::round(static_cast<double>(internal) * 1000.0) / 1000.0;
 			dirty = true;
 		}
+		item_tooltip("The resistance of the substation itself: the more current is drawn, the lower the voltage on its feeders");
 		ImGui::SameLine();
 		dirty |= ImGui::Checkbox(STR_C("Recuperation##station"), &changed.recuperation);
+		item_tooltip("The substation takes back the energy of trains braking with recuperation");
 	}
 	auto const moving{Place.index == static_cast<int>(Index)};
 	if (ImGui::SmallButton(moving ? STR_C("Stop moving") : STR_C("Move: LMB on the map")))
@@ -8406,6 +8451,7 @@ void substation_fields(catenary_editor &Editor, std::size_t const Index, std::st
 		changed.outlets.push_back(outlet);
 		dirty = true;
 	}
+	item_tooltip("A new feeder of this substation; its cable goes to the span nearest to the substation unless a disconnector is given");
 	ImGui::TreePop();
 	ImGui::PopID();
 	if (remove)
@@ -8456,6 +8502,7 @@ void catenary_editor::render_catenary_power_ui()
 				tool.substation_moving = -1;
 				tool.status = tool.power_placing ? STR("LMB where it stands: it goes there with feeders 10, 20, 30, 40") : std::string{};
 			}
+			item_tooltip("LMB on the map puts it where it stands; Esc stops");
 		}
 	}
 	// the section insulators of the chains: the power sources before and after each
@@ -8783,9 +8830,11 @@ void catenary_editor::render_new_disconnector()
 		return;
 	if (ImGui::RadioButton(STR_C("Feeder (to the cable)"), item.feeder))
 		item.feeder = true;
+	item_tooltip("A feeder disconnector: between a chain and the cable of a feeder");
 	ImGui::SameLine();
 	if (ImGui::RadioButton(STR_C("Between two chains"), false == item.feeder))
 		item.feeder = false;
+	item_tooltip("A disconnector between two chains (sections of the catenary)");
 	std::string file{tool.file};
 	if (auto const index{chain_named(file, item.from_chain)}; false == item.from_chain.empty() && index >= catenary_chain_size())
 		item.from_chain.clear();
@@ -8831,6 +8880,7 @@ void catenary_editor::render_new_disconnector()
 		end_row("to", STR_C("To"), item.to_chain, item.to_point);
 	ImGui::SetNextItemWidth(80.0f * Global.ui_scale);
 	ImGui::Combo(STR_C("Card"), &item.card, kDisconnectorCards.data(), static_cast<int>(kDisconnectorCards.size()));
+	item_tooltip("The card of the disconnector");
 	auto ready{false == item.from_chain.empty() && false == item.from_point.empty()
 	           && (item.feeder || (false == item.to_chain.empty() && false == item.to_point.empty()))};
 	// "from" and "to" at the same point: across the section insulator at it, without one the disconnector does nothing
@@ -9070,6 +9120,7 @@ void catenary_editor::render_catenary_connections_ui()
 			changed = *chain;
 			changed->connections[k].card = cards[card];
 		}
+		item_tooltip("The card of the connection: 0642 parallel, 0648 at a switch, 0650 / 0652 to the 3 kV line");
 		ImGui::SameLine();
 		auto at{static_cast<float>(connection.at < 0.0 ? 1.5 : connection.at)};
 		ImGui::SetNextItemWidth(110.0f * Global.ui_scale);
@@ -9078,9 +9129,11 @@ void catenary_editor::render_catenary_connections_ui()
 			changed = *chain;
 			changed->connections[k].at = std::round(static_cast<double>(at) * 100.0) / 100.0;
 		}
+		item_tooltip("Where the connection is in the span, in metres past the pole");
 		ImGui::SameLine();
 		if (ImGui::SmallButton(STR_C("Remove")))
 			removed = k;
+		item_tooltip("Removes this connection");
 		ImGui::PopID();
 	}
 	if (removed.has_value())
@@ -9100,6 +9153,7 @@ void catenary_editor::render_catenary_connections_ui()
 	                             STR_C("0641/0643 through a disconnector"), STR_C("0651/0653 to the 3 kV line through a disconnector")};
 	ImGui::SetNextItemWidth(260.0f * Global.ui_scale);
 	ImGui::Combo(STR_C("Card of a new one"), &tool.connection_card, names.data(), 6);
+	item_tooltip("The card of the connection added next");
 	if (tool.connection_card == 2 || tool.connection_card == 3 || tool.connection_card == 5)
 	{
 		// the 3 kV lines of the file: earthing runs with a feeder line ("earthing_line ... feeder", e.g. L185)
@@ -9117,6 +9171,7 @@ void catenary_editor::render_catenary_connections_ui()
 			ImGui::SetTooltip("%s", STR_C("The distribution line 3 kV (card 0639) is an earthing run on the Earthing page with a line like L185 (also by hand over poles and gantries)"));
 		if (ImGui::Button(STR_C("Add at the span selected in the view")))
 			catenary_connection_to_line();
+		item_tooltip("Adds the connection of the card above at the span selected in the view");
 		ImGui::TreePop();
 		return;
 	}
@@ -9189,6 +9244,7 @@ void catenary_editor::render_catenary_sign_ui(std::size_t const Index, catenary:
 			changed.sign_back = back;
 			apply(changed);
 		}
+		item_tooltip("The plate turned to face the trains of the other way");
 		if (auto above{Data.sign_above}; ImGui::Checkbox(STR_C("Indicator above the strut"), &above))
 		{
 			auto changed{Data};
@@ -9228,6 +9284,7 @@ void catenary_editor::render_catenary_sign_ui(std::size_t const Index, catenary:
 				changed.sign2_skin = variant;
 				apply(changed);
 			}
+			item_tooltip("The texture variant of the plate: 1 is new, the next ones older");
 		}
 		if (auto above{Data.sign2_above}; ImGui::Checkbox(STR_C("Indicator above the strut"), &above))
 		{
@@ -9235,6 +9292,7 @@ void catenary_editor::render_catenary_sign_ui(std::size_t const Index, catenary:
 			changed.sign2_above = above;
 			apply(changed);
 		}
+		item_tooltip("The indicator above the strut of the cantilever instead of under it");
 		ImGui::Unindent();
 	}
 	ImGui::PopID();
@@ -9318,6 +9376,7 @@ void catenary_editor::render_catenary_dismantled_ui(std::size_t const Index, cat
 				catenary_scene_update(Index, changed);
 				tool.probed = false;
 			}
+			item_tooltip("How far the dismantled cantilever is turned on its hinges");
 		}
 	}
 	ImGui::PopItemWidth();
@@ -9460,6 +9519,7 @@ bool catenary_editor::render_catenary_lines_ui()
 	{
 		ImGui::PushItemWidth(80.0f * Global.ui_scale);
 		ImGui::InputText(STR_C("Line number##plk"), tool.line_typed.data(), tool.line_typed.size());
+		item_tooltip("Type the number of a line: its network types along it, by PKP PLK");
 		ImGui::PopItemWidth();
 		if (auto const *line{lines.line(tool.line_typed.data())}; line != nullptr)
 			line_table(*line);
@@ -11237,6 +11297,7 @@ static bool catenary_stagger_slider(Tool &tool)
 	else
 	{
 		changed = ImGui::SliderFloat(STR_C("Stagger of the wires (m)"), &tool.stagger, 0.0f, 0.45f, "%.2f");
+		item_tooltip("The stagger of the wires from the track axis; the side by \"Wires towards the pole\". Ctrl+click types a value");
 		tool.stagger = snapped(tool.stagger, 0.01f);
 	}
 	if (tool.expert || tool.wide_stagger)
@@ -11528,6 +11589,7 @@ void catenary_editor::render_catenary_remarks_window()
 			ImGui::SameLine();
 			if (ImGui::SmallButton(STR_C("Hear again")))
 				unmute = rule;
+			item_tooltip("This rule of Iet-107 gives its remarks again");
 			ImGui::PopID();
 		}
 		if (unmute.has_value())
@@ -11729,8 +11791,10 @@ void catenary_editor::render_catenary_move_ui()
 		}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The catenary files of this scenery to pick the target from");
 	ImGui::SameLine();
 	ImGui::InputText(STR_C("Target file"), tool.move_file, sizeof(tool.move_file));
+	item_tooltip("The catenary file the chain goes to");
 	ImGui::PopItemWidth();
 	auto const plan{catenary_scene_move(index, tool.move_file, false)};
 	if (plan.total() == 0)
@@ -12437,6 +12501,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						catenary_scene_update_cantilever(index, revised);
 						tool.probed = false;
 					}
+					item_tooltip("How far the top mount is moved along the pole: + up, - down");
 					if (ImGui::IsItemDeactivatedAfterEdit())
 						catenary_scene_update(index, *catenary_scene_get(index));
 					ImGui::PopItemWidth();
@@ -12482,6 +12547,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						catenary_scene_update_cantilever(index, revised);
 						tool.probed = false;
 					}
+					item_tooltip("How far the bottom mount is moved along the pole: + up, - down");
 					if (ImGui::IsItemDeactivatedAfterEdit())
 						catenary_scene_update(index, *catenary_scene_get(index));
 					ImGui::PopItemWidth();
@@ -12658,6 +12724,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 								}
 							ImGui::EndCombo();
 						}
+						item_tooltip("The band on the strut the cord goes to");
 						ImGui::PopItemWidth();
 						ImGui::SameLine();
 						auto at{static_cast<float>(data->cord_band_at)};
@@ -12668,6 +12735,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 							revised.cord_band_at = std::round(at * 100.0f) / 100.0;
 							apply(revised, true);
 						}
+						item_tooltip("Where the band is along the strut, from the head clamp");
 						ImGui::PopItemWidth();
 					}
 					ImGui::PopID();
@@ -12711,6 +12779,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						catenary_scene_update(index, revised);
 						tool.probed = false;
 					}
+					item_tooltip("How far the cantilever is turned by hand");
 					ImGui::PopItemWidth();
 				}
 			}
@@ -12779,6 +12848,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 						catenary_scene_update(index, revised);
 						tool.probed = false;
 					}
+					item_tooltip("The steady arm tied up as under construction, the contact wire not held by it yet");
 				}
 			}
 			// the lightning arrester 7310 (cards 0681/0683/0684, the user 2026-11-21): at the top of the pole towards the track, the lead 9812-6
@@ -12819,6 +12889,7 @@ void catenary_editor::render_catenary_cantilever_ui()
 							catenary_scene_update(index, revised);
 							tool.probed = false;
 						}
+						item_tooltip("How much lower on the pole the lightning arrester goes");
 						ImGui::PopItemWidth();
 						// the other side of the pole (away from the track), as the earthing arm "away"
 						if (ImGui::Button(data->arrester_away ? STR_C("Arrester to the track side") : STR_C("Arrester to the other side of the pole")))
@@ -13139,8 +13210,10 @@ void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 		auto ceramic{own.kind == "ceramic" ? 1 : 0};
 		ImGui::SameLine();
 		auto picked{ImGui::RadioButton(STR_C("resin"), &ceramic, 0)};
+		item_tooltip("A section insulator of resin");
 		ImGui::SameLine();
 		picked |= ImGui::RadioButton(STR_C("ceramic"), &ceramic, 1);
+		item_tooltip("A ceramic section insulator");
 		if (picked)
 		{
 			own.kind = ceramic == 1 ? "ceramic" : "resin";
@@ -13203,6 +13276,7 @@ void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 					own.at = -1.0;
 					update = true;
 				}
+				item_tooltip("The section insulator in the middle of the span");
 				ImGui::EndDisabled();
 			}
 		}
@@ -13304,6 +13378,7 @@ void catenary_editor::render_catenary_second_net(std::size_t const Chain)
 	{
 		ImGui::PushItemWidth(100.0f * Global.ui_scale);
 		ImGui::SliderFloat("##ropelift_b", &tool.rope_lift, 0.20f, 2.50f, "%.2f m");
+		item_tooltip("How high above the messenger of the first network the messenger of the second one goes on this pole");
 		tool.rope_lift = snapped(tool.rope_lift, 0.01f);
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
@@ -13407,6 +13482,7 @@ void catenary_editor::render_catenary_messenger_from(std::size_t const Chain)
 	{
 		ImGui::PushItemWidth(100.0f * Global.ui_scale);
 		ImGui::SliderFloat("##ropelift", &tool.rope_lift, 0.20f, 2.50f, "%.2f m");
+		item_tooltip("How much higher the messenger goes on this pole, over the other cantilever");
 		tool.rope_lift = snapped(tool.rope_lift, 0.01f);
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
@@ -13587,9 +13663,11 @@ void catenary_editor::render_catenary_gantry_placing()
 		ImGui::SameLine();
 		if (ImGui::RadioButton(STR_C("lower mount"), false == tool.gantry_high))
 			tool.gantry_high = false;
+		item_tooltip("The beam on the lower mounts of the masts");
 		ImGui::SameLine();
 		if (ImGui::RadioButton(STR_C("upper mount"), tool.gantry_high))
 			tool.gantry_high = true;
+		item_tooltip("The beam on the upper mounts of the masts");
 	}
 	ImGui::Checkbox(STR_C("Square to the track"), &tool.gantry_square);
 	if (ImGui::IsItemHovered())
@@ -13734,9 +13812,11 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 			ImGui::SameLine();
 			if (ImGui::RadioButton((std::string{STR_C("lower mount")} + "##selected").c_str(), false == high))
 				high = false;
+			item_tooltip("The beam on the lower mounts of the masts");
 			ImGui::SameLine();
 			if (ImGui::RadioButton((std::string{STR_C("upper mount")} + "##selected").c_str(), high))
 				high = true;
+			item_tooltip("The beam on the upper mounts of the masts");
 		}
 		if (high != gantry->high)
 		{
@@ -13801,6 +13881,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 			}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The type of the beam of this gantry, by its span");
 	ImGui::PopItemWidth();
 	ImGui::SameLine();
 	auto const step = [&](int const Direction) {
@@ -13826,12 +13907,15 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	};
 	if (ImGui::SmallButton("-"))
 		step(-1);
+	item_tooltip("The beam one size shorter");
 	ImGui::SameLine();
 	if (ImGui::SmallButton("+"))
 		step(1);
+	item_tooltip("The beam one size longer");
 	ImGui::SameLine();
 	if (ImGui::Button((STR("Square to the track") + "##squareselected").c_str()))
 		catenary_gantry_reshape({}, 0.0, true);
+	item_tooltip("Turns the gantry square to the track");
 	ImGui::SameLine();
 	if (ImGui::Button(STR_C("Take the masts")))
 		catenary_gantry_reshape({}, 0.0, false);
@@ -13963,6 +14047,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 			changed.points[1][1] += shift;
 			heighten(changed);
 		}
+		item_tooltip("The height of both masts of the gantry together; each mast alone below");
 		ImGui::PopItemWidth();
 		gantry = catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected));
 		if (gantry == nullptr)
@@ -14037,6 +14122,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 		}
 		catenary_gantry_update(static_cast<std::size_t>(tool.gantry_selected), changed);
 	}
+	item_tooltip("The texture chosen for placing goes to this gantry and its drops");
 	ImGui::SameLine();
 	if (ImGui::Button(STR_C("Repair the drops")))
 	{
@@ -14117,6 +14203,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 				}
 			ImGui::EndCombo();
 		}
+		item_tooltip("The drop hung from the beam next; by default the shortest which fits");
 		ImGui::PopItemWidth();
 	}
 }
@@ -14218,6 +14305,7 @@ void catenary_editor::render_catenary_semi_placing()
 		}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The mast of the semi-gantry placed next");
 	ImGui::PopItemWidth();
 	catenary_preview_image(tool.masts[tool.semi_mast], 128.0f, true);
 	// the mast alone, without a beam (the user 2026-12-19: the space masts stand alone sometimes, the cantilevers straight on them)
@@ -14239,6 +14327,7 @@ void catenary_editor::render_catenary_semi_placing()
 		ImGui::PushItemWidth(120.0f * Global.ui_scale);
 		// for the semi-gantries placed next only; the selected one has its own below (Jan 2026-12-19)
 		ImGui::DragFloat(STR_C("Face from the track axis (m)##semi"), &tool.gantry_face, 0.01f, 0.5f, 20.0f, "%.2f");
+		item_tooltip("From the axis of the track to the face of the mast, for the semi-gantries placed next");
 		tool.gantry_face = snapped(tool.gantry_face, 0.01f);
 		ImGui::PopItemWidth();
 	}
@@ -14252,6 +14341,7 @@ void catenary_editor::render_catenary_semi_placing()
 				*std::format_to_n(tool.gantry_skin, sizeof(tool.gantry_skin) - 1, "{}", skin).out = '\0';
 		ImGui::EndCombo();
 	}
+	item_tooltip("The texture of the gantries placed next");
 	ImGui::PopItemWidth();
 }
 
@@ -16229,6 +16319,7 @@ void catenary_editor::render_catenary_numbers()
 	item_tooltip("The numbers not typed by hand taken off every support");
 	ImGui::SameLine();
 	ImGui::Checkbox(STR_C("Show in the view"), &tool.numbers_shown);
+	item_tooltip("The numbers of the supports drawn in the view");
 	// the selected support: its own number by hand
 	numbered_support support;
 	auto found{false};
@@ -16262,9 +16353,11 @@ void catenary_editor::render_catenary_numbers()
 	auto changed{false};
 	ImGui::SetNextItemWidth(90.0f * Global.ui_scale);
 	changed |= ImGui::InputInt(STR_C("km##number"), &km, 0);
+	item_tooltip("The kilometre in the number of the support");
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(90.0f * Global.ui_scale);
 	changed |= ImGui::InputInt(STR_C("number##number"), &sequence, 0);
+	item_tooltip("The number of the support within its kilometre");
 	if (changed)
 	{
 		number.km = std::clamp(km, 0, catenary::kPoleNumberKmMax);
