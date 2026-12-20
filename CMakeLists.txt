@@ -61,6 +61,8 @@ file(GLOB HEADERS "*.h"
 "physics/components/*/*.h"
 "physics/etcs/*.h"
 "physics/steam/*.h"
+"signalling/*.h"
+"signalling/systems/*.h"
 "gl/*.h"
 "network/*.h"
 "vr/*.h"
@@ -998,6 +1000,7 @@ add_library(eu07_settings INTERFACE)
 # the parts of the simulation the game shares with the unit tests: the vehicle physics, the vehicle
 # definition parser, the helpers they use and the rules of the test mode. built once, and tested as the game uses them
 set(CORE_SOURCES
+"audio/soundvariants.cpp"
 "world/TrackBlendWeigh.cpp"
 "audio/startsample.cpp"
 "audio/railsingingmodel.cpp"
@@ -1030,6 +1033,11 @@ set(CORE_SOURCES
 "physics/etcs/etcscurves.cpp"
 "physics/etcs/etcsonboard.cpp"
 "physics/etcs/etcsconditions.cpp"
+# the signals by what they tell a train: the indication, and the signalling systems of the countries (docs/signalling.md)
+"signalling/signallingsystem.cpp"
+"signalling/shunting.cpp"
+"signalling/systems/plie1.cpp"
+"signalling/systems/plir9.cpp"
 "physics/components/snapshot.cpp"
 "physics/components/setup.cpp"
 "physics/components/traction.cpp"
@@ -1048,6 +1056,7 @@ set(CORE_SOURCES
 "world/TrackCheck.cpp"
 "world/SleeperPack.cpp"
 "world/switchfork.cpp"
+"world/switchside.cpp"
 "physics/oerlikonest.cpp"
 "physics/steam/properties.cpp"
 "physics/steam/valve_gear.cpp"

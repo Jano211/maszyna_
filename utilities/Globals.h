@@ -154,6 +154,11 @@ struct global_settings {
     // reaches as far as the nodes do instead of ending at +-250 km from its zero, where the nodes beyond were left out (shapes, lines,
     // events) or put into the sections at the edge. on by default; world.binary no: nothing is written and nothing changes
     bool world_binary{ true };
+    // world.binary.standalone: with world.binary, a source file of the logic cache that isn't there counts as stamped, as the cache is
+    // its only source, so a scenery whose map files (.scm, .inc) aren't there loads from its cache (docs/world-format-eu07.md, section
+    // 10, E3 (a)); a file that is there still has to match its stamp. off by default: then a file that isn't there makes the cache out
+    // of date, as before
+    bool world_binary_standalone{ false };
     // world.terrain: with world.binary, the triangles of the scenery (the terrain files _ter.scm and .txtf, the 3d terrain and every other
     // shape) are kept welded in the cache of the shapes of the scenario (<scenario>.shapes.eu07, scene/shapeblocks.h) with what places
     // them, rather than on the tape of the logic or in the binary terrain files (.sbt, .btf), which are neither read nor written then;
@@ -466,12 +471,7 @@ struct global_settings {
     float VehicleVolume{ 1.0f };
     float EnvironmentPositionalVolume{ 1.0f };
     float EnvironmentAmbientVolume{ 1.0f };
-    bool RailSinging{ true }; // sound.railsinging: the rail by the listener hisses with the trains coming along it, and rings under the wheels of a near train
-    double RailSingingVolume{ 0.45 }; // sound.railsinging.volume: the overall volume of the singing of the rails
-    double RailSingingRange{ 1500.0 }; // sound.railsinging.range: m, the farthest along the rails a train is heard from
-    double RailSingingFull{ 100.0 }; // sound.railsinging.full: m, from here in a train is heard in full
-    double RailSingingDecay{ 0.02 }; // sound.railsinging.decay: dB/m, what the rail itself takes on the way
-    double RailSingingNearBoost{ 6.0 }; // sound.railsinging.nearboost: dB, the wheels of a train heard from 7.5 m louder by this than the rail by the listener a train in full gives
+    bool RailSinging{ true }; // sound.railsinging: the rail by the listener hisses with the trains coming along it
     int audio_max_sources = 30;
     std::string AudioRenderer;
     bool AudioAsyncLoad{ true }; // sound files are decoded by worker threads; no decodes them on the thread which loads the scenery
