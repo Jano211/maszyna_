@@ -119,6 +119,8 @@ public:
     void solve( double Dt );
     // napięcie węzła względem szyn
     double voltage( int Node ) const;
+    // napięcie w środku gałęzi (tam przyjmowany jest pojazd): średnia końców minus spadek na połówkach od jej własnego poboru
+    double branch_voltage( int Branch ) const;
     // napięcie w miejscu Position gałęzi (0 - koniec a, 1 - b) przy własnym poborze Current w tym miejscu
     double branch_voltage_at( int Branch, double Position, double Current ) const;
     // prąd w gałęzi od a do b (bez jej własnego poboru)
