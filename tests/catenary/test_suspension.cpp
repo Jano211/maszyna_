@@ -170,6 +170,11 @@ int main() {
         catenary::suspension_file bad; std::vector<std::string> badnews;
         catenary::parse_suspensions( words( "node -1 0 pt9 substation outlet 10 endsubstation" ), "pt3.scm", bad, badnews );
         good = good && false == badnews.empty() && bad.substations.empty();
+        // daleko od zera scenerii miejsce co do milimetra, jak przy innych wpisach
+        catenary::suspension_file distant; std::vector<std::string> distantnews;
+        catenary::parse_suspensions( words( "node -1 0 pt8 substation at -12374.634 -4.125 103909.718 outlet 10 endsubstation" ), "pt4.scm", distant, distantnews );
+        good = good && distantnews.empty() && distant.substations.size() == 1
+            && catenary::write_substation( distant.substations[ 0 ] ).find( " at -12374.634 -4.125 103909.718 " ) != std::string::npos;
         std::printf( "podstacje i kabiny: zapis i odczyt, nastawy domyslne, brak miejsca  %s\n", good ? "OK" : "BLAD" );
         if( false == good ) { for( auto const &e : errors ) { std::printf( "  %s\n", e.c_str() ); } std::printf( "  %s\n", written.c_str() ); }
         failed = failed || !good;

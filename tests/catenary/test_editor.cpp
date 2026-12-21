@@ -1127,7 +1127,7 @@ int main( int, char *argv[] ) {
             station.voltage = 3400.0;
             auto const updated { catenary_substation_update( index, station ) && catenary_substation_get( index )->voltage == 3400.0 };
             auto const lines { catenary_scene_entries( "td_uszynienie_test.scm" ) };
-            auto const saved { std::any_of( lines.begin(), lines.end(), [ & ]( std::string const &L ) { return L.find( station.name + " substation at 1 0 0 voltage 3400" ) != std::string::npos; } ) };
+            auto const saved { std::any_of( lines.begin(), lines.end(), [ & ]( std::string const &L ) { return L.find( station.name + " substation at 1.000 0.000 0.000 voltage 3400" ) != std::string::npos; } ) };
             // zmiana nazwy: łańcuch z nią jako zasilaczem i współpracujący wyłącznik drugiej podstacji idą za nią; nazwa zajęta - nie
             auto renamed { true };
             {
