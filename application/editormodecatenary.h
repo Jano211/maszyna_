@@ -728,6 +728,7 @@ struct catenary_editor
 	bool render_catenary_catalog_find();
 	void catenary_earthing_holder_spread(std::size_t Section, catenary::earthing_holder const &Holder, bool AllOfLine);
 	bool catenary_anchor_create(std::size_t Chain, bool Start, int On, bool Contact = false, int Gantry = -1, int With = -1);
+	void catenary_anchor_swap(std::size_t First, std::size_t Second);
 	// removes the anchor at the start or the end of the chain (one undo step with the chain)
 	void catenary_anchor_delete(std::size_t Chain, bool Start, bool Contact = false);
 	// the anchor whose tensioning device is under the cursor; -1 if none
