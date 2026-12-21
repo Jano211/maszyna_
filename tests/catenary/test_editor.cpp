@@ -951,8 +951,9 @@ int main( int, char *argv[] ) {
         std::printf( "  naprezenie: nakladek %zu, log %d, bledy %zu\n", overlaps.size(), linked ? 1 : 0, errors.size() );
         for( auto const &o : overlaps ) { std::printf( "    z %zu: przesel %zu (pierwsze %zu), krzyzowe %zu, zwarte %d\n", o.other, o.spans.size(), o.spans.empty() ? 99 : o.spans.front(), o.crossing.size(), o.connected ? 1 : 0 ); }
         for( auto const &e : errors ) { std::printf( "    blad: %s\n", e.c_str() ); }
+        // od 2ca55067 (2026-12-13) nakładka bez izolowanych końców jest zwarta, jakkolwiek nazywają się zasilacze
         auto good { overlaps.size() == 1 && overlaps.front().other == 1 && overlaps.front().spans == std::vector<std::size_t>{ 1 } && overlaps.front().other_spans == std::vector<std::size_t>{ 0 }
-            && overlaps.front().crossing.empty() && false == overlaps.front().connected && linked && errors.empty() };
+            && overlaps.front().crossing.empty() && overlaps.front().connected && linked && errors.empty() };
         // edytor: łańcuch nb od nowa - jego wspólne przęsło dostaje "parallel na_2"
         mock_span_bodies.clear(); mock_span_names.clear();
         auto changed { *catenary_chain_get( 1 ) };
