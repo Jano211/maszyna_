@@ -2420,6 +2420,103 @@ int main( int, char *argv[] ) {
         std::remove( "tests/catenary/td_kotwa2_test.scm" );
     }
 
+    // 6e. lina kotwiona na słupie wysięgnika samych przewodów 079x (Jan 2026-12-21, z gruntu): s0001 - s0002 (12xx) - s0003 (0791) na 184 m
+    // z kotwieniem liny k1, przewody dalej do k2 na 208 m
+    {
+        auto a { entry }, c { entry }, d { entry };
+        a.name = "s0001"; c.name = "s0002"; d.name = "s0003";
+        c.at[ 2 ] = c.rope[ 2 ] = c.pole[ 2 ] = 130.0;
+        d.at[ 2 ] = d.rope[ 2 ] = d.pole[ 2 ] = 184.0;
+        d.card = 793; d.execution = 1; d.has_rope = false;
+        catenary::anchor rope, wires;
+        rope.name = "k1"; rope.device = "0482-m"; rope.network = "C120-2C"; rope.pole_type = d.pole_type; rope.on = "s0003";
+        std::copy( std::begin( d.pole ), std::end( d.pole ), std::begin( rope.pole ) );
+        std::copy( std::begin( c.at ), std::end( c.at ), rope.toward.begin() );
+        wires = rope;
+        wires.name = "k2"; wires.device = "0482-c"; wires.on.clear(); wires.pole_type = "1611-11"; wires.pole[ 2 ] = 208.0;
+        std::copy( std::begin( d.at ), std::end( d.at ), wires.toward.begin() );
+        catenary::chain line;
+        line.name = "l1"; line.power = "pwr01"; line.type = "C120-2C"; line.anchor_end = "k1"; line.anchor_end_contact = "k2";
+        line.suspensions = { "s0001", "s0002", "s0003" };
+        std::string text;
+        for( auto const *item : { &a, &c, &d } ) { text += catenary::write_suspension( *item ) + "\n"; }
+        text += catenary::write_anchor( rope ) + "\n" + catenary::write_anchor( wires ) + "\n" + catenary::write_chain( line ) + "\n";
+        { std::ofstream out { "tests/catenary/td_kotwa3_test.scm", std::ios::binary }; out << text; }
+        catenary_scene_clear(); errors.clear(); logs.clear(); mock_span_bodies.clear(); mock_span_names.clear();
+        cParser directive( "td_kotwa3_test.scm endcatenary" );
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        // punkty przęsła: przewód A, B, lina A, B
+        auto const points = []( std::string const &Body ) {
+            std::array<std::array<double, 3>, 4> found {};
+            std::istringstream body { Body };
+            std::string skip;
+            std::getline( body, skip );
+            for( auto &point : found ) { body >> point[ 0 ] >> point[ 1 ] >> point[ 2 ]; }
+            return found;
+        };
+        for( auto const &error : errors ) { std::printf( "    %s\n", error.c_str() ); }
+        auto good { errors.empty() && mock_span_bodies.size() == 3 && catenary_chain_messenger_early( 0, false ) && false == catenary_chain_messenger_early( 0, true ) };
+        if( good ) {
+            auto const drop { points( mock_span_bodies[ 1 ] ) }, tail { points( mock_span_bodies[ 2 ] ) };
+            std::printf( "  079x: przewody %.2f -> %.2f -> %.2f, lina do %.2f na %.2f\n", drop[ 0 ][ 2 ], drop[ 1 ][ 2 ], tail[ 1 ][ 2 ], drop[ 3 ][ 2 ], drop[ 3 ][ 1 ] );
+            good = std::abs( drop[ 1 ][ 2 ] - 184.0 ) < 0.01 && std::abs( tail[ 0 ][ 2 ] - 184.0 ) < 0.01 && tail[ 1 ][ 2 ] > 200.0 && tail[ 1 ][ 2 ] < 208.0
+                && drop[ 3 ][ 2 ] > 178.0 && drop[ 3 ][ 2 ] < 184.0 && drop[ 3 ][ 1 ] > drop[ 1 ][ 1 ]
+                && mock_span_bodies[ 0 ].find( "gap messenger" ) == std::string::npos && mock_span_bodies[ 1 ].find( "gap messenger" ) == std::string::npos
+                && mock_span_bodies[ 2 ].find( "gap messenger -10" ) != std::string::npos && mock_span_bodies[ 1 ].find( " 0.000 3 " ) != std::string::npos;
+        }
+        check( good, "lina kotwiona na slupie 079x: lina konczy sie tam, przewody ida dalej do swojego kotwienia, ostatnie przeslo bez liny" );
+        // słup 12xx przesunięty: urządzenie liny idzie za nim i przęsła przy nim od nowa
+        {
+            mock_span_bodies.clear();
+            auto moved { c };
+            moved.at[ 0 ] += 0.5; moved.rope[ 0 ] += 0.5;
+            for( std::size_t k = 0; k < catenary_scene_size(); ++k ) { if( catenary_scene_get( k ) != nullptr && catenary_scene_get( k )->name == "s0002" ) { catenary_scene_update( k, moved ); break; } }
+            check( mock_span_bodies.size() >= 2 && errors.empty(), "lina kotwiona na slupie 079x: przesuniety slup przed nim, przesla od nowa" );
+        }
+        // słup krzyżowo-kotwowy (rys. 4.9): na słupie stoi wysięgnik drugiej sieci, a 079x jest na nim drugi (shared_pole)
+        {
+            auto other { entry };
+            other.name = "s0004";
+            other.at[ 2 ] = other.rope[ 2 ] = other.pole[ 2 ] = 184.0;
+            auto const added { catenary_scene_add( catenary_scene_file_of( 0 ), other ) };
+            auto shared { d };
+            shared.shared_pole = true;
+            catenary_scene_update( 2, shared );
+            check( catenary_chain_messenger_early( 0, false ) && errors.empty() && catenary_anchor_result( 0 ) != nullptr,
+                "lina kotwiona na slupie krzyzowo-kotwowym: 079x obok wysiegnika drugiej siec" );
+            // kotwienie wskazane na wysięgniku drugiej sieci tego słupa: to samo
+            auto moved { *catenary_anchor_get( 0 ) };
+            moved.on = "s0004";
+            catenary_anchor_update( 0, moved );
+            check( catenary_chain_messenger_early( 0, false ) && errors.empty(), "lina kotwiona na slupie krzyzowo-kotwowym: kotwienie na wysiegniku drugiej sieci" );
+            moved.on = "s0003";
+            catenary_anchor_update( 0, moved );
+            catenary_scene_update( 2, d );
+            catenary_scene_remove( added );
+        }
+        // to samo na początku łańcucha (sieć wychodząca z przęsła sześciosłupowego, rys. 4.9): lista podwieszeń odwrócona
+        {
+            catenary_scene_update( 1, c );
+            auto turned { *catenary_chain_get( 0 ) };
+            std::ranges::reverse( turned.suspensions );
+            turned.anchor_start = "k1"; turned.anchor_start_contact = "k2";
+            turned.anchor_end.clear(); turned.anchor_end_contact.clear();
+            mock_span_bodies.clear(); mock_span_names.clear();
+            catenary_chain_update( 0, turned );
+            auto mirrored { mock_span_bodies.size() == 3 && catenary_chain_messenger_early( 0, true ) && false == catenary_chain_messenger_early( 0, false ) };
+            if( mirrored ) {
+                auto const tail { points( mock_span_bodies[ 0 ] ) }, drop { points( mock_span_bodies[ 1 ] ) };
+                std::printf( "  079x na poczatku: przewody %.2f -> %.2f -> %.2f, lina od %.2f\n", tail[ 0 ][ 2 ], tail[ 1 ][ 2 ], drop[ 1 ][ 2 ], drop[ 2 ][ 2 ] );
+                mirrored = tail[ 0 ][ 2 ] > 200.0 && std::abs( tail[ 1 ][ 2 ] - 184.0 ) < 0.01 && std::abs( drop[ 1 ][ 2 ] - 130.0 ) < 0.01
+                    && drop[ 2 ][ 2 ] > 178.0 && drop[ 2 ][ 2 ] < 184.0 && mock_span_bodies[ 0 ].find( "gap messenger -10" ) != std::string::npos
+                    && mock_span_bodies[ 1 ].find( " 0.000 3 " ) != std::string::npos && mock_span_bodies[ 2 ].find( " 0.000 3 " ) == std::string::npos;
+            }
+            check( mirrored && errors.empty(), "lina kotwiona na slupie 079x na poczatku lancucha: tak samo" );
+        }
+        std::remove( "tests/catenary/td_kotwa3_test.scm" );
+    }
+
     // 6. kotwienie ciężarowe na końcu łańcucha: słup i urządzenie, ostatnie przęsło bez wieszaków do uchwytów krańcowych,
     // temperatura przestawia ciężary i przęsło
     {
@@ -2482,6 +2579,26 @@ int main( int, char *argv[] ) {
             bare.anchor_end.clear();
             std::printf( "  lancuch z jednym podwieszeniem i kotwieniem: przesel %zu, odczyt %d, bez kotwienia za krotki %d\n", spans, parsed && reread.chains.size() == 1, bare.too_short() );
             check( spans == 1 && parsed && reread.chains.size() == 1 && bare.too_short(), "lancuch z jednym podwieszeniem i kotwieniem: jedno przeslo, zapis czytany" );
+            // kotwienie - jeden wysięgnik - kotwienie (Jan 2026-12-21, Poznań Gł.): dwa przęsła; bez obu kotwień łańcuch znika
+            {
+                auto const *existing { catenary_anchor_get( 0 ) };
+                auto second { *existing };
+                second.name = "k_drugie";
+                second.on.clear();
+                second.pole[ 2 ] = 2.0 * second.toward[ 2 ] - second.pole[ 2 ];
+                auto const other { catenary_anchor_add( catenary_anchor_file( 0 ), second ) };
+                auto both { single };
+                both.anchor_start = second.name;
+                mock_span_bodies.clear();
+                catenary_chain_update( 0, both );
+                auto const spansboth { mock_span_bodies.size() };
+                auto const listed { catenary_chain_members( 0 ).size() };
+                catenary_chain_update( 0, bare );
+                auto const gone { catenary_chain_get( 0 ) == nullptr };
+                std::printf( "  kotwienie - wysiegnik - kotwienie: przesel %zu, podwieszen %zu, bez kotwien znika %d\n", spansboth, listed, gone );
+                check( spansboth == 2 && listed == 1 && gone, "kotwienie - jeden wysiegnik - kotwienie: dwa przesla, bez kotwien lancuch znika" );
+                catenary_anchor_remove( other );
+            }
             catenary_chain_update( 0, saved );
         }
         // przeliczenie łańcucha i całej sieci (Jan 2026-12-06): te same części, ile było
@@ -3090,6 +3207,31 @@ std::printf( "  0471 rozebrane %d: rolka stala duza x %.3f z %.3f, mala x %.3f z
         for( auto const &l : logs ) { if( l.find( "guy" ) != std::string::npos ) { std::printf( "    %s\n", l.c_str() ); } }
         check( good && lowered && onanchor, "odciagi: obejma 7,10 m nad glowica, glowica w odleglosci z wpisu od ucha, slup opuszczony o pole_lift, odciag kotwienia w przedluzeniu" );
         std::remove( "tests/catenary/td_odciag_test.scm" );
+    }
+
+    // fundament wylewany niżej niż słup (Jan 2026-12-21, "foundation_lift"): sam fundament, słup zostaje; palowy się nie rusza
+    {
+        auto const heights = [ &entry ]( std::string const &Type, std::string const &Model, double const Lift ) {
+            catenary_scene_clear();
+            auto data { entry };
+            data.pole_type = Type;
+            data.foundation_lift = Lift;
+            auto const from { simulation::State.created.size() };
+            catenary_scene_add( "fund.scm", data );
+            std::pair<double, double> found { -100.0, -100.0 };
+            for( auto k { from }; k < simulation::State.created.size(); ++k ) {
+                auto const &made { simulation::State.created[ k ] };
+                // słup widoczny do 2000 m, choć wpis ma domyślne 1000 (ostatnia faza LOD)
+                if( made.entry.find( "slupy/" + Type ) != std::string::npos && made.entry.find( "node 2000.0 " ) == 0 ) { found.first = made.position.y; }
+                if( made.entry.find( Model ) != std::string::npos ) { found.second = made.position.y; }
+            }
+            return found;
+        };
+        auto const plain { heights( "1701-01", "slupy/1311-01", 0.0 ) }, lowered { heights( "1701-01", "slupy/1311-01", -0.3 ) };
+        std::printf( "  fundament: slup %.3f, fundament %.3f; nizej o 0,3: slup %.3f, fundament %.3f\n", plain.first, plain.second, lowered.first, lowered.second );
+        check( plain.second > -50.0 && plain.first > -50.0 && lowered.first == plain.first && std::abs( lowered.second - ( plain.second - 0.3 ) ) < 1e-9,
+            "foundation_lift: fundament wylewany 0,3 m nizej, slup na miejscu" );
+        catenary_scene_clear();
     }
 
     // słup przestrzenny 1901 bez dźwigara jak zwykły słup (Jan 2026-12-01): wysięgnik składa się na nim

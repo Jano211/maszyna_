@@ -577,6 +577,31 @@ int main( int argc, char **argv ) {
         int arms { 0 };
         for( auto const &part : result.parts ) { if( part.role.rfind( "safety", 0 ) == 0 ) { ++arms; } }
         check( arms == 4 && result.warnings.empty(), "zabezpieczenie 4600: dwie pary ramion, tez przy -25 °C (rolki najdalej)" );
+        // obrócone w górę (Jan 2026-12-21): te same ramiona, kierunek do wspólnej śruby odbity w pionie; reszta urządzenia bez zmian.
+        // Także rolki szeregowe (połówki rozdzielonego)
+        auto good { true };
+        for( auto const *name : { "0461", "0482-m" } ) {
+            auto const *tested { catalog.device( name ) };
+            catenary::tensioner_input plain;
+            if( tested != nullptr && tested->type( plain.type ) == nullptr ) { plain.type = tested->types.front().code; }
+            auto turned { plain };
+            turned.safety_up = true;
+            catenary::tensioner_result down;
+            catenary::tensioner_result up;
+            good = good && tested != nullptr && catenary::solve_tensioner( catalog, *tested, plain, down ) && catenary::solve_tensioner( catalog, *tested, turned, up ) && down.parts.size() == up.parts.size();
+            int flipped { 0 };
+            for( std::size_t k = 0; good && k < up.parts.size(); ++k ) {
+                auto const &a { down.parts[ k ] };
+                auto const &b { up.parts[ k ] };
+                if( a.role.rfind( "safety", 0 ) != 0 ) { good = a.position == b.position && a.rotation == b.rotation; continue; }
+                if( a.role.find( ".bar" ) != std::string::npos ) { good = b.position[ 2 ] > a.position[ 2 ] + 0.2; continue; }
+                // oś -X ramienia (kierunek od rolki) w pionie
+                good = a.position == b.position && std::abs( a.rotation[ 6 ] + b.rotation[ 6 ] ) < 1e-9 && std::abs( a.rotation[ 6 ] ) > 0.1 && std::abs( a.rotation[ 0 ] - b.rotation[ 0 ] ) < 1e-9;
+                ++flipped;
+            }
+            good = good && flipped == 4;
+        }
+        check( good, "zabezpieczenie 4600 obrocone w gore: ramiona odbite w pionie, reszta bez zmian" );
     }
 
     // 2 liny + 2 przewody na jednym stosie: dwie dzwignie 6406 szeregowo (Jan, zdjecie IMG_0144; otwory i stos ZALOZONE)
