@@ -10243,11 +10243,16 @@ bool catenary_editor::catenary_anchor_create(std::size_t const Chain, bool const
 		auto const *devices{catenary_scene_tensioners()};
 		auto const *device{devices != nullptr ? devices->device(messenger->device) : nullptr};
 		auto const fixed{device == nullptr || device->fixed};
-		data.device = fixed ? "0404" : "0482-c";
+		// both as the whole one they come from, each with a guide and brackets of its own (Jan 2026-12-22); the halves of a split one
+		// (0482-m / -c) are for one pole
+		auto card{messenger->device.substr(0, messenger->device.find('-'))};
+		if (devices == nullptr || devices->device(card + "-m") == nullptr || devices->device(card)->split)
+			card = "0461";
+		data.device = fixed ? "0404" : card + "-c";
 		if (device == nullptr || device->only != "messenger")
 		{
 			auto changedmessenger{*messenger};
-			changedmessenger.device = fixed ? "0405" : "0482-m";
+			changedmessenger.device = fixed ? "0405" : card + "-m";
 			catenary_change before;
 			before.group = tool.group;
 			before.anchor = true;
@@ -11006,7 +11011,12 @@ void catenary_editor::catenary_anchor_delete(std::size_t const Chain, bool const
 			if (device != nullptr && device->only == "messenger")
 			{
 				auto whole{*messenger};
-				whole.device = device->fixed ? "0403" : "0461";
+				auto const card{messenger->device.substr(0, messenger->device.find('-'))};
+				auto const *back{devices->device(card)};
+				auto const known{back != nullptr && false == back->split};
+				whole.device = known ? card : "0461";
+				if (device->fixed)
+					whole.device = "0403";
 				catenary_change before;
 				before.group = tool.group;
 				before.anchor = true;

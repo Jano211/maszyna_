@@ -2516,6 +2516,27 @@ int main( int, char *argv[] ) {
             catenary_anchor_update( 1, own );
             catenary_scene_remove( added );
         }
+        // osobne kotwienia złożone jak pełne 0461 (Jan 2026-12-22): na obu słupach prowadnica 5070 i pierścień, przewody bez 5040
+        {
+            auto const ropeown { *catenary_anchor_get( 0 ) };
+            auto const wiresown { *catenary_anchor_get( 1 ) };
+            auto const guides = []( std::size_t const From, std::string const &Part ) {
+                std::size_t count { 0 };
+                for( auto k { From }; k < simulation::State.created.size(); ++k ) { count += simulation::State.created[ k ].entry.find( Part ) != std::string::npos ? 1 : 0; }
+                return count;
+            };
+            auto matching { true };
+            for( std::size_t k = 0; k < 2; ++k ) {
+                auto changed { k == 0 ? ropeown : wiresown };
+                changed.device = ( k == 0 ? "0461-m" : "0461-c" );
+                auto const from { simulation::State.created.size() };
+                catenary_anchor_update( k, changed );
+                matching = matching && guides( from, "5070-02" ) >= 1 && guides( from, "5080-01" ) >= 1 && guides( from, "5040-02" ) == 0;
+            }
+            check( matching && errors.empty() && catenary_chain_messenger_early( 0, false ), "osobne kotwienia 0461-m / 0461-c: oba z prowadnica i pierscieniem, bez odsadzenia" );
+            catenary_anchor_update( 0, ropeown );
+            catenary_anchor_update( 1, wiresown );
+        }
         // to samo na początku łańcucha (sieć wychodząca z przęsła sześciosłupowego, rys. 4.9): lista podwieszeń odwrócona
         {
             catenary_scene_update( 1, c );

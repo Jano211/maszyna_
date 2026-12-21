@@ -604,6 +604,47 @@ int main( int argc, char **argv ) {
         check( good, "zabezpieczenie 4600 obrocone w gore: ramiona odbite w pionie, reszta bez zmian" );
     }
 
+    // kotwienia samej liny i samych przewodow na osobnych slupach (Jan 2026-12-22): zlozenie pelnego kotwienia bez dzwigni - te same
+    // uchwyty na slupie, prowadnica i pierscien w tych samych miejscach; stosy razem jak pelny
+    {
+        auto halves { catalog };
+        halves.add_halves();
+        auto const count { halves.devices().size() };
+        halves.add_halves();
+        auto good { halves.devices().size() == count };
+        for( auto const *card : { "0461", "0471", "0480" } ) {
+            auto const *whole { halves.device( card ) };
+            for( auto const code : { 3, 4, 10, 26 } ) {
+                catenary::tensioner_input input;
+                input.type = code;
+                input.pole = "1611-12";
+                input.depth = []( double ) { return 0.14; };
+                catenary::tensioner_result full;
+                good = good && whole != nullptr && catenary::solve_tensioner( halves, *whole, input, full );
+                int weights { 0 };
+                for( auto const *suffix : { "-m", "-c" } ) {
+                    auto const *half { halves.device( std::string( card ) + suffix ) };
+                    catenary::tensioner_result one;
+                    good = good && half != nullptr && catenary::solve_tensioner( halves, *half, input, one );
+                    weights += one.weights;
+                    for( auto const &part : full.parts ) {
+                        if( part.role.find( "bracket" ) == std::string::npos && part.role.find( "guide" ) == std::string::npos ) { continue; }
+                        good = good && std::ranges::any_of( one.parts, [ &part ]( auto const &Other ) { return Other.role == part.role && Other.part == part.part && Other.position == part.position; } );
+                    }
+                    for( auto const &part : one.parts ) { good = good && part.role.rfind( "lever", 0 ) != 0 && part.role.rfind( suffix[ 1 ] == 'm' ? "contact" : "messenger", 0 ) != 0; }
+                }
+                good = good && weights == full.weights;
+            }
+            // sieci z samymi rozdzielonymi stosami: tez bez odsadzenia 5040
+            for( auto const code : { 30, 32, 35, 36, 37 } ) {
+                auto const name { std::string( card ) + "-m" + ( code == 32 || code == 35 ? "-" + std::to_string( code ) : std::string() ) };
+                good = good && halves.device( name ) != nullptr && halves.device( name )->type( code ) != nullptr && halves.device( std::string( card ) + "-c" )->type( code ) != nullptr;
+            }
+            for( auto const &link : halves.device( std::string( card ) + "-c" )->mount ) { good = good && link.name != "5040-02"; }
+        }
+        check( good, "kotwienia osobne z pelnych 0461 / 0471 / 0480: uchwyty i prowadnica jak w pelnym, bez dzwigni, stosy razem jak pelny" );
+    }
+
     // 2 liny + 2 przewody na jednym stosie: dwie dzwignie 6406 szeregowo (Jan, zdjecie IMG_0144; otwory i stos ZALOZONE)
     if( auto const *twin { catalog.device( "0461-2x2" ) }; twin != nullptr ) {
         for( auto const code : { 32, 35 } ) {
