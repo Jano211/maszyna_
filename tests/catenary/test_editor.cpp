@@ -2495,6 +2495,27 @@ int main( int, char *argv[] ) {
             catenary_scene_update( 2, d );
             catenary_scene_remove( added );
         }
+        // kotwienie przewodów przeniesione na istniejący słup z wysięgnikiem (użytkownik 2026-12-22)
+        {
+            auto other { entry };
+            other.name = "s0005";
+            other.at[ 2 ] = other.rope[ 2 ] = other.pole[ 2 ] = 214.0;
+            auto const added { catenary_scene_add( catenary_scene_file_of( 0 ), other ) };
+            auto const own { *catenary_anchor_get( 1 ) };
+            auto moved { own };
+            moved.on = "s0005"; moved.pole_type = other.pole_type;
+            std::ranges::copy( other.pole, std::begin( moved.pole ) );
+            mock_span_bodies.clear();
+            catenary_anchor_update( 1, moved );
+            auto const tail { mock_span_bodies.empty() ? points( "" ) : points( mock_span_bodies.back() ) };
+            auto furthest { 0.0 };
+            for( auto const &body : mock_span_bodies ) { furthest = std::max( furthest, points( body )[ 1 ][ 2 ] ); }
+            std::printf( "  przewody na istniejacym slupie: koniec na %.2f, przesel od nowa %zu\n", furthest, mock_span_bodies.size() );
+            check( errors.empty() && furthest > 206.0 && furthest < 214.0 && catenary_chain_messenger_early( 0, false ) && tail[ 0 ][ 2 ] > 0.0,
+                "lina kotwiona na slupie 079x: kotwienie przewodow na istniejacym slupie z wysiegnikiem" );
+            catenary_anchor_update( 1, own );
+            catenary_scene_remove( added );
+        }
         // to samo na początku łańcucha (sieć wychodząca z przęsła sześciosłupowego, rys. 4.9): lista podwieszeń odwrócona
         {
             catenary_scene_update( 1, c );

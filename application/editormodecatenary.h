@@ -738,7 +738,9 @@ struct catenary_editor
 	// removes the anchor at the start or the end of the chain (one undo step with the chain)
 	void catenary_anchor_delete(std::size_t Chain, bool Start, bool Contact = false);
 	// the anchor whose tensioning device is under the cursor; -1 if none
-	int catenary_anchor_hit(bool OwnPoles = false) const;
+	int catenary_anchor_hit(bool OwnPoles = false, int Except = -1) const;
+	// the anchor being moved onto the own pole of the anchor With (Jan 2026-12-22)
+	void catenary_anchor_move_beside(std::size_t With);
 	// the mark of a section insulator under the cursor (Widok > Sieć trakcyjna > Izolatory sekcyjne): its chain, the span in Span
 	int catenary_insulator_hit(int &Span) const;
 	// the mark of a disconnector under the cursor
