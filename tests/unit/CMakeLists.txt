@@ -53,6 +53,8 @@ add_executable(${UNIT_TESTS_NAME}
 	# and the radius of a curve read from its plan
 	"${CMAKE_SOURCE_DIR}/editor/editorArcReading.cpp"
 	"${CMAKE_SOURCE_DIR}/environment/railsurface.cpp"
+	# the scenarios as the built-in launcher reads them, beside their index (test_scenario_index.cpp)
+	"${CMAKE_SOURCE_DIR}/launcher/scenery_scanner.cpp"
 	# the answer of the live weather read into a report
 	"${CMAKE_SOURCE_DIR}/environment/liveweatherreport.cpp"
 	# the weather of the scenery: the report read into it (parse_metar), the section text; with the live weather client it holds
@@ -73,6 +75,11 @@ add_executable(${UNIT_TESTS_NAME}
 	"${CMAKE_SOURCE_DIR}/editor/editorCommands.cpp"
 	# and the description and the journal of the saves the editor keeps beside a scenery
 	"${CMAKE_SOURCE_DIR}/editor/sceneryJournal.cpp"
+	# and the files of a scenery its version control keeps
+	"${CMAKE_SOURCE_DIR}/editor/sceneryFiles.cpp"
+	# and the repository of the game folder it commits them to, through git or svn run as programs
+	"${CMAKE_SOURCE_DIR}/editor/sceneryVcs.cpp"
+	"${CMAKE_SOURCE_DIR}/utilities/childprocess.cpp"
 	# which textures the shadow maps draw without the alpha test
 	"${CMAKE_SOURCE_DIR}/rendering/common/texturealpha.cpp"
 	# and the sides the casters of a cascade of the sun shadows are left out by
@@ -129,6 +136,8 @@ add_executable(${UNIT_TESTS_NAME}
 	"${CMAKE_SOURCE_DIR}/world/catenary_layout.cpp"
 	# and the number plates of the supports
 	"${CMAKE_SOURCE_DIR}/world/catenary_numbers.cpp"
+	# and the old catenary of a scenery turned into the entries of the new one (test_catenary_conversion.cpp)
+	"${CMAKE_SOURCE_DIR}/world/catenary_conversion.cpp"
 	# and the electric circuit of the catenary: the network, its islands and their feeds (test_catenary_power_*.cpp)
 	"${CMAKE_SOURCE_DIR}/world/catenary_power.cpp"
 	# and the shader files made ready to compile: their includes, the directives of the materials

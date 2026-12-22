@@ -931,6 +931,40 @@ binary package is the source and `.scn` isn't shipped (section 10).
   What is left of the compile after a save is the load with the tape recorded: about 41 of the 49 s of an incremental compile of
   calkowo_v2.
 
+- **Shared caches of the shapes and the heights (18.12.2026).** The scenarios of one map made the same cache of the shapes
+  and the same height layer, each in a file of its own: on the Steam data, after `--build-caches` of all the scenarios, the
+  202 files of the shapes held 2135 MB and the 86 height layers 1092 MB, of which only 1074 MB and 311 MB were distinct bytes
+  (`lk2_pospieszny_alpha` and `lk2_sandbox` 552 MB each, `lk197_osobowy` and `lk197_towarowy` 109 MB each, 36 calkowo_v2
+  scenarios one height layer of 9.6 MB). Two files of one map differed only in the source hash of the header, the hash of the
+  logic cache of the scenario. Where they differ, they differ throughout, not by section: the names of the materials and the
+  prefabs are numbered for the whole file, so a texture of a winter scenario or a template of one scenario renumbers the blocks
+  of every section. So the whole file is shared, not its blocks, and it's keyed by its bytes rather than by what made it (the
+  scenarios of one map share their includes, but a scenario's season changes the textures of its shapes).
+  The prefabs (`PFAB`, section 11) are in the shared file, so the prefabs of a map are kept once. A store of the prefabs across
+  maps, for the templates many maps include, doesn't pay: the 182 files with prefabs held 180 379 of them, 27 226 distinct
+  (13.3 MB unpacked, about 1.7 MB packed, nearly all under 4 KB), while their tables take 5.3 MB packed once the files are
+  shared, so such a store would save about 3.6 MB, and the blocks of the sections, which name the prefabs by their place in
+  the table of the file, would have to name them otherwise.
+  `scene/sharedcache.h`: the writer writes the whole file with the source hash 0 into a temporary file of a name of its own in
+  `scenery/shapes/`, hashes its bytes (the key, never 0) and puts the key in as its source hash. The file of the scenario,
+  `<scenario>.shapes.eu07` or `.heights.eu07`, becomes an index of 8 KB: the header of the shared file with the source hash of
+  the scenario, and a package block `SHRD` with the key. Then the temporary file is renamed to `scenery/shapes/<key>.shapes.eu07`
+  (`.heights.eu07`). The same key stands for the same bytes, so a file another game put in place first, or holds open, is kept,
+  and two compiles of scenarios of one map may run at once. The index goes in before the rename, and a compile then removes the
+  shared files that no index of the folder names, of any build, and the temporary files: what a write cut short left, both only
+  once over an hour old. A younger shared file may be one another compile has just put in place, its index written after the
+  indexes were listed, so it stays; a kept file is touched as a renamed one is. A file of the folder that can't be opened at that moment (being replaced) keeps them all. A load opens the index, and
+  when it is of this build and of the logic cache, reads the shared file, checked by its key; a whole file, as written before,
+  is still read as it was, and an index of another build or other sources is refused as a whole file is. The editor's re-stamp
+  after a save (E2) gives the new source hash to the index only; a shared file holds its key, so the re-stamp refuses it as
+  foreign, and the other scenarios that share it keep reading it. Nothing changes in the game data. Measured on a copy of the
+  Steam scenery with `--build-caches` of `lk197_osobowy`, `lk197_towarowy`, `calkowo_v2_orlena`, `calkowo_v2_orlenb`,
+  `calkowo_osobowy`, `calkowo_noc` and, at once, `calkowo_v2_kopalniaa` and `calkowo_v2_kopalniab`: their caches of the shapes
+  and height layers took 308.2 MB in their own files and take 147.0 MB now, 16 indexes of 8 KB and 8 shared files (the two
+  calkowo of other textures keep a cache of the shapes each and share the height layer, and the four calkowo_v2 share one height
+  layer). Each loads with the logic cache current and its shapes from the shared file, the far terrain from the shared height
+  layer.
+
 **E3: the full migration** (decided 19.12.2026). The binary package of a scenery is its source, in the SVN and for the players;
 there is no text format of the sceneries in the SVN any more. `.scn`, `.scm` and `.inc` come only from "Export to `.scn`" (for
 Rainsted, the 26.11 release and other tools), and the game still reads `.scn` for good, as `AGENTS.md` requires. Earlier on the same
@@ -948,7 +982,18 @@ Decided on 19.12.2026:
   chunks) stay keyed to the engine hash, and a newer exe makes them again from the package on the first load.
 - **Everything the editor uses is kept.** The package keeps the comments, the editor's marks of each layer (`//$c`, `//$o`,
   `//$z`, `//$h`, `//$r`, `//$k`, `//$u`, `//$b`, `//$p`, `//$t`, `//$w`, `//$s`, `//$e`, `//$g` and the others), the layers,
-  the includes with the parameters of the templates, and the catenary files. Unknown tokens are dropped (below).
+  the includes with the parameters of the templates, and the catenary files. Unknown tokens are dropped (below). The place on the
+  planet (`world.planet`) is that of the `//$g` line of the scenario file (section 4), which stays text (step 3 keeps the scenario
+  file as it is), so a scenery read from its packages gets the same place as from its files; should the scenario go into a package
+  later, the line has to go with it.
+  The planet and the place on it are no longer among the settings of the source hash of a package (they place what the text says),
+  so a package made on the plane, as the migration makes them, stands for its map on the planet too; before, it was refused there as
+  made with other settings, and without the files of the map the scenery didn't load. No other setting of the load is either
+  (section 13, "The settings of the load").
+  A map's own `//$g` line goes into the package at the head of the first run of its file (checked 21.12.2026). The editor and the
+  live weather also look for a `//$g` line in the first seven files the scenario includes when the scenario has none; no scenario of
+  pctga relies on that with a PUWG 1992 line (`td.scn` has `EU07-424` in `td/drogi.scm`, `l61+l144_spalinowy.scn` its line in the
+  ninth include).
 - **Unknown tokens aren't kept.** A definition with tokens the loader doesn't know loses them on the migration and on a save, and
   the log says so once per file.
 - **The scenario in the new format.** What the starter reads of a scenario is written in the new format too, and StarterNG (a
@@ -992,6 +1037,8 @@ The points to settle, each a proposal with its check:
   weather). Proposed: an index of the scenarios in the package, in a format of its own with a version, holding what the launcher
   reads above and where each trainset stands, which the starter puts its own trainsets in place of. StarterNG isn't changed here.
   Check: the index of every scenario of pctga lists what `scenery_scanner` reads from its file.
+  Done (21.12.2026, section 13, "The index of a scenario"), and StarterNG reads it: StarterNG reads the trainsets of the files the
+  scenario includes too, which the maps took into their packages.
 - **(d) The editor.** It loads a package with its layers and marks as it loads the files today, and saves only what changed, into
   the files of the regions and layers it touched. Check: a package loaded and saved with nothing edited is byte for byte the same;
   with one node moved, only the file of its region and layer changes; the export of a package gives text that loads to the same
@@ -1003,20 +1050,42 @@ The points to settle, each a proposal with its check:
   `--build-caches <scenario>`, with the files the load reads as the dependencies of the rule (the converter of `.e3d` prints them on
   its output for ninja's `deps`). The converter exe is swapped by hand there, and after a swap every output is to be built again,
   as ninja doesn't see the change; for the caches that is the same, for the packages, which don't depend on the exe, it isn't.
-- **(g) The migration.** Proposed: a command (`eu07 --migrate <scenario>`) writes the package of a scenario from its files, loads the
-  scenario from the package with the files moved away, and compares the physics logs; a run over all scenarios of pctga lists the
-  ones that don't match. The files are removed from the SVN only after that, by the user.
+- **(g) The migration.** `tools/testgame/Convert-WorldSources.ps1` (with step 2 of the plan) migrates the scenarios of a game folder
+  made by `New-TestGame.ps1` from the data, one at a time: `--build-caches` writes the packages of its maps into the scenery folder
+  of the test game, never into the data, and the gate loads the scenario in `--test` mode from its files and from its packages and
+  wants every package read and the physics logs the same, byte for byte. `summary.txt` lists each scenario as converted or failed
+  with the reason. A package was named by the first file of its map alone, so two scenarios which include the same map with other
+  directives (other parameters, other files around it) needed two packages of one name, and the later one wrote over the earlier
+  (the run of 19.12.2026: `baltyk/mod/tory_skm` of four scenarios, `calkowo_v2/v2_budynki` of four, `slimson/calkowo_tory` and
+  `calkowo_tory_zima` of three each). Since 21.12.2026 the name has the tag of the text the package stands for (section 13, "What a
+  package is"), so each gets its own; the summary still lists a scenario as written over if a later build changed the files of a
+  package it read. The scenario files, the templates and the catenary files stay text beside the packages (step 3), so only the
+  files of the maps can go, and since step 5 the editor edits a migrated scenery in its packages. The files are
+  removed from the SVN only after that, by the user.
 
 The plan, one PR each, in this order. The terrain layers (T1–T5, section 8) are a track of their own.
 
 1. **(a), the logic cache without its text**, behind `world.binary.standalone` (#958).
-2. **The package stands for its map**, the first part of (b): the source packages of section 13 read in place of the files of their
-   map when none of them is there, with the names of the files on the runs, the text after the last statement of each file and the
-   catenary files among the files of the package.
+2. **The package stands for its map**, the first part of (b) (#965): with `world.source` and `world.binary.standalone`, a source
+   package of section 13 is read in place of the files of its map when none of them is there, whatever its stamps, as long as it
+   was made with the settings of the load; the compiler doesn't write it anew from a load without them. Each run names the file of
+   the map it was read from (`//$x <n> <file>`, and `layer <file>` lines in `package.eu07`, which a reader before them passes
+   over), the text after the last statement of a file (the marks a save adds there) goes into the package with that file, and the
+   files the catenary directives read are among the files of the package, so a changed catenary file makes it out of date.
 3. **The scenario files and the catenary and template files in the package, and the version**: a load with no text there at all;
-   older versions read.
-4. **The binary form of the package**, deterministic and in small files.
-5. **The editor loads the package and saves into it**, and "Export to `.scn`" writes the text; the check of (d).
+   older versions read. Done on 21.12.2026 as far as the files of the maps need it, with the scenario file kept as it is: its
+   trainsets, its events and its time are what scenarios differ in, the starters read it and put the trainsets chosen in place of
+   its own, and StarterNG, a repository of its own, isn't changed here. So the scenario's own statements stay in it, read as before,
+   and the templates (`.inc`) and the catenary files, whose directives the scenario and the packages keep, stay files beside it; they
+   go into the package with the index of the scenarios, (c). What the files of the maps still needed: a run of includes read inside
+   an `origin` or a `scale` block of the scenario gets a package (version 4, older ones read), and so does each run of a file the
+   scenario includes at two places (section 13, "What a package is" and "Reading it").
+4. **The binary form of the package**, deterministic and in small files. The packages of the maps: done on 21.12.2026 (section 13,
+   "The binary form of a package"), written with `world.binary.standalone`, read whatever the switches; the templates, the catenary
+   files and the other files the packages read as files in stored files beside them (section 13, "The stored files"), so that a
+   scenery loads with no text but its scenario file.
+5. **The editor loads the package and saves into it**, and "Export to `.scn`" writes the text; the check of (d). Done on
+   21.12.2026 (section 13, "The editor on the packages").
 6. **The migration of pctga**, (g), and the index of the scenarios, (c).
 
 What the review of `staging` found for these steps (19.12.2026):
@@ -1370,7 +1439,17 @@ regions as text in µm) isn't written yet, nor the GPU data of section 8. The ne
    their files by size, then time, then the bytes when the times differ, as on an install from Steam or GOG they always do (about
    0.5 s for the 44 MB of Wrzosy). The hash of a file read so is remembered with its size and time in a memo of the player's own,
    `file_stamps.txt` in the folder of the per-user caches, so only the first load after an install or an update reads the files;
-   the caches themselves aren't rewritten, as a release may install them read-only. The railway geometry from `//$h` waits: the game doesn't read the records (only the editor does,
+   the caches themselves aren't rewritten, as a release may install them read-only. A stamp is of the text of its file, the bytes
+   with each `\r\n` as `\n` (`world_logic_cache::text_hash()`, as `LfLineEnds()` of the packages, 21.12.2026): the 679 scenery
+   files of pctga with `svn:eol-style native` have `\n` in a checkout on Linux, where the release builds its data, and `\r\n` on
+   Windows, and stamped by their bytes, 64 of the 143 packages made on Windows were out of date there and made anew or left out. A
+   stamp still holds the size of the bytes, so a file of that size and time is taken without reading it; a file of another size is
+   read too now, and its text decides. A stamp made before holds the hash of the bytes and is still taken at the size it holds, so no
+   cache or package made before goes out of date on the checkout that made it (the source hash keeps its version, and the editor's
+   compile takes such a package over as a load reads it); on a checkout of the other line ends it is out of date, as it was, until it
+   is made anew. The editor's patches after a save (E2) take a stamp of either kind of the bytes they replace, at its size. The memo
+   holds both hashes of each file (`eu07 file stamps 2`); one of version 1 is read as none, so the first check after the update reads
+   the files once. The railway geometry from `//$h` waits: the game doesn't read the records (only the editor does,
    by its layers), no scenery of the SVN has one, and the editor lays its tracks from them so that the Bézier is the same to a few
    millimetres, so the first use is the track meshes of the cache (section 8) or, later, the physics behind a switch.
 2. **The GPU data of the cache and the streaming of the image layers** (section 8), after EU07M (#596) with its compact vertex,
@@ -1404,16 +1483,47 @@ made:
   that made it, copied from its parent file, and every statement of that instance goes into the region of its first. For this the tape
   records each include directive with its file and place; a file included without parameters is followed into, and its statements
   are copied as above. The directive's bytes are left out of the gaps copied between statements.
+- **What the loader includes itself.** A terrain directive which names a text terrain file (`terrain l204/teren/woda_ter.txtf
+  endterrain` in `l204/l204_teren.scm`) makes the loader put an include of that file ahead of the next statement, in a text of its
+  own with no file name on the tape. The directive is copied as a statement, and the statements of the terrain file stay out of the
+  package: read from the package, the directive includes the file again. The terrain file is among the files of the package, for
+  its stamps, and stays a file beside it, as the templates and the catenary files do until step 3. A terrain directive of the
+  scenario itself ends a run and begins none. Until 21.12.2026 the run of such a map got no package ("the file "" can't be read":
+  `braniewo_szeroki.scn`, the run of `l204`, `l220`, `l221` and `l254`).
 - **The transformations are written out.** `origin`, `endorigin`, `scale`, `endscale` and `rotate` aren't copied. Each run of
   statements in a region file is wrapped in the context the table recorded for it: `origin` with the shortest decimal that reads back
   as the same double (at the root, offset + 0 is exact), `scale` and `rotate` likewise for their floats. So a region file stands on
   its own.
 - **What a package is.** The scenario file stays as it is: its trainsets, its events and its time are what scenarios differ in, and
   the starter refers to its lines. A package stands for a run of the scenario's includes with no statement of the scenario between
-  them, the map, and is shared by the scenarios which have the same run. It is a folder `scenery/source/<file>.eu07/`, named after the
-  file the first include of the run opens (relative to the folder of the sceneries), apart from the files of the sceneries as the
+  them, the map, and is shared by the scenarios which have the same run. It is a folder `scenery/source/<file>.<tag>.eu07/`, named
+  after the file the first include of the run opens (relative to the folder of the sceneries) and a tag of eight hexadecimal digits,
+  the FNV-1a hash of the text it stands for and of the rotation ahead of it (the three floats by their bits), and of the origin and
+  the scale ahead of it where the scenario has them (below, "Reading it"), folded to 32 bits:
+  `scenery/source/baltyk/mod/tory_skm.1a2b3c4d.eu07/`. The scenarios which include the map with the same directives share the
+  package; those which include it with others (other parameters, other files around it) get packages of their own, side by side
+  (21.12.2026). So do the places of one scenario which include the same file first (21.12.2026): each run gets its package, and two
+  places of the same text with the same transformations ahead share one. Before, the second run of such a file got none ("an
+  earlier run of includes of the scenario opens the same file first"), and with the files of the map gone its includes were read
+  from the package of the first place where the text there began with what that package stands for, which then stood for a part
+  of the run only and left the rest to files that weren't there, or else from those files. No scenario of pctga has such a run:
+  the zwierzyniec scenarios include `zwierzyniec_posers.scm` twice within one run, which one package holds whole, and `td.scn` and
+  `teszt-25kv.scn` begin two runs with catenary templates, which get no package as the scenario keeps their directives. At an
+  include the reader looks at all the packages of its file, of the old name `<file>.eu07` too, which is still
+  read but no longer written, and takes the one which stands for the most of the text there and is current; a package of fewer of the
+  includes would leave the rest to their files. The line ends don't count: the tag is of the text with its line ends as `\n`, and
+  the text compares with that of the scenario a line end of `\r\n` as one of `\n`, so the 107 scenarios of pctga with `\r\n`
+  and the 17 with `\n` share the package of a map they include with the same directives (before, `calkowo_v2_ctl-wegiela` and
+  `calkowo_v2_ctl-wegielb` got one each). `stands_for.scm` keeps the line ends of the scenario which wrote it first. What the
+  package holds of the scenario itself (a template it includes between the maps, with the comments ahead of it) goes into the
+  region files with its line ends as `\n`, so that the files are the same whichever of the scenarios wrote them (before, the full
+  migration of 21.12.2026 had the second scenario of `calkowo_v2_cementa`/`cementb` and of `ctl-wegiela`/`ctl-wegielb` write 11
+  region files of `v2_budynki` anew, which differed by `\r` alone). The packages named before by the tag of their `\r\n` text are
+  still read; the editor's compile makes them anew once, under the new tag. The editor's patch of a package after a save
+  (`world_source_patch`) reads the scenario with its line ends as `\n` too, so it patches the package of a scenario with either.
+  The package is apart from the files of the sceneries as the
   caches are: `stands_for.scm`, the text of the directives it stands for, byte for byte; `package.eu07`, the version, the body, the
-  hash of its sources (the files read through the run and the settings of the load which change what they give) and the list of
+  hash of its sources (the files read through the run, and the default settings of the load, below) and the list of
   its region files; and `logic/<region>.scm`, one file per region of level 10 and one for the statements of the whole package. Each
   run of statements in a region file starts with a comment line `//$x <n>`, its place in the order of the package, so a whole load
   reads them in the order of the files; a load by regions follows #676. No other tool writes `//$x` (`//$r` is taken by the
@@ -1423,10 +1533,36 @@ made:
   include directives the parser looks for the package of the file it includes. When the text from the directive on is the text the
   package stands for and the package is current, the package is read in place of those directives, which are passed over with
   their lines counted, so the lines of the scenario stay as they were. Otherwise the includes are read from their files. A run read
-  inside an `origin` or a `scale` of the scenario, or leaving one open, gets no package, as the package writes its positions out
-  whole. A rotation set by the map stays after it, as it does after a file, so the package ends with the rotation the map leaves.
-  The binary terrain (`.sbt`) is one of the settings of the hash: with it the parser leaves the terrain files out, so a package
-  made without it doesn't stand for a load with it, and the other way round.
+  inside an `origin` or a `scale` block of the scenario gets a package too (21.12.2026). Before, it got none, and the files of its
+  map had to stay: in pctga the run of `linia61/lbc_tory2011.scm` in `origin 0 0 0` of 14 scenarios of linia61 and l61+l144,
+  `linia181/wielun.scm` in `origin 24000 0 48000` of four and `lk152/krm_i2011.scm` in `origin 0 257.32 -40000` of
+  `linia61_tlk-1.scn`. The package file holds the origin and the scale ahead of the run (lines `origin` and `scale`, version 4; a
+  package at the root stays of version 3, byte for byte as before), and its runs open with their origins and scales relative to
+  them: the difference (for a scale the quotient), or a number next to it, which the loader, adding the origin ahead to it
+  (multiplying it by the scale ahead), comes to the number of the files with, to the bit. A run for which no number does, and one
+  leaving an origin or a scale of the scenario open or closing one, gets no package. Its positions so depend on what is ahead, so
+  a package is read only where the scenario has the same origin and scale ahead of it, to the bit, as it has to have the same
+  rotation; a package made at the root isn't read inside an origin any more, where the origins of its map, written out whole,
+  would add to the one ahead in another order than they do in the files. A rotation set by the map stays after it, as it does
+  after a file, so the package ends with the rotation the map leaves.
+- **The settings of the load.** A package is made and read with the default settings whatever those of the load
+  (`world_source::MapSettings()`, 21.12.2026). With the files of the map gone (stage E3) a package refused as made with other settings
+  left the scenery without its map, so a player with another setting in `eu07.ini` had none. Writing the variants a player can
+  select was the other way, but it multiplies the packages by every combination; none of the settings changes what a package
+  holds, once two of them are kept out of its making and reading:
+  - `loadtraction`: the parser leaves out the includes of `tr/` and `tra/`, all templates in pctga (57902 of them), whose
+    directives the package keeps, so its text left to the parser does as the files do. A load without the traction writes no
+    package (its tape misses them where the scenario includes such a template between its maps).
+  - `treegenx.classic`: it rewrites the classic tree templates as they are opened, those of a package too (`cParser::mRewrite`).
+  - `file.binary.terrain` and the binary terrain file of the scenery (`.sbt`, the default one and one named by a terrain directive
+    of a map, `l107/l107_teren.sbt`): with it the parser leaves out the `_ter.scm` includes, which the `.sbt` stands in for. A load
+    with `world.source` reads no `.sbt` and writes none: the packages hold that geometry, and a package written with the `.sbt`
+    would leave its terrain files to the files, read with it would bring the geometry twice. So the compiler writes no package
+    where terrain includes were left out (or `test.noassets` left them out). A `.txtf` / `.btf` named by a terrain directive
+    stands only for itself: the package keeps the directive, and the load reads the text or the binary file as it has it.
+  - `world.planet` and its place, the text put ahead of the scenario and its trainsets: above, and the scenario file.
+  The settings of `world.terrain` don't come in: the compiler writes no package of a load with it. A package made before with other
+  settings is out of date once and made anew.
 - **The numbers are those of the file.** A copied value reads back as the same double, so D1 (a) holds on the plane with nothing
   converted. The positions in µm come with an import onto a sphere.
 - **The surroundings, a layer of their own (2d, #702).** A model instance nothing can refer to (what `world.chunks` takes into its
@@ -1443,6 +1579,174 @@ made:
 - **Check.** Unit tests on a small scenery with `origin`, `rotate`, `scale`, a plain include and a template: written, read back, the
   same tokens and states. In the game: `td.scn`, `Glinojeck.scn` and `tomaszewo_eie1411.scn` loaded from the package give physics
   logs the same bit for bit as from their files.
+
+**The binary form of a package** (step 4 of E3, section 10, 21.12.2026). With `world.source` and `world.binary.standalone` the
+compiler writes the packages in a binary form, version 5 of the package; with `world.source` alone it writes the text of versions 3
+and 4 as before. A reader reads both forms whatever the switches: the package file says which one a package has. The binary form
+holds what the text form holds, so the parser gets the same text from it, byte for byte, and the editor's patch after a save
+(`world_source_patch`) patches a package in the form it has. What the plan left open is settled as the simplest that meets it:
+
+- **The files.** The folder and its split are those of the text form, the files of the regions with `.eu07` in place of `.scm`:
+  `package.eu07`, `logic/package.eu07`, `logic/<region>.eu07` (regions of level 10) and `surroundings/<tile>.eu07` (tiles of level
+  13). The text the package stands for goes into the package file rather than `stands_for.scm`. A package written in its folder in
+  the other form leaves no file of the form before it. A file that holds its new bytes already isn't written, so an edit changes the
+  file of its region and the package file, as in the text form.
+- **A file** (`world/worldsourcebinary.h`): a header of 24 bytes, `EU07`, the kind (`ESPK` the package file, `ESRG` a file of a
+  region), the version (uint32, 5), flags (uint32, 0) and the size of the fields (uint64), then the fields packed with zstd in frames
+  of 1 MiB of the fields, each frame with its checksum. Integers are little-endian, floats are written by their bits, a text is its
+  length (uint64) and its bytes; everything is written byte by byte, never as a struct.
+- **The package file** holds the fields of the lines of the text form in their order: the body (0, the plane), the source hash, the
+  count of the runs, the rotation (3 × float32), a flag and the origin (3 × float64), a flag and the scale (3 × float32), the key, the
+  text it stands for, the files, the files of the map (`layer`), the regions (a flag of the surroundings and the region, uint64) and
+  the stamps (the size, the time and the hash of the text, 3 × uint64).
+- **A file of a region** holds the flag of the surroundings, the region and its runs, each with its number in the order of the
+  package, the file of the map it was read from and its text. The text of a run is what follows its `//$x` line in the text form,
+  byte for byte: the comments, the editor's marks and the include directives of the templates with their parameters.
+- **Deterministic.** The same package gives the same bytes on Windows and Linux, with MSVC and GCC: the zstd of `ref/zstd` (1.5.6)
+  packs at the fixed level 9 with the row match finder set on, rather than left to what the processor has, and the frames are cut
+  by the size of the fields, so the threads that pack a large file in slices don't change its bytes. An update of `ref/zstd` may pack
+  the same fields into other bytes, which are read as before. The stamps hold the times of the files, as in the text form.
+- **Versions.** A reader reads every version up to its own, the text of versions 3 and 4 included, and refuses a newer one with the
+  log line `Bad world source: the package file of "<folder>" can't be read: of the version 6, newer than this build reads (5)`;
+  nothing is made again from text. A layout of records per object type (section 7) can come as a later version.
+
+Check: unit tests (`test_world_source_binary.cpp`, `test_world_source.cpp`, `test_world_source_patch.cpp`): the fields
+little-endian whatever the machine; a package of a scenario with the editor's marks, a template with parameters, a model of the
+surroundings and an origin around a map (version 4) written in both forms holds the same header and runs, gives the same text and the
+same tokens to the parser, written twice the same bytes, and read with the files of its maps gone the same scenery; a package written
+in the other form in its folder leaves no file of the form before; a newer version, a broken file and a file of another region are
+refused; a package of the binary form patched after an edit writes the file of the region edited and the package file only, the same
+bytes as a full build.
+
+**The stored files** (step 4 of E3, section 10, 21.12.2026). A package keeps the include directives of the templates and the
+catenary directives as the scenario does, so a load needs those files (`.inc`, the files included with parameters and those they
+include, the files of the catenary, the text terrain files of terrain directives) even where the packages stand for every map. With
+`world.source` and `world.binary.standalone` the compiler writes each file the packages and the scenario read as a file into a stored
+file beside the packages: `scenery/source/files/<file>.eu07`, the file named as relative to the folder of the sceneries
+(`source/files/tr/sieć_3kv.inc.eu07`), a file of the binary form of the kind `ESFL` holding the name and the bytes of the file as they
+are, line ends included. One stored file stands for the file for every scenario which reads it, so the templates many sceneries use
+are kept once. With the same switches the parser reads a file of the scenery that isn't on the disk from its stored file
+(`cParser::ReadStoredFiles()`); a file that is there wins, as it may have been edited since. So a scenery loads with nothing of its
+text but the scenario file, which stays text (step 3).
+
+- **Which files.** The split notes, for each include of the tape, whether its file is copied into a package (its statements held) or
+  read as a file: a template, a file given parameters or opened by another template, an include inside a statement, the include of
+  a text terrain file. A file copied in a package that is written is held; the files of a run which gets no package are read as
+  files (`split_result::readAsFiles`). The files of the catenary are those `catenary_scene_files()` lists after the load, of the
+  maps and of the scenario.
+- **Written** after the packages, each file whose stored file doesn't hold its bytes already; a file that isn't there (stage E3)
+  keeps the stored file it has. The log says `World source: the files read as files stored: <n> written, <n> as they were, <n> not
+  there, their stored files kept`. The runs taken over from the packages written before (the editor's compile) aren't read again,
+  so their files are those the compile which made the packages stored. A load never removes a stored file.
+- **Listed in the index of the scenario** (`stored` lines, below): the files it reads as files and the files of its packages,
+  those of a package taken over too, as its header lists them. A stored file no index lists is read by no scenario, and
+  `eu07 -prune-stored-files <scenery folder>` removes those (`world_source_editor::PruneStoredFiles()`), a step of the converter
+  (`tools/testgame/Convert-WorldSources.ps1` runs it at its end). It refuses while any index has no list, one written before the
+  indexes listed them, as a scenario not compiled since may read any of them, and while a package holds a file of a map no index
+  lists among its `held` files (a scenario compiled whose index couldn't be written), whose stored files would be taken for unread.
+- **Read past the parser** (step 5): the comments at the head of a catenary file the editor keeps for its save, a template the editor
+  reads for its panel and its patch of the caches, and a text terrain file looked for before it is opened (the terrain directive,
+  `terrain_file::prepare()`, `terrain_file::read_triangles()`) are read from the stored file when the file isn't there
+  (`cParser::ReadStored()`). With `world.source` and `world.binary.standalone`, the switches the game reads the stored files with, the
+  editor saves a catenary file that isn't there but has a stored file into the stored file. The random
+  sets of `deserialize_random_set` are still looked for on the disk only.
+
+Check: unit tests (`test_world_source.cpp`): the files a split reads as files are the templates, the text terrain files and the files
+of a run that got no package, never those of a map its package holds; stored twice they are the same bytes, kept; a scenario whose
+maps, templates (one including another) and text terrain file are gone loads from its packages of the binary form and the stored
+files to the same scenery, and without the stored files read it doesn't.
+
+**The editor on the packages** (step 5 of E3, point (d) of section 10, 21.12.2026). With `world.source` and
+`world.binary.standalone` the editor opens a scenery whose files of the maps aren't there from the packages of its scenario which
+stand for them (`world_source::Standalone()`), through `world_source_editor::MapStore` (`world/worldsourceeditor.h`), a store of
+the files of the layers (`scene::LayerStore`) the layers read and save through in place of the disk. The scenario file, the files the
+editor makes and the files of the maps that are there stay files, read and saved as before; with either switch off the editor works
+on the files alone, as before.
+
+- **Read.** A file of a map reads as the text of its runs in its package: each run after its mark line (`//$x <n> <file>`), as in
+  the region files, and after the last one the rotation the file leaves, the one the run after them opens with. The parser of the
+  load gets this text in place of the file (`cParser::ReadStoredFiles()`), so the layers, the places of the nodes in their files and
+  the editor's marks (copied with the statements, those at the end of the file with its last run) are what the editor has of a file
+  on the disk. A file the scenario includes at two places is read as the first, and can't be saved.
+- **Saved.** The layers write a file of a map into its package (`MapStore::Write()`): its text split back at the mark lines into
+  its runs, the rotation at its end left out; what the editor added at the end of the file goes, with that rotation ahead of it, to
+  the end of the last run of the logic of the file (`placeAdded()`), so that the surroundings keep only the models nothing refers to,
+  and stays in the last run only when all the runs of the file are of the surroundings. In the session the editor reads the file as it
+  saved it, where its places of the nodes point; opened again, the text is made from the runs. Only the files of the regions whose
+  runs changed are written, and the package file, whose stamp of the file is now that of the text saved and whose source hash is made
+  anew; a package with nothing changed isn't touched, so a scenery opened and saved with nothing edited is byte for byte the same.
+- **A save cut short loses no map.** The package file stays while the files of the regions are written, and the new one is renamed
+  over it last (`world_source::write()` keeps it when only some regions are written and the package has the regions it lists), so a
+  write cut off leaves a package that reads, the old one over the regions written so far. The first save into a package in a
+  session copies its package file beside it (`package.eu07.bak`). A write that fails puts back the bytes of the files it replaced,
+  in every package of the save. The packages are written before the files of the disk are replaced; should a replace fail, the
+  packages get their bytes back too (`LayerStore::TakeBack()`). After a save into a package the editor starts the compiler (the patch of the
+  caches reads the files of the disk). The scenario file isn't saved if the includes a package stands for changed in it, and a layer
+  a package holds can't be removed or merged into another, as its include stands in that text.
+- **Export to `.scn`** (the File menu, and `exportscn` in the self-test): the scenario file, the files of the maps of its packages
+  (`world_source_editor::ExportLayers()`: the runs one after another, without their marks, with the rotation the file leaves after
+  them) and the stored files the load read, as text into `export/<the folder of the sceneries>` of the game. The text holds
+  everything the package holds (the comments, the marks, the directives of the templates), but the transformations are those the
+  runs open with, not those of the files the package was made of, and a file the map included plainly is a part of the file which
+  included it; read in place of the packages it gives the same scenery.
+- **Left for later.** A node added to a file of a map goes into the last run of its logic, in the region of that run whatever its
+  place, and a node moved stays in the file of its region, as the compile doesn't write a package anew from a load of the packages
+  (step 2). A new layer of a migrated scenery is a text file beside it. The journal of the saves doesn't cover the files of the maps a
+  package holds: its restore writes files to the disk, and one file there would stand in place of the whole package, so they stay out
+  of it, each with a line in the log (`Editor: the journal of the saves doesn't keep ...`); the scenario file and the files on the
+  disk are in it as before.
+
+Check: unit tests (`test_world_source.cpp`): the editor reads the files of the maps of a migrated scenery (packages of the binary
+form, no files of the maps) to the same scenery as from the files, the marks of the layers with them; saved with nothing edited the
+packages are byte for byte the same, and each file taken back from its text gives its runs; a node moved changes the file of its
+region and the package file alone, and the scenery loads with it moved, as the game reads the packages and as the editor reads them
+again; a node added goes into the last run with the rotation the file leaves, into the last run of the logic when the file ends with
+the surroundings; a write that fails at the package file of either of two packages leaves both byte for byte as they were, and the last
+write is taken back byte for byte, the copy of the package file made on the first save; a text without the runs of the package, and a
+scenario file without the includes a package stands for, are refused; the export loads from its text alone to the same scenery;
+the stored files no index lists are those pruned, whatever the case of their names, and an index without the list, or a package
+whose files no index holds, keeps them all.
+The editor self-test on a copy of a migrated scenery in a test game, and the physics logs of the export against the packages:
+see the PR of step 5.
+
+**The index of a scenario** (point (c) of section 10). The built-in launcher reads the trainsets of the scenario file only, which
+stays text until step 3, but StarterNG puts each file the scenario includes after `FirstInit` that holds trainsets in place of its
+include: it lists their trainsets, the player starts from one, and the copy written for the start carries the file. Those files
+(`drawinowo/sc3_sklady.scm`, `linia61/sklady_*.scm`, `linia61/l61+l144_tlk-sklady.scm`, the decorations of calkowo_v2 and wrzosy)
+are in the packages of the maps, so with the files of the maps gone StarterNG lists none of their trainsets and reports their
+includes as missing. The compile that writes the packages (`write_world_source()`) therefore writes
+`scenery/source/<scenario>.scenario.eu07` beside them (`world/scenarioindex.h`), a file of its own: lines with their line ends as
+`\n`, of fields split by tabs, the first the key.
+
+| Key | Fields |
+| --- | --- |
+| `version` | the version of the format, 1. A reader refuses a newer one and passes over the keys it doesn't know; a later field of a line goes at its end |
+| `scenario` | the scenario file, relative to the folder of the sceneries |
+| `mark` | each line of the scenario file starting with `//$` (`//$i`, `//$n`, `//$d`, `//$l`, `//$f`, `//$o`, `//$a`, ...): its number and the text after `//$`, as written |
+| `statement` | each `time`, `atmo` and `config` statement of the scenario file, which hold what StarterNG reads of the time, the season (`movelight`), the temperature and the weather: its line and its tokens as written, split by spaces |
+| `held` | each file the packages of the maps of the scenario hold (their `file` lines), relative to the folder of the sceneries: a starter takes these as there |
+| `storedfiles` | with `world.binary.standalone`: the number of the `stored` lines after it. An index without it was written before they were listed |
+| `stored` | each file the scenario and its packages read from their stored files when they aren't there, relative to the folder of the sceneries (the stored files above) |
+| `trainset` | the file it is written in, its first and last line there, its name and track in lower case, offset, speed and `reversed` (0 or 1) |
+| `description` | the `//$o` of the trainset before it |
+| `vehicle` | a vehicle of the trainset before it: name, folder, skin, `.mmd`, offset, driver, couplings, the parameters after them (`3.<parameters>`), load count and load type |
+| `text` | a file the scenario includes without parameters (`include <file> end`) that holds a trainset, as the include names it, and the number of its bytes, which follow the line as the file has them, then a line end |
+
+The trainsets are those of the scenario file, then those of each `text` file in the order of the includes, read as the built-in
+launcher reads a scenario file: `scenario_index::ReadText()`, which `launcher/scenery_scanner.cpp` now reads with too, so the two
+can't differ. A float is written in the shortest form that reads back as the same float. A file included again is listed once.
+When the index is written again and a file it keeps can't be read (its map gone, stage E3), its text is taken from the index
+written before. A scenario whose name starts with `$` (a copy written by a starter for one start) gets none. The game doesn't read
+the index, and the built-in launcher lists what it listed: it reads only the scenario file. StarterNG reads the index where there
+is one: a file the scenario includes that isn't there is read from its `text`, and an include of a file the index holds isn't
+reported as missing; a file that is there wins, as it may have been edited since. The text kept of these files is small (72
+scenarios of pctga include such files, of 0.5 to 59 KB). Step 3, which puts the scenario file into the package, adds what is left
+of it to the index with a new version.
+
+Check: unit tests (`test_scenario_index.cpp`) on a scenario with a trainset of its own and a file of consists included twice, with
+both kinds of line ends, a loose vehicle and vehicles with a load and parameters: the index lists exactly what `scenery_scanner`
+reads of the scenario file and of the file of consists, read back from its text it is the same, a file gone keeps its text from
+the index before, and a newer version is refused.
 
 **The rest of step 3, and open decision D4.** Two parts are left: streaming the image layers (terrain, surroundings,
 infrastructure) from tile blocks of the cache, which needs the GPU data of section 8, and loading the logic by regions. The logic

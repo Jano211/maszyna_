@@ -16,6 +16,9 @@ public:
     std::string m_name { "none" };
     std::string asParallel;
     TTraction *hvParallel { nullptr };
+    glm::dvec3 const &SceneryPoint( int const Index ) const { return Index == 0 ? pPoint1 : Index == 1 ? pPoint2 : Index == 2 ? pPoint3 : pPoint4; }
+    glm::dvec3 SceneryToWorld( glm::dvec3 const &Point ) const { return Point; }
+    bool HasSceneryAxes() const { return false; }
     std::string const &name() const { return m_name; }
     template<class Vertices> void sway_vertices( Vertices &, bool ) const {} // wiatr na drutach: w testach nie wieje
 };

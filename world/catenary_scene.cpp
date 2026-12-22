@@ -38,7 +38,9 @@ http://mozilla.org/MPL/2.0/.
 #include <limits>
 #include "utilities/Logs.h"
 #include "utilities/parser.h"
+#include "utilities/utilities.h"
 #include "world/worldimport.h"
+#include "world/worldsource.h"
 
 #include <cmath>
 #include <filesystem>
@@ -48,6 +50,7 @@ http://mozilla.org/MPL/2.0/.
 #include <iterator>
 #include <locale>
 #include <sstream>
+#include <system_error>
 #include <tuple>
 #include <unordered_map>
 
@@ -834,12 +837,10 @@ bool file_loaded( std::string_view const File ) {
 std::size_t Resolved { 0 };
 // czy sceneria przeszła już inicjalizację (FirstInit); plik podwieszeń dołączony później jest wiązany od razu
 bool Initialized { false };
-// whether the skip of the catenary files on a scenery put onto a body (world.planet) is in the log already, once per scenery
-bool &
-planetSkipLogged() {
-    static bool logged { false };
-    return logged;
-}
+// world.planet: the placement the catenary of a scenery put onto a body was read with. the catenary works in the axes of the scenery, as
+// on the plane, and what it makes goes into the world through it (the spans as they're read, the parts by create_model()), also when the
+// temperature, the wind or a disconnector moves them after the load; none on the plane
+std::optional<world_geometry::scenery_placement> keptPlacement;
 // czas wczytywania sieci (użytkownik 2026-12-17: rozeznanie, ile dałaby binarna paczka gotowej sieci): pliki sieci i pierwsze
 // powiązanie; modele - wstawianie części jako modeli scenerii (to zostaje i z paczką), przęsła - tworzenie przęseł z drutami
 struct load_timing {
@@ -1709,11 +1710,11 @@ double constexpr kCarrierDrop { 10.0 };
 // Każde zapytanie liczy przęsło od nowa, więc przy jednej linie tylko jedno
 bool
 vee_rope_point( TTraction &Span, glm::dvec3 const &At, double const Distance, int const Ropes, glm::dvec3 &Point ) {
-    auto const dx { Span.pPoint2.x - Span.pPoint1.x };
-    auto const dz { Span.pPoint2.z - Span.pPoint1.z };
+    auto const dx { Span.SceneryPoint( 1 ).x - Span.SceneryPoint( 0 ).x };
+    auto const dz { Span.SceneryPoint( 1 ).z - Span.SceneryPoint( 0 ).z };
     auto const plan { std::hypot( dx, dz ) };
     if( plan < 4.0 * Distance ) { return false; }
-    auto const along { std::clamp( ( ( At.x - Span.pPoint1.x ) * dx + ( At.z - Span.pPoint1.z ) * dz ) / plan, 0.0, plan ) };
+    auto const along { std::clamp( ( ( At.x - Span.SceneryPoint( 0 ).x ) * dx + ( At.z - Span.SceneryPoint( 0 ).z ) * dz ) / plan, 0.0, plan ) };
     auto const target { along < 0.5 * plan ? along + Distance : along - Distance };
     // sama lina nośna (Jan 2026-12-06: uchwyt linki V od strony kotwy obok liny): przęsło-nosiciel leży kCarrierDrop niżej, lina na swoim miejscu
     auto const raise = [ &At ]( glm::dvec3 &On ) { if( std::abs( On.y + kCarrierDrop - At.y ) < std::abs( On.y - At.y ) ) { On.y += kCarrierDrop; } };
@@ -5362,7 +5363,7 @@ crossing_candidates( TTraction const &Span ) {
         if( chain.removed || chain.data.dismantled > 0 || std::ranges::find( chain.spans, &Span ) != chain.spans.end() ) { continue; }
         for( auto *other : chain.spans ) {
             if( other == nullptr ) { continue; }
-            if( crossing_ends( Span.pPoint1, Span.pPoint2, other->pPoint1, other->pPoint2 ) ) { result.push_back( other ); }
+            if( crossing_ends( Span.SceneryPoint( 0 ), Span.SceneryPoint( 1 ), other->SceneryPoint( 0 ), other->SceneryPoint( 1 ) ) ) { result.push_back( other ); }
         }
     }
     return result;
@@ -5390,9 +5391,9 @@ overlap_span( glm::dvec3 const &A, glm::dvec3 const &B, std::size_t const Except
         for( std::size_t index = 0; index < Chains[ chain ].spans.size(); ++index ) {
             auto *span { Chains[ chain ].spans[ index ] };
             if( span == nullptr || ( Crossing && span_shared( Chains[ chain ], index ) == 0 ) ) { continue; }
-            if( apart_in_plan( A, B, span->pPoint1, span->pPoint2, reach ) ) { continue; }
-            if( overlap_ends( A, B, span->pPoint1, span->pPoint2 ) ) { return span; }
-            if( Crossing && crossing == nullptr && crossing_ends( A, B, span->pPoint1, span->pPoint2 ) ) { crossing = span; }
+            if( apart_in_plan( A, B, span->SceneryPoint( 0 ), span->SceneryPoint( 1 ), reach ) ) { continue; }
+            if( overlap_ends( A, B, span->SceneryPoint( 0 ), span->SceneryPoint( 1 ) ) ) { return span; }
+            if( Crossing && crossing == nullptr && crossing_ends( A, B, span->SceneryPoint( 0 ), span->SceneryPoint( 1 ) ) ) { crossing = span; }
         }
     }
     return crossing;
@@ -5762,11 +5763,11 @@ wire_parallel_clamp( scene_chain &Chain, glm::dvec3 const &Wire, glm::dvec3 cons
 bool
 middle_span_at( TTraction *Span, glm::dvec3 const &Middle, double const T, bool const Messenger, int const Index, glm::dvec3 &Point ) {
     if( Span == nullptr ) { return false; }
-    auto const dx { Span->pPoint2.x - Span->pPoint1.x };
-    auto const dz { Span->pPoint2.z - Span->pPoint1.z };
+    auto const dx { Span->SceneryPoint( 1 ).x - Span->SceneryPoint( 0 ).x };
+    auto const dz { Span->SceneryPoint( 1 ).z - Span->SceneryPoint( 0 ).z };
     auto const plan { std::hypot( dx, dz ) };
     if( plan < 1.0 ) { return false; }
-    auto const along { ( ( Middle.x - Span->pPoint1.x ) * dx + ( Middle.z - Span->pPoint1.z ) * dz ) / plan };
+    auto const along { ( ( Middle.x - Span->SceneryPoint( 0 ).x ) * dx + ( Middle.z - Span->SceneryPoint( 0 ).z ) * dz ) / plan };
     auto const target { along < 0.5 * plan ? T * plan : ( 1.0 - T ) * plan };
     return catenary_span_point( *Span, std::clamp( target, 0.0, plan ), Messenger, Point, Index );
 }
@@ -6206,11 +6207,11 @@ struct connector_cut {
 connector_cut
 connector_cut_of( TTraction &Span, glm::dvec3 const &Point ) {
     connector_cut cut;
-    auto const dx { Span.pPoint2.x - Span.pPoint1.x };
-    auto const dz { Span.pPoint2.z - Span.pPoint1.z };
+    auto const dx { Span.SceneryPoint( 1 ).x - Span.SceneryPoint( 0 ).x };
+    auto const dz { Span.SceneryPoint( 1 ).z - Span.SceneryPoint( 0 ).z };
     auto const plan { std::hypot( dx, dz ) };
     if( plan < 1e-6 ) { return cut; }
-    auto const along { ( ( Point.x - Span.pPoint1.x ) * dx + ( Point.z - Span.pPoint1.z ) * dz ) / plan };
+    auto const along { ( ( Point.x - Span.SceneryPoint( 0 ).x ) * dx + ( Point.z - Span.SceneryPoint( 0 ).z ) * dz ) / plan };
     if( along < -1e-6 || along > plan + 1e-6 ) { return cut; }
     cut.along = glm::normalize( glm::dvec3 { dx, 0.0, dz } );
     glm::dvec3 point;
@@ -6218,8 +6219,8 @@ connector_cut_of( TTraction &Span, glm::dvec3 const &Point ) {
     for( int index = 0; index < 4 && catenary_span_point( Span, along, false, point, index ); ++index ) { cut.wires.push_back( point ); }
     if( cut.valid() ) { return cut; }
     // przęsło bez typu sieci: lina i przewód po prostej między punktami przęsła
-    cut.ropes.assign( 1, Span.pPoint3 + ( Span.pPoint4 - Span.pPoint3 ) * ( along / plan ) );
-    cut.wires.assign( 1, Span.pPoint1 + ( Span.pPoint2 - Span.pPoint1 ) * ( along / plan ) );
+    cut.ropes.assign( 1, Span.SceneryPoint( 2 ) + ( Span.SceneryPoint( 3 ) - Span.SceneryPoint( 2 ) ) * ( along / plan ) );
+    cut.wires.assign( 1, Span.SceneryPoint( 0 ) + ( Span.SceneryPoint( 1 ) - Span.SceneryPoint( 0 ) ) * ( along / plan ) );
     return cut;
 }
 
@@ -10150,7 +10151,7 @@ void
 arrester_lead_at( TTraction *Drawn, scene_suspension const &Suspension, std::vector<catenary::solid_vertex> &Copper, connector_clamps &Clamps ) {
     if( Drawn == nullptr || false == Suspension.has_arrester_lead || false == Suspension.data.has_at ) { return; }
     glm::dvec3 const pole { Suspension.data.at[ 0 ], Suspension.data.at[ 1 ], Suspension.data.at[ 2 ] };
-    auto const plan { std::hypot( Drawn->pPoint2.x - Drawn->pPoint1.x, Drawn->pPoint2.z - Drawn->pPoint1.z ) };
+    auto const plan { std::hypot( Drawn->SceneryPoint( 1 ).x - Drawn->SceneryPoint( 0 ).x, Drawn->SceneryPoint( 1 ).z - Drawn->SceneryPoint( 0 ).z ) };
     // odległość od słupa z wpisu (suwak), w krótkim przęśle najwyżej do jego połowy
     auto const distance { std::min( std::abs( Suspension.data.arrester_lead_at ), 0.5 * plan - 0.2 ) };
     if( distance < 0.3 ) { return; }
@@ -10407,6 +10408,21 @@ refresh_earthings( std::string_view const File, bool const Force ) {
     }
 }
 
+// the bytes of a catenary file: from the disk, or, when the file isn't there, from its stored file of the world source
+// (cParser::ReadStoredFiles())
+std::string
+catenaryFileText( std::string const &Path ) {
+
+    std::string bytes;
+    if( std::ifstream input { Path, std::ios::binary }; input.is_open() ) {
+        bytes.assign( std::istreambuf_iterator<char> { input }, std::istreambuf_iterator<char> {} );
+    }
+    else {
+        cParser::ReadStored( Path, bytes );
+    }
+    return bytes;
+}
+
 } // namespace
 
 namespace {
@@ -10510,16 +10526,17 @@ add_content( catenary::suspension_file const &File, std::string const &Filename 
     }
 }
 
-// the catenary files hold the points of the plane scenery (poles, spreads, anchors) and lay their wires in its axes, so they are
-// left out on a scenery put onto a body (world.planet); the traction nodes of the scenery itself are placed as usual
-bool
-skipped_on_planet() {
-    if( world_geometry::current_scenery_placement() == nullptr ) { return false; }
-    if( false == planetSkipLogged() ) {
-        WriteLog( "Catenary files are left out on a scenery put onto a planet" );
-        planetSkipLogged() = true;
-    }
-    return true;
+// the catenary files hold the points of the scenery (poles, spreads, anchors) and lay their wires in its axes: on a scenery put onto a
+// body (world.planet) the placement it is read with is kept for what the catenary makes of them
+void
+keepPlacement() {
+    if( auto const *placement { world_geometry::current_scenery_placement() }; placement != nullptr ) { keptPlacement = *placement; }
+}
+
+// a point of the world (the camera, a part of the catenary) in the axes of the scenery the catenary works in; as it is on the plane
+glm::dvec3
+sceneryOf( glm::dvec3 const &World ) {
+    return ( keptPlacement.has_value() ? keptPlacement->locate( World ) : World );
 }
 
 } // namespace
@@ -10543,7 +10560,7 @@ catenary_scene_node( cParser &Input, std::string const &Type, double const Range
         if( lower == closing ) { tokens.back() = closing; break; }
     }
     if( false == Global.bLoadTraction ) { return; }
-    if( skipped_on_planet() ) { return; }
+    keepPlacement();
     catenary::suspension_file file;
     std::vector<std::string> errors;
     // wpis po wpisie: łańcuch nie widzi tu swoich podwieszeń (są w osobnych wpisach), sprawdzany dla całego pliku przy dodaniu
@@ -10591,7 +10608,7 @@ catenary_scene_skin( cParser &Input, std::string const &File ) {
         return;
     }
     if( false == Global.bLoadTraction ) { return; }
-    if( skipped_on_planet() ) { return; }
+    keepPlacement();
     InlineFiles.emplace( File );
     if( file_named( File ) == nullptr ) {
         scene_file known;
@@ -10631,6 +10648,7 @@ attach_foreign_anchors() {
 
 void
 catenary_scene_loaded() {
+    world_geometry::PlacementResume const placed { keptPlacement };
     auto pending { std::move( Pending ) };
     Pending.clear();
     for( auto &[ source, content ] : pending ) {
@@ -10667,8 +10685,8 @@ link_overlaps() {
         for( std::size_t index = 0; index < Chains[ chain ].spans.size(); ++index ) {
             auto *span { Chains[ chain ].spans[ index ] };
             if( span == nullptr || span_shared( Chains[ chain ], index ) == 0 ) { continue; }
-            for( auto x { cell( std::min( span->pPoint1.x, span->pPoint2.x ) - 1.0 ) }; x <= cell( std::max( span->pPoint1.x, span->pPoint2.x ) + 1.0 ); ++x ) {
-                for( auto z { cell( std::min( span->pPoint1.z, span->pPoint2.z ) - 1.0 ) }; z <= cell( std::max( span->pPoint1.z, span->pPoint2.z ) + 1.0 ); ++z ) {
+            for( auto x { cell( std::min( span->SceneryPoint( 0 ).x, span->SceneryPoint( 1 ).x ) - 1.0 ) }; x <= cell( std::max( span->SceneryPoint( 0 ).x, span->SceneryPoint( 1 ).x ) + 1.0 ); ++x ) {
+                for( auto z { cell( std::min( span->SceneryPoint( 0 ).z, span->SceneryPoint( 1 ).z ) - 1.0 ) }; z <= cell( std::max( span->SceneryPoint( 0 ).z, span->SceneryPoint( 1 ).z ) + 1.0 ); ++z ) {
                     grid[ { x, z } ].emplace_back( chain, span );
                 }
             }
@@ -10682,14 +10700,14 @@ link_overlaps() {
             if( span == nullptr || false == span->asParallel.empty() || span_shared( Chains[ chain ], index ) == 0 ) { continue; }
             TTraction *found { nullptr };
             TTraction *crossing { nullptr };
-            for( auto x { cell( std::min( span->pPoint1.x, span->pPoint2.x ) ) }; x <= cell( std::max( span->pPoint1.x, span->pPoint2.x ) ) && found == nullptr; ++x ) {
-                for( auto z { cell( std::min( span->pPoint1.z, span->pPoint2.z ) ) }; z <= cell( std::max( span->pPoint1.z, span->pPoint2.z ) ) && found == nullptr; ++z ) {
+            for( auto x { cell( std::min( span->SceneryPoint( 0 ).x, span->SceneryPoint( 1 ).x ) ) }; x <= cell( std::max( span->SceneryPoint( 0 ).x, span->SceneryPoint( 1 ).x ) ) && found == nullptr; ++x ) {
+                for( auto z { cell( std::min( span->SceneryPoint( 0 ).z, span->SceneryPoint( 1 ).z ) ) }; z <= cell( std::max( span->SceneryPoint( 0 ).z, span->SceneryPoint( 1 ).z ) ) && found == nullptr; ++z ) {
                     auto const bucket { grid.find( { x, z } ) };
                     if( bucket == grid.end() ) { continue; }
                     for( auto const &[ otherchain, other ] : bucket->second ) {
                         if( otherchain == chain ) { continue; }
-                        if( overlap_ends( span->pPoint1, span->pPoint2, other->pPoint1, other->pPoint2 ) ) { found = other; break; }
-                        if( crossing == nullptr && crossing_ends( span->pPoint1, span->pPoint2, other->pPoint1, other->pPoint2 ) ) { crossing = other; }
+                        if( overlap_ends( span->SceneryPoint( 0 ), span->SceneryPoint( 1 ), other->SceneryPoint( 0 ), other->SceneryPoint( 1 ) ) ) { found = other; break; }
+                        if( crossing == nullptr && crossing_ends( span->SceneryPoint( 0 ), span->SceneryPoint( 1 ), other->SceneryPoint( 0 ), other->SceneryPoint( 1 ) ) ) { crossing = other; }
                     }
                 }
             }
@@ -10725,7 +10743,7 @@ catenary_scene_load( cParser &Input, double const *Offset ) {
         } while( false == token.empty() && token != "endcatenary" );
     }
     if( false == Global.bLoadTraction ) { return; }
-    if( skipped_on_planet() ) { return; }
+    keepPlacement();
 
     auto const parsestart { std::chrono::steady_clock::now() };
     std::vector<std::string> tokens;
@@ -10762,7 +10780,7 @@ catenary_scene_load( cParser &Input, double const *Offset ) {
         known.name = filename;
         known.skin = file.skin;
         if( Offset != nullptr ) { std::copy( Offset, Offset + 3, known.origin.begin() ); }
-        std::ifstream source { Global.asCurrentSceneryPath + filename };
+        std::istringstream source { catenaryFileText( Global.asCurrentSceneryPath + filename ) };
         std::string line;
         while( std::getline( source, line ) ) {
             if( false == line.empty() && line.back() == '\r' ) { line.pop_back(); }
@@ -10784,6 +10802,7 @@ catenary_scene_load( cParser &Input, double const *Offset ) {
 void
 catenary_scene_resolve() {
 
+    world_geometry::PlacementResume const placed { keptPlacement };
     auto const resolvestart { std::chrono::steady_clock::now() };
     // wpisy ze scenerii bez wywołania catenary_scene_loaded() przed InitTraction
     if( false == Initialized && false == Pending.empty() ) { catenary_scene_loaded(); }
@@ -10950,7 +10969,7 @@ catenary_scene_clear() {
     Notes.clear();
     Resolved = 0;
     Initialized = false;
-    planetSkipLogged() = false;
+    keptPlacement.reset();
 }
 
 // ---- edytor scenerii -------------------------------------------------------------------------------------------------
@@ -11426,7 +11445,7 @@ catenary_chain_insulators( std::size_t const Index ) {
         if( false == insulator_mark_on_wire( chain, insulator, mark ) ) {
             auto const count { static_cast<double>( chain.span_parts[ mark.span ].size() ) };
             for( auto const *part : chain.span_parts[ mark.span ] ) {
-                auto const &where { part->location() };
+                auto const where { sceneryOf( part->location() ) };
                 mark.point[ 0 ] += where.x / count; mark.point[ 1 ] += where.y / count; mark.point[ 2 ] += where.z / count;
             }
         }
@@ -11468,7 +11487,7 @@ catenary_scene_part_owner( void const *Part, std::size_t &Index, std::size_t *Sp
         if( earthing.removed ) { continue; }
         auto const found { std::ranges::find_if( earthing.parts, [ Part ]( TAnimModel const *Model ) { return static_cast<void const *>( Model ) == Part; } ) };
         if( found == earthing.parts.end() ) { continue; }
-        auto const where { ( *found )->location() };
+        auto const where { sceneryOf( ( *found )->location() ) };
         auto best { std::numeric_limits<double>::max() };
         for( auto const standing : earthing.path ) {
             if( standing >= Suspensions.size() || false == Suspensions[ standing ].data.has_pole ) { continue; }
@@ -11734,6 +11753,9 @@ catenary_scene_save( std::string &Message ) {
         scene_file *file;
         std::string path;
         std::size_t count;
+        // the file isn't on the disk, only its stored file of the world source is: the text goes into it (world_source::StoreFile())
+        std::string stored;
+        std::string text;
     };
     std::vector<pending> aside;
     // usuwa pliki tymczasowe od From dalej; te przed From są już na swoim miejscu
@@ -11787,6 +11809,15 @@ catenary_scene_save( std::string &Message ) {
             text += catenary::write_substation( relative( item.data, &catenary::suspension_file::substations ) ) + "\r\n";
         }
         auto const path { Global.asCurrentSceneryPath + file.name };
+        // only where the game reads the stored files (world.source and world.binary.standalone)
+        if( auto stored { ( Global.world_source && Global.world_binary_standalone ) ? world_source::StoredFileName( Global.asCurrentSceneryPath, path ) : std::string {} }; false == stored.empty() ) {
+            std::error_code error;
+            stored = FileOnDiskToWriteQuiet( stored );
+            if( false == std::filesystem::exists( FileOnDiskToWriteQuiet( path ), error ) && std::filesystem::exists( stored, error ) ) {
+                aside.emplace_back( &file, path, count, std::move( stored ), std::move( text ) );
+                continue;
+            }
+        }
         aside.emplace_back( &file, path, count );
         std::ofstream output { path + ".tmp", std::ios::binary | std::ios::trunc };
         output << text;
@@ -11802,7 +11833,12 @@ catenary_scene_save( std::string &Message ) {
     while( index < aside.size() ) {
         auto const &item { aside[ index ] };
         std::error_code error;
-        std::filesystem::rename( item.path + ".tmp", item.path, error );
+        if( item.stored.empty() ) {
+            std::filesystem::rename( item.path + ".tmp", item.path, error );
+        }
+        else if( world_source::write_counts counts; false == world_source::StoreFile( item.stored, item.file->name, item.text, counts ).empty() ) {
+            error = std::make_error_code( std::errc::io_error );
+        }
         if( error ) {
             // te przed nim są już na miejscu (i zapisane), ten i dalsze zostają zmienione do następnego zapisu
             Message = "catenary file \"" + item.file->name + "\" can't be written";
@@ -12135,7 +12171,7 @@ catenary_chain_overlaps( std::size_t const Index ) {
     for( std::size_t span = 0; span < chain.spans.size(); ++span ) {
         auto const *own { chain.spans[ span ] };
         if( own == nullptr ) { continue; }
-        auto const *other { overlap_span( own->pPoint1, own->pPoint2, Index ) };
+        auto const *other { overlap_span( own->SceneryPoint( 0 ), own->SceneryPoint( 1 ), Index ) };
         if( other == nullptr ) { continue; }
         auto const [ otherchain, otherspan ] { chain_holding_span( other ) };
         if( otherchain == Chains.size() ) { continue; }
@@ -12164,7 +12200,7 @@ nearest_overlap_miss( TTraction const &Own, std::size_t const Index, std::size_t
         if( chain == Index || Chains[ chain ].removed ) { continue; }
         for( auto const *other : Chains[ chain ].spans ) {
             if( other == nullptr ) { continue; }
-            auto const fit { overlap_measure( Own.pPoint1, Own.pPoint2, other->pPoint1, other->pPoint2 ) };
+            auto const fit { overlap_measure( Own.SceneryPoint( 0 ), Own.SceneryPoint( 1 ), other->SceneryPoint( 0 ), other->SceneryPoint( 1 ) ) };
             if( fit.along < 0.5 || fit.across > 5.0 ) { continue; }
             if( auto const score { fit.across + fit.height }; Found && score >= Miss.across + Miss.height ) { continue; }
             Found = true;
@@ -12880,6 +12916,7 @@ double constexpr kDisconnectorTravel { 1.5 };
 double constexpr kDisconnectorRedraw { 0.05 };
 std::size_t
 catenary_disconnector_animate( double const Dt ) {
+    world_geometry::PlacementResume const placed { keptPlacement };
     std::size_t moving { 0 };
     for( auto &item : Disconnectors ) {
         if( item.removed || item.shown < 0.0 ) { continue; }
@@ -13028,11 +13065,11 @@ namespace {
 // koniec przęsła, do którego w obwodzie należy miejsce Point: przęsło z izolatorem - strona przerwy, bez niego - bliższy koniec
 int
 span_end_at( TTraction const &Span, glm::dvec3 const &Point ) {
-    auto const dx { Span.pPoint2.x - Span.pPoint1.x };
-    auto const dz { Span.pPoint2.z - Span.pPoint1.z };
+    auto const dx { Span.SceneryPoint( 1 ).x - Span.SceneryPoint( 0 ).x };
+    auto const dz { Span.SceneryPoint( 1 ).z - Span.SceneryPoint( 0 ).z };
     auto const plan { std::hypot( dx, dz ) };
     if( plan < 1e-3 ) { return 0; }
-    auto const along { ( ( Point.x - Span.pPoint1.x ) * dx + ( Point.z - Span.pPoint1.z ) * dz ) / plan };
+    auto const along { ( ( Point.x - Span.SceneryPoint( 0 ).x ) * dx + ( Point.z - Span.SceneryPoint( 0 ).z ) * dz ) / plan };
     double from;
     double to;
     if( catenary_span_contact_gap( Span, from, to ) ) { return along < 0.5 * ( from + to ) ? 0 : 1; }
@@ -13394,7 +13431,7 @@ temperature_nearest( glm::dvec3 const &Camera ) {
         auto distance { chain.spans.empty() ? 0.0 : std::numeric_limits<double>::infinity() };
         for( auto const *span : chain.spans ) {
             if( span == nullptr ) { continue; }
-            distance = std::min( { distance, glm::length( glm::dvec3 { span->pPoint1 } - Camera ), glm::length( glm::dvec3 { span->pPoint2 } - Camera ) } );
+            distance = std::min( { distance, glm::length( glm::dvec3 { span->SceneryPoint( 0 ) } - Camera ), glm::length( glm::dvec3 { span->SceneryPoint( 1 ) } - Camera ) } );
         }
         if( distance == std::numeric_limits<double>::infinity() ) { distance = 0.0; }
         if( distance < nearest.distance ) { nearest = { &chain, nullptr, distance }; }
@@ -13651,10 +13688,11 @@ sway_nearest( glm::dvec3 const &Camera ) {
 
 std::size_t
 catenary_scene_sway( double const Dt, glm::dvec3 const &Camera, glm::dvec3 const &Wind ) {
+    world_geometry::PlacementResume const placed { keptPlacement };
     SwayTime += Dt;
     auto const speed { std::hypot( Wind.x, Wind.z ) };
     auto const strength { std::clamp( ( speed - kSwayCalm ) / ( kSwayFull - kSwayCalm ), 0.0, 1.0 ) };
-    auto const chosen { sway_nearest( Camera ) };
+    auto const chosen { sway_nearest( sceneryOf( Camera ) ) };
     // te, które przestały się kołysać (poza zasięgiem): z powrotem w spoczynku
     for( auto const index : SwaySlots ) {
         if( index >= Suspensions.size() || std::ranges::find( chosen, index ) != chosen.end() ) { continue; }
@@ -13750,6 +13788,7 @@ catenary_scene_swing( std::size_t const Index ) {
 
 void
 catenary_scene_temperature() {
+    world_geometry::PlacementResume const placed { keptPlacement };
     // wszystko od razu (testy, wczytanie); w grze i w edytorze catenary_scene_temperature_later + catenary_scene_frame
     for( auto &chain : Chains ) { temperature_chain( chain ); }
     for( auto &anchor : Anchors ) { temperature_anchor( anchor ); }
@@ -13764,9 +13803,11 @@ std::size_t
 catenary_scene_frame( glm::dvec3 const &Camera ) {
     auto const start { std::chrono::steady_clock::now() };
     if( start < TemperatureScan ) { return 0; }
+    world_geometry::PlacementResume const placed { keptPlacement };
+    auto const camera { sceneryOf( Camera ) };
     std::size_t done { 0 };
     for( auto scanning { true }; scanning; ) {
-        auto const next { temperature_nearest( Camera ) };
+        auto const next { temperature_nearest( camera ) };
         if( next.distance > kTemperatureRange ) {
             // nic w zasięgu: następne szukanie za chwilę (kamera może podjechać)
             TemperatureScan = start + std::chrono::milliseconds { kTemperatureRescan };
