@@ -296,7 +296,7 @@ std::string other_file(std::string const &PoleFile, std::string const &AnchorFil
 // two anchors on one pole (Jan 2026-12-21): the same pole of a suspension, the same leg of a gantry or the same own pole (5 cm)
 bool sameAnchorPole(catenary::anchor const &A, std::string const &FileA, catenary::anchor const &B, std::string const &FileB)
 {
-	auto const resolved = [](catenary::anchor const &Anchor, std::string const &File) { return Anchor.file.empty() ? File : Anchor.file; };
+	auto const resolved = [](catenary::anchor const &Anchor, std::string const &File) { return catenary_anchor_pole_file(Anchor, File); };
 	if (false == A.on.empty() || false == B.on.empty())
 		return A.on == B.on && resolved(A, FileA) == resolved(B, FileB);
 	if (false == A.gantry.empty() || false == B.gantry.empty())
@@ -412,7 +412,7 @@ void anchor_guy(catenary::anchor &Data, std::string const &File, int const Group
 	{
 		// on a leg of a gantry (also by a click on its drop): the guy goes on that leg, among the guys of the gantry (the user
 		// 2026-12-19), never in the air where the drop was
-		auto const gantryfile{Data.file.empty() ? File : Data.file};
+		auto const gantryfile{catenary_anchor_pole_file(Data, File)};
 		for (std::size_t index = 0; index < catenary_gantry_size(); ++index)
 		{
 			auto const *gantry{catenary_gantry_get(index)};
@@ -444,9 +444,10 @@ void anchor_guy(catenary::anchor &Data, std::string const &File, int const Group
 			Data.guys.push_back(guy);
 		return;
 	}
+	auto const polefile{catenary_anchor_pole_file(Data, File)};
 	for (std::size_t index = 0; index < catenary_scene_size(); ++index)
 	{
-		if (auto const *carrier{catenary_scene_get(index)}; carrier == nullptr || carrier->name != Data.on || false == carrier->has_pole || catenary_scene_file_of(index) != (Data.file.empty() ? File : Data.file))
+		if (auto const *carrier{catenary_scene_get(index)}; carrier == nullptr || carrier->name != Data.on || false == carrier->has_pole || catenary_scene_file_of(index) != polefile)
 			continue;
 		guy_on_pole(index, heading, Group, Undo);
 		return;
@@ -6984,6 +6985,20 @@ void catenary_editor::catenary_chain_delete_all(std::size_t const Chain)
 	tool.status = format(STR_C("Chain %s removed with %zu poles and its anchors (Ctrl+Z takes it back)"), data.name.c_str(), poles);
 }
 
+namespace
+{
+// what belongs to the pole and is kept in the entry standing it: to the entry (a suspension or an anchor) which stands it from now on
+template <typename Entry> void hand_over_pole_parts(catenary::suspension const &From, Entry &To)
+{
+	To.number = From.number;
+	To.pole_lift = From.pole_lift;
+	To.guys = From.guys;
+	To.foundation_variant = From.foundation_variant;
+	To.foundation_skin = From.foundation_skin;
+	To.foundation_lift = From.foundation_lift;
+}
+} // namespace
+
 bool catenary_editor::catenary_delete_selected()
 {
 	auto &tool{m_catenary};
@@ -7077,6 +7092,7 @@ bool catenary_editor::catenary_delete_selected()
 			auto changed{*catenary_scene_get(rest.front())};
 			tool.undo.emplace_back(tool.group, false, rest.front(), changed, std::nullopt, false);
 			changed.shared_pole = false;
+			hand_over_pole_parts(*current, changed);
 			catenary_scene_update(rest.front(), changed);
 			if (auto found{tool.spots.find(rest.front())}; found != tool.spots.end())
 				found->second.data = changed;
@@ -7084,11 +7100,12 @@ bool catenary_editor::catenary_delete_selected()
 		current = catenary_scene_get(index);
 	}
 	// an anchor on its pole keeps the pole: it stands it again by itself
+	auto const onlyone{pole_sharers(index).size() < 2};
 	if (current->has_pole && false == current->name.empty())
 		for (std::size_t other = 0; other < catenary_anchor_size(); ++other)
 		{
 			auto const *anchor{catenary_anchor_get(other)};
-			if (anchor == nullptr || anchor->on != current->name || (anchor->file.empty() ? catenary_anchor_file(other) : anchor->file) != catenary_scene_file_of(index))
+			if (anchor == nullptr || anchor->on != current->name || catenary_anchor_pole_file(*anchor, catenary_anchor_file(other)) != catenary_scene_file_of(index))
 				continue;
 			catenary_change change;
 			change.group = tool.group;
@@ -7101,6 +7118,9 @@ bool catenary_editor::catenary_delete_selected()
 			alone.file.clear();
 			alone.pole_type = current->pole_type;
 			std::ranges::copy(current->pole, alone.pole);
+			// a cantilever left on the pole has them
+			if (onlyone)
+				hand_over_pole_parts(*current, alone);
 			catenary_anchor_update(other, alone);
 		}
 	current = catenary_scene_get(index);
@@ -7223,6 +7243,10 @@ void catenary_editor::catenary_after_history()
 	tool.selected = -1;
 	tool.anchor_move = -1;
 	tool.probed = false;
+	// the next change opens a step of its own, whatever it goes on from: joined to the one left on top it wouldn't drop the redo
+	tool.shift_group = 0;
+	tool.slider_group = 0;
+	tool.turn_group = -1;
 	tool.undo_mark = tool.undo.size();
 }
 
@@ -9358,7 +9382,7 @@ void catenary_editor::render_catenary_connections_ui()
 	if (changed.has_value())
 	{
 		auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()};
-		if (removed.has_value() || tool.undo.empty() || false == last.chain || last.index != index || false == last.chain_before.has_value())
+		if (removed.has_value() || tool.undo.empty() || false == tool.redo.empty() || false == last.chain || last.index != index || false == last.chain_before.has_value())
 			tool.undo.emplace_back(++tool.group, true, index, std::nullopt, *chain, false);
 		catenary_chain_update(index, *changed);
 	}
@@ -10971,7 +10995,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 		if (edited)
 		{
 			// one undo step for one drag of a slider
-			if (auto const &lastchange{tool.undo.empty() ? catenary_change{} : tool.undo.back()}; tool.undo.empty() || false == lastchange.anchor || lastchange.index != index || false == ImGui::IsMouseDragging(0))
+			if (auto const &lastchange{tool.undo.empty() ? catenary_change{} : tool.undo.back()}; tool.undo.empty() || false == tool.redo.empty() || false == lastchange.anchor || lastchange.index != index || false == ImGui::IsMouseDragging(0))
 			{
 				catenary_change change;
 				change.group = ++tool.group;
@@ -11120,7 +11144,7 @@ void catenary_editor::render_catenary_anchor_ui(std::size_t const Chain)
 		if (edited)
 		{
 			// one undo step for one drag of a slider
-			if (auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()}; tool.undo.empty() || false == last.chain || last.index != Chain || false == ImGui::IsMouseDragging(0))
+			if (auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()}; tool.undo.empty() || false == tool.redo.empty() || false == last.chain || last.index != Chain || false == ImGui::IsMouseDragging(0))
 				tool.undo.emplace_back(++tool.group, true, Chain, std::nullopt, *chain, false);
 			catenary_chain_update(Chain, changed);
 			if (picked)
@@ -14535,7 +14559,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	auto const heighten = [&](catenary::gantry const &Changed) {
 		auto const &last{tool.undo.empty() ? catenary_change{} : tool.undo.back()};
 		auto const lastgroup{last.group};
-		auto const ongoing{false == tool.undo.empty() && std::any_of(tool.undo.rbegin(), tool.undo.rend(), [&](catenary_change const &Change) {
+		auto const ongoing{false == tool.undo.empty() && tool.redo.empty() && std::any_of(tool.undo.rbegin(), tool.undo.rend(), [&](catenary_change const &Change) {
 			return Change.group == lastgroup && Change.gantry && Change.index == static_cast<std::size_t>(tool.gantry_selected) && Change.gantry_before.has_value(); })};
 		if (false == ongoing)
 		{
