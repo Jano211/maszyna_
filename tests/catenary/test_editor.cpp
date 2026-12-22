@@ -1271,6 +1271,47 @@ int main( int, char *argv[] ) {
         std::remove( "tests/catenary/td_rozstaw_test.scm" );
     }
 
+    // kotwienie na słupie z innego pliku (recenzja PR 1050): w obu kolejnościach plików przęsła powstają raz, przed InitTraction, a drugie
+    // wiązanie (catenary_scene_resolve po catenary_scene_loaded) już ich nie rusza - inaczej łańcuch zostawał bez sąsiadów i zasilania
+    {
+        auto const write = []( char const *Name, std::string const &Text ) { std::ofstream out { std::string( "tests/catenary/" ) + Name, std::ios::binary }; out << Text; };
+        write( "td_obcy_a_test.scm",
+            "node 1000 0 p1 suspension scheme 1112 1 at 0 5.6 0 rope 0 7.3 0 pole 1611-11 3.0 0 0 endsuspension\n"
+            "node 1000 0 p2 suspension scheme 1112 1 at 0 5.6 50 rope 0 7.3 50 pole 1611-11 3.0 0 50 endsuspension\n"
+            "node 1000 0 k1 anchor device 0461 network YwsC120-2C pole 1611-11 3.0 0 100 on q1 file td_obcy_b_test.scm toward 0 0 50 distance 600 endanchor\n"
+            "node -1 0 obcy chain power none voltage 3000 current 4500 resistivity 0.01 material cu thickness 3 state 0 type YwsC120-2C hangers 0.4 4 3 0.04 anchor_end k1 suspensions p1 p2 endchain\n" );
+        write( "td_obcy_b_test.scm", "node 1000 0 q1 suspension scheme 1112 1 at 0 5.6 100 rope 0 7.3 100 pole 1611-11 3.0 0 100 endsuspension\n" );
+        std::array<std::string, 2> last;
+        for( auto const order : { 0, 1 } ) {
+            catenary_scene_clear(); errors.clear();
+            mock_span_bodies.clear(); mock_span_names.clear();
+            auto const deleted { mock_deleted_spans };
+            for( auto const *name : { order == 0 ? "td_obcy_a_test.scm endcatenary" : "td_obcy_b_test.scm endcatenary", order == 0 ? "td_obcy_b_test.scm endcatenary" : "td_obcy_a_test.scm endcatenary" } ) {
+                cParser directive( name );
+                catenary_scene_load( directive );
+            }
+            catenary_scene_loaded();
+            std::array<TTraction const *, 2> const before { catenary_chain_member_span( 0, 0 ), catenary_chain_member_span( 0, 1 ) };
+            auto const made { mock_span_bodies.size() };
+            if( made > 0 ) { last[ static_cast<std::size_t>( order ) ] = mock_span_bodies.back(); }
+            catenary_scene_resolve();
+            auto const kept { before[ 0 ] != nullptr && before[ 1 ] != nullptr && before[ 0 ] == catenary_chain_member_span( 0, 0 ) && before[ 1 ] == catenary_chain_member_span( 0, 1 ) };
+            std::printf( "  obce kotwienie, kolejnosc %d: przesel %zu, usunietych %d, te same %d, bledow %zu %s\n", order, made, mock_deleted_spans - deleted, kept, errors.size(), errors.empty() ? "" : errors.front().c_str() );
+            check( made == 2 && mock_deleted_spans == deleted && kept && errors.empty(), "kotwienie na slupie innego pliku: przesla raz, przed laczeniem, i drugie wiazanie ich nie rusza" );
+        }
+        check( last[ 0 ] == last[ 1 ] && false == last[ 0 ].empty(), "kotwienie na slupie innego pliku: to samo w obu kolejnosciach plikow" );
+        // pliku słupa nie ma w scenerii: jeden błąd, łańcuch bez kotwienia
+        catenary_scene_clear(); errors.clear();
+        { cParser directive( "td_obcy_a_test.scm endcatenary" ); catenary_scene_load( directive ); }
+        catenary_scene_loaded();
+        catenary_scene_resolve();
+        check( std::ranges::count_if( errors, []( std::string const &Error ) { return Error.find( "doesn't include" ) != std::string::npos; } ) == 1, "kotwienie na slupie pliku, ktorego nie ma: jeden blad" );
+
+        catenary_scene_clear(); errors.clear();
+        std::remove( "tests/catenary/td_obcy_a_test.scm" );
+        std::remove( "tests/catenary/td_obcy_b_test.scm" );
+    }
+
     // 6a6. sekcje uszynienia (Jan 2026-11-09): "from ... to" po łańcuchu, końce z kotwieniem 0492 i punkt izolujący 0493 między
     // sekcjami, lina z naciągu; słup wstawiony do łańcucha sam wchodzi do sekcji
     {
@@ -3304,16 +3345,29 @@ std::printf( "  0471 rozebrane %d: rolka stala duza x %.3f z %.3f, mala x %.3f z
             std::pair<double, double> found { -100.0, -100.0 };
             for( auto k { from }; k < simulation::State.created.size(); ++k ) {
                 auto const &made { simulation::State.created[ k ] };
-                // słup widoczny do 2000 m, choć wpis ma domyślne 1000 (ostatnia faza LOD)
+                // słup z fazami LOD widoczny do 2000 m, choć wpis ma domyślne 1000 (gfx.catenary.far_supports)
                 if( made.entry.find( "slupy/" + Type ) != std::string::npos && made.entry.find( "node 2000.0 " ) == 0 ) { found.first = made.position.y; }
                 if( made.entry.find( Model ) != std::string::npos ) { found.second = made.position.y; }
             }
             return found;
         };
+        // zasięg słupa: bez przełącznika jak dotąd, z nim 2000 m tylko model z fazami (1611-11 ich nie ma)
+        auto const reaches = [ &entry ]( std::string const &Type ) {
+            catenary_scene_clear();
+            auto data { entry };
+            data.pole_type = Type;
+            auto const from { simulation::State.created.size() };
+            catenary_scene_add( "fund.scm", data );
+            return std::any_of( simulation::State.created.begin() + static_cast<std::ptrdiff_t>( from ), simulation::State.created.end(), [ & ]( auto const &Made ) { return Made.entry.find( "node 2000.0 " ) == 0; } );
+        };
+        auto const off { reaches( "1701-01" ) };
+        Global.gfx_catenary_far_supports = true;
+        check( false == off && reaches( "1701-01" ) && false == reaches( "1611-11" ), "zasieg slupow 2000 m tylko z przelacznikiem i tylko dla modeli z fazami LOD" );
         auto const plain { heights( "1701-01", "slupy/1311-01", 0.0 ) }, lowered { heights( "1701-01", "slupy/1311-01", -0.3 ) };
         std::printf( "  fundament: slup %.3f, fundament %.3f; nizej o 0,3: slup %.3f, fundament %.3f\n", plain.first, plain.second, lowered.first, lowered.second );
         check( plain.second > -50.0 && plain.first > -50.0 && lowered.first == plain.first && std::abs( lowered.second - ( plain.second - 0.3 ) ) < 1e-9,
             "foundation_lift: fundament wylewany 0,3 m nizej, slup na miejscu" );
+        Global.gfx_catenary_far_supports = false;
         catenary_scene_clear();
     }
 

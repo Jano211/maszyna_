@@ -14,6 +14,8 @@ std::vector<std::string> mock_span_bodies;   // treść każdego zrobionego prz�
 std::vector<std::string> mock_span_names;
 bool mock_span_types { false };   // przęsła z typem sieci liczone wg typu (catenary_span_assign) - tylko gdzie test tego chce
 void catenary_part_detach( TAnimModel * ) {}
+// w testach fazy LOD ma każdy model poza 1611-11 (jak w danych)
+bool catenary_model_phases( std::string const &Model ) { return Model.find( "1611-11" ) == std::string::npos; }
 // osprzęt z modeli (world/catenary_fittings.cpp): w testach bez modeli - bryły zastępcze
 void catenary_fittings_register() {}
 void catenary_part_delete( TAnimModel *Model ) {
