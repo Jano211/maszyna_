@@ -1230,6 +1230,47 @@ int main( int, char *argv[] ) {
         check( good6130, "uszynienie: wysiegnik 6130 z mocowaniem wg glebokosci slupa, tyl 6130-00 bez obrotu, tekstura uszynienia, uchwyt od toru, wysokosc; zapis i odczyt" );
     }
 
+    // rozstawione odciągi 0314 z wysięgnikiem samej liny 1013 w osi słupa, wszystkie trzy na liście łańcucha (Jan 2026-12-22, lk61): lina
+    // prosto przez 1013, drut prosto między odciągami, a przęsła po 0,59 m liczą się wg typu sieci
+    {
+        catenary_scene_clear(); errors.clear();
+        { std::ofstream out { "tests/catenary/td_rozstaw_test.scm", std::ios::binary };
+          out <<
+               "node 1000 0 s0116 suspension scheme 1124 1 at -23961.344 258.484 2126.418 rope -23961.344 260.184 2126.418 pole 1611-11 -23958.432 252.884 2125.943 endsuspension\n"
+               "node 1000 0 s0117 suspension scheme 314 1 at -23955.867 258.466 2159.764 rope -23955.867 260.130 2159.764 pole 1611-11 -23953.338 252.866 2158.750 umbrella rozstaw_s0117 spread -23953.242 252.866 2159.336 endsuspension\n"
+               "node 1000 0 s0118 suspension scheme 793 1 at -23952.760 258.606 2177.211 rope -23952.760 259.606 2177.211 pole 1611-11 -23950.144 252.856 2176.785 endsuspension\n"
+               "node 1000 0 s0119 suspension scheme 314 1 at -23956.098 258.466 2158.598 rope -23956.098 260.146 2158.598 pole 1611-11 -23953.338 252.866 2158.750 umbrella rozstaw_s0117 spread -23953.433 252.866 2158.163 endsuspension\n"
+               "node 1000 0 s0120 suspension scheme 1013 1 at -23955.963 258.466 2159.178 rope -23955.963 260.166 2159.178 pole 1611-11 -23953.338 252.866 2158.750 shared_pole endsuspension\n"
+               "node -1 0 r chain power none voltage 3000 current 4500 resistivity 0.01 material cu thickness 3 state 4 type YwsC120-2C hangers 0.4 4 3 0.04 suspensions s0118 s0117 s0120 s0119 s0116 endchain\n"; }
+        mock_span_bodies.clear(); mock_span_names.clear();
+        cParser directive( "td_rozstaw_test.scm endcatenary" );
+        mock_span_types = true;
+        catenary_scene_load( directive );
+        catenary_scene_resolve();
+        mock_span_types = false;
+        std::map<std::string, std::array<glm::dvec3, 4>> spans;
+        for( std::size_t k = 0; k < mock_span_bodies.size(); ++k ) {
+            std::istringstream words { mock_span_bodies[ k ].substr( mock_span_bodies[ k ].find( '\n' ) ) };
+            for( auto &point : spans[ mock_span_names[ k ] ] ) { words >> point.x >> point.y >> point.z; }
+        }
+        auto const &a { spans[ "r_2" ] };
+        auto const &b { spans[ "r_3" ] };
+        glm::dvec3 const holder { -23955.963, 260.166, 2159.178 };
+        // odległość punktu od prostej przez dwa inne
+        auto const off = []( glm::dvec3 const &P, glm::dvec3 const &A, glm::dvec3 const &B ) { return glm::length( glm::cross( P - A, glm::normalize( B - A ) ) ); };
+        auto const rope { glm::length( a[ 3 ] - holder ) < 0.002 && glm::length( b[ 2 ] - holder ) < 0.002 && off( a[ 2 ], holder, spans[ "r_1" ][ 2 ] ) < 0.005 };
+        auto const wire { off( a[ 1 ], a[ 0 ], b[ 1 ] ) < 0.002 };
+        auto good { errors.empty() && spans.size() == 4 && rope && wire };
+        for( std::size_t k = 1; k < 3; ++k ) {
+            auto const *span { catenary_chain_member_span( 0, k ) };
+            good = good && span != nullptr && false == catenary_span_symbol( *span ).empty();
+        }
+        std::printf( "  rozstawione: lina %d, drut %d, przesel %zu, bledow %zu\n", rope, wire, spans.size(), errors.size() );
+        check( good, "rozstawione odciagi z wysiegnikiem samej liny na liscie: lina przez 1013, drut miedzy odciagami, krotkie przesla wg typu" );
+        catenary_scene_clear();
+        std::remove( "tests/catenary/td_rozstaw_test.scm" );
+    }
+
     // 6a6. sekcje uszynienia (Jan 2026-11-09): "from ... to" po łańcuchu, końce z kotwieniem 0492 i punkt izolujący 0493 między
     // sekcjami, lina z naciągu; słup wstawiony do łańcucha sam wchodzi do sekcji
     {

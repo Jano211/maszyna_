@@ -27092,3 +27092,12 @@ msgstr "Eksport do .scn nie powiódł się: %s"
 
 msgid "Exported to .scn: %zu files in the folder %s"
 msgstr "Wyeksportowano do .scn: %zu plików w folderze %s"
+
+msgid "Into the chain of this pole"
+msgstr "Do łańcucha tego słupa"
+
+msgid "The cantilevers of the pole are in chain %s"
+msgstr "Wysięgniki słupa są w łańcuchu %s"
+
+msgid "The cantilevers of this pole which are in no chain go into the one it has, in the order along the wires. Between pull-offs or steady arms a messenger only cantilever (1002-1015, 129x) holds the messenger and they hold the contact wires, by themselves"
+msgstr "Wysięgniki tego słupa, które nie są w żadnym łańcuchu, wchodzą do tego, w którym jest słup, w kolejności wzdłuż drutów. Między odciągami albo wysięgami pomocniczymi wysięgnik samej liny (1002-1015, 129x) sam trzyma linę nośną, a one przewody jezdne"
