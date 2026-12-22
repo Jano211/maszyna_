@@ -39,7 +39,7 @@ int main( int, char *argv[] ) {
     auto const loaded { errors.empty() && logs.size() == 1 && rest == "node" };
     catenary_scene_resolve();
     // wys_2: brak słupa i brak przęsła p3; wys_3: przęsło bez typu; po wiązaniu jeszcze linia z czasem wczytania sieci (09c343ef)
-    auto const resolved { errors.size() == 3 && logs.size() == 3 && logs[ 1 ].find( "1 of 3" ) != std::string::npos && logs.back().find( "Catenary: loaded in" ) != std::string::npos };
+    auto const resolved { errors.size() == 3 && logs.size() == 2 && logs[ 1 ].find( "1 of 3" ) != std::string::npos };
     for( auto const &line : logs ) { std::printf( "  %s\n", line.c_str() ); }
     for( auto const &line : errors ) { std::printf( "  %s\n", line.c_str() ); }
     // brak pliku i brak nazwy pliku

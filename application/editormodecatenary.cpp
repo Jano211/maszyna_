@@ -3664,7 +3664,9 @@ void catenary_editor::catenary_apply(catenary_spot const &Spot)
 	}
 	else
 		tool.redo.clear(); // a change joined to the step before it
+	auto const before{*current};
 	catenary_apply_to(index, Spot);
+	catenary_pole_join_by_card(index, before);
 }
 
 void catenary_editor::catenary_apply_to(std::size_t const Index, catenary_spot const &Spot)
@@ -5151,6 +5153,49 @@ void catenary_editor::catenary_spread_create(std::size_t const Index)
 		tool.status += STR(" - the cantilever didn't assemble, see the log");
 }
 
+namespace
+{
+// what a cantilever holds: a whole one both, a pull-off or a steady arm the contact wires, 1002-1015 and 129x the messenger
+enum class held_wires
+{
+	all,
+	contact,
+	messenger
+};
+
+held_wires held_by(catenary::suspension const &Data)
+{
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *scheme{catalog != nullptr ? catalog->scheme(Data.card, Data.execution) : nullptr};
+	if (scheme != nullptr && (scheme->assembly == "messenger_only" || (Data.card >= 1002 && Data.card <= 1015)))
+		return held_wires::messenger;
+	return wires_only(Data) ? held_wires::contact : held_wires::all;
+}
+} // namespace
+
+void catenary_editor::catenary_pole_join_by_card(std::size_t const Index, catenary::suspension const &Before)
+{
+	auto &tool{m_catenary};
+	auto const *own{catenary_scene_get(Index)};
+	if (own == nullptr || held_by(*own) == held_by(Before))
+		return;
+	auto contact{false};
+	for (auto const index : pole_sharers(Index))
+	{
+		auto const *data{catenary_scene_get(index)};
+		if (data == nullptr || glm::dot(plan_of(wire_of(*data)) - plan_of(pole_of(*data)), plan_of(wire_of(*own)) - plan_of(pole_of(*own))) <= 0.0)
+			continue; // the other side of the pole: another track
+		auto const held{held_by(*data)};
+		if (held == held_wires::all)
+			return;
+		contact = contact || held == held_wires::contact;
+	}
+	std::size_t chain{0};
+	if (false == contact || catenary_pole_loose(Index, chain).empty() || false == catenary_pole_into_chain(Index))
+		return;
+	tool.status = format(STR_C("The cantilevers of the pole are in chain %s"), catenary_chain_get(chain)->name.c_str());
+}
+
 void catenary_editor::catenary_third_create(std::size_t const Index)
 {
 	auto &tool{m_catenary};
@@ -6059,7 +6104,18 @@ void catenary_editor::catenary_pair_move(std::size_t const Selected, glm::dvec3 
 		planned.spread[0] = planenew.x;
 		planned.spread[1] = Foot.y;
 		planned.spread[2] = planenew.z;
-		catenary_keep_pole(spot, planned, std::abs(offset), offset >= 0.0);
+		if (index == Selected)
+			catenary_keep_pole(spot, planned, std::abs(offset), offset >= 0.0);
+		else
+		{
+			// the others on the pole by their own settings: the panel has those of the selected one (its group, card, execution, height)
+			auto const saved{panel_save()};
+			auto const wide{tool.wide_stagger};
+			catenary_take_settings(index);
+			catenary_keep_pole(spot, planned, tool.stagger, tool.toward);
+			panel_restore(saved);
+			tool.wide_stagger = wide;
+		}
 		if (spot.card == 0)
 		{
 			tool.status = spot.problem;
@@ -12649,9 +12705,11 @@ void catenary_editor::render_catenary_cantilever_ui()
 				auto const plane{current->has_spread ? glm::dvec3{current->spread[0], current->pole[1], current->spread[2]} : pole_of(*current)};
 				auto const right{right_of(spot.forward) * static_cast<double>(spot.side)};
 				auto const clearance{glm::dot(plan_of(plane) - plan_of(spot.axis), right) - 0.5 * own->depth(0.0)};
-				if (std::abs(clearance - static_cast<double>(tool.clearance)) > 1e-4)
+				// the panel has the face of the pole (catenary_take_settings), which its slider rounds to 1 cm: that isn't a change of it
+				auto const face{glm::dot(plan_of(pole_of(*current)) - plan_of(spot.axis), right) - 0.5 * own->depth(0.0)};
+				if (std::abs(face - static_cast<double>(tool.clearance)) > 1e-4 && std::abs(snapped(static_cast<float>(face), 0.01f) - tool.clearance) > 1e-4f)
 				{
-					catenary_compose(spot, tool.clearance, tool.stagger, tool.toward);
+					catenary_compose(spot, clearance + static_cast<double>(tool.clearance) - face, tool.stagger, tool.toward);
 					if (spot.card != 0)
 					{
 						auto foot{glm::dvec3{spot.data.pole[0], spot.data.pole[1], spot.data.pole[2]} - (plane - pole_of(*current))};

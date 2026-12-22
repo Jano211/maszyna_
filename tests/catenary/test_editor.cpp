@@ -1267,6 +1267,33 @@ int main( int, char *argv[] ) {
         }
         std::printf( "  rozstawione: lina %d, drut %d, przesel %zu, bledow %zu\n", rope, wire, spans.size(), errors.size() );
         check( good, "rozstawione odciagi z wysiegnikiem samej liny na liscie: lina przez 1013, drut miedzy odciagami, krotkie przesla wg typu" );
+        // ruszony jeden odciąg: drut nad 1013 idzie dalej prosto między odciągami, z obu stron ten sam punkt (Jan 2026-12-22: łamał się w
+        // osi, bo przęsło po drugiej stronie 1013 zostawało na starym miejscu)
+        for( auto const *moved : { "s0117", "s0119", "s0116", "s0118" } ) {
+            for( std::size_t k = 0; k < catenary_scene_size(); ++k ) {
+                auto const *data { catenary_scene_get( k ) };
+                if( data == nullptr || data->name != moved ) { continue; }
+                auto changed { *data };
+                changed.at[ 0 ] += 0.12; changed.at[ 2 ] += 0.09;
+                changed.rope[ 0 ] += 0.12; changed.rope[ 2 ] += 0.09;
+                catenary_scene_update( k, changed );
+                break;
+            }
+            std::array<std::array<glm::dvec3, 4>, 4> now;
+            auto known { true };
+            for( std::size_t k = 0; k < 4; ++k ) {
+                auto const *span { catenary_chain_member_span( 0, k ) };
+                known = known && span != nullptr;
+                if( false == known ) { break; }
+                now[ k ] = { span->pPoint1, span->pPoint2, span->pPoint3, span->pPoint4 };
+            }
+            auto joined { known };
+            for( std::size_t k = 0; k + 1 < 4; ++k ) { joined = joined && glm::length( now[ k ][ 1 ] - now[ k + 1 ][ 0 ] ) < 0.002 && glm::length( now[ k ][ 3 ] - now[ k + 1 ][ 2 ] ) < 0.002; }
+            auto const straight { off( now[ 1 ][ 1 ], now[ 1 ][ 0 ], now[ 2 ][ 1 ] ) < 0.002 };
+            auto const ropes { off( now[ 0 ][ 3 ], now[ 0 ][ 2 ], now[ 1 ][ 3 ] ) < 0.005 && off( now[ 2 ][ 3 ], now[ 2 ][ 2 ], now[ 3 ][ 3 ] ) < 0.005 };
+            std::printf( "  ruszony %s: znane %d, polaczone %d, drut prosto %d, lina prosto %d\n", moved, known, joined, straight, ropes );
+            check( joined && straight && ropes, "rozstawione po ruszeniu wysiegnika: drut prosto miedzy odciagami, lina prosto od 1013, przesla sie schodza" );
+        }
         catenary_scene_clear();
         std::remove( "tests/catenary/td_rozstaw_test.scm" );
     }
