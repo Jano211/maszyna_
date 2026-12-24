@@ -16509,9 +16509,6 @@ msgstr "żywiczny"
 msgid "ceramic"
 msgstr "ceramiczny"
 
-msgid "Power source after it"
-msgstr "Zasilacz za nim"
-
 msgid "Expert mode"
 msgstr "Tryb ekspert"
 
@@ -16782,8 +16779,8 @@ msgstr "Miejsce izolatora sekcyjnego w przęśle, od tego słupa wzdłuż przewo
 msgid "in the middle"
 msgstr "w połowie"
 
-msgid "A section insulator in the span after this pole, in its middle or where set below: the spans after it can take another power source (another section). Placeholder shapes until the models are made"
-msgstr "Izolator sekcyjny w przęśle za tym słupem, w połowie albo tam, gdzie ustawiono niżej: przęsła za nim mogą mieć inny zasilacz (inną sekcję). Bryły zastępcze do czasu modeli"
+msgid "A section insulator in the span after this pole, in its middle or where set below"
+msgstr "Izolator sekcyjny w przęśle za tym słupem, w połowie albo tam, gdzie ustawiono niżej"
 
 msgid "%.2f m"
 msgstr "%.2f m"
@@ -17283,14 +17280,14 @@ msgstr "Rzadkie (znane jedno: zwis na Wrocławiu Brochowie): drugi wysięgnik do
 msgid "Section insulators"
 msgstr "Izolatory sekcyjne"
 
-msgid "The section insulators in the spans, with the power sources before and after them; LMB on the insulator selects it"
-msgstr "Izolatory sekcyjne w przęsłach, z zasilaczami przed nimi i za nimi; LPM na izolatorze go zaznacza"
+msgid "The section insulators in the spans; LMB on the insulator selects it"
+msgstr "Izolatory sekcyjne w przęsłach; LPM na izolatorze go zaznacza"
 
 msgid "A part of the earthing: its pole is selected on the Earthing page, the holder on it below"
 msgstr "Część uszynienia: jej słup jest zaznaczony na stronie Uszynienie, uchwyt na nim niżej"
 
-msgid "A section insulator: the pole before it is selected, the insulator and its power source are in its chain settings"
-msgstr "Izolator sekcyjny: zaznaczony jest słup przed nim, izolator i jego zasilacz są w ustawieniach łańcucha"
+msgid "A section insulator: the pole before it is selected, the insulator is in its chain settings"
+msgstr "Izolator sekcyjny: zaznaczony jest słup przed nim, izolator jest w ustawieniach łańcucha"
 
 msgid "To the other end"
 msgstr "Na drugi koniec"
@@ -17429,15 +17426,6 @@ msgstr "Zasilacz %s usunięty: łańcuchy, które go biorą, zostają z jego naz
 
 msgid "%s, after %s (%s)"
 msgstr "%s, za %s (%s)"
-
-msgid "Before"
-msgstr "Przed"
-
-msgid "Before: %s"
-msgstr "Przed: %s"
-
-msgid "After"
-msgstr "Za"
 
 msgid "No section insulators yet (set on the poles page, in the chain of the pole before it)"
 msgstr "Jeszcze żadnego izolatora sekcyjnego (ustawia się na stronie słupów, w łańcuchu słupa przed nim)"

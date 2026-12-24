@@ -1495,6 +1495,47 @@ int spans_at(double const *Point, std::size_t const Except)
 	return count;
 }
 
+// the mast of the gantry under the cursor, from the foot to the top: how far (squared) the nearer one is, and which it is
+float legHit(screen_projection const &projection, catenary::gantry const &gantry, int &leg)
+{
+	auto best{std::numeric_limits<float>::max()};
+	auto const *catalog{catenary_scene_catalog()};
+	for (int k = 0; k < 2; ++k)
+	{
+		if (gantry.masts[k].empty())
+			continue;
+		auto const *mast{catalog != nullptr ? catalog->mast(gantry.masts[k]) : nullptr};
+		glm::dvec3 const foot{gantry.points[k][0], gantry.points[k][1], gantry.points[k][2]};
+		auto const distance{mouse_to_segment(projection, foot, foot + glm::dvec3{0.0, mast != nullptr ? mast->height : 8.0, 0.0})};
+		if (distance >= best)
+			continue;
+		best = distance;
+		leg = k;
+	}
+	return best;
+}
+
+// the span to pick on the mast Leg of the gantry Hit: where the selected one stands on it too, the next of the spans on this mast, round
+// and round, so every span can be picked by a click on the mast they share
+int spanOnLeg(int const hit, int const leg, int const selected)
+{
+	auto const *gantry{catenary_gantry_get(static_cast<std::size_t>(hit))};
+	if (gantry == nullptr)
+		return hit;
+	std::vector<int> sharing;
+	for (std::size_t other = 0; other < catenary_gantry_size(); ++other)
+	{
+		auto const *candidate{catenary_gantry_get(other)};
+		for (int k = 0; candidate != nullptr && k < 2; ++k)
+			if (false == candidate->masts[k].empty() && same_mast(candidate->points[k], gantry->points[leg]))
+				sharing.push_back(static_cast<int>(other));
+	}
+	auto const found{std::ranges::find(sharing, selected)};
+	if (found == sharing.end())
+		return hit;
+	return found + 1 == sharing.end() ? sharing.front() : *(found + 1);
+}
+
 // the places in Names of the poles of the group which are shown (Show empty: all)
 std::vector<int> group_members(catenary::catalog_polegroup const &Group, std::vector<std::string> const &Names, std::function<bool(std::string const &)> const &Show)
 {
@@ -1815,7 +1856,7 @@ struct catenary_view_flags
 	bool pantograph{false}; // the pantograph head over the tracks around the camera
 	bool placing{true}; // what a click puts: the track axis, the span counter
 	bool earthing{true}; // the sections of the group earthing, each in its own colour, with the name and length
-	bool insulators{true}; // the section insulators: a mark with the power sources before and after (the user 2026-11-17)
+	bool insulators{true}; // the section insulators: a mark on each (the user 2026-11-17)
 	bool disconnectors{true}; // the disconnectors: a mark with the number and the state (the user 2026-11-21, without models yet)
 };
 catenary_view_flags CatenaryView;
@@ -1933,7 +1974,7 @@ void catenary_view_menu()
 	item(STR_C("Pantograph"), CatenaryView.pantograph, STR_C("Over the tracks around the camera the pantograph head as it goes: at the height of the contact wire above it, tilted with the cant. The working range of the head in blue, the whole head (with the horns) grey; where the wire runs out of the working range red"));
 	item(STR_C("Placing: track axis and span counter"), CatenaryView.placing, STR_C("Where a click puts a pole: the axis of the track it goes by and the length of the span from the last pole"));
 	item(STR_C("Earthing sections"), CatenaryView.earthing, STR_C("The sections of the group earthing along their poles, each in its own colour, with the name and the length; red over 3.5 km"));
-	item(STR_C("Section insulators"), CatenaryView.insulators, STR_C("The section insulators in the spans, with the power sources before and after them; LMB on the insulator selects it"));
+	item(STR_C("Section insulators"), CatenaryView.insulators, STR_C("The section insulators in the spans; LMB on the insulator selects it"));
 	item(STR_C("Disconnectors"), CatenaryView.disconnectors, STR_C("The disconnectors with their numbers: green closed, grey open, red earthed. They're set on the Power page"));
 	ImGui::Separator();
 	// the colourings by the sections and by the circuit are ways to colour the spans, not views: both stay as they are
@@ -3251,6 +3292,7 @@ int catenary_editor::catenary_gantry_hit() const
 	screen_projection const projection;
 	auto best{kPolePick * kPolePick};
 	int result{-1};
+	int leg{-1};
 	for (std::size_t index = 0; index < catenary_gantry_size(); ++index)
 	{
 		glm::dvec3 from;
@@ -3266,27 +3308,30 @@ int catenary_editor::catenary_gantry_hit() const
 			to = from + glm::dvec3{0.0, mast != nullptr ? mast->height : 8.0, 0.0};
 		}
 		auto distance{mouse_to_segment(projection, from, to)};
+		int onleg{-1}; // the mast hit, -1 - the beam
 		// the masts: hit from the foot to the top, both of a gantry and the one of a semi-gantry with a beam (Jan 2026-12-23: only a click on the
 		// beam selected a gantry)
 		if (auto const *gantry{catenary_gantry_get(index)}; gantry != nullptr && gantry->beam != "none")
 		{
-			auto const *catalog{catenary_scene_catalog()};
-			for (int k = 0; k < 2; ++k)
+			int side{0};
+			if (auto const reach{legHit(projection, *gantry, side)}; reach <= distance)
 			{
-				if (gantry->masts[k].empty())
-					continue;
-				auto const *mast{catalog != nullptr ? catalog->mast(gantry->masts[k]) : nullptr};
-				glm::dvec3 const foot{gantry->points[k][0], gantry->points[k][1], gantry->points[k][2]};
-				distance = std::min(distance, mouse_to_segment(projection, foot, foot + glm::dvec3{0.0, mast != nullptr ? mast->height : 8.0, 0.0}));
+				distance = reach;
+				onleg = side;
 			}
 		}
 		if (distance < best)
 		{
 			best = distance;
 			result = static_cast<int>(index);
+			leg = onleg;
 		}
 	}
-	return result;
+	// an anchor going onto a gantry takes the one hit, whatever is selected
+	auto const &tool{m_catenary};
+	if (leg < 0 || tool.anchor_move >= 0 || tool.anchor_pick >= 0)
+		return result;
+	return spanOnLeg(result, leg, tool.gantry_selected);
 }
 
 // the cantilever straight on a mast of the gantry: the mast on the side of the cursor, the cantilever across the track at the
@@ -6520,6 +6565,19 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 	                     tool.overlap_isolated ? STR_C("insulated") : STR_C("connected"));
 }
 
+namespace
+{
+// a chain takes another power source; its section insulators written with the one it had go with it (files from before their own
+// power source was taken out of the editor), otherwise the spans after them would stay on the old one with nothing showing it
+void setPower(catenary::chain &chain, std::string const &power)
+{
+	for (auto &insulator : chain.insulators)
+		if (insulator.power == chain.power)
+			insulator.power.clear();
+	chain.power = power;
+}
+} // namespace
+
 void catenary_editor::catenary_overlap_isolate(std::size_t const Chain, bool const ChainEnd, std::size_t const Other, bool const OtherEnd, bool const Isolated)
 {
 	auto &tool{m_catenary};
@@ -6546,10 +6604,10 @@ void catenary_editor::catenary_overlap_isolate(std::size_t const Chain, bool con
 				other = source->name();
 				break;
 			}
-		outgoing.power = other.empty() ? incoming.power + "_2" : other;
+		setPower(outgoing, other.empty() ? incoming.power + "_2" : other);
 	}
 	else if (false == Isolated)
-		outgoing.power = incoming.power;
+		setPower(outgoing, incoming.power);
 	catenary_chain_update(Chain, first);
 	catenary_chain_update(Other, second);
 	tool.status = Isolated ? format(STR_C("Insulated overlap: insulators by the crossing poles, %s fed from %s"), outgoing.name.c_str(), outgoing.power.c_str())
@@ -7048,7 +7106,7 @@ void catenary_editor::catenary_press_disconnector(track_intent const &Intent)
 void catenary_editor::catenary_press_insulator(track_intent const &Intent)
 {
 	auto &tool{m_catenary};
-	// as a click on the insulator model: the pole before it, on the poles page (its insulator and the power source after it)
+	// as a click on the insulator model: the pole before it, on the poles page (its insulator)
 	auto const chain{static_cast<std::size_t>(Intent.index)};
 	auto const marks{catenary_chain_insulators(chain)};
 	auto const found{std::ranges::find_if(marks, [&](catenary_insulator_mark const &Mark) { return static_cast<int>(Mark.span) == Intent.path; })};
@@ -7061,7 +7119,7 @@ void catenary_editor::catenary_press_insulator(track_intent const &Intent)
 				catenary_select(static_cast<int>(other));
 				break;
 			}
-	tool.status = STR("A section insulator: the pole before it is selected, the insulator and its power source are in its chain settings");
+	tool.status = STR("A section insulator: the pole before it is selected, the insulator is in its chain settings");
 }
 
 void catenary_editor::catenary_press_earthing(track_intent const &Intent)
@@ -7696,7 +7754,7 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	// only what was changed in the panel: the rest stays as the chain has it
 	auto changed{*chain};
 	if ((Fields & kChainPower) != 0)
-		changed.power = tool.power.data();
+		setPower(changed, tool.power.data());
 	if ((Fields & kChainVoltage) != 0)
 		changed.voltage = tool.voltage;
 	if ((Fields & kChainMaterial) != 0)
@@ -9864,44 +9922,8 @@ void catenary_editor::render_insulator_disconnector(std::size_t const chain, cat
 		ImGui::SetTooltip("%s", STR_C("A disconnector across this insulator (no model yet): closed - both sides connected, open - the section after it without power even with the same power source"));
 }
 
-// the power sources before and after the insulator
-void catenary_editor::render_insulator_power(std::size_t const chain, catenary::chain const &data, catenary_insulator_mark const &mark, std::size_t const k)
-{
-	auto &tool{m_catenary};
-	ImGui::PushItemWidth(120.0f * Global.ui_scale);
-	char before[64]{};
-	char after[64]{};
-	*std::format_to_n(before, sizeof(before) - 1, "{}", mark.power_before.c_str()).out = '\0';
-	*std::format_to_n(after, sizeof(after) - 1, "{}", mark.power_after.c_str()).out = '\0';
-	if (k == 0)
-	{
-		// before the first one: the power source of the chain
-		if (catenary_power_combo(STR_C("Before"), before, sizeof(before)))
-		{
-			auto changed{data};
-			changed.power = before;
-			tool.undo.emplace_back(++tool.group, true, chain, std::nullopt, data, false);
-			catenary_chain_update(chain, changed);
-		}
-	}
-	else
-		ImGui::TextUnformatted(format(STR_C("Before: %s"), mark.power_before.empty() ? "-" : mark.power_before.c_str()).c_str());
-	ImGui::SameLine();
-	if (catenary_power_combo(STR_C("After"), after, sizeof(after)))
-	{
-		auto changed{*catenary_chain_get(chain)};
-		if (mark.insulator < changed.insulators.size())
-		{
-			changed.insulators[mark.insulator].power = after;
-			tool.undo.emplace_back(++tool.group, true, chain, std::nullopt, *catenary_chain_get(chain), false);
-			catenary_chain_update(chain, changed);
-		}
-	}
-	ImGui::PopItemWidth();
-}
-
 // one section insulator of a chain
-void catenary_editor::render_power_insulator(std::size_t const chain, catenary::chain const &data, catenary_insulator_mark const &mark, std::size_t const k)
+void catenary_editor::render_power_insulator(std::size_t const chain, catenary::chain const &data, catenary_insulator_mark const &mark)
 {
 	ImGui::PushID(static_cast<int>(chain * 1000 + mark.insulator));
 	render_insulator_name(chain, data, mark);
@@ -9911,11 +9933,10 @@ void catenary_editor::render_power_insulator(std::size_t const chain, catenary::
 	if (ImGui::SmallButton(STR_C("Select")))
 		catenary_insulator_select(chain, mark);
 	render_insulator_disconnector(chain, data, mark);
-	render_insulator_power(chain, data, mark, k);
 	ImGui::PopID();
 }
 
-// the section insulators of the chains: the power sources before and after each
+// the section insulators of the chains
 void catenary_editor::render_power_insulators(std::size_t const insulators)
 {
 	auto &tool{m_catenary};
@@ -9932,15 +9953,13 @@ void catenary_editor::render_power_insulators(std::size_t const insulators)
 		auto const *data{catenary_chain_get(chain)};
 		if (data == nullptr)
 			continue;
-		auto const marks{catenary_chain_insulators(chain)};
-		for (std::size_t k = 0; k < marks.size(); ++k)
+		for (auto const &mark : catenary_chain_insulators(chain))
 		{
-			auto const &mark{marks[k]};
 			any = true;
 			auto const &named{data->insulators[mark.insulator].name};
 			if (false == filter.empty() && data->name.find(filter) == std::string::npos && mark.after.find(filter) == std::string::npos && named.find(filter) == std::string::npos)
 				continue;
-			render_power_insulator(chain, *data, mark, k);
+			render_power_insulator(chain, *data, mark);
 		}
 	}
 	if (scrolled)
@@ -9987,7 +10006,7 @@ void catenary_editor::render_catenary_power_ui()
 	// ich już nie stawia (użytkownik 2026-11-30)
 	if (ImGui::CollapsingHeader(STR_C("Substations and section cabins of the catenary"), ImGuiTreeNodeFlags_DefaultOpen))
 		render_power_substations();
-	// the section insulators of the chains: the power sources before and after each
+	// the section insulators of the chains
 	std::size_t insulators{0};
 	for (std::size_t chain = 0; chain < catenary_chain_size(); ++chain)
 		if (catenary_chain_get(chain) != nullptr)
@@ -15765,21 +15784,14 @@ bool catenary_editor::render_insulator_place(std::size_t const Chain, catenary::
 	return update;
 }
 
-// the kind, the power source after it, the texture and the place of the section insulator; true - changed
+// the kind, the texture and the place of the section insulator; true - changed
 bool catenary_editor::render_insulator_details(std::size_t const Chain, catenary::chain const *chain, catenary::suspension const *data, std::string const &next, catenary::chain &changed, bool &slid)
 {
 	auto update{false};
 	auto &own{*std::ranges::find_if(changed.insulators, [&](auto const &Insulator) { return Insulator.after == data->name; })};
 	if (insulator_kind_radio(own))
 		update = true;
-	std::array<char, 64> power{};
-	*std::format_to_n(power.data(), sizeof(power) - 1, "{}", own.power.c_str()).out = '\0';
 	ImGui::PushItemWidth(140.0f * Global.ui_scale);
-	if (catenary_power_combo(STR_C("Power source after it"), power.data(), sizeof(power)))
-	{
-		own.power = power.data();
-		update = true;
-	}
 	if (insulator_skin_combo(own))
 		update = true;
 	ImGui::PopItemWidth();
@@ -15790,8 +15802,8 @@ bool catenary_editor::render_insulator_details(std::size_t const Chain, catenary
 
 // the messenger of the chain at the selected suspension held by another cantilever on the same pole or next to it (spread
 // cantilevers on the console 4890, a cantilever of the messenger only by a pull-off of the wires): chain entry messenger_from
-// a section insulator in the middle of the span after the selected pole (towards the end of the chain): its kind, and the power source
-// of the spans after it (another section). Ceramic up to 45 km/h, resin faster (Glowacki); the spark and the models come later
+// a section insulator in the middle of the span after the selected pole (towards the end of the chain): its kind. Ceramic
+// up to 45 km/h, resin faster (Glowacki); the spark and the models come later
 void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 {
 	auto &tool{m_catenary};
@@ -15818,7 +15830,7 @@ void catenary_editor::render_catenary_insulator(std::size_t const Chain)
 		update = true;
 	}
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("A section insulator in the span after this pole, in its middle or where set below: the spans after it can take another power source (another section). Placeholder shapes until the models are made"));
+		ImGui::SetTooltip("%s", STR_C("A section insulator in the span after this pole, in its middle or where set below"));
 	if (has && existing != chain->insulators.end())
 		if (render_insulator_details(Chain, chain, data, *(found + 1), changed, slid))
 			update = true;
@@ -17788,7 +17800,7 @@ void catenary_editor::draw_overlay_substations(screen_projection const &projecti
 	}
 }
 
-// the section insulators: a mark on each, with the power sources before and after it; the one after the selected pole in its colour
+// the section insulators: a mark on each; the one after the selected pole in its colour
 void catenary_editor::draw_overlay_insulators(screen_projection const &projection, ImDrawList *drawlist, glm::dvec3 const &camera) const
 {
 	auto const &tool{m_catenary};
@@ -17812,11 +17824,6 @@ void catenary_editor::draw_overlay_insulator(catenary_insulator_mark const &mark
 		return;
 	drawlist->AddCircle(centre, selected ? 9.0f : 7.0f, colour, 0, selected ? 3.0f : 2.0f);
 	projection.line(drawlist, point, point - glm::dvec3{0.0, 1.0, 0.0}, colour, 1.5f);
-	if (selected || distance < 250.0)
-	{
-		auto const label{format("%s | %s", mark.power_before.empty() ? "-" : mark.power_before.c_str(), mark.power_after.empty() ? "-" : mark.power_after.c_str())};
-		drawlist->AddText(ImVec2{centre.x + 10.0f, centre.y - 7.0f}, colour, label.c_str());
-	}
 }
 
 // a disconnector: a square at the point "from", with the number and the state
@@ -18187,8 +18194,7 @@ void catenary_editor::draw_catenary_overlay() const
 	// the substations and section cabins on the power page: a mark and the name, the one being moved in its colour
 	if (tool.page == 6)
 		draw_overlay_substations(projection, drawlist, camera);
-	// the section insulators (the user 2026-11-17): a mark on each, with the power sources before and after it; the one after the
-	// selected pole in its colour
+	// the section insulators (the user 2026-11-17): a mark on each; the one after the selected pole in its colour
 	if (CatenaryView.insulators)
 		draw_overlay_insulators(projection, drawlist, camera);
 	// the disconnectors (the user 2026-11-21, no models yet): a square at the point "from", with the number and the state
@@ -19776,7 +19782,7 @@ bool catenary_editor::catenary_pick_part(void const *Node)
 		break;
 	case 6:
 	{
-		// a section insulator: the pole before it, on the poles page (its insulator, power source after it)
+		// a section insulator: the pole before it, on the poles page (its insulator)
 		auto const marks{catenary_chain_insulators(index)};
 		auto const found{std::ranges::find_if(marks, [&](catenary_insulator_mark const &Mark) { return Mark.span == span; })};
 		catenary_chain_show(static_cast<int>(index));
@@ -19788,7 +19794,7 @@ bool catenary_editor::catenary_pick_part(void const *Node)
 					catenary_select(static_cast<int>(other));
 					break;
 				}
-		tool.status = STR("A section insulator: the pole before it is selected, the insulator and its power source are in its chain settings");
+		tool.status = STR("A section insulator: the pole before it is selected, the insulator is in its chain settings");
 		break;
 	}
 	default:

@@ -11116,6 +11116,9 @@ catenary_scene_data( std::string_view Directory ) {
 void
 catenary_scene_clear() {
 
+    // punkty części z modeli dostępne od wczytania scenerii: rejestrowane dopiero przy pierwszej bryle przęsła z bliska nie działały
+    // przy wiązaniu scenerii i zostawały bryły zastępcze (uchwyt linki odgromnika na linie nośnej)
+    catenary_fittings_register();
     SwaySlots.fill( static_cast<std::size_t>( -1 ) );
     Suspensions.clear();
     forget_suspension_names();
