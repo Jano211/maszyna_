@@ -3768,6 +3768,10 @@ int catenary_editor::catenary_hit() const
 	auto best{kPolePick * kPolePick};
 	int result{-1};
 	glm::dvec3 const camera{Global.pCamera.Pos};
+	// on the pages of the gantries a leg is the gantry's (its spans one after another), the cantilever on it is picked by its arm; not while a
+	// pole is picked for an anchor or a span
+	auto const &tool{m_catenary};
+	auto const gantrylegs{(tool.page == 1 || tool.page == 4) && tool.anchor_pick < 0 && tool.anchor_move < 0 && tool.connect_from < 0};
 	for (std::size_t index = 0; index < catenary_scene_size(); ++index)
 	{
 		auto const *data{catenary_scene_get(index)};
@@ -3781,6 +3785,8 @@ int catenary_editor::catenary_hit() const
 		// span there
 		auto distance{mouse_to_segment(projection, foot, foot + glm::dvec3{0.0, pole_top(*data), 0.0}) + (static_cast<int>(index) == m_catenary.selected ? 0.5f : 1.0f)};
 		auto const arms{arms_of(*data)};
+		if (gantrylegs && distance < best && arms.count > 0 && data->has_pole && spans_at(data->pole, std::numeric_limits<std::size_t>::max()) > 0)
+			distance = std::numeric_limits<float>::max();
 		for (std::size_t k = 0; k < arms.count; ++k)
 		{
 			auto const &[root, end]{arms.lines[k]};
