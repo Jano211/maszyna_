@@ -168,6 +168,7 @@ struct catenary_editor
 		bool earthing_manual{false};     // the poles clicked one after another, the rope straight from pole to pole (over gantries too)
 		std::string earthing_line;       // the rope of the new run (earthing_line in traction_supports.txt): empty - the earthing (AFL120); a feeder line - reinforcing feeder
 		bool wide_stagger{false}; // stagger -0.50..+0.50 m from the track axis (tuning at turnouts; not allowed on a line)
+		int wide_pole{-1};        // the pole wide_stagger is for: another one starts without it; -1: the next poles
 		int bend{0}; // 0: from the track, 1: straight, 2: curve
 		float stagger{0.30f};
 		float clearance{2.50f}; // from the axis of the track to the face of the pole
@@ -495,6 +496,8 @@ struct catenary_editor
 		std::string catalog_kind;
 		std::string catalog_group;
 		std::string catalog_family;
+		bool wide_stagger{false};
+		int wide_pole{-1};
 		float stagger{0.30f};
 		float height{5.60f};
 		float system_height{0.0f};
@@ -1060,6 +1063,7 @@ struct catenary_editor
 	void render_cantilever_execution_fix();
 	bool render_cantilever_pole_section(catenary::cantilever_catalog const *catalog);
 	bool render_cantilever_execution_choice();
+	float catenary_system_height_now() const;
 	bool render_cantilever_system_height();
 	bool render_cantilever_insulator_set();
 	void render_cantilever_drop_length(catenary::cantilever_catalog const *catalog);

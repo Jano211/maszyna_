@@ -15,6 +15,7 @@ http://mozilla.org/MPL/2.0/.
 #include <cmath>
 #include <fstream>
 #include <format>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -382,6 +383,29 @@ catalog_pick pick_card( structure_catalog const &Catalog, cantilever_catalog con
     // bez filtra liczby przewodów karta by była: brakuje tylko wykonania z ramionami na tyle przewodów, ile ma sieć
     if( Contacts > 0 && pick_card( Catalog, Cantilevers, Group, Family, Card, Curve, Toward, Execution, Reach, 0 ).scheme != nullptr ) {
         result.problem = std::string( "no execution of the card holds " ) + ( Contacts == 1 ? "one contact wire" : "two contact wires" ) + " (the network of the chain has that many)";
+    }
+    return result;
+}
+
+catalog_pick CardByHand( structure_catalog const &Catalog, cantilever_catalog const &Cantilevers, std::string const &Group, int const Card, int const Execution,
+    double const Reach, int const Contacts ) {
+
+    catalog_pick result;
+    auto const *group { Catalog.group( Group ) };
+    auto const *family { Catalog.family_of( Card ) };
+    if( group == nullptr || family == nullptr || family->group != Group ) { return result; }
+    auto best { std::numeric_limits<double>::max() };
+    for( auto const &[ id, scheme ] : Cantilevers.schemes() ) {
+        if( id.first != Card ) { continue; }
+        if( auto const holds { Catalog.contacts_of( scheme ) }; Contacts > 0 && holds > 0 && holds != Contacts ) { continue; }
+        auto const changed { group->execution_user && scheme.execution != Execution };
+        auto const off { std::max( { 0.0, scheme.reach_min - Reach, Reach - scheme.reach_max } ) };
+        // wybrane wykonanie przed innymi, potem najbliższe pasmo
+        if( result.scheme != nullptr && ( changed != result.execution_changed ? changed : off >= best ) ) { continue; }
+        best = off;
+        result.scheme = &scheme;
+        result.family = family;
+        result.execution_changed = changed;
     }
     return result;
 }

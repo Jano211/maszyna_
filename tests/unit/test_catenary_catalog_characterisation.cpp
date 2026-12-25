@@ -408,3 +408,26 @@ TEST_CASE("catenary catalogue: the card picked for a group, a family, a card, an
 	};
 	CHECK(picked(picks) == expectedPicks);
 }
+
+TEST_CASE("catenary catalogue: a card picked by hand is taken out of its band of the reach too") {
+	catenary::structure_catalog catalog;
+	catenary::cantilever_catalog cantilevers;
+	std::vector<std::string> errors;
+	catalog.parse(lines(catalogue), "catalogue", errors);
+	std::vector<std::string> tokens;
+	std::istringstream stream{schemes};
+	for (std::string word; stream >> word;) {
+		tokens.push_back(word);
+	}
+	cantilevers.parse(tokens, "schemes", errors);
+	auto const byHand = [&catalog, &cantilevers](std::string const &Group, int const Card, int const Execution, double const Reach) {
+		auto const pick{catenary::CardByHand(catalog, cantilevers, Group, Card, Execution, Reach)};
+		return pick.scheme != nullptr ? std::format("{}-{} {} {}", pick.scheme->card, pick.scheme->execution, pick.family->id, pick.execution_changed) : std::string{"-"};
+	};
+	CHECK(byHand("g1", 1111, 1, 3.0) == "1111-1 f1 false");
+	CHECK(byHand("g1", 1110, 2, 0.5) == "1110-2 f1 false");
+	CHECK(byHand("g1", 1112, 1, 1.5) == "1112-2 f1 true"); // no execution 1 of this card
+	CHECK(byHand("g2", 2001, 1, 4.0) == "2001-3 f4 false"); // the execution goes by the reach
+	CHECK(byHand("g2", 1111, 1, 1.9) == "-"); // a card of another group
+	CHECK(byHand("g1", 9999, 1, 1.5) == "-");
+}

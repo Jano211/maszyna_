@@ -2923,6 +2923,8 @@ catenary_editor::panel_settings catenary_editor::panel_save() const
 	settings.catalog_kind = tool.catalog_kind;
 	settings.catalog_group = tool.catalog_group;
 	settings.catalog_family = tool.catalog_family;
+	settings.wide_stagger = tool.wide_stagger;
+	settings.wide_pole = tool.wide_pole;
 	settings.stagger = tool.stagger;
 	settings.height = tool.height;
 	settings.system_height = tool.system_height;
@@ -2944,6 +2946,8 @@ void catenary_editor::panel_restore(panel_settings const &Settings)
 	tool.catalog_kind = Settings.catalog_kind;
 	tool.catalog_group = Settings.catalog_group;
 	tool.catalog_family = Settings.catalog_family;
+	tool.wide_stagger = Settings.wide_stagger;
+	tool.wide_pole = Settings.wide_pole;
 	tool.stagger = Settings.stagger;
 	tool.height = Settings.height;
 	tool.system_height = Settings.system_height;
@@ -3600,7 +3604,10 @@ catenary_editor::composed_scheme catenary_editor::catenary_compose_scheme(catena
 	{
 		// a card by hand is for the expert mode (Jan 2026-12-06); without it a pole which has one keeps it as long as its A stays
 		auto const card{tool.expert || std::abs(Spot.reach - tool.catalog_card_reach) < 0.005 ? tool.catalog_card : 0};
-		auto const pick{catenary::pick_card(structures, *catalog, tool.catalog_group, tool.catalog_family, card, Spot.curve, Toward, tool.execution, Spot.reach, compose_contacts())};
+		auto pick{catenary::pick_card(structures, *catalog, tool.catalog_group, tool.catalog_family, card, Spot.curve, Toward, tool.execution, Spot.reach, compose_contacts())};
+		if (card > 0 && pick.scheme == nullptr)
+			if (auto const byhand{catenary::CardByHand(structures, *catalog, tool.catalog_group, card, tool.execution, Spot.reach, compose_contacts())}; byhand.scheme != nullptr)
+				pick = byhand;
 		composed.scheme = pick.scheme;
 		if (pick.family != nullptr)
 			Spot.family = pick.family->id;
@@ -4059,8 +4066,14 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 	catenary_take_bend(*data, *spot, decade);
 	catenary_take_family(*data, *spot, toward);
 	tool.stagger = static_cast<float>(toward ? offset : -offset);
+	// the +-0.5 slider goes with the pole it was turned on for; the wires on the other side of the axis than the card always show on it
+	if (auto const pole{static_cast<int>(Index)}; tool.wide_pole != pole)
+	{
+		tool.wide_pole = pole;
+		tool.wide_stagger = false;
+	}
 	if (tool.stagger < 0.0f)
-		tool.wide_stagger = true; // the wires on the other side of the axis than the card: shown on the +-0.5 slider
+		tool.wide_stagger = true;
 	// the height over the rails without the rise of the middle of a superelevated track, which catenary_compose() adds itself
 	// (Jan 2026-10-30: with it read back here every swap X lifted the wires again)
 	tool.height = static_cast<float>(data->at[1] - railhead - catenary_cant_shift(*spot, data->at[1] - railhead).y);
@@ -6765,11 +6778,9 @@ bool catenary_editor::catenary_pair_spot(std::size_t const Index, std::size_t co
 	{
 		// the others on the pole by their own settings: the panel has those of the selected one (its group, card, execution, height)
 		auto const saved{panel_save()};
-		auto const wide{tool.wide_stagger};
 		catenary_take_settings(Index);
 		catenary_keep_pole(Spot, planned, tool.stagger, tool.toward);
 		panel_restore(saved);
-		tool.wide_stagger = wide;
 	}
 	if (Spot.card == 0)
 	{
@@ -14272,6 +14283,24 @@ bool catenary_editor::render_cantilever_execution_choice()
 	return changed;
 }
 
+// the system height the cantilever has now, for one of its own to start from: of the selected one, or by the cards of the next pole
+float catenary_editor::catenary_system_height_now() const
+{
+	auto const &tool{m_catenary};
+	if (auto const *data{tool.selected >= 0 ? catenary_scene_get(static_cast<std::size_t>(tool.selected)) : nullptr}; data != nullptr && data->has_at && data->has_rope)
+		return std::clamp(snapped(static_cast<float>(data->rope[1] - data->at[1]), 0.01f), 0.25f, 2.50f);
+	auto const *catalog{catenary_scene_catalog()};
+	for (auto const &family : catenary_scene_structures().families())
+	{
+		if (catalog == nullptr || family.group != tool.catalog_group || (false == tool.catalog_family.empty() && family.id != tool.catalog_family))
+			continue;
+		for (auto const card : family.cards)
+			if (auto const *scheme{catalog->scheme(card, tool.execution)}; scheme != nullptr && scheme->height > 0.0)
+				return std::clamp(static_cast<float>(scheme->height), 0.25f, 2.50f);
+	}
+	return 1.70f;
+}
+
 // the system height (hk): from the card, or set by hand
 bool catenary_editor::render_cantilever_system_height()
 {
@@ -14280,7 +14309,7 @@ bool catenary_editor::render_cantilever_system_height()
 	auto own{tool.system_height > 0.0f};
 	if (ImGui::Checkbox(STR_C("Own system height"), &own))
 	{
-		tool.system_height = own ? 1.70f : 0.0f;
+		tool.system_height = own ? catenary_system_height_now() : 0.0f;
 		changed = true;
 	}
 	if (ImGui::IsItemHovered())
@@ -14398,7 +14427,10 @@ bool catenary_editor::render_cantilever_stagger()
 			ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", format(STR_C("Up to %.2f m is allowed here"), zigzag_limit(curve)).c_str());
 	}
 	if (toward_checkbox(STR_C("Wires towards the pole"), tool.toward, catenary_forced_toward(), catenary_forced_toward_text()))
+	{
+		tool.stagger = std::abs(tool.stagger); // the wires go to the side of the new card, also those the +-0.5 slider had across the axis
 		changed = true;
+	}
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("Towards the pole: a short cantilever; away from it: a long one. On a straight the wires zigzag, on a curve they go to its outside"));
 	ImGui::SameLine();
@@ -14444,6 +14476,13 @@ void catenary_editor::cantilever_follow_settings(catenary::cantilever_catalog co
 	auto const *found{catenary_spot_of(static_cast<std::size_t>(tool.selected))};
 	if (found == nullptr)
 		return;
+	// a family or a card for the other side of the axis than the panel had: the wires go to its side. The stagger is kept relative to the
+	// side of the card, so a negative one (+-0.5) would put them back across the axis
+	if (auto const forced{catenary_forced_toward()}; forced.has_value() && *forced != tool.toward)
+	{
+		tool.toward = *forced;
+		tool.stagger = std::abs(tool.stagger);
+	}
 	auto spot{*found};
 	spot.curve = tool.bend == 2 || (tool.bend == 0 && spot.radius > 0.0 && spot.radius < kCurveRadius);
 	// a drop on a gantry stays the drop it is, hanging from the beam
@@ -17243,9 +17282,10 @@ void catenary_editor::render_catenary_ground_ui()
 		touched = render_foundation_ui(changed.foundation_variant, changed.foundation_skin, changed.foundation_lift) || touched;
 	if (false == touched)
 		return;
-	if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != owner || tool.undo.back().chain || false == ImGui::IsMouseDragging(0))
+	if (tool.shift_group == 0 || tool.undo.empty() || tool.undo.back().group != tool.shift_group || tool.undo.back().index != owner || tool.undo.back().chain)
 	{
 		tool.shift_group = ++tool.group;
+		tool.history_names[tool.shift_group] = changed.pole_lift != standing->pole_lift ? STR("The pole higher / lower") : STR("A pole changed");
 		tool.undo.emplace_back(tool.shift_group, false, owner, *standing, std::nullopt, false);
 	}
 	catenary_scene_update(owner, changed);
@@ -17333,6 +17373,19 @@ void catenary_editor::catenary_ui_pending()
 		// and so were its family and card (Jan 2026-12-06: they stuck to the next cantilevers)
 		tool.pick_by_user();
 		tool.pick_user.reset();
+	}
+	if (tool.selected < 0 && tool.wide_pole >= 0)
+	{
+		// and so was its +-0.5 stagger
+		tool.wide_pole = -1;
+		tool.wide_stagger = false;
+		tool.stagger = std::abs(tool.stagger);
+	}
+	// a slider let go: the next drag is a step of the undo of its own
+	if (false == ImGui::IsAnyItemActive() && false == ImGui::GetIO().MouseDown[0])
+	{
+		tool.shift_group = 0;
+		tool.slider_group = 0;
 	}
 	catenary_follow_next_pole();
 	render_catenary_page_hint();

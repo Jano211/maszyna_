@@ -26673,6 +26673,9 @@ msgstr "Zmiana podstacji"
 msgid "A pole changed"
 msgstr "Zmiana słupa"
 
+msgid "The pole higher / lower"
+msgstr "Słup wyżej / niżej"
+
 msgid "%zu remarks on this chain"
 msgstr "Uwag w tym łańcuchu: %zu"
 

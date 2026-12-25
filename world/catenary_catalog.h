@@ -111,4 +111,9 @@ struct catalog_pick {
 catalog_pick pick_card( structure_catalog const &Catalog, cantilever_catalog const &Cantilevers, std::string const &Group, std::string const &Family,
     int Card, bool Curve, bool Toward, int Execution, double Reach, int Contacts = 0 );
 
+// karta wybrana ręcznie, także gdy żadne jej pasmo A nie obejmuje Reach: wykonanie jak w pick_card, a gdy wynika z A - to o paśmie
+// najbliższym. scheme == nullptr: karty nie ma w grupie albo jej ramiona są na inną liczbę przewodów
+catalog_pick CardByHand( structure_catalog const &Catalog, cantilever_catalog const &Cantilevers, std::string const &Group, int Card, int Execution,
+    double Reach, int Contacts = 0 );
+
 } // namespace catenary
