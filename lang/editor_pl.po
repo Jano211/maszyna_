@@ -4466,8 +4466,8 @@ msgstr "Przęsła jako linie między słupami; zaznaczony łańcuch rysuje się 
 msgid "Red over the limit of the catalogue (with the checks on), green within it; off: all of one colour"
 msgstr "Czerwone ponad granicą z katalogu (przy włączonym sprawdzaniu), zielone w granicy; wyłączone: wszystkie w jednym kolorze"
 
-msgid "The length of each span with its limit and the radius, at its middle"
-msgstr "Długość każdego przęsła z granicą i promieniem, w jego połowie"
+msgid "The length of each span with its limit, the slope of the wire against the track and the radius, at its middle"
+msgstr "Długość każdego przęsła z granicą, pochyleniem drutu względem toru i promieniem, w jego połowie"
 
 msgid "The poles of the selected chain with remarks of Iet-107 ringed"
 msgstr "Słupy zaznaczonego łańcucha z uwagami Iet-107 w kółkach"

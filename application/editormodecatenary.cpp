@@ -1967,7 +1967,7 @@ void catenary_view_menu()
 		CatenaryView.span_circuits = false;
 	if (CatenaryView.span_circuits && false == circuits)
 		CatenaryView.span_sections = false;
-	item(STR_C("Span lengths"), CatenaryView.span_lengths, STR_C("The length of each span with its limit and the radius, at its middle"));
+	item(STR_C("Span lengths"), CatenaryView.span_lengths, STR_C("The length of each span with its limit, the slope of the wire against the track and the radius, at its middle"));
 	ImGui::Separator();
 	item(STR_C("Iet-107 remarks"), CatenaryView.remarks, STR_C("The poles of the selected chain with remarks of Iet-107 ringed"));
 	item(STR_C("Staggers in the view"), CatenaryView.staggers, STR_C("The staggers written at the poles of the selected chain"));
@@ -17587,6 +17587,29 @@ ImU32 mark_colour(bool const Selected, bool const Hovered, bool const Wrong, ImU
 	return Own;
 }
 
+// a text of the overlay on a dark box, to be read against the sky as well
+void overlay_label(ImDrawList *Drawlist, ImVec2 const At, ImU32 const Colour, std::string_view const Text)
+{
+	auto const size{ImGui::CalcTextSize(Text.data(), Text.data() + Text.size())};
+	Drawlist->AddRectFilled(ImVec2(At.x - 4.0f, At.y - 2.0f), ImVec2(At.x + size.x + 4.0f, At.y + size.y + 2.0f), IM_COL32(20, 20, 20, 200), 3.0f);
+	Drawlist->AddText(At, Colour | IM_COL32_A_MASK, Text.data(), Text.data() + Text.size());
+}
+
+// the slope of the contact wire between two poles against the track (Iet-107 4.6.7.1), in per mille; nothing without a track by either
+std::optional<double> wire_slope(catenary_editor::catenary_spot const *A, glm::dvec3 const &From, catenary_editor::catenary_spot const *B, glm::dvec3 const &To)
+{
+	auto const length{glm::length(plan_of(To) - plan_of(From))};
+	if (A == nullptr || B == nullptr || A->track == nullptr || B->track == nullptr || length < 1.0)
+		return std::nullopt;
+	return 1000.0 * std::abs((To.y - B->axis.y) - (From.y - A->axis.y)) / length;
+}
+
+// ... as written after the length of the span; nothing for a level wire
+std::string slope_text(std::optional<double> const Slope)
+{
+	return Slope.has_value() && *Slope >= 0.05 ? format("  %.1f ‰", *Slope) : std::string{};
+}
+
 // a section of the group earthing: a line over the tops of its poles, the name and length at the middle
 void draw_earthing_section(std::size_t const index, screen_projection const &projection, ImDrawList *drawlist, glm::dvec3 const &camera)
 {
@@ -17620,7 +17643,7 @@ void draw_earthing_section(std::size_t const index, screen_projection const &pro
 	if (middle != nullptr && glm::distance(pole_of(*middle), camera) < 2000.0 && projection.project(top(*middle) + glm::dvec3{0.0, 1.0, 0.0}, point))
 	{
 		auto const label{format(STR_C("%s: %.2f km"), earthing->name.c_str(), length / 1000.0)};
-		drawlist->AddText(ImVec2(point.x + 6.0f, point.y - 6.0f), length > 3500.0 ? overlay_color::invalid : colour, label.c_str());
+		overlay_label(drawlist, ImVec2(point.x + 6.0f, point.y - 6.0f), length > 3500.0 ? overlay_color::invalid : colour, label);
 	}
 }
 
@@ -17652,7 +17675,7 @@ void draw_anchor_broken(catenary::anchor const *anchor, screen_projection const 
 	projection.line(drawlist, foot, foot + glm::dvec3{0.0, 8.0, 0.0}, overlay_color::invalid, 2.0f);
 	ImVec2 head;
 	if (projection.project(foot + glm::dvec3{0.0, 8.3, 0.0}, head))
-		drawlist->AddText(ImVec2(head.x + 6.0f, head.y - 6.0f), overlay_color::invalid, (anchor->name + "  " + STR("doesn't assemble")).c_str());
+		overlay_label(drawlist, ImVec2(head.x + 6.0f, head.y - 6.0f), overlay_color::invalid, anchor->name + "  " + STR("doesn't assemble"));
 }
 
 // its own anchor pole: it's picked and dragged too
@@ -17812,16 +17835,22 @@ void draw_pantograph(screen_projection const &projection, ImDrawList *drawlist, 
 	}
 }
 
-// the length of a span written at its middle, with the limit and the radius
+double const kBoxedSpanRange{400.0}; // m from the camera, as the staggers are written
+
+// the length of a span written at its middle, with the limit, the slope of the wire and the radius
 template <typename Span>
-void draw_span_length(Span const &span, double const limit, ImU32 const colour, glm::dvec3 const &a, glm::dvec3 const &b, screen_projection const &projection, ImDrawList *drawlist)
+void draw_span_length(Span const &span, double const limit, std::string const &slope, ImU32 const colour, glm::dvec3 const &point, screen_projection const &projection, ImDrawList *drawlist)
 {
 	ImVec2 middle;
-	if (CatenaryView.span_lengths && projection.project(0.5 * (a + b), middle))
+	if (CatenaryView.span_lengths && projection.project(point, middle))
 	{
-		auto const label{limit > 0.0 ? format("%.1f / %.0f m", span.length, limit) : format("%.1f m", span.length)};
+		auto const label{(limit > 0.0 ? format("%.1f / %.0f m", span.length, limit) : format("%.1f m", span.length)) + slope};
 		auto const text{span.radius > 0.0 && span.radius < kCurveRadius ? label + format("  R %.0f", span.radius) : label};
-		drawlist->AddText(ImVec2(middle.x + 4.0f, middle.y + 2.0f), colour, text.c_str());
+		// the far ones stay without the box: down a long line they'd run together into a dark patch
+		if (ImVec2 const at{middle.x + 4.0f, middle.y + 2.0f}; glm::distance(point, glm::dvec3{Global.pCamera.Pos}) < kBoxedSpanRange)
+			overlay_label(drawlist, at, colour, text);
+		else
+			drawlist->AddText(at, colour, text.c_str());
 	}
 }
 
@@ -17868,7 +17897,7 @@ void catenary_editor::draw_overlay_gantry(std::size_t const index, catenary::can
 	}
 	ImVec2 middle;
 	if ((selected || hovered || broken) && projection.project(0.5 * (from + to) + glm::dvec3{0.0, 1.2, 0.0}, middle))
-		drawlist->AddText(middle, colour, (gantry->name + "  " + gantry->beam).c_str());
+		overlay_label(drawlist, middle, colour, gantry->name + "  " + gantry->beam);
 }
 
 // the gantry being placed: the first mast, and the second one where the beam would reach
@@ -17886,7 +17915,7 @@ void catenary_editor::draw_overlay_gantry_placing(screen_projection const &proje
 		projection.line(drawlist, first + glm::dvec3{0.0, 7.5, 0.0}, second + glm::dvec3{0.0, 7.5, 0.0}, overlay_color::marked, 2.0f);
 		ImVec2 middle;
 		if (projection.project(0.5 * (first + second) + glm::dvec3{0.0, 8.2, 0.0}, middle))
-			drawlist->AddText(middle, overlay_color::marked, format("%s  %.1f m", beam.c_str(), glm::length(plan_of(second) - plan_of(first))).c_str());
+			overlay_label(drawlist, middle, overlay_color::marked, format("%s  %.1f m", beam.c_str(), glm::length(plan_of(second) - plan_of(first))));
 	}
 }
 
@@ -17909,7 +17938,7 @@ void catenary_editor::draw_overlay_substations(screen_projection const &projecti
 		projection.line(drawlist, location, location + glm::dvec3{0.0, 6.0, 0.0}, colour, selected ? 3.0f : 2.0f);
 		ImVec2 top;
 		if (projection.project(location + glm::dvec3{0.0, 6.3, 0.0}, top))
-			drawlist->AddText(top, colour, station->name.c_str());
+			overlay_label(drawlist, top, colour, station->name);
 	}
 }
 
@@ -17965,7 +17994,7 @@ void catenary_editor::draw_overlay_disconnector(std::size_t const index, screen_
 	if (chosen || distance < 300.0)
 	{
 		auto const label{format("%s %s", data->number.empty() ? data->name.c_str() : data->number.c_str(), catenary::disconnector_state_name(data->state))};
-		drawlist->AddText(ImVec2{centre.x + 10.0f, centre.y - 7.0f}, colour, label.c_str());
+		overlay_label(drawlist, ImVec2{centre.x + 10.0f, centre.y - 7.0f}, colour, label);
 	}
 }
 
@@ -17992,7 +18021,7 @@ void catenary_editor::draw_overlay_pole(std::size_t const index, std::map<std::s
 	if ((selected || hovered || broken || byswitch) && projection.project(pole_of(*data) + glm::dvec3{0.0, pole_top(*data) + 0.3, 0.0}, head))
 	{
 		auto const label{pole_overlay_label(index, data, broken, wires, holds)};
-		drawlist->AddText(ImVec2(head.x + 6.0f, head.y - 6.0f), colour, label.c_str());
+		overlay_label(drawlist, ImVec2(head.x + 6.0f, head.y - 6.0f), colour, label);
 	}
 }
 
@@ -18045,7 +18074,7 @@ void catenary_editor::draw_overlay_anchor(std::size_t const index, catenary::can
 	if ((selected || hovered || warned) && projection.project(top + glm::dvec3{0.0, 0.4, 0.0}, head))
 	{
 		auto const label{anchor_overlay_label(anchor, result)};
-		drawlist->AddText(ImVec2(head.x + 6.0f, head.y - 6.0f), colour, label.c_str());
+		overlay_label(drawlist, ImVec2(head.x + 6.0f, head.y - 6.0f), colour, label);
 	}
 }
 
@@ -18079,7 +18108,7 @@ void catenary_editor::draw_overlay_span(Span const &span, std::string const &net
 	}
 	else
 		projection.line(drawlist, a, b, colour, over || chosen ? 2.5f : 1.2f);
-	draw_span_length(span, limit, colour, a, b, projection, drawlist);
+	draw_span_length(span, limit, slope_text(wire_slope(catenary_spot_view(span.from), a, catenary_spot_view(span.to), b)), colour, 0.5 * (a + b), projection, drawlist);
 }
 
 // the limit of a span: by the radius of the track at both poles, at a turnout none, on a straight by the staggers
@@ -18132,7 +18161,7 @@ void catenary_editor::draw_overlay_stagger(chain_report const &report, std::size
 	if (CatenaryView.staggers)
 	{
 		auto const text{format(offset >= 0.0 ? STR_C("%.2f to the pole") : STR_C("%.2f from the pole"), std::abs(offset))};
-		drawlist->AddText(ImVec2(point.x + 7.0f, point.y + 4.0f), colour, text.c_str());
+		overlay_label(drawlist, ImVec2(point.x + 7.0f, point.y + 4.0f), colour, text);
 	}
 }
 
@@ -18192,7 +18221,7 @@ void catenary_editor::draw_overlay_insert(catenary_spot const &spot, chain_inser
 		projection.line(drawlist, wire_of(spot.data), wire_of(*b), overlay_color::grip, 2.5f);
 		ImVec2 point;
 		if (projection.project(wire_of(spot.data) + glm::dvec3{0.0, 0.6, 0.0}, point))
-			drawlist->AddText(ImVec2(point.x + 6.0f, point.y - 14.0f), overlay_color::grip, format(STR_C("into the span %s - %s"), a->name.c_str(), b->name.c_str()).c_str());
+			overlay_label(drawlist, ImVec2(point.x + 6.0f, point.y - 14.0f), overlay_color::grip, format(STR_C("into the span %s - %s"), a->name.c_str(), b->name.c_str()));
 	}
 }
 
@@ -18222,7 +18251,7 @@ void catenary_editor::draw_overlay_span_counter(catenary_spot const &spot, caten
 	ImVec2 middle;
 	if (projection.project(0.5 * (from + to) + glm::dvec3{0.0, 0.8, 0.0}, middle))
 	{
-		auto const main{format("%.1f m", length)};
+		auto const main{format("%.1f m", length) + slope_text(wire_slope(before, from, &spot, to))};
 		auto const details{span_counter_details(recommended, limit, last, neighbour, radius)};
 		auto *font{ImGui::GetFont()};
 		auto const big{ImGui::GetFontSize() * 1.6f};
