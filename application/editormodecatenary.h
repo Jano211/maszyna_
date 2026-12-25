@@ -129,6 +129,7 @@ struct catenary_editor
 		bool toward{true};
 		bool alternate{true}; // on a straight the next one goes the other way
 		float rope_lift{0.60f}; // how much higher a new messenger holder is than the messenger here (m)
+		float rope_height{1.70f}; // how high over the contact wire a new messenger holder over a pull-off in no chain is (m)
 		// a tension overlap from a template (data/traction_overlaps.txt, the Wires page): the next LMB by a track puts the whole
 		// overlap, its first crossing pole (K1, P1) at the click; the chain being built comes in (network A), a new one goes out (B)
 		bool overlap_placing{false};
@@ -754,7 +755,7 @@ struct catenary_editor
 	// outer one; Quiet - only a problem goes to the status line. False when it isn't a nested pair or it doesn't fit
 	bool catenary_nested_fit(std::size_t Index, bool Quiet);
 	// a messenger only cantilever higher on the same pole, holding the messenger of the chain at Index (and where it held it)
-	void catenary_rope_lift_create(std::size_t Index, std::size_t Chain);
+	void catenary_rope_lift_create(std::size_t Index, std::optional<std::size_t> Chain);
 	// a whole tension overlap from the template picked (data/traction_overlaps.txt) with its first crossing pole at the click
 	void catenary_overlap_place(TTrack &Track, int Path, glm::dvec3 const &Point, glm::dvec3 const &Cursor);
 	// the pieces of catenary_overlap_place
@@ -851,6 +852,8 @@ struct catenary_editor
 	void render_catenary_messenger_from(std::size_t Chain);
 	bool render_catenary_messenger_only(std::size_t Chain, catenary::chain const &Current, catenary::suspension const &Data);
 	bool render_catenary_messenger_lift(std::size_t Chain);
+	bool render_cantilever_rope_holder(catenary::suspension const &Data);
+	bool render_catalog_wires(catenary::catalog_group const &group);
 	void render_catenary_messenger_holder(std::size_t Chain, catenary::chain const &Current, catenary::suspension const &Data, std::string const &File, std::string const &Holder);
 	std::vector<std::string> catenary_holder_names(catenary::suspension const &Data, std::string_view File) const;
 	void catenary_connect(std::size_t const To);

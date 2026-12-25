@@ -6114,18 +6114,18 @@ double held_rope_height(catenary::chain const &Chain, catenary::suspension const
 }
 } // namespace
 
-void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::size_t const Chain)
+void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::optional<std::size_t> const Chain)
 {
 	auto &tool{m_catenary};
 	auto const *current{catenary_scene_get(Index)};
 	auto const *found{catenary_spot_of(Index)};
-	auto const *chain{catenary_chain_get(Chain)};
+	auto const *chain{Chain.has_value() ? catenary_chain_get(*Chain) : nullptr};
 	auto const *catalog{catenary_scene_catalog()};
-	if (current == nullptr || found == nullptr || found->track == nullptr || chain == nullptr || catalog == nullptr || false == current->has_pole || current->name.empty())
+	if (current == nullptr || found == nullptr || found->track == nullptr || (chain == nullptr && Chain.has_value()) || catalog == nullptr || false == current->has_pole || current->name.empty())
 		return;
 	auto const sourcedata{*current};
 	auto const source{*found};
-	auto const chaindata{*chain};
+	auto const chaindata{chain != nullptr ? *chain : catenary::chain{}};
 	// the messenger of the chain here (from its holder) and where the new one holds it: that high higher, in the axis of the pole
 	auto const rope{lifted_rope_point(sourcedata, chaindata, Index)};
 	auto const foot{pole_of(sourcedata)};
@@ -6167,12 +6167,12 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::si
 	data.rope[2] = rope.z;
 	data.above_pole = true;
 	auto const file{catenary_scene_file_of(Index)};
-	// over a pull-off: the messenger as high as at the cantilevers next to it
+	// over a pull-off: the messenger as high as at the cantilevers next to it; in no chain, as high as set
 	auto const beside{pulloff_card(sourcedata)};
 	if (beside)
 	{
 		data.at[1] = sourcedata.at[1];
-		data.rope[1] = sourcedata.at[1] + held_rope_height(chaindata, sourcedata, file);
+		data.rope[1] = sourcedata.at[1] + (Chain.has_value() ? held_rope_height(chaindata, sourcedata, file) : static_cast<double>(tool.rope_height));
 	}
 	data.name = catenary_scene_new_name(file);
 	data.skin = sourcedata.skin;
@@ -6182,15 +6182,23 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::si
 	tool.spots[added] = spot;
 	tool.spots[added].data = data;
 	tool.undo.emplace_back(tool.group, false, added, std::nullopt, std::nullopt, false);
+	if (false == Chain.has_value())
+	{
+		catenary_select(static_cast<int>(added));
+		tool.status = format(STR_C("Messenger holder %s (card %d execution %d) on the pole of %s, in no chain yet"), data.name.c_str(), data.card, data.execution, sourcedata.name.c_str());
+		if (catenary_scene_parts(added) == 0)
+			tool.status += STR(" - the cantilever didn't assemble, see the log");
+		return;
+	}
 	// the chain: its messenger here (and wherever the selected one held it) through the new one
 	auto changed{chaindata};
-	tool.undo.emplace_back(tool.group, true, Chain, std::nullopt, chaindata, false);
+	tool.undo.emplace_back(tool.group, true, *Chain, std::nullopt, chaindata, false);
 	if (beside)
 	{
 		// a support of the chain of its own, ahead of the pull-off: the spans end at it and the rope of the pull-off goes up to it. the
 		// insulators, the connections and the shared spans after the pull-off stay in their span
 		changed.suspensions.insert(std::ranges::find(changed.suspensions, sourcedata.name), data.name);
-		catenary_chain_update(Chain, changed);
+		catenary_chain_update(*Chain, changed);
 		catenary_select(static_cast<int>(added));
 		tool.status = format(STR_C("Messenger holder %s (card %d execution %d) over the pull-off %s: the messenger of the chain is held on this pole, %.2f m over the contact wire"), data.name.c_str(),
 		                     data.card, data.execution, sourcedata.name.c_str(), data.rope[1] - data.at[1]);
@@ -6207,7 +6215,7 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::si
 	for (auto const &name : moved)
 		if (std::ranges::find(changed.suspensions, name) != changed.suspensions.end())
 			pairs.emplace_back(name, data.name);
-	catenary_chain_update(Chain, changed);
+	catenary_chain_update(*Chain, changed);
 	catenary_select(static_cast<int>(added));
 	tool.status = format(STR_C("Messenger holder %s (card %d execution %d) %.2f m higher on pole %s: the messenger of the chain goes through it; the mounts may stand above the top of the pole"),
 	                     data.name.c_str(), data.card, data.execution, static_cast<double>(tool.rope_lift), data.pole_type.c_str());
@@ -13127,6 +13135,25 @@ bool catenary_editor::catenary_catalog_execution_adjust(catenary::catalog_group 
 	return false;
 }
 
+// a cantilever outside a chain whose execution goes by A: for one contact wire or two, where the group has both; true - changed
+bool catenary_editor::render_catalog_wires(catenary::catalog_group const &group)
+{
+	if (group_contacts(catenary_scene_structures(), *catenary_scene_catalog(), group.id, m_catenary.catalog_family).size() < 2)
+		return false;
+	auto const now{network_contacts(panel_network())};
+	auto wires{now};
+	ImGui::TextUnformatted(STR_C("Contact wires:"));
+	ImGui::SameLine();
+	ImGui::RadioButton("1##catalogwires", &wires, 1);
+	ImGui::SameLine();
+	ImGui::RadioButton("2##catalogwires", &wires, 2);
+	item_tooltip("For how many contact wires the cantilever is taken; in a chain its network says it");
+	if (wires == now)
+		return false;
+	network_for_contacts(wires);
+	return network_contacts(panel_network()) == wires;
+}
+
 // the execution chosen by the user; true - changed
 bool catenary_editor::render_catalog_execution(catenary::catalog_group const &group)
 {
@@ -13297,7 +13324,12 @@ bool catenary_editor::render_catenary_catalog_ui()
 	// a selected one, unless its group was changed just now: only the network of the panel goes by it, the cantilever stays as it is
 	auto const loose{group != nullptr && catalog != nullptr && free_cantilever()};
 	if (loose && false == changed && false == tool.panel_of_new())
-		network_for_contacts(execution_contacts(structures, *catalog, group->id, tool.execution));
+	{
+		// an execution taken by A: the one the selected cantilever has now, which isn't the one of the panel
+		auto const *data{group->execution_user ? nullptr : catenary_scene_get(static_cast<std::size_t>(tool.selected))};
+		auto const *scheme{data != nullptr ? catalog->scheme(data->card, data->execution) : nullptr};
+		network_for_contacts(scheme != nullptr ? structures.contacts_of(*scheme) : execution_contacts(structures, *catalog, group->id, tool.execution));
+	}
 	else if (loose)
 		if (auto const holds{group_contacts(structures, *catalog, group->id, tool.catalog_family)}; false == holds.empty())
 		{
@@ -13323,7 +13355,11 @@ bool catenary_editor::render_catenary_catalog_ui()
 			changed = true;
 	}
 	else if (group != nullptr)
+	{
+		if (loose && render_catalog_wires(*group))
+			changed = true;
 		ImGui::TextDisabled("%s", STR_C("Execution: from the distance A (the band of the card)"));
+	}
 	ImGui::PopItemWidth();
 	return changed;
 }
@@ -14786,6 +14822,8 @@ bool catenary_editor::render_cantilever_sharers(catenary::cantilever_catalog con
 		}
 		item_tooltip("The cantilevers of this pole which are in no chain go into the one it has, in the order along the wires. Between pull-offs or steady arms a messenger only cantilever (1002-1015, 129x) holds the messenger and they hold the contact wires, by themselves");
 	}
+	if (render_cantilever_rope_holder(*data))
+		return false; // the holder is selected now, the panel shows it from the next frame
 	// more of them
 	if (ImGui::Button(tool.umbrella_from >= 0 ? STR_C("Stop the umbrella") : STR_C("Umbrella: a cantilever to the other track")))
 	{
@@ -14808,6 +14846,39 @@ bool catenary_editor::render_cantilever_sharers(catenary::cantilever_catalog con
 	// nested ones: the check of the selected one against the outer one
 	render_cantilever_nested_check(selected);
 	return true;
+}
+
+// a messenger holder of its own on this pole, higher: over a pull-off, which leaves the messenger free, also in no chain yet; over
+// another cantilever in a chain, for experts or where the messenger is held by another one already. true: it was made
+bool catenary_editor::render_cantilever_rope_holder(catenary::suspension const &Data)
+{
+	auto &tool{m_catenary};
+	auto const selected{static_cast<std::size_t>(tool.selected)};
+	std::size_t position{0};
+	auto const index{catenary_chain_of(selected, position)};
+	auto const *chain{index >= 0 ? catenary_chain_get(static_cast<std::size_t>(index)) : nullptr};
+	auto const own{chain == nullptr || catenary::messenger_holder(*chain, Data.name) == Data.name};
+	if (false == pulloff_card(Data))
+	{
+		auto const holding{chain != nullptr && std::ranges::any_of(chain->messenger_from, [&Data](auto const &Pair) { return Pair.second == Data.name; })};
+		return chain != nullptr && (tool.expert || false == own || holding) && render_catenary_messenger_lift(static_cast<std::size_t>(index));
+	}
+	if (false == own || (chain != nullptr && messenger_beside(*chain, Data, catenary_chain_file(static_cast<std::size_t>(index)))))
+		return false;
+	if (chain == nullptr)
+	{
+		ImGui::PushItemWidth(100.0f * Global.ui_scale);
+		ImGui::SliderFloat("##ropeheight", &tool.rope_height, 0.60f, 2.50f, "%.2f m");
+		item_tooltip("How high over the contact wire the holder has the messenger");
+		tool.rope_height = snapped(tool.rope_height, 0.01f);
+		ImGui::PopItemWidth();
+		ImGui::SameLine();
+	}
+	auto const pressed{ImGui::Button(STR_C("Separate messenger holder higher"))};
+	item_tooltip("A messenger only cantilever (129x, 1002-1015) on the pole of this pull-off: the pole holds the messenger, the pull-off only the contact wires. In a chain the messenger is as high over the contact wire as at the cantilevers next to it");
+	if (pressed)
+		catenary_rope_lift_create(selected, chain != nullptr ? std::optional{static_cast<std::size_t>(index)} : std::nullopt);
+	return pressed;
 }
 
 // all the cantilevers on the pole, to pick one (two at one place can't be told apart by a click in the view)
@@ -16222,7 +16293,7 @@ bool catenary_editor::render_catenary_messenger_lift(std::size_t const Chain)
 	tool.rope_lift = snapped(tool.rope_lift, 0.01f);
 	ImGui::PopItemWidth();
 	ImGui::SameLine();
-	if (ImGui::Button(STR_C("Messenger holder higher")))
+	if (ImGui::Button(STR_C("Separate messenger holder higher")))
 	{
 		catenary_rope_lift_create(static_cast<std::size_t>(tool.selected), Chain);
 		return true;
@@ -16282,28 +16353,11 @@ void catenary_editor::render_catenary_messenger_from(std::size_t const Chain)
 		return;
 	auto const file{catenary_chain_file(Chain)};
 	auto const holder{catenary::messenger_holder(*chain, data->name)};
-	// a pull-off with the messenger going freely over it: held on the same pole
-	auto const pulloff{pulloff_card(*data)};
-	if (data->has_pole && pulloff && holder == data->name && std::ranges::find(chain->suspensions, data->name) != chain->suspensions.end())
-	{
-		if (messenger_beside(*chain, *data, file))
-			return;
-		if (ImGui::Button(STR_C("Messenger holder higher")))
-		{
-			catenary_rope_lift_create(static_cast<std::size_t>(tool.selected), Chain);
-			return;
-		}
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", STR_C("A messenger only cantilever (129x, 1002-1015) on the pole of this pull-off, the messenger as high over the contact wire as at the cantilevers next to it: the pole holds the messenger, the pull-off only the contact wires"));
-	}
 	if (false == tool.expert && holder == data->name && std::ranges::none_of(chain->messenger_from, [&](auto const &Pair) { return Pair.second == data->name; }))
 		return;
 	// a cantilever of the messenger only in the chain between two others of its pole (spread steady arms 0167 with a messenger
 	// cantilever in the axis of the pole): it leaves the list, the wires go straight between the two, the messenger through it
 	if (render_catenary_messenger_only(Chain, *chain, *data))
-		return;
-	// a messenger holder higher on this pole: the messenger of the chain goes over another cantilever here
-	if (data->has_pole && false == pulloff && render_catenary_messenger_lift(Chain))
 		return;
 	render_catenary_messenger_holder(Chain, *chain, *data, file, holder);
 }
@@ -17674,12 +17728,13 @@ ImU32 mark_colour(bool const Selected, bool const Hovered, bool const Wrong, ImU
 	return Own;
 }
 
-// a text of the overlay on a dark box, to be read against the sky as well
+// a text of the overlay on a dark box, to be read against the sky as well; light whatever the colour of its mark, which is on the edge
 void overlay_label(ImDrawList *Drawlist, ImVec2 const At, ImU32 const Colour, std::string_view const Text)
 {
 	auto const size{ImGui::CalcTextSize(Text.data(), Text.data() + Text.size())};
 	Drawlist->AddRectFilled(ImVec2(At.x - 4.0f, At.y - 2.0f), ImVec2(At.x + size.x + 4.0f, At.y + size.y + 2.0f), IM_COL32(20, 20, 20, 200), 3.0f);
-	Drawlist->AddText(At, Colour | IM_COL32_A_MASK, Text.data(), Text.data() + Text.size());
+	Drawlist->AddRectFilled(ImVec2(At.x - 8.0f, At.y - 2.0f), ImVec2(At.x - 4.0f, At.y + size.y + 2.0f), Colour | IM_COL32_A_MASK);
+	Drawlist->AddText(At, IM_COL32(235, 235, 235, 255), Text.data(), Text.data() + Text.size());
 }
 
 // the slope of the contact wire between two poles against the track (Iet-107 4.6.7.1), in per mille; nothing without a track by either
