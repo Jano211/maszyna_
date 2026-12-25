@@ -57,6 +57,7 @@ http://mozilla.org/MPL/2.0/.
 #include <sstream>
 #include <limits>
 #include <ranges>
+#include <span>
 #include <tuple>
 #include <cctype>
 
@@ -9666,6 +9667,21 @@ void outlet_state_ui(std::string const &Key)
 	}
 }
 
+// odłącznik Name pliku File bez numeru dostaje numer odpływu, który przez niego wchodzi w sieć; wpisany ręcznie zostaje
+void number_from_outlet(catenary_editor &Editor, std::string_view const File, std::string_view const Name, std::string const &Outlet)
+{
+	for (std::size_t k = 0; k < catenary_disconnector_size(); ++k)
+	{
+		auto const *item{catenary_disconnector_get(k)};
+		if (item == nullptr || item->name != Name || catenary_disconnector_file(k) != File || false == item->number.empty())
+			continue;
+		auto changed{*item};
+		changed.number = Outlet;
+		Editor.disconnector_change(k, changed);
+		return;
+	}
+}
+
 // podstacje i kabiny sekcyjne nowej sieci (użytkownik 2026-11-30, etap C/D): odpływ - nazwa, odłącznik z kablem zasilacza, przez który
 // wchodzi w sieć, nastawa wyłącznika, współpracujący; stan wyłącznika z obwodu
 bool substation_outlet_row(catenary_editor &Editor, catenary::substation const &Station, std::string const &File, std::size_t const Outlet, int const Selected, catenary::substation &Changed, bool &Removed)
@@ -9691,6 +9707,8 @@ bool substation_outlet_row(catenary_editor &Editor, catenary::substation const &
 		changed = outlet_on_selected_pole(Editor, Selected, Changed.outlets[Outlet]) || changed;
 		ImGui::SameLine();
 	}
+	if (auto const &taken{Changed.outlets[Outlet].disconnector}; false == taken.empty() && taken != outlet.disconnector)
+		number_from_outlet(Editor, File, taken, outlet.name);
 	auto trip{static_cast<float>(catenary::outlet_trip(Station, outlet))};
 	ImGui::SetNextItemWidth(80.0f * Global.ui_scale);
 	if (ImGui::DragFloat("A##trip", &trip, 10.0f, 300.0f, 6000.0f, "%.0f A"))
@@ -10051,6 +10069,59 @@ void catenary_editor::render_disconnector_name(std::size_t const Index, catenary
 }
 
 // the number from the sectioning plan and the state
+namespace
+{
+struct disconnector_number
+{
+	char const *number;
+	char const *meaning;
+};
+
+// the first number of each kind of the sectioning plan; the next ones of the same kind (11, 21, 110...) are typed in by hand
+constexpr std::array kSectionNumbers{
+    disconnector_number{"1", STRN("odd track: the line from the station, at the entry")},
+    disconnector_number{"2", STRN("even track: the line from the station, at the entry")},
+    disconnector_number{"3", STRN("odd track: the line from the station, at the exit")},
+    disconnector_number{"4", STRN("even track: the line from the station, at the exit")},
+    disconnector_number{"5", STRN("between the odd and the even track")},
+    disconnector_number{"6", STRN("earthing of the catenary")},
+    disconnector_number{"7", STRN("odd main track into parts")},
+    disconnector_number{"8", STRN("even main track into parts")},
+    disconnector_number{"9", STRN("groups of station tracks, where no other fits")},
+    disconnector_number{"101", STRN("odd track by a substation or a section cabin")},
+    disconnector_number{"102", STRN("even track by a substation or a section cabin")},
+    disconnector_number{"106", STRN("earthing, tracks to a shed")},
+    disconnector_number{"107", STRN("side tracks from the odd main track")},
+    disconnector_number{"108", STRN("side tracks from the even main track")}};
+constexpr std::array kFeederNumbers{
+    disconnector_number{"10", STRN("feeder: odd track, lower kilometres")},
+    disconnector_number{"20", STRN("feeder: even track, higher kilometres")},
+    disconnector_number{"30", STRN("feeder: odd track, higher kilometres")},
+    disconnector_number{"40", STRN("feeder: even track, lower kilometres")},
+    disconnector_number{"60", STRN("feeder: tracks to a shed")},
+    disconnector_number{"70", STRN("feeder: odd station tracks")},
+    disconnector_number{"80", STRN("feeder: even station tracks")},
+    disconnector_number{"90", STRN("feeder: other station tracks")}};
+
+// the numbers of the plan with what they mean, to pick from; true - picked (into Number)
+bool disconnector_number_combo(std::span<disconnector_number const> const Numbers, std::string &Number)
+{
+	auto picked{false};
+	if (ImGui::BeginCombo("##numbers", "", ImGuiComboFlags_NoPreview))
+	{
+		for (auto const &item : Numbers)
+			if (ImGui::Selectable(std::format("{} - {}", item.number, STR(item.meaning)).c_str(), Number == item.number))
+			{
+				Number = item.number;
+				picked = true;
+			}
+		ImGui::EndCombo();
+	}
+	item_tooltip("The numbers of the sectioning plan with what they mean; any other one can be typed in");
+	return picked;
+}
+} // namespace
+
 void catenary_editor::render_disconnector_number_state(std::size_t const Index, catenary::disconnector const &Data)
 {
 	auto &tool{m_catenary};
@@ -10067,6 +10138,9 @@ void catenary_editor::render_disconnector_number_state(std::size_t const Index, 
 	ImGui::PopItemWidth();
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("The number from the sectioning plan. Feeders: 10 and 40 on the side of the lower kilometres, 30 and 20 of the higher (10/30 odd track, 20/40 even); 101 (odd) and 102 (even) at the supply limits; 6, 16... with an earthing contact. Enter takes it"));
+	ImGui::SameLine();
+	if (auto changed{Data}; disconnector_number_combo(Data.to_chain == "cable" ? std::span<disconnector_number const>{kFeederNumbers} : std::span<disconnector_number const>{kSectionNumbers}, changed.number))
+		disconnector_change(Index, changed);
 	ImGui::SameLine();
 	ImGui::PushItemWidth(110.0f * Global.ui_scale);
 	if (auto state{Data.state}; ImGui::Combo(STR_C("State"), &state, states.data(), 3))
@@ -10313,6 +10387,8 @@ void catenary_editor::catenary_disconnector_make(std::string const &file, bool c
 	made.from_point = item.from_point;
 	made.to_chain = item.feeder ? "cable" : item.to_chain;
 	made.to_point = item.feeder ? "-" : item.to_point;
+	if (item.feeder)
+		made.number = item.outlet.substr(item.outlet.rfind('.') + 1); // "substation.feeder", none picked - no number
 	made.card = item.card == 0 ? std::string() : kDisconnectorCards[static_cast<std::size_t>(item.card)];
 	made.state = (item.feeder || across) ? 0 : 1;
 	tool.disconnector_selected = static_cast<int>(disconnector_add(file, made));

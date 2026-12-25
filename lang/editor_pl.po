@@ -27150,6 +27150,75 @@ msgstr "Problemy przy wczytywaniu (%zu)"
 msgid "The model %s couldn't be read"
 msgstr "Nie udało się wczytać modelu %s"
 
+msgid "odd track: the line from the station, at the entry"
+msgstr "tor nieparzysty: szlak od stacji, na wjeździe"
+
+msgid "even track: the line from the station, at the entry"
+msgstr "tor parzysty: szlak od stacji, na wjeździe"
+
+msgid "odd track: the line from the station, at the exit"
+msgstr "tor nieparzysty: szlak od stacji, na wyjeździe"
+
+msgid "even track: the line from the station, at the exit"
+msgstr "tor parzysty: szlak od stacji, na wyjeździe"
+
+msgid "between the odd and the even track"
+msgstr "między torem nieparzystym a parzystym"
+
+msgid "earthing of the catenary"
+msgstr "uszynienie sieci"
+
+msgid "odd main track into parts"
+msgstr "podział głównego toru nieparzystego"
+
+msgid "even main track into parts"
+msgstr "podział głównego toru parzystego"
+
+msgid "groups of station tracks, where no other fits"
+msgstr "grupy torów stacyjnych, gdy nic innego nie pasuje"
+
+msgid "odd track by a substation or a section cabin"
+msgstr "tor nieparzysty przy podstacji albo kabinie sekcyjnej"
+
+msgid "even track by a substation or a section cabin"
+msgstr "tor parzysty przy podstacji albo kabinie sekcyjnej"
+
+msgid "earthing, tracks to a shed"
+msgstr "uszynienie, tory do hali"
+
+msgid "side tracks from the odd main track"
+msgstr "tory boczne od głównego nieparzystego"
+
+msgid "side tracks from the even main track"
+msgstr "tory boczne od głównego parzystego"
+
+msgid "feeder: odd track, lower kilometres"
+msgstr "zasilacz: tor nieparzysty, od niższego kilometra"
+
+msgid "feeder: even track, higher kilometres"
+msgstr "zasilacz: tor parzysty, od wyższego kilometra"
+
+msgid "feeder: odd track, higher kilometres"
+msgstr "zasilacz: tor nieparzysty, od wyższego kilometra"
+
+msgid "feeder: even track, lower kilometres"
+msgstr "zasilacz: tor parzysty, od niższego kilometra"
+
+msgid "feeder: tracks to a shed"
+msgstr "zasilacz: tory do hali"
+
+msgid "feeder: odd station tracks"
+msgstr "zasilacz: nieparzyste tory stacyjne"
+
+msgid "feeder: even station tracks"
+msgstr "zasilacz: parzyste tory stacyjne"
+
+msgid "feeder: other station tracks"
+msgstr "zasilacz: inne tory stacyjne"
+
+msgid "The numbers of the sectioning plan with what they mean; any other one can be typed in"
+msgstr "Numery z planu sekcjonowania z objaśnieniem; każdy inny można wpisać"
+
 # eu07-package: begin (tools/package, whose program has this part of the file built in up to its end below)
 
 # eu07-package: the window and its messages
