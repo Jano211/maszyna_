@@ -13076,7 +13076,10 @@ remove_from_chains( scene_suspension const &Suspension ) {
         std::erase_if( pairs, [ &name ]( auto const &Pair ) { return Pair.first == name || Pair.second == name; } );
         auto &nets { chain.data.second_net };
         std::erase( nets, name );
-        if( names.size() == before && pairs.size() == pairsbefore ) { continue; }
+        // uchwyty na jego słupie idą z nim
+        auto const holds { std::erase_if( chain.data.holds, [ &name ]( auto const &Hold ) { return Hold.on == name; } ) };
+        std::erase_if( chain.data.free_wires, [ &name ]( auto const &Free ) { return Free.first == name; } );
+        if( names.size() == before && pairs.size() == pairsbefore && holds == 0 ) { continue; }
         if( chain.data.too_short() ) { chain.removed = true; }
         rebuild_chain( chain );
     }
@@ -13542,6 +13545,8 @@ move_chain( scene_chain &Chain, linked_renames const &Renames, std::string_view 
     for( auto &name : data.suspensions ) { apply_rename( name, Renames.suspensions ); }
     for( auto &[ held, holder ] : data.messenger_from ) { apply_rename( held, Renames.suspensions ); apply_rename( holder, Renames.suspensions ); }
     for( auto &name : data.second_net ) { apply_rename( name, Renames.suspensions ); }
+    for( auto &hold : data.holds ) { apply_rename( hold.on, Renames.suspensions ); }
+    for( auto &[ listed, messenger ] : data.free_wires ) { apply_rename( listed, Renames.suspensions ); }
     for( auto &insulator : data.insulators ) { apply_rename( insulator.after, Renames.suspensions ); }
     for( auto &[ suspension, sharing ] : data.shared ) { apply_rename( suspension, Renames.suspensions ); }
     apply_rename( data.middle, Renames.suspensions );
@@ -13719,7 +13724,7 @@ catenary_file_text( scene_file const &File, std::size_t &Count ) {
     if( false == File.skin.empty() ) { text += "skin " + File.skin + "\r\n"; }
     using content = catenary::suspension_file;
     Count = write_entries( text, Suspensions, File, [ &File ]( auto const &Data ) { return catenary::write_suspension( relative_entry( File, Data, &content::entries ) ); } );
-    write_entries( text, Chains, File, []( auto const &Data ) { return catenary::write_chain( Data ); } );
+    write_entries( text, Chains, File, [ &File ]( auto const &Data ) { return catenary::write_chain( relative_entry( File, Data, &content::chains ) ); } );
     write_entries( text, Gantries, File, [ &File ]( auto const &Data ) { return catenary::write_gantry( relative_entry( File, Data, &content::gantries ) ); } );
     write_entries( text, Anchors, File, [ &File ]( auto const &Data ) { return catenary::write_anchor( relative_entry( File, Data, &content::anchors ) ); } );
     write_entries( text, Earthings, File, []( auto const &Data ) { return catenary::write_earthing( Data ); } );
@@ -14672,6 +14677,8 @@ rename_in_chains( std::string_view const File, Rename_ const &Rename ) {
             Rename( source );
         }
         for( auto &name : data.second_net ) { Rename( name ); }
+        for( auto &hold : data.holds ) { Rename( hold.on ); }
+        for( auto &[ listed, messenger ] : data.free_wires ) { Rename( listed ); }
         for( auto &insulator : data.insulators ) { Rename( insulator.after ); }
         for( auto &connection : data.connections ) { Rename( connection.after ); }
         for( auto &[ shared, partner ] : data.shared ) { Rename( shared ); }

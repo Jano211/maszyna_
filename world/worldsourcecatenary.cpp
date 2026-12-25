@@ -43,6 +43,7 @@ using world_source_record::Optional;
 using world_source_record::Ranged;
 using world_source_record::Record;
 using world_source_record::Scalar;
+using world_source_record::Since;
 using world_source_record::TextValue;
 using world_source_record::Value;
 using world_source_record::WholeValue;
@@ -247,6 +248,16 @@ constexpr std::array<std::string_view, 4> connection_cards{"0642", "0648", "0650
 constexpr std::array<std::string_view, 1> connection_tags{"at"};
 constexpr std::array connection_members{Naming("after", "suspension", "the suspension it is after"), Choosing("card", connection_cards, "the card of the connection"),
                                         Naming("other", "chain", "the chain it connects to"), realField("at", "m", "from the suspension")};
+constexpr std::array<std::string_view, 2> chain_wire_words{"contact", "messenger"};
+constexpr std::array<std::string_view, 3> hold_tags{"on", "model", "turn"};
+constexpr std::array hold_members{Choosing("wire", chain_wire_words, "the wire it holds"),
+                                  Measured(MakeField("x", FieldKind::real, "the wire in it"), "m"),
+                                  Measured(MakeField("y", FieldKind::real, "the wire in it"), "m"),
+                                  Measured(MakeField("z", FieldKind::real, "the wire in it"), "m"),
+                                  Optional(Naming("on", "suspension", "the suspension whose pole it goes with")),
+                                  textField("model", "the model of its mount"),
+                                  realField("turn", "deg", "the mount turned about the vertical")};
+constexpr std::array free_members{Naming("suspension", "suspension", "the suspension the wire goes past"), Choosing("wire", chain_wire_words, "the wire it doesn't hold")};
 
 constexpr std::array chain_fields{
     range_max,
@@ -280,6 +291,8 @@ constexpr std::array chain_fields{
     Listed(Grouping("shared", shared_members, "the suspensions shared with another chain")),
     Listed(Grouping("insulators", insulator_members, "the section insulators")),
     Listed(Grouping("connections", connection_members, "the connections to other chains")),
+    Since(2, Listed(Grouping("holds", hold_members, "the clamps of its wires off the suspensions"))),
+    Since(2, Listed(Grouping("free", free_members, "the suspensions a wire of it goes past"))),
     Optional(Listed(Naming("suspensions", "suspension", "its suspensions, in their order")))};
 
 constexpr std::array chain_keys{
@@ -293,7 +306,8 @@ constexpr std::array chain_keys{
     Key{"middle_ground", 24, Shape::ground}, Key{"messenger_from", 25, Shape::repeated}, Key{"second_net", 26, Shape::each},
     Key{"isolated", 27, Shape::tagged, 1, isolated_tags}, Key{"shared", 28, Shape::repeated},
     Key{"insulator", 29, Shape::tagged, 3, insulator_tags}, Key{"connection", 30, Shape::tagged, 3, connection_tags},
-    Key{"suspensions", 31, Shape::names}};
+    Key{"hold", 31, Shape::tagged, 4, hold_tags}, Key{"free", 32, Shape::repeated},
+    Key{"suspensions", 33, Shape::names}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the gantries
@@ -962,7 +976,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           1, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           2, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;

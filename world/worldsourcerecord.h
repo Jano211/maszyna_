@@ -83,6 +83,8 @@ struct Field {
 	Field const *members{nullptr};
 	std::size_t memberCount{0};
 	std::string_view help{};
+	// the version of the layout of its type the field came with: a record of an older one hasn't it, its value is absent, or an empty list
+	std::uint32_t since{1};
 
 	std::span<Field const> Group() const { return {members, memberCount}; }
 };
@@ -189,6 +191,10 @@ constexpr Field Optional(Field made) {
 }
 constexpr Field Listed(Field made) {
 	made.list = true;
+	return made;
+}
+constexpr Field Since(std::uint32_t const version, Field made) {
+	made.since = version;
 	return made;
 }
 constexpr Field Measured(Field made, std::string_view const unit) {

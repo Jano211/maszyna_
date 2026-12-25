@@ -1550,6 +1550,10 @@ std::string Read(world_source_binary::FieldReader &fields, Record &record) {
 	world_source_binary::FieldReader reader{values};
 	record.values.resize(form->fields.size());
 	for (std::size_t index = 0; index < form->fields.size(); ++index) {
+		if (form->fields[index].since > version) {
+			record.values[index] = Value{form->fields[index].list, {}, {}, {}, {}};
+			continue;
+		}
 		if (false == readValue(reader, form->fields[index], record.values[index]))
 			return std::format("the fields of a record of the type {} are broken", type->name);
 	}

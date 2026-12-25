@@ -214,6 +214,31 @@ void chain_messenger_from( chain_reader &Chain ) {
     if( Chain.one( listed ) && Chain.one( holder ) ) { Chain.line.messenger_from.emplace_back( listed, holder ); }
 }
 
+// lina nośna (true) albo przewody jezdne; false zwracane przy innym słowie
+bool chain_wire( chain_reader &Chain, bool &Messenger ) {
+    std::string wire;
+    if( false == Chain.one( wire ) ) { return false; }
+    Messenger = wire == "messenger";
+    if( Messenger || wire == "contact" ) { return true; }
+    Chain.fail( std::format( R"("{}" takes messenger or contact, not "{}")", Chain.key, wire ) );
+    return false;
+}
+
+void chain_hold( chain_reader &Chain ) {
+    chain::wire_hold hold;
+    if( false == chain_wire( Chain, hold.messenger ) ) { return; }
+    for( auto &coordinate : hold.at ) { Chain.number( coordinate ); }
+    if( Chain.optional( "on" ) ) { Chain.one( hold.on ); }
+    if( Chain.optional( "model" ) ) { Chain.one( hold.model ); }
+    if( Chain.optional( "turn" ) ) { Chain.number( hold.turn ); }
+    Chain.line.holds.push_back( hold );
+}
+
+void chain_free( chain_reader &Chain ) {
+    std::string listed;
+    if( bool messenger { false }; Chain.one( listed ) && chain_wire( Chain, messenger ) ) { Chain.line.free_wires.emplace_back( listed, messenger ); }
+}
+
 void chain_insulator( chain_reader &Chain ) {
     chain::section_insulator insulator;
     std::string power;
@@ -265,6 +290,8 @@ constexpr auto kChainKeys { std::to_array<key_reader<chain_reader>>( {
     { "second_net", chain_second_net },
     { "connection", chain_connection },
     { "messenger_from", chain_messenger_from },
+    { "hold", chain_hold },
+    { "free", chain_free },
     { "insulator", chain_insulator },
     { "hangers", []( chain_reader &Chain ) { for( auto &value : Chain.line.hangers ) { Chain.number( value ); } } },
     { "suspensions", chain_suspensions },
@@ -1330,6 +1357,19 @@ std::string written_chain_insulators( chain const &Entry ) {
     return text;
 }
 
+std::string written_chain_holds( chain const &Entry ) {
+    std::string text;
+    for( auto const &hold : Entry.holds ) {
+        text += hold.messenger ? " hold messenger" : " hold contact";
+        for( auto const coordinate : hold.at ) { text += " " + plain_number( std::round( coordinate * 1000.0 ) / 1000.0 ); }
+        if( false == hold.on.empty() ) { text += " on " + hold.on; }
+        if( false == hold.model.empty() ) { text += " model " + hold.model; }
+        if( hold.turn != 0.0 ) { text += " turn " + plain_number( hold.turn ); }
+    }
+    for( auto const &[ listed, messenger ] : Entry.free_wires ) { text += std::format( " free {} {}", listed, messenger ? "messenger" : "contact" ); }
+    return text;
+}
+
 std::string written_chain_connections( chain const &Entry ) {
     std::string text;
     for( auto const &connection : Entry.connections ) {
@@ -1362,6 +1402,7 @@ std::string write_chain( chain const &Entry ) {
     for( auto const &[ name, on ] : Entry.shared ) { text += std::format( " shared {}{}", name, on ? " on" : " off" ); }
     text += written_chain_insulators( Entry );
     text += written_chain_connections( Entry );
+    text += written_chain_holds( Entry );
     text += " suspensions";
     for( auto const &name : Entry.suspensions ) { text += " " + name; }
     return text + " endchain";
@@ -1669,6 +1710,9 @@ shift_suspensions( suspension_file &File, double const *Offset, double const Sig
     for( auto &anchor : File.anchors ) { shift( anchor.pole ); shift( anchor.toward.data() ); }
     for( auto &gantry : File.gantries ) { shift( gantry.points[ 0 ] ); shift( gantry.points[ 1 ] ); }
     for( auto &station : File.substations ) { shift( station.at ); }
+    for( auto &line : File.chains ) {
+        for( auto &hold : line.holds ) { shift( hold.at.data() ); }
+    }
 }
 
 bool parse_pole_number( std::vector<std::string> const &List, pole_number &Number ) {

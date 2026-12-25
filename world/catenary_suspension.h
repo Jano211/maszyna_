@@ -279,6 +279,22 @@ struct chain {
     // odciągu przewodów): w punkcie łańcucha <podwieszenie z listy> przewody idą przez jego "at", lina przez "rope" podwieszenia
     // <trzymające linę>. Wpis "messenger_from <z listy> <trzymające linę>", przed "suspensions"
     std::vector<std::pair<std::string, std::string>> messenger_from;
+    // uchwyty liny nośnej i przewodów poza wysięgnikami listy (Jan 2026-12-25, drut jako drut: do słupa, wiaduktu, stropu tunelu, ściany).
+    // Punkt drutu w uchwycie jest w układzie scenerii, więc uchwyt zostaje na miejscu, gdy przesunąć sąsiedni słup; kolejność wzdłuż
+    // łańcucha wynika z położenia. "on" - słup podwieszenia, z którym uchwyt jedzie; "model" - mocowanie, z zerem w uchwycie, obrócone o
+    // "turn" stopni wokół pionu. Wpis "hold messenger|contact <x> <y> <z> [on <podwieszenie>] [model <model>] [turn <stopnie>]", przed
+    // "suspensions"
+    struct wire_hold {
+        bool messenger { false };           // trzyma linę nośną; false - przewody jezdne
+        std::array<double, 3> at { 0.0, 0.0, 0.0 };
+        std::string on;
+        std::string model;
+        double turn { 0.0 };
+    };
+    std::vector<wire_hold> holds;
+    // podwieszenie z listy puszcza linę nośną (true) albo przewody (false): przechodzą obok, do następnego punktu, który je trzyma.
+    // Wpis "free <podwieszenie> messenger|contact", przed "suspensions"
+    std::vector<std::pair<std::string, bool>> free_wires;
     // izolatory sekcyjne: w przęśle za podwieszeniem "after", rodzaj "resin" (żywiczny; na jeden albo dwa przewody wg typu sieci) albo
     // "ceramic"; przęsła za nim zasila "power" (puste - zasilacz łańcucha). Domyślnie w połowie przęsła, "at" - odległość od podwieszenia
     // "after" wzdłuż przęsła w metrach (Jan 2026-10-30: do przestawiania). Wpis "insulator <podwieszenie> <rodzaj> <zasilacz|-> [at <m>]"
