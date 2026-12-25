@@ -9682,7 +9682,7 @@ bool substation_outlet_row(catenary_editor &Editor, catenary::substation const &
 		changed = true;
 	}
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("The number of the feeder (Glowacki: 10/30 odd track, 20/40 even, 60-90 station groups); Enter takes it"));
+		ImGui::SetTooltip("%s", STR_C("The number of the feeder: odd track 10 on the side of the lower kilometres, 30 of the higher; even track 40 of the lower, 20 of the higher; 60-90 station groups. Enter takes it"));
 	ImGui::SameLine();
 	changed = outlet_feed_combo(outlet, File, Changed.outlets[Outlet]) || changed;
 	ImGui::SameLine();
@@ -10066,7 +10066,7 @@ void catenary_editor::render_disconnector_number_state(std::size_t const Index, 
 	}
 	ImGui::PopItemWidth();
 	if (ImGui::IsItemHovered())
-		ImGui::SetTooltip("%s", STR_C("The number from the sectioning plan (Glowacki: 10/20/30/40 feeder, 101/102 at the supply limits, 6, 16... with an earthing contact). Enter takes it"));
+		ImGui::SetTooltip("%s", STR_C("The number from the sectioning plan. Feeders: 10 and 40 on the side of the lower kilometres, 30 and 20 of the higher (10/30 odd track, 20/40 even); 101 (odd) and 102 (even) at the supply limits; 6, 16... with an earthing contact. Enter takes it"));
 	ImGui::SameLine();
 	ImGui::PushItemWidth(110.0f * Global.ui_scale);
 	if (auto state{Data.state}; ImGui::Combo(STR_C("State"), &state, states.data(), 3))

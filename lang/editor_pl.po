@@ -17439,8 +17439,8 @@ msgstr "Klik: nowy zasilacz tutaj (Esc przerywa)"
 msgid "Power"
 msgstr "Zasilanie"
 
-msgid "Power sources (substations, section cabins) placed on the map, the section insulators with the power sources before and after them"
-msgstr "Zasilacze (podstacje, kabiny sekcyjne) stawiane na mapie, izolatory sekcyjne z zasilaczami przed nimi i za nimi"
+msgid "Substations and section cabins placed on the map, the section insulators and the disconnectors"
+msgstr "Podstacje i kabiny sekcyjne stawiane na mapie, izolatory sekcyjne i odłączniki"
 
 msgid "Corrections from the ground"
 msgstr "Korekty z terenu"
@@ -17595,8 +17595,8 @@ msgstr "uszyniony"
 msgid "No."
 msgstr "Nr"
 
-msgid "The number from the sectioning plan (Glowacki: 10/20/30/40 feeder, 101/102 at the supply limits, 6, 16... with an earthing contact). Enter takes it"
-msgstr "Numer z planu sekcjonowania (Głowacki: 10/20/30/40 zasilaczowe, 101/102 na granicach zasilania, 6, 16... ze stykiem uszyniającym). Enter zatwierdza"
+msgid "The number from the sectioning plan. Feeders: 10 and 40 on the side of the lower kilometres, 30 and 20 of the higher (10/30 odd track, 20/40 even); 101 (odd) and 102 (even) at the supply limits; 6, 16... with an earthing contact. Enter takes it"
+msgstr "Numer z planu sekcjonowania. Zasilaczowe: 10 i 40 od strony niższego kilometra, 30 i 20 od wyższego (10/30 tor nieparzysty, 20/40 parzysty); 101 (nieparzysty) i 102 (parzysty) na granicach zasilania; 6, 16... ze stykiem uszyniającym. Enter zatwierdza"
 
 msgid "Closed: both sides connected. Open: a break. Earthed: a break and the side \"to\" shorted to the rails - on a live section the breakers of its power source trip"
 msgstr "Zamknięty: obie strony połączone. Otwarty: przerwa. Uszyniony: przerwa, a strona \"to\" zwarta z szynami - na sekcji pod napięciem wybija wyłącznik jej zasilacza"
@@ -17958,8 +17958,8 @@ msgstr "Bez uchwytu"
 msgid "No holder on this pole: the rope goes from the holder of the pole before to the next one, to this pole only the connection 13-0885. Not at the ends of the section"
 msgstr "Bez uchwytu na tym słupie: lina idzie od uchwytu poprzedniego słupu do następnego, do tego słupa tylko przyłącze 13-0885. Nie na końcach sekcji"
 
-msgid "The number of the feeder (Glowacki: 10/30 odd track, 20/40 even, 60-90 station groups); Enter takes it"
-msgstr "Numer zasilacza (Głowacki: 10/30 tor nieparzysty, 20/40 parzysty, 60–90 grupy stacyjne); Enter zatwierdza"
+msgid "The number of the feeder: odd track 10 on the side of the lower kilometres, 30 of the higher; even track 40 of the lower, 20 of the higher; 60-90 station groups. Enter takes it"
+msgstr "Numer zasilacza: tor nieparzysty 10 od strony niższego kilometra, 30 od wyższego; tor parzysty 40 od niższego, 20 od wyższego; 60–90 grupy stacyjne. Enter zatwierdza"
 
 msgid "(nearest span)"
 msgstr "(najbliższe przęsło)"
