@@ -2627,7 +2627,8 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 		return 0;
 	auto const &structures{catenary_scene_structures()};
 	auto const ownarms{scheme_arms(now)};
-	// ASSUMPTION: the closest execution is the one with arms of the same set (6201-01 <-> 6201-02), then of the same hk
+	// ASSUMPTION: the closest execution is the one for the same A (0167: a steady tube of its own for each), then with arms of the same
+	// set (6201-01 <-> 6201-02), then of the same hk
 	int best{0};
 	int bestscore{-1};
 	for (auto const &[key, scheme] : catalog->schemes())
@@ -2637,6 +2638,8 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 		if (structures.contacts_of(scheme) != Contacts)
 			continue;
 		auto score{0};
+		if (now != nullptr && std::abs(scheme.reach_min - now->reach_min) < 1e-3 && std::abs(scheme.reach_max - now->reach_max) < 1e-3)
+			score += 4;
 		if (auto const arms{scheme_arms(&scheme)}; false == ownarms.empty() && arms.size() >= 4 && ownarms.compare(0, 4, arms, 0, 4) == 0)
 			score += 2;
 		if (now != nullptr && std::abs(scheme.height - now->height) < 1e-3)
@@ -4032,7 +4035,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 		return;
 	if (auto const found{std::ranges::find(tool.poles, data->pole_type)}; found != tool.poles.end())
 		tool.pole = static_cast<int>(found - tool.poles.begin());
-	tool.execution = std::clamp(data->execution, 1, 5);
+	tool.execution = std::max(data->execution, 1);
 	tool.swinging = data->card / 100 != 12;
 	// the group of its card in the described catalogue: changing the settings keeps it in that group
 	if (auto const *family{catenary_scene_structures().family_of(data->card)}; family != nullptr)
