@@ -16306,6 +16306,12 @@ msgstr "Uchwyt liny %s (karta %d wykonanie %d) %.2f m wyżej na słupie %s: lina
 msgid "Messenger holder higher"
 msgstr "Uchwyt liny wyżej"
 
+msgid "A messenger only cantilever (129x, 1002-1015) on the pole of this pull-off, the messenger as high over the contact wire as at the cantilevers next to it: the pole holds the messenger, the pull-off only the contact wires"
+msgstr "Wysięgnik samej liny (129x, 1002-1015) na słupie tego odciągu, lina na takiej wysokości nad przewodem jak przy sąsiednich wysięgnikach: słup trzyma linę nośną, odciąg tylko przewody jezdne"
+
+msgid "Messenger holder %s (card %d execution %d) over the pull-off %s: the messenger of the chain is held on this pole, %.2f m over the contact wire"
+msgstr "Uchwyt liny %s (karta %d wykonanie %d) nad odciągiem %s: lina nośna łańcucha trzymana na tym słupie, %.2f m nad przewodem"
+
 msgid "A messenger only cantilever (129x, 1002-1015) on this pole, that much higher than the messenger here: the messenger of this chain goes through it (also where this one held it for others), this one can hold another chain. The poles are too short for it: its mounts may stand above the top of the pole"
 msgstr "Wysięgnik samej liny (129x, 1002-1015) na tym słupie, o tyle wyżej niż lina tutaj: lina nośna tego łańcucha idzie przez niego (także tam, gdzie ten trzymał ją dla innych), a ten może trzymać inny łańcuch. Słupy są na to za niskie: jego mocowania mogą wystawać ponad słup"
 

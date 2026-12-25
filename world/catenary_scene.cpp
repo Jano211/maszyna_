@@ -11613,13 +11613,27 @@ drop_span_parts( std::vector<TAnimModel *> &Parts ) {
     Parts.clear();
 }
 
+// przęsło bez długości: odciąg i wysięgnik samej liny nad nim na jednym słupie, przewody w obu w tym samym punkcie. Nie powstaje -
+// sąsiednie przęsła schodzą się w tym punkcie i łączą ze sobą (TTraction::TestPoint nie odróżniłby jego końców)
+bool
+span_without_length( scene_chain const &Chain, std::size_t const Span ) {
+    std::array<double, 3> wirea;
+    std::array<double, 3> wireb;
+    std::array<double, 3> rope;
+    bool anchored;
+    return Span + 1 < chain_points( Chain )
+        && chain_point( Chain, Span, wirea.data(), rope.data(), anchored ) && chain_point( Chain, Span + 1, wireb.data(), rope.data(), anchored )
+        && std::hypot( wireb[ 0 ] - wirea[ 0 ], wireb[ 1 ] - wirea[ 1 ], wireb[ 2 ] - wirea[ 2 ] ) < 0.01;
+}
+
 bool
 make_span( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() ) { return false; }
     if( Chain.span_parts.size() < Chain.spans.size() ) { Chain.span_parts.resize( Chain.spans.size() ); }
     drop_span_parts( Chain.span_parts[ Span ] );
     // rozebrana sieć: zamiast przęsła sam nosiciel lin uszynienia i przewodu wzmacniającego (bez drutów, styku i prądu)
-    auto const body { Chain.data.dismantled > 0 ? carrier_body( Chain, Span ) : span_body( Chain, Span ) };
+    std::string body;
+    if( false == span_without_length( Chain, Span ) ) { body = Chain.data.dismantled > 0 ? carrier_body( Chain, Span ) : span_body( Chain, Span ); }
     // przęsło już stoi (edytor): wczytane od nowa w miejscu, bez nowego fragmentu w banku geometrii sekcji
     // (to w GL 4.6 przesyłało całą sekcję na kartę co klatkę przy przeciąganiu suwaka - Jan 2026-11-06)
     if( auto const reloaded { Initialized && false == body.empty() && Chain.spans[ Span ] != nullptr

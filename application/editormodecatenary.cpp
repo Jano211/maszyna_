@@ -6053,6 +6053,65 @@ catenary::cantilever_scheme const *messenger_only_scheme(catenary::cantilever_ca
 	}
 	return best;
 }
+// a pull-off (cards 031x/032x): it holds only the contact wires, the messenger goes over it freely
+bool pulloff_card(catenary::suspension const &Data, bool *Double = nullptr)
+{
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *scheme{catalog != nullptr ? catalog->scheme(Data.card, Data.execution) : nullptr};
+	if (Double != nullptr)
+		*Double = scheme != nullptr && scheme->upper_mounted;
+	return scheme != nullptr && scheme->pulloff;
+}
+
+// the suspension of the name in the file; nullptr when there is none
+catenary::suspension const *suspension_of(std::string const &Name, std::string const &File)
+{
+	for (std::size_t index = 0; index < catenary_scene_size(); ++index)
+		if (auto const *other{catenary_scene_get(index)}; other != nullptr && other->name == Name && catenary_scene_file_of(index) == File)
+			return other;
+	return nullptr;
+}
+
+// the messenger only cantilever already listed in the chain next to the pull-off, on its pole
+bool messenger_beside(catenary::chain const &Chain, catenary::suspension const &Pulloff, std::string const &File)
+{
+	auto const *catalog{catenary_scene_catalog()};
+	auto const &list{Chain.suspensions};
+	auto const place{static_cast<std::size_t>(std::ranges::find(list, Pulloff.name) - list.begin())};
+	auto const holds = [&](std::size_t const Position) {
+		auto const *other{Position < list.size() ? suspension_of(list[Position], File) : nullptr};
+		auto const *scheme{other != nullptr && catalog != nullptr ? catalog->scheme(other->card, other->execution) : nullptr};
+		return scheme != nullptr && (scheme->assembly == "messenger_only" || (scheme->card >= 1002 && scheme->card <= 1015)) && glm::distance(plan_of(pole_of(*other)), plan_of(pole_of(Pulloff))) < 0.05;
+	};
+	return holds(place + 1) || (place > 0 && holds(place - 1));
+}
+
+// how high over the contact wire the messenger is held at the pull-off: between the constructional heights of the nearest cantilevers
+// of the chain before and after it, by the distance; 1.70 m without any
+double held_rope_height(catenary::chain const &Chain, catenary::suspension const &Pulloff, std::string const &File)
+{
+	auto const &list{Chain.suspensions};
+	auto const place{std::ranges::find(list, Pulloff.name) - list.begin()};
+	auto weights{0.0};
+	auto heights{0.0};
+	for (auto const step : {-1, 1})
+	{
+		auto position{place + step};
+		catenary::suspension const *other{nullptr};
+		while (other == nullptr && position >= 0 && position < std::ssize(list))
+		{
+			if (auto const *next{suspension_of(list[static_cast<std::size_t>(position)], File)}; next != nullptr && next->has_rope && false == pulloff_card(*next))
+				other = next;
+			position += step;
+		}
+		if (other == nullptr)
+			continue;
+		auto const weight{1.0 / std::max(1.0, glm::distance(plan_of(wire_of(*other)), plan_of(wire_of(Pulloff))))};
+		weights += weight;
+		heights += weight * (other->rope[1] - other->at[1]);
+	}
+	return weights > 0.0 ? heights / weights : 1.70;
+}
 } // namespace
 
 void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::size_t const Chain)
@@ -6108,6 +6167,13 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::si
 	data.rope[2] = rope.z;
 	data.above_pole = true;
 	auto const file{catenary_scene_file_of(Index)};
+	// over a pull-off: the messenger as high as at the cantilevers next to it
+	auto const beside{pulloff_card(sourcedata)};
+	if (beside)
+	{
+		data.at[1] = sourcedata.at[1];
+		data.rope[1] = sourcedata.at[1] + held_rope_height(chaindata, sourcedata, file);
+	}
 	data.name = catenary_scene_new_name(file);
 	data.skin = sourcedata.skin;
 	data.shared_pole = true;
@@ -6119,6 +6185,19 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::si
 	// the chain: its messenger here (and wherever the selected one held it) through the new one
 	auto changed{chaindata};
 	tool.undo.emplace_back(tool.group, true, Chain, std::nullopt, chaindata, false);
+	if (beside)
+	{
+		// a support of the chain of its own, ahead of the pull-off: the spans end at it and the rope of the pull-off goes up to it. the
+		// insulators, the connections and the shared spans after the pull-off stay in their span
+		changed.suspensions.insert(std::ranges::find(changed.suspensions, sourcedata.name), data.name);
+		catenary_chain_update(Chain, changed);
+		catenary_select(static_cast<int>(added));
+		tool.status = format(STR_C("Messenger holder %s (card %d execution %d) over the pull-off %s: the messenger of the chain is held on this pole, %.2f m over the contact wire"), data.name.c_str(),
+		                     data.card, data.execution, sourcedata.name.c_str(), data.rope[1] - data.at[1]);
+		if (catenary_scene_parts(added) == 0)
+			tool.status += STR(" - the cantilever didn't assemble, see the log");
+		return;
+	}
 	std::vector<std::string> moved{sourcedata.name};
 	for (auto const &[held, holder] : changed.messenger_from)
 		if (holder == sourcedata.name && held != sourcedata.name)
@@ -13894,15 +13973,6 @@ void catenary_editor::render_catenary_remarks_window()
 // goes on from the pull-off before
 namespace
 {
-bool pulloff_card(catenary::suspension const &Data, bool *Double = nullptr)
-{
-	auto const *catalog{catenary_scene_catalog()};
-	auto const *scheme{catalog != nullptr ? catalog->scheme(Data.card, Data.execution) : nullptr};
-	if (Double != nullptr)
-		*Double = scheme != nullptr && scheme->upper_mounted;
-	return scheme != nullptr && scheme->pulloff;
-}
-
 int pulloff_intermediate(int const Card)
 {
 	switch (Card)
@@ -16212,6 +16282,20 @@ void catenary_editor::render_catenary_messenger_from(std::size_t const Chain)
 		return;
 	auto const file{catenary_chain_file(Chain)};
 	auto const holder{catenary::messenger_holder(*chain, data->name)};
+	// a pull-off with the messenger going freely over it: held on the same pole
+	auto const pulloff{pulloff_card(*data)};
+	if (data->has_pole && pulloff && holder == data->name && std::ranges::find(chain->suspensions, data->name) != chain->suspensions.end())
+	{
+		if (messenger_beside(*chain, *data, file))
+			return;
+		if (ImGui::Button(STR_C("Messenger holder higher")))
+		{
+			catenary_rope_lift_create(static_cast<std::size_t>(tool.selected), Chain);
+			return;
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", STR_C("A messenger only cantilever (129x, 1002-1015) on the pole of this pull-off, the messenger as high over the contact wire as at the cantilevers next to it: the pole holds the messenger, the pull-off only the contact wires"));
+	}
 	if (false == tool.expert && holder == data->name && std::ranges::none_of(chain->messenger_from, [&](auto const &Pair) { return Pair.second == data->name; }))
 		return;
 	// a cantilever of the messenger only in the chain between two others of its pole (spread steady arms 0167 with a messenger
@@ -16219,7 +16303,7 @@ void catenary_editor::render_catenary_messenger_from(std::size_t const Chain)
 	if (render_catenary_messenger_only(Chain, *chain, *data))
 		return;
 	// a messenger holder higher on this pole: the messenger of the chain goes over another cantilever here
-	if (data->has_pole && render_catenary_messenger_lift(Chain))
+	if (data->has_pole && false == pulloff && render_catenary_messenger_lift(Chain))
 		return;
 	render_catenary_messenger_holder(Chain, *chain, *data, file, holder);
 }
