@@ -259,6 +259,7 @@ set(SOURCES
 "model/partposes.cpp"
 "vehicle/Button.cpp"
 "vehicle/Camera.cpp"
+"vehicle/ai/banking.cpp"
 "vehicle/ai/consist.cpp"
 "vehicle/ai/controls.cpp"
 "vehicle/ai/doors.cpp"
@@ -1169,6 +1170,7 @@ set(CORE_SOURCES
 # which binary terrain file named by a scenery the load takes, and whether world.terrain gives way to it
 "simulation/includedsbt.cpp"
 "simulation/simulationsnapshot.cpp"
+"simulation/simulationsnapshotmodel.cpp"
 "simulation/simulationsnapshotmover.cpp"
 "vehicle/aipower.cpp"
 "vehicle/carfollowing.cpp"
@@ -1182,6 +1184,7 @@ set(CORE_SOURCES
 "vehicle/fieldshunting.cpp"
 "vehicle/gaugewrap.cpp"
 "vehicle/drivingaid.cpp"
+"vehicle/banking.cpp"
 "vehicle/brakingcurve.cpp"
 "vehicle/signalpassing.cpp"
 "vehicle/brakereleaser.cpp"
