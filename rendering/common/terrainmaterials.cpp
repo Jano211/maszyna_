@@ -192,6 +192,9 @@ void terrain_materials::read_material(layer &Layer)
 	Layer.specgloss = (material.shader && material.shader->texture_conf.contains("specgloss"));
 	Layer.orm = (false == Layer.specgloss && material.shader && material.shader->texture_conf.contains("orm"));
 	Layer.reflection = (std::isfinite(material.params[1].z) ? material.params[1].z : 0.f);
+	// the slot of the dust holds something else in the shaders which don't take it
+	auto const dusty{material.shader && material.shader->param_conf.contains("dust")};
+	Layer.dust = (dusty && std::isfinite(material.params[2].w) ? std::max(0.f, material.params[2].w) : 0.f);
 }
 
 int terrain_materials::layer_index(gfx::terrain_layer const &Layer)
@@ -332,7 +335,7 @@ material_handle terrain_materials::make(material_handle const Reuse, std::vector
 
 void terrain_materials::write_table(slot const &Slot)
 {
-	// what the layers are: index in the arrays, repeat, which maps they have, reflection
+	// what the layers are: index in the arrays, repeat, which maps they have, reflection, turn, dust
 	std::vector table(max_layers * 2 * 4, 0.f);
 	for (std::size_t i = 0; i < Slot.count; ++i)
 	{
@@ -346,6 +349,7 @@ void terrain_materials::write_table(slot const &Slot)
 		auto const angle{glm::radians(static_cast<double>(Slot.rotations[i]))};
 		table[(max_layers + i) * 4 + 1] = static_cast<float>(std::cos(angle));
 		table[(max_layers + i) * 4 + 2] = static_cast<float>(std::sin(angle));
+		table[(max_layers + i) * 4 + 3] = layer.dust;
 	}
 	auto width{static_cast<int>(max_layers)};
 	auto height{2};

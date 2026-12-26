@@ -52,6 +52,11 @@ layout(set = MATERIAL_SET, binding = MATERIAL_TEXTURE_FIRST + 6) uniform sampler
 #include "light_common.glsl"
 #include "apply_fog.glsl"
 #include "tonemapping.glsl"
+#include "dust.glsl"
+
+// the part of the dust of the ballast the ground painted with its material takes: as the shoulders of the track beside it
+// (mat_pbr_surface.glsl)
+const float TERRAIN_DUST = 0.6;
 
 // the far grass (gfx.grass.far, terrain_materials): under the two rows of the layers, the table of a chunk with grass has a row
 // of the colours of its kinds (a: whether the kind is drawn), a row of the distances the ground takes them over at (x: where the
@@ -183,6 +188,7 @@ void main()
 			layerreflection *= normalmap.a;
 		}
 		normal += layernormal_ts * weight;
+		float layergloss = 0.0;
 		if (info.w > 1.5)
 		{
 			// a physically based material: a dielectric (0.5: 4% head on) of the roughness of its map, its occlusion darkens the
@@ -190,23 +196,33 @@ void main()
 			vec4 orm = textureGrad(layerspecgloss, coord, dx, dy);
 			layeralbedo *= orm.r;
 			specularity += 0.5 * weight;
-			gloss += (1.0 - orm.g) * weight;
+			layergloss = 1.0 - orm.g;
 			metal += orm.b * weight;
 		}
 		else if (info.w > 0.5)
 		{
 			vec4 specgloss = textureGrad(layerspecgloss, coord, dx, dy);
 			specularity += specgloss.r * weight;
-			gloss += specgloss.g * weight;
+			layergloss = specgloss.g;
 			metal += specgloss.b * weight;
 		}
 		else
 		{
 			// a layer without a specgloss map: a dielectric of the glossiness: of the material (a blinn-phong exponent)
 			specularity += 0.5 * weight;
-			gloss += (1.0 - phong_roughness(abs(param[1].w))) * weight;
+			layergloss = 1.0 - phong_roughness(abs(param[1].w));
+		}
+		if (extra.w > 0.0)
+		{
+			// the dust of the track on the layers whose material has param_dust, the gravel between the tracks
+			float level = (mat3(inv_view) * f_pos.xyz).y;
+			float dust = dust_amount(f_pos.xyz, normalize(f_tbn * layernormal_ts), vec2(level, 1.0), extra.w * TERRAIN_DUST);
+			layeralbedo = mix(layeralbedo, dust_color.rgb, dust);
+			layerreflection *= 1.0 - dust * dust_params2.z;
+			layergloss *= 1.0 - dust * dust_params2.x;
 		}
 		albedo += layeralbedo * weight;
+		gloss += layergloss * weight;
 		reflectivity += layerreflection * weight;
 		total += weight;
 	}

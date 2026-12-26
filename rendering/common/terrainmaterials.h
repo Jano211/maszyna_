@@ -56,6 +56,7 @@ class terrain_materials
 		bool specgloss{false};
 		bool orm{false}; // occlusion, roughness and metalness of a physically based material (shader: pbr), in place of specgloss
 		float reflection{0.f};
+		float dust{0.f}; // param_dust of the material, 0 when it has none (dust.glsl)
 		bool copied{false};
 		int attempts{0};
 	};
