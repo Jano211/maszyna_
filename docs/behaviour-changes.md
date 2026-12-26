@@ -256,6 +256,11 @@ existing data.
   of it while either moves. Rail vehicles are not affected. Notices: road traffic of every scenery keeps longer gaps and
   queues differently, with or without `physics.collisions.road`; on the Tomaszewo traffic scenery the rear-ends of a
   6000 s run went from 9 to none. Needs: nothing.
+- **The AI driver of a car finds a signal past crossroads where it is** (eu07/maszyna#588). When the event reading it is
+  on the road before the crossroads, the distance was counted to the crossroads only: a car stopped 50 m short, before them.
+  Now the way across and along the road the signal lies by is added. The way across is taken straight, and the signal counts,
+  as before, for a car which will turn into another road, too. A signal less than 3 m past the end of the road the car comes by
+  is taken for one before the crossroads. Needs: nothing.
 - **The AI drives a road vehicle no harder than 3 m/s²** (#1040). The traction of a road vehicle the AI drives is held to
   3 m/s² times the mass of the vehicle, about 0 to 50 km/h in 5 s. Before, the AI had all the force of the `.fiz`, for many
   of them far more than tyres can take: 16.7 m/s² for `passat.fiz`, 9.7 for the Defender, 6 to 7 for `a4`, `golf`, `ka` and
@@ -952,6 +957,20 @@ existing data.
 
 ## Rendering
 
+- **The loading screen turns its wheel all the time and stays from the start to the first picture of the simulation.** The
+  wheel of `textures/ui/loading_wheel` turns, where its place was left empty before. The window is black rather than white
+  until the renderer is ready, and the loading screen is there before the scenario is opened. It's drawn by a thread of
+  its own, which the renderer (OpenGL or Vulkan, on Windows and on Linux) lends the window to: it goes on while the main
+  thread links the shaders or includes a large file. On macOS, with a headset, and where the window can't be lent, the
+  main thread draws it between the long steps of the loading, as well as it can. Windows no longer lays its pale picture
+  of a program not responding over the game, from the first loading to the end of the program. At the end the loading
+  screen stays until the simulation is drawn from the cab, where the screen went black before, and fades into it. That
+  includes the first frames of the simulation, slow while the textures are made (long with the `.tga` ones compressed on
+  the way): it goes once eight frames in a row take under 0.15 s, or after 200 of them. The time of the simulation stands
+  still until it's gone, except in the client of a network game, so the vigilance device no longer brakes the train before
+  the cab is seen. One bar covers the whole loading; it used to start anew for the graphics and for the surroundings of
+  the start. The log has a line with the number of the frames of the loading screen and the longest of them. Notices:
+  every player. Needs: nothing.
 - **macOS: the system's full screen, the resolution as the size drawn at, and `gfx.retina`** (#889). `fullscreen yes`
   (and `fullscreenwindowed yes`) now hands the window to the system's full screen, a Space of its own, as Game Mode
   needs; the display mode of the screen isn't changed any more. In full screen `width` / `height` are the size the
