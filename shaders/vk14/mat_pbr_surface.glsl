@@ -57,6 +57,18 @@ vec3 unpack_normal(vec2 texel)
 	return vec3(xy, sqrt(1.0 - clamp(dot(xy, xy), 0.0, 1.0)));
 }
 
+#ifdef PBR_DUST
+// the dust in the track is darker than on the poles and the shoulders: the dust of the brakes and grease. as light as there it made
+// the sleepers, the fastenings and the rails lighter than they are clean (ZAŁOŻENIE, by a film from a cab at Częstochowa Kucelinka)
+const float TRACK_DUST_SHADE = 0.75;
+
+// the smallest mip level of a texture of a rail Width texels wide which holds the running surface apart: 32 texels across the rail
+float rail_level(int width)
+{
+	return max(log2(float(width)) - 5.0, 0.0);
+}
+#endif
+
 #ifdef PBR_OIL
 const vec3 OIL_COLOR = vec3(0.0130, 0.0103, 0.0080); // #1E1A16, linear (ZAŁOŻENIE, by eye)
 const float OIL_ROUGHNESS = 0.45;                    // ZAŁOŻENIE, by eye
@@ -105,6 +117,23 @@ void main()
 	vec3 fragnormal = normalize(f_tbn * normalize(normal));
 
 	vec3 surface = texture(orm, coord).rgb;
+#if defined(PBR_DUST) && !defined(PBR_PARALLAX)
+	// the rails: their polished head is a narrow band of the texture, which the small mip levels mix with the rust beside it, so from
+	// some distance on it neither shone nor was kept clean of the dust. where there's metal the levels stop at the last which holds
+	// the band whole; what has no metal (the sleepers, the fastenings) takes the levels as they are
+	if (param[2].w > 0.0 && textureQueryLod(orm, coord).y > rail_level(textureSize(orm, 0).x))
+	{
+		vec3 whole = textureLod(orm, coord, rail_level(textureSize(orm, 0).x)).rgb;
+		if (max(surface.b, whole.b) > 0.1)
+		{
+			surface = whole;
+			tex_color.rgb = textureLod(diffuse, coord, rail_level(textureSize(diffuse, 0).x)).rgb;
+		}
+	}
+#endif
+#ifdef PBR_DUST
+	float polish = surface.b * (1.0 - smoothstep(0.4, 0.6, surface.g));
+#endif
 	surface.g *= param[2].x;
 #if defined(PBR_TRACKBLEND) && !defined(TRACKBLEND_COLOUR)
 	vec3 joined_surface = texture(joined_orm, joined_coord).rgb;
@@ -132,15 +161,18 @@ void main()
 	{
 		float level = (mat3(inv_view) * f_pos.xyz).y;
 		float amount = param[2].w;
+		float shade = TRACK_DUST_SHADE;
 #ifdef PBR_PARALLAX
 		// the ballast: most of it between the rails, less out on the shoulders. its texture has the middle of the track at a half and is
 		// 6 m wide ("size: 6 ..." in the materials of the ballast, ZAŁOŻENIE for the others)
-		amount *= mix(1.0, 0.6, smoothstep(0.9, 2.2, abs(f_coord.x - 0.5) * 6.0));
+		float shoulder = smoothstep(0.9, 2.2, abs(f_coord.x - 0.5) * 6.0);
+		amount *= mix(1.0, 0.6, shoulder);
+		shade = mix(shade, 1.0, shoulder);
 #endif
 		float dust = dust_amount(f_pos.xyz, fragnormal, vec2(level, 1.0), amount);
 		// none on the steel the wheels polish: the running surface of a rail is smooth metal in its texture, the rest of it isn't
-		dust *= 1.0 - metalic * (1.0 - smoothstep(0.4, 0.6, texture(orm, coord).g));
-		tex_color.rgb = mix(tex_color.rgb, dust_color.rgb, dust);
+		dust *= 1.0 - polish;
+		tex_color.rgb = mix(tex_color.rgb, dust_color.rgb * shade, dust);
 		pbr_roughness = mix(pbr_roughness, 1.0, dust * dust_params2.x);
 		metalic *= 1.0 - dust * dust_params2.y;
 		reflectivity *= 1.0 - dust * dust_params2.z;

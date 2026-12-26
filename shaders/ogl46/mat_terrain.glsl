@@ -156,6 +156,7 @@ void main()
 	float gloss = 0.0;
 	float metal = 0.0;
 	float occlusion = 0.0;
+	float ballast = 0.0;
 	float total = 0.0;
 	for (int i = 0; i < 8; ++i)
 	{
@@ -221,6 +222,7 @@ void main()
 			layeralbedo = mix(layeralbedo, dust_color.rgb, dust);
 			layerreflection *= 1.0 - dust * dust_params2.z;
 			layergloss *= 1.0 - dust * dust_params2.x;
+			ballast += weight;
 		}
 		albedo += layeralbedo * weight;
 		gloss += layergloss * weight;
@@ -237,6 +239,8 @@ void main()
 	glossiness = (gloss / total) * abs(param[1].w);
 	metalic = metal;
 	pbr_occlusion = (occlusion > 0.0 ? occlusion / total : 1.0);
+	// the sun on the ballast as on the track beside it, which has no sharpened terminator: a low sun came out darker here
+	sun_sharpness = mix(SUN_NDOTL_SHARPNESS, 1.0, min(ballast / total, 1.0));
 
 	vec3 fragnormal = normalize(f_tbn * normalize(normal));
 	vec3 fragcolor = ambient;
