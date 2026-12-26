@@ -160,6 +160,7 @@ void main()
 	float specularity = 0.0;
 	float gloss = 0.0;
 	float metal = 0.0;
+	float occlusion = 0.0;
 	float total = 0.0;
 	for (int i = 0; i < 8; ++i)
 	{
@@ -189,12 +190,17 @@ void main()
 		}
 		normal += layernormal_ts * weight;
 		float layergloss = 0.0;
+		float layerocclusion = 1.0;
 		if (info.w > 1.5)
 		{
 			// a physically based material: a dielectric (0.5: 4% head on) of the roughness of its map, its occlusion darkens the
-			// colour, as the cavities of the ground hold the light back
+			// colour, as the cavities of the ground hold the light back. not of the ballast (param_dust): it's lit as the track beside
+			// it, whose occlusion holds back the ambient light alone
 			vec4 orm = textureGrad(layerspecgloss, coord, dx, dy);
-			layeralbedo *= orm.r;
+			if (extra.w > 0.0)
+				layerocclusion = orm.r;
+			else
+				layeralbedo *= orm.r;
 			specularity += 0.5 * weight;
 			layergloss = 1.0 - orm.g;
 			metal += orm.b * weight;
@@ -223,6 +229,7 @@ void main()
 		}
 		albedo += layeralbedo * weight;
 		gloss += layergloss * weight;
+		occlusion += layerocclusion * weight;
 		reflectivity += layerreflection * weight;
 		total += weight;
 	}
@@ -234,6 +241,7 @@ void main()
 	reflectivity = param[1].z * reflectivity / total;
 	glossiness = (gloss / total) * abs(param[1].w);
 	metalic = metal;
+	pbr_occlusion = (occlusion > 0.0 ? occlusion / total : 1.0);
 
 	vec3 fragnormal = normalize(f_tbn * normalize(normal));
 	vec3 fragcolor = ambient;

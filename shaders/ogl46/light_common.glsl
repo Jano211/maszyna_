@@ -1166,10 +1166,9 @@ vec3 shade_surface(vec3 fragcolor, vec3 fragnormal, vec3 texturecolor, float ref
     // light a lot; they take a share of it (gfx.postfx.ao.cab), the light which bounces inside them comes from the probe or below
     if (cab_interior > 0.5)
         occlusion = mix(1.0, occlusion, ao_params.z);
-#ifdef PBR_SURFACE
-    // the occlusion baked into the textures of the material holds the ambient light back too, whatever the view finds
+    // the occlusion baked into the textures of the material holds the ambient light back too, whatever the view finds (1 where
+    // the shader has none: all but those with PBR_SURFACE and the ballast on the terrain, mat_terrain.glsl)
     occlusion = min(occlusion, pbr_occlusion);
-#endif
     vec3 diffuse_occlusion = vec3(1.0);
     float specular_occlusion = 1.0;
     if (occlusion < 1.0)
