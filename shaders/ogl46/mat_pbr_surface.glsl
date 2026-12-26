@@ -125,7 +125,15 @@ void main()
 	if (param[2].w > 0.0)
 	{
 		float level = (mat3(inv_view) * f_pos.xyz).y;
-		float dust = dust_amount(f_pos.xyz, fragnormal, vec2(level, 1.0), param[2].w);
+		float amount = param[2].w;
+#ifdef PBR_PARALLAX
+		// the ballast: most of it between the rails, less out on the shoulders. its texture has the middle of the track at a half and is
+		// 6 m wide ("size: 6 ..." in the materials of the ballast, ZAŁOŻENIE for the others)
+		amount *= mix(1.0, 0.6, smoothstep(0.9, 2.2, abs(f_coord.x - 0.5) * 6.0));
+#endif
+		float dust = dust_amount(f_pos.xyz, fragnormal, vec2(level, 1.0), amount);
+		// none on the steel the wheels polish: the running surface of a rail is smooth metal in its texture, the rest of it isn't
+		dust *= 1.0 - metalic * (1.0 - smoothstep(0.4, 0.6, texture(orm, coord).g));
 		tex_color.rgb = mix(tex_color.rgb, dust_color.rgb, dust);
 		pbr_roughness = mix(pbr_roughness, 1.0, dust * dust_params2.x);
 		metalic *= 1.0 - dust * dust_params2.y;
