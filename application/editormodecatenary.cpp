@@ -6737,13 +6737,14 @@ void catenary_editor::catenary_overlap_place(TTrack &Track, int const Path, glm:
 
 namespace
 {
-// a chain takes another power source; its section insulators written with the one it had go with it (files from before their own
-// power source was taken out of the editor), otherwise the spans after them would stay on the old one with nothing showing it
+// a chain takes another power source; its section insulators written with the one it had get the new one too (files from before their
+// own power source was taken out of the editor), otherwise the spans after them would stay on the old one with nothing showing it. Not
+// cleared: the spans after an insulator without a source keep that of the insulator before it
 void setPower(catenary::chain &chain, std::string const &power)
 {
 	for (auto &insulator : chain.insulators)
 		if (insulator.power == chain.power)
-			insulator.power.clear();
+			insulator.power = power;
 	chain.power = power;
 }
 } // namespace
