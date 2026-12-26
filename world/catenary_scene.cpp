@@ -100,6 +100,7 @@ struct scene_suspension {
     std::size_t steel_look { 0 };                // kubełek stali linek wg tekstury osprzętu (kRopeLooks)
     std::vector<catenary::vec3> cord_lines;      // linki proceduralne jako odcinki (pary punktów) - z daleka w liniach przęsła
     std::vector<catenary::solid_vertex> copper;
+    bool cords_on_span { false };               // linki do liny nośnej kończą się na linie przęseł (vee_cords)
     std::vector<glm::dvec3> guy_ends;           // odciągi słupa (Jan 2026-12-01): pary zaczep na słupie - ucho na głowicy, współrzędne scenerii
     bool removed { false };             // usunięty w edytorze
     // siodło liny nośnej (4160) ostatniego złożenia: obejma liny kotwienia środkowego staje obok niego na teowniku
@@ -1959,6 +1960,7 @@ vee_cords( catenary::cantilever_result const &Result, catenary::cantilever_catal
         std::vector<glm::dvec3> scenepath;
         for( auto const &point : cord.single ? single_cord_path( vee, Fittings ) : vee_cord_path( vee, Fittings ) ) { scenepath.push_back( Frame.to_scene( point ) ); }
         add_tube( Suspension.copper, scenepath, vee.rope );
+        Suspension.cords_on_span = true;
         for( std::size_t end = 0; end < vee.count; ++end ) {
             auto const a { Frame.to_scene( vee.top[ end ] ) };
             auto const b { Frame.to_scene( vee.bottom ) };
@@ -2667,6 +2669,7 @@ reset_solids( scene_suspension &Suspension ) {
     Suspension.steel.clear();
     Suspension.guy_ends.clear();
     Suspension.cord_lines.clear();
+    Suspension.cords_on_span = false;
     Suspension.has_arrester_earth = false;
     Suspension.has_arrester_lead = false;
 }
@@ -13013,6 +13016,37 @@ follow_chain_at( scene_chain &Chain, std::size_t const Position ) {
     }
 }
 
+// miejsca First..Last listy łańcucha: wysięgniki z linkami na linie przęseł złożone jeszcze raz, gdy przęsła już stoją (Jan 2026-12-26:
+// po zmianie hk linki szły do liny sprzed zmiany - wysięgnik składa się przed przęsłami)
+void
+refit_cords( scene_chain const &Chain, std::size_t const First, std::size_t const Last ) {
+    if( false == loading().initialized ) { return; }
+    for( auto position { First }; position <= Last && position < Chain.data.suspensions.size(); ++position ) {
+        auto const index { suspension_named( Chain.file, Chain.data.suspensions[ position ] ) };
+        if( index >= Suspensions.size() || false == Suspensions[ index ].cords_on_span ) { continue; }
+        reassemble( index );
+        reattach_around( index );
+    }
+}
+
+// połączenia innych łańcuchów z tym i odłączniki do niego: ich linki idą za jego przęsłami
+void
+follow_connections( scene_chain const &Chain ) {
+    if( Chain.data.name.empty() ) { return; }
+    for( auto &other : Chains ) {
+        if( other.removed || &other == &Chain || other.file != Chain.file ) { continue; }
+        auto const offset { other.data.anchor_start.empty() ? 0u : 1u };
+        for( auto const &connection : other.data.connections ) {
+            if( connection.other != Chain.data.name ) { continue; }
+            auto const found { std::ranges::find( other.data.suspensions, connection.after ) };
+            if( found != other.data.suspensions.end() ) { span_extras( other, static_cast<std::size_t>( found - other.data.suspensions.begin() ) + offset ); }
+        }
+    }
+    for( auto const &item : Disconnectors ) {
+        if( false == item.removed && item.file == Chain.file && item.data.to_chain == Chain.data.name && item.data.from_chain != Chain.data.name ) { refresh_disconnector( item ); }
+    }
+}
+
 // przęsła łańcuchów przy podwieszeniu idą za nim, kotwienia na jego słupie też
 void
 follow_chains( std::size_t const Index ) {
@@ -13026,6 +13060,10 @@ follow_chains( std::size_t const Index ) {
         for( std::size_t position = 0; position < names.size(); ++position ) {
             if( names[ position ] != suspension.data.name && catenary::messenger_holder( chain.data, names[ position ] ) != suspension.data.name ) { continue; }
             follow_chain_at( chain, position );
+            // lina przęseł przy sąsiednich słupach też jest teraz inna
+            auto const first { last_on_pole( chain, position, -1 ) };
+            refit_cords( chain, first > 0 ? last_on_pole( chain, first - 1, -1 ) : 0, last_on_pole( chain, std::min( last_on_pole( chain, position, 1 ) + 1, names.size() - 1 ), 1 ) );
+            follow_connections( chain );
         }
     }
 }
@@ -14145,6 +14183,7 @@ catenary_chain_update( std::size_t const Index, catenary::chain const &Data ) {
         if( auto const index { suspension_named( chain.file, name ) }; index < Suspensions.size() ) { reassemble( index ); }
     }
     rebuild_chain( chain );
+    refit_cords( chain, 0, chain.data.suspensions.size() );
     if( dismantling ) { assemble_chain_anchors( chain ); }
     mark_changed( chain.file );
     refresh_earthings( chain.file, false );
