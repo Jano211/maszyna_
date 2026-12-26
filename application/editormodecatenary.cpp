@@ -2656,7 +2656,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 	return best;
 }
 
-std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain)
+std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain, int const Group)
 {
 	auto &tool{m_catenary};
 	auto const *chain{catenary_chain_get(Chain)};
@@ -2664,7 +2664,6 @@ std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain
 	if (contacts <= 0)
 		return 0;
 	std::size_t changed{0};
-	auto const group{++tool.group};
 	for (auto const member : catenary_chain_members(Chain))
 	{
 		auto const *data{catenary_scene_get(member)};
@@ -2677,7 +2676,7 @@ std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain
 			continue;
 		auto fixed{*data};
 		fixed.execution = execution;
-		tool.undo.emplace_back(group, false, member, *data, std::nullopt, false);
+		tool.undo.emplace_back(Group, false, member, *data, std::nullopt, false);
 		catenary_scene_update(member, fixed);
 		tool.spots.erase(member);
 		++changed;
@@ -7885,7 +7884,12 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	}
 	else
 		tool.redo.clear(); // a change joined to the step before it
+	auto const contacts{network_contacts(chain->type)};
 	catenary_chain_update(index, changed);
+	// another count of contact wires: the cantilevers go to their executions for it, in the same step of the undo
+	if (network_contacts(changed.type) != contacts)
+		if (auto const count{catenary_chain_contacts_fix(index, tool.slider_group)}; count > 0)
+			tool.status = format(STR_C("%zu poles got the execution for the contact wires of the network (Ctrl+Z takes it back)"), count);
 }
 
 namespace
@@ -11303,7 +11307,7 @@ void catenary_editor::render_chain_contacts(catenary::chain const &chain)
 	ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.3f, 1.0f), "%s", format(contacts == 1 ? STR_C("%zu poles with arms for two contact wires, the network has one") : STR_C("%zu poles with arms for one contact wire, the network has two"), wrong).c_str());
 	if (ImGui::Button(STR_C("Executions of the chain to its network")))
 	{
-		auto const count{catenary_chain_contacts_fix(static_cast<std::size_t>(tool.chain_selected))};
+		auto const count{catenary_chain_contacts_fix(static_cast<std::size_t>(tool.chain_selected), ++tool.group)};
 		tool.status = format(STR_C("%zu poles got the execution for the contact wires of the network (Ctrl+Z takes it back)"), count);
 	}
 	if (ImGui::IsItemHovered())
