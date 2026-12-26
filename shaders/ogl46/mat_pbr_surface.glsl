@@ -119,6 +119,19 @@ void main()
 	// the specular level of the tools: 0.5 is the reflectance of 4%
 	float specularity = 0.5 * param[1].y;
 	float reflectivity = param[1].z;
+#ifdef PBR_DUST
+	// the dust of the catenary (dust.glsl) on what lies in the track, by the material (param_dust, none without it): as much as at the
+	// foot of a pole, its patches run on from the ballast over the sleepers and up the poles
+	if (param[2].w > 0.0)
+	{
+		float level = (mat3(inv_view) * f_pos.xyz).y;
+		float dust = dust_amount(f_pos.xyz, fragnormal, vec2(level, 1.0), param[2].w);
+		tex_color.rgb = mix(tex_color.rgb, dust_color.rgb, dust);
+		pbr_roughness = mix(pbr_roughness, 1.0, dust * dust_params2.x);
+		metalic *= 1.0 - dust * dust_params2.y;
+		reflectivity *= 1.0 - dust * dust_params2.z;
+	}
+#endif
 
 	fragcolor = apply_lights(fragcolor, fragnormal, tex_color.rgb, reflectivity, specularity, shadow_tone);
 

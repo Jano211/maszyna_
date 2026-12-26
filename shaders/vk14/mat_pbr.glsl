@@ -18,6 +18,7 @@
 //   PBR_COAT      a clear varnish over the surface: coat scales how much of it there is (the red of coatmap), coat_roughness
 //                 is added to its roughness (the green of coatmap). without the texture: varnish all over, as smooth as
 //                 coat_roughness says
+//   PBR_DUST      the dust of the catenary over the surface (dust.glsl), as much as dust says: 0 (not given) none
 // the variant declares its own textures and parameters before the include (and after the one of common.glsl, which has the
 // set and the bindings of the textures): every #pragma texture and #pragma param in a file is read, whatever #ifdef it is in.
 // shaders/ogl46/mat_pbr.glsl with the bindings of the vulkan renderer
@@ -66,6 +67,9 @@ layout(set = MATERIAL_SET, binding = MATERIAL_TEXTURE_FIRST + 3) uniform sampler
 #include "light_common.glsl"
 #include "apply_fog.glsl"
 #include "tonemapping.glsl"
+#ifdef PBR_DUST
+#include "dust.glsl"
+#endif
 
 // the same file for both renderers
 #include "mat_pbr_surface.glsl"
