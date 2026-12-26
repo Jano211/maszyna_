@@ -19,7 +19,8 @@ vec4 out_motion;
 layout(location = 1) out vec4 out_motion;
 #endif
 
-#pragma param(color, 0, 0, 4, diffuse)
+#pragma param(color, 0, 0, 3, diffuse)
+#pragma param(oil, 0, 3, 1, zero)
 #pragma param(diffuse, 1, 0, 1, diffuse)
 #pragma param(specular, 1, 1, 1, one)
 #pragma param(reflection, 1, 2, 1, one)
@@ -39,4 +40,5 @@ layout(location = 1) out vec4 out_motion;
 #define PBR_PARALLAX
 #define PBR_TRACKBLEND
 #define PBR_DUST
+#define PBR_OIL
 #include "mat_pbr_surface.glsl"
