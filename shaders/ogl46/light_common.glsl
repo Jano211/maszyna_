@@ -76,6 +76,8 @@ layout(location = 7) in vec4 UserData;
 const float AMBIENT_SCALE       = 0.65;
 const float SUN_DIFFUSE_SCALE   = 1.5;
 const float SUN_NDOTL_SHARPNESS = 1.25;
+// the curve of the fragment: a shader can take the sharpening off a part of its surface (mat_terrain.glsl)
+float sun_sharpness = SUN_NDOTL_SHARPNESS;
 
 float length2(vec3 v)
 {
@@ -1291,7 +1293,7 @@ vec3 shade_surface(vec3 fragcolor, vec3 fragnormal, vec3 texturecolor, float ref
 #ifdef PBR_SURFACE
     float sun_NdotL = NdotL;
 #else
-    float sun_NdotL = pow(NdotL, SUN_NDOTL_SHARPNESS);
+    float sun_NdotL = pow(NdotL, sun_sharpness);
 #endif
     // the clouds hold back the sun (the moon at night) where their shadow falls
     float cloudsun = cloud_shadow(mat3(world_frame) * (mat3(inv_view) * f_pos.xyz));
