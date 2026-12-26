@@ -2919,6 +2919,7 @@ struct cantilever_cord {
     bool dressed { false };         // kausze i końcówki na końcach
     bool bare_start { false };      // koniec "from" goły
     bool pulloffrope { false };     // lina odciągu sieci przy słupie: kausza i 2 x 5270-3 (karty 43-0361 / 0362 / 0371 / 0372)
+    bool flat { false };            // kausze na płasko (thimble_at)
 };
 
 cantilever_cord
@@ -2946,6 +2947,8 @@ cord_of( cantilever_job const &Job, cantilever_drawing const &Drawing, catenary:
         cord.bare_start = cord.bare_start || glm::length( point_in_scene( Job, cord.from ) - start ) < 0.05;
     }
     cord.pulloffrope = Drawing.pulloff && pulled;
+    // lina do łapki rurowych rozjazdowych (105x, 125x, 127x): kausze na płasko na obu końcach (Jan 2026-12-26)
+    cord.flat = cord.pulloffrope || ( cord.role == "rope" && Job.scheme->assembly.starts_with( "rope_arms" ) );
     return cord;
 }
 
@@ -2974,7 +2977,7 @@ cord_path( cantilever_drawing &Drawing, cantilever_cord const &Cord ) {
     auto const &to { Cord.to };
     std::vector<glm::dvec3> path;
     auto const into { Cord.span > 1e-6 ? ( to - from ) / Cord.span : glm::dvec3 { 0.0, 0.0, -1.0 } };
-    if( Cord.dressed && false == Cord.bare_start && false == passes_on( Drawing, from, into ) ) { path = thimble_at( Drawing, Cord, from, into, Cord.pulloffrope ); }
+    if( Cord.dressed && false == Cord.bare_start && false == passes_on( Drawing, from, into ) ) { path = thimble_at( Drawing, Cord, from, into, Cord.flat ); }
     else { path.push_back( from ); }
     if( auto const onrope { Cord.dressed && ( Cord.role == "rope_end" || Cord.role == "rope_upper" ) }; onrope && Drawing.passlift > 0.0 ) {
         // odciąg pośredni: lina w otwór zacisku 5640 nad liną nośną, dalej idzie lina następnego odciągu
@@ -2995,7 +2998,7 @@ cord_path( cantilever_drawing &Drawing, cantilever_cord const &Cord ) {
     }
     else if( Cord.dressed && false == passes_on( Drawing, to, into * -1.0 ) ) {
         // lina odciągu sieci: kausza na płasko na obu końcach (sworzeń mocowania 4630 stoi pionowo)
-        auto end { thimble_at( Drawing, Cord, to, into * -1.0, Cord.pulloffrope ) };
+        auto end { thimble_at( Drawing, Cord, to, into * -1.0, Cord.flat ) };
         path.insert( path.end(), end.rbegin(), end.rend() );
     }
     else { path.push_back( to ); }

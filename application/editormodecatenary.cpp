@@ -940,16 +940,21 @@ void keep_pole_skin(catenary::suspension const &Current, catenary::suspension &D
 		Data.pole_skin = Current.pole_skin;
 }
 
-// the cards which get the brace 6506 by the panel (a new tubular cantilever; 102x has its own)
-bool card_takes_brace(int const Card)
+// the cards which get the brace 6506 by the panel (a new tubular cantilever with a steady arm to hold it, not 125x; 102x has its own)
+bool card_takes_brace(catenary::suspension const &Data)
 {
-	return (Card / 100 == 7 || Card / 100 == 10 || Card / 100 == 11 || Card / 100 == 12) && Card / 10 != 102;
+	auto const hundreds{Data.card / 100};
+	if (false == (hundreds == 7 || hundreds == 10 || hundreds == 11 || hundreds == 12) || Data.card / 10 == 102)
+		return false;
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *scheme{catalog != nullptr ? catalog->scheme(Data.card, Data.execution) : nullptr};
+	return scheme == nullptr || scheme->roles.contains("steady");
 }
 
 // a messenger holder higher on its pole (above_pole): the panel changes its card, but its messenger stays where it is
 void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data)
 {
-	set_brace(Data, has_brace(Current) && card_takes_brace(Data.card)); // the brace stays on with another card which can have it
+	set_brace(Data, has_brace(Current) && card_takes_brace(Data)); // the brace stays on with another card which can have it
 	Data.stay_shift = Current.stay_shift; // the top mount moved by hand stays where it was put
 	Data.strut_shift = Current.strut_shift; // the bottom mount too
 	Data.turn_by_hand = Current.turn_by_hand; // and the cantilever turned by hand
@@ -3572,7 +3577,7 @@ void catenary_editor::catenary_compose(catenary_spot &Spot, double const Clearan
 		data.rope[2] += outward.y * shift;
 	}
 	// the brace 6506 on a new tubular cantilever by the panel (Jan 2026-12-06: on by default, fewer go without it); 102x has its own
-	if (card_takes_brace(data.card))
+	if (card_takes_brace(data))
 		set_brace(data, tool.brace);
 }
 
@@ -15750,7 +15755,8 @@ void catenary_editor::render_cantilever_brace()
 {
 	auto &tool{m_catenary};
 	auto const *data{catenary_scene_get(static_cast<std::size_t>(tool.selected))};
-	if (data == nullptr || false == data->has_pole || false == (data->card / 100 == 7 || data->card / 100 == 10 || data->card / 100 == 11 || data->card / 100 == 12) || data->card / 10 == 102)
+	// an entry which has it on a card without a steady arm can still have it taken off
+	if (data == nullptr || false == data->has_pole || false == (card_takes_brace(*data) || has_brace(*data)))
 		return;
 	auto const index{static_cast<std::size_t>(tool.selected)};
 	if (auto braced{has_brace(*data)}; ImGui::Checkbox(STR_C("Brace 6506 (as on 102x)"), &braced))
