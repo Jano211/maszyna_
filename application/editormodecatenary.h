@@ -447,7 +447,7 @@ struct catenary_editor
 	// the execution of the same card whose arms hold Contacts wires (the same arm set family and hk first); 0: none
 	int execution_for(catenary::suspension const &Data, int Contacts) const;
 	// executions of the poles of a chain to the count of its network; returns how many changed
-	std::size_t catenary_chain_contacts_fix(std::size_t Chain);
+	std::size_t catenary_chain_contacts_fix(std::size_t Chain, int Group);
 	// the longest span of the network allowed on a curve of this radius (0: straight): the table of the network
 	// (traction_layout.txt), above 160 km/h no more than 62 +4 m (Iet-107 7.4.3.1), on a curve the wires tangent to the track
 	// axis in the middle of the span (3.4.4.4); 0 when nothing is known

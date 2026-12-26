@@ -5646,7 +5646,7 @@ pulloff_messenger( catenary::network_definition const *Definition, pulloff_lengt
     std::vector<catenary::point2> messenger;
     int attempt { 0 };
     while( attempt < 2 && messenger.empty() ) {
-        try { messenger = catenary::solve_span( Definition->type, input, 1.0 ).messenger; }
+        try { messenger = catenary::SolveSpanAbove( Definition->type, input, 1.0 ).messenger; }
         catch( std::exception const & ) { input.y_at_start = input.y_at_end = false; }
         ++attempt;
     }

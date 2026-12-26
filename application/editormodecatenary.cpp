@@ -940,10 +940,16 @@ void keep_pole_skin(catenary::suspension const &Current, catenary::suspension &D
 		Data.pole_skin = Current.pole_skin;
 }
 
+// the cards which get the brace 6506 by the panel (a new tubular cantilever; 102x has its own)
+bool card_takes_brace(int const Card)
+{
+	return (Card / 100 == 7 || Card / 100 == 10 || Card / 100 == 11 || Card / 100 == 12) && Card / 10 != 102;
+}
+
 // a messenger holder higher on its pole (above_pole): the panel changes its card, but its messenger stays where it is
 void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data)
 {
-	set_brace(Data, has_brace(Current)); // the brace stays on with another card
+	set_brace(Data, has_brace(Current) && card_takes_brace(Data.card)); // the brace stays on with another card which can have it
 	Data.stay_shift = Current.stay_shift; // the top mount moved by hand stays where it was put
 	Data.strut_shift = Current.strut_shift; // the bottom mount too
 	Data.turn_by_hand = Current.turn_by_hand; // and the cantilever turned by hand
@@ -2509,13 +2515,9 @@ int execution_contacts(catenary::structure_catalog const &Structures, catenary::
 // the numbers of contact wires the executions of a group hold (of its family Family only, when one is chosen); empty - not described
 std::set<int> group_contacts(catenary::structure_catalog const &Structures, catenary::cantilever_catalog const &Catalog, std::string_view const Group, std::string_view const Family)
 {
-	std::set<int> cards;
-	for (auto const &family : Structures.families())
-		if (family.group == Group && (Family.empty() || family.id == Family))
-			cards.insert(family.cards.begin(), family.cards.end());
 	std::set<int> result;
 	for (auto const &[key, scheme] : Catalog.schemes())
-		if (cards.contains(key.first))
+		if (std::ranges::any_of(Structures.families(), [&](catenary::catalog_family const &Each) { return Each.group == Group && (Family.empty() || Each.id == Family) && Structures.FamilyTakes(Each, key.first, key.second); }))
 			if (auto const holds{Structures.contacts_of(scheme)}; holds > 0)
 				result.insert(holds);
 	return result;
@@ -2533,7 +2535,7 @@ std::string group_bands(catenary::structure_catalog const &Structures, catenary:
 		for (auto const &[key, scheme] : Catalog.schemes())
 		{
 			auto const holds{Structures.contacts_of(scheme)};
-			if (std::ranges::find(family.cards, key.first) != family.cards.end() && (Contacts <= 0 || holds <= 0 || holds == Contacts))
+			if (Structures.FamilyTakes(family, key.first, key.second) && (Contacts <= 0 || holds <= 0 || holds == Contacts))
 				bands.emplace_back(scheme.reach_min, scheme.reach_max);
 		}
 	}
@@ -2628,6 +2630,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 		return 0;
 	auto const &structures{catenary_scene_structures()};
 	auto const ownarms{scheme_arms(now)};
+	auto const *ownfamily{structures.family_of(Data.card, Data.execution)};
 	// ASSUMPTION: the closest execution is the one for the same A (0167: a steady tube of its own for each), then with arms of the same
 	// set (6201-01 <-> 6201-02), then of the same hk
 	int best{0};
@@ -2638,7 +2641,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 			continue;
 		if (structures.contacts_of(scheme) != Contacts)
 			continue;
-		auto score{0};
+		auto score{structures.family_of(key.first, key.second) == ownfamily ? 8 : 0}; // the kind of the arms stays (0167)
 		if (now != nullptr && std::abs(scheme.reach_min - now->reach_min) < 1e-3 && std::abs(scheme.reach_max - now->reach_max) < 1e-3)
 			score += 4;
 		if (auto const arms{scheme_arms(&scheme)}; false == ownarms.empty() && arms.size() >= 4 && ownarms.compare(0, 4, arms, 0, 4) == 0)
@@ -2654,7 +2657,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 	return best;
 }
 
-std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain)
+std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain, int const Group)
 {
 	auto &tool{m_catenary};
 	auto const *chain{catenary_chain_get(Chain)};
@@ -2662,7 +2665,6 @@ std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain
 	if (contacts <= 0)
 		return 0;
 	std::size_t changed{0};
-	auto const group{++tool.group};
 	for (auto const member : catenary_chain_members(Chain))
 	{
 		auto const *data{catenary_scene_get(member)};
@@ -2675,7 +2677,7 @@ std::size_t catenary_editor::catenary_chain_contacts_fix(std::size_t const Chain
 			continue;
 		auto fixed{*data};
 		fixed.execution = execution;
-		tool.undo.emplace_back(group, false, member, *data, std::nullopt, false);
+		tool.undo.emplace_back(Group, false, member, *data, std::nullopt, false);
 		catenary_scene_update(member, fixed);
 		tool.spots.erase(member);
 		++changed;
@@ -3491,12 +3493,6 @@ std::string catenary_editor::catenary_forced_toward_text() const
 
 namespace
 {
-// the cards which get the brace 6506 by the panel (a new tubular cantilever; 102x has its own)
-bool card_takes_brace(int const Card)
-{
-	return (Card / 100 == 7 || Card / 100 == 10 || Card / 100 == 11 || Card / 100 == 12) && Card / 10 != 102;
-}
-
 // why no card was found: the reason the pick gave, or the one for the family without a described catalogue
 std::string compose_problem(catenary_editor::composed_scheme const &Picked, double const Reach, int const Execution, int const Contacts, std::string const &Bands)
 {
@@ -3985,7 +3981,7 @@ void catenary_editor::catenary_take_bend(catenary::suspension const &Data, caten
 {
 	auto &tool{m_catenary};
 	auto const trackcurve{Spot.radius > 0.0 && Spot.radius < kCurveRadius};
-	auto const *own{catenary_scene_structures().family_of(Data.card)};
+	auto const *own{catenary_scene_structures().family_of(Data.card, Data.execution)};
 	tool.bend = 0;
 	if (own != nullptr && own->curve >= 0)
 	{
@@ -4007,7 +4003,7 @@ void catenary_editor::catenary_take_family(catenary::suspension const &Data, cat
 {
 	auto &tool{m_catenary};
 	auto const *catalog{catenary_scene_catalog()};
-	auto const *own{catenary_scene_structures().family_of(Data.card)};
+	auto const *own{catenary_scene_structures().family_of(Data.card, Data.execution)};
 	if (own == nullptr || catalog == nullptr)
 		return;
 	auto const trackcurve{Spot.radius > 0.0 && Spot.radius < kCurveRadius};
@@ -4047,7 +4043,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 	tool.execution = std::max(data->execution, 1);
 	tool.swinging = data->card / 100 != 12;
 	// the group of its card in the described catalogue: changing the settings keeps it in that group
-	if (auto const *family{catenary_scene_structures().family_of(data->card)}; family != nullptr)
+	if (auto const *family{catenary_scene_structures().family_of(data->card, data->execution)}; family != nullptr)
 	{
 		tool.catalog_group = family->group;
 		if (auto const *group{catenary_scene_structures().group(family->group)}; group != nullptr)
@@ -4072,7 +4068,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 	stagger_of(Index, offset);
 	// short or long from the card (its family says), not from the side the wires went to (+-0.5 lets them cross the axis)
 	auto toward{offset >= 0.0};
-	if (auto const *family{catenary_scene_structures().family_of(data->card)}; family != nullptr && family->toward >= 0)
+	if (auto const *family{catenary_scene_structures().family_of(data->card, data->execution)}; family != nullptr && family->toward >= 0)
 		toward = family_toward(*family, data->card);
 	tool.toward = toward;
 	catenary_take_bend(*data, *spot, decade);
@@ -4137,6 +4133,10 @@ void catenary_editor::catenary_apply_to(std::size_t const Index, catenary_spot c
 	data.shared_pole = current->shared_pole;
 	data.spread = current->spread;
 	keep_lifted(*current, data);
+	// its messenger goes by the system height all the same: the own one of the panel, or that of the card
+	if (auto const *catalog{catenary_scene_catalog()}; data.above_pole && data.has_rope && catalog != nullptr)
+		if (auto const *scheme{catalog->scheme(data.card, data.execution)}; scheme != nullptr)
+			data.rope[1] = data.at[1] + (tool.system_height > 0.0f ? static_cast<double>(tool.system_height) : scheme->height);
 	catenary_scene_update(index, data);
 	tool.spots[index] = Spot;
 	tool.spots[index].data = data;
@@ -6103,7 +6103,7 @@ double held_rope_height(catenary::chain const &Chain, catenary::suspension const
 		catenary::suspension const *other{nullptr};
 		while (other == nullptr && position >= 0 && position < std::ssize(list))
 		{
-			if (auto const *next{suspension_of(list[static_cast<std::size_t>(position)], File)}; next != nullptr && next->has_rope && false == pulloff_card(*next))
+			if (auto const *next{suspension_of(list[static_cast<std::size_t>(position)], File)}; next != nullptr && next->has_rope && false == wires_only(*next))
 				other = next;
 			position += step;
 		}
@@ -6170,8 +6170,8 @@ void catenary_editor::catenary_rope_lift_create(std::size_t const Index, std::op
 	data.rope[2] = rope.z;
 	data.above_pole = true;
 	auto const file{catenary_scene_file_of(Index)};
-	// over a pull-off: the messenger as high as at the cantilevers next to it; in no chain, as high as set
-	auto const beside{pulloff_card(sourcedata)};
+	// over a pull-off or a steady arm (0167): the messenger as high as at the cantilevers next to it; in no chain, as high as set
+	auto const beside{wires_only(sourcedata)};
 	if (beside)
 	{
 		data.at[1] = sourcedata.at[1];
@@ -7888,7 +7888,12 @@ void catenary_editor::catenary_chain_apply(unsigned const Fields)
 	}
 	else
 		tool.redo.clear(); // a change joined to the step before it
+	auto const contacts{network_contacts(chain->type)};
 	catenary_chain_update(index, changed);
+	// another count of contact wires: the cantilevers go to their executions for it, in the same step of the undo
+	if (network_contacts(changed.type) != contacts)
+		if (auto const count{catenary_chain_contacts_fix(index, tool.slider_group)}; count > 0)
+			tool.status = format(STR_C("%zu poles got the execution for the contact wires of the network (Ctrl+Z takes it back)"), count);
 }
 
 namespace
@@ -11324,7 +11329,7 @@ void catenary_editor::render_chain_contacts(catenary::chain const &chain)
 	ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.3f, 1.0f), "%s", format(contacts == 1 ? STR_C("%zu poles with arms for two contact wires, the network has one") : STR_C("%zu poles with arms for one contact wire, the network has two"), wrong).c_str());
 	if (ImGui::Button(STR_C("Executions of the chain to its network")))
 	{
-		auto const count{catenary_chain_contacts_fix(static_cast<std::size_t>(tool.chain_selected))};
+		auto const count{catenary_chain_contacts_fix(static_cast<std::size_t>(tool.chain_selected), ++tool.group)};
 		tool.status = format(STR_C("%zu poles got the execution for the contact wires of the network (Ctrl+Z takes it back)"), count);
 	}
 	if (ImGui::IsItemHovered())
@@ -14922,7 +14927,7 @@ bool catenary_editor::render_cantilever_sharers(catenary::cantilever_catalog con
 	return true;
 }
 
-// a messenger holder of its own on this pole, higher: over a pull-off, which leaves the messenger free, also in no chain yet; over
+// a messenger holder of its own on this pole, higher: over a pull-off or a steady arm, which leave the messenger free, also in no chain yet; over
 // another cantilever in a chain, for experts or where the messenger is held by another one already. true: it was made
 bool catenary_editor::render_cantilever_rope_holder(catenary::suspension const &Data)
 {
@@ -14932,7 +14937,7 @@ bool catenary_editor::render_cantilever_rope_holder(catenary::suspension const &
 	auto const index{catenary_chain_of(selected, position)};
 	auto const *chain{index >= 0 ? catenary_chain_get(static_cast<std::size_t>(index)) : nullptr};
 	auto const own{chain == nullptr || catenary::messenger_holder(*chain, Data.name) == Data.name};
-	if (false == pulloff_card(Data))
+	if (false == wires_only(Data))
 	{
 		auto const holding{chain != nullptr && std::ranges::any_of(chain->messenger_from, [&Data](auto const &Pair) { return Pair.second == Data.name; })};
 		return chain != nullptr && (tool.expert || false == own || holding) && render_catenary_messenger_lift(static_cast<std::size_t>(index));
@@ -14942,7 +14947,7 @@ bool catenary_editor::render_cantilever_rope_holder(catenary::suspension const &
 	if (chain == nullptr)
 	{
 		ImGui::PushItemWidth(100.0f * Global.ui_scale);
-		ImGui::SliderFloat("##ropeheight", &tool.rope_height, 0.60f, 2.50f, "%.2f m");
+		ImGui::SliderFloat("##ropeheight", &tool.rope_height, 0.25f, 2.50f, "%.2f m");
 		item_tooltip("How high over the contact wire the holder has the messenger");
 		tool.rope_height = snapped(tool.rope_height, 0.01f);
 		ImGui::PopItemWidth();
@@ -18804,7 +18809,7 @@ bool catenary_editor::catenary_drop_reach(catenary_spot const &Place, glm::dvec3
 	auto const &structures{catenary_scene_structures()};
 	if (scheme != nullptr)
 		Spot.card = scheme->card;
-	else if (auto const *family{structures.family_of(before.card)}; family != nullptr)
+	else if (auto const *family{structures.family_of(before.card, before.execution)}; family != nullptr)
 	{
 		auto cards{family->cards};
 		std::ranges::stable_partition(cards, [&before](int const Card) { return Card == before.card; }); // the one it has first
