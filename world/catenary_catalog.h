@@ -47,6 +47,7 @@ struct catalog_family {
     std::string text;
     std::string image;                  // obrazek (ścieżka tekstury względem katalogu symulatora); pusty = brak
     std::vector<int> cards;             // karty w kolejności doboru
+    std::vector<int> executions;        // tylko te wykonania kart ("executions <od>-<do>"); puste - te, których nie ma żadna inna rodzina
     int curve { -1 };                   // 1 łuk, 0 prosta, -1 bez znaczenia
     int toward { -1 };                  // 1 odsuw do słupa, 0 od słupa, -1 bez znaczenia, 2 z numeru karty (nieparzysta = do słupa)
     double stagger { -1.0 };            // odsuw przewodów nowych słupów tej rodziny (m, "stagger <m>"; Jan 2026-10-30: 0120, 0160, 070x, 079x - 0); ujemny - z grupy
@@ -79,6 +80,10 @@ public:
     catalog_family const *family( std::string_view Id ) const;
     // rodzina, do której należy karta; nullptr gdy żadna
     catalog_family const *family_of( int Card ) const;
+    // to samo dla wykonania karty: karta może mieć po rodzinie na zestaw ramion (0167); bez takiej rodziny - rodzina karty
+    catalog_family const *family_of( int Card, int Execution ) const;
+    // czy rodzina ma to wykonanie karty
+    bool FamilyTakes( catalog_family const &Family, int Card, int Execution ) const;
     // grupa słupów, do której należy słup; nullptr gdy żadna
     catalog_polegroup const *polegroup_of( std::string const &Pole ) const;
     // ile przewodów jezdnych trzyma zestaw ramion (wpis "arms <n> <części>"); 0 - nieopisany

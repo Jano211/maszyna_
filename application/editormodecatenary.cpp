@@ -2514,13 +2514,9 @@ int execution_contacts(catenary::structure_catalog const &Structures, catenary::
 // the numbers of contact wires the executions of a group hold (of its family Family only, when one is chosen); empty - not described
 std::set<int> group_contacts(catenary::structure_catalog const &Structures, catenary::cantilever_catalog const &Catalog, std::string_view const Group, std::string_view const Family)
 {
-	std::set<int> cards;
-	for (auto const &family : Structures.families())
-		if (family.group == Group && (Family.empty() || family.id == Family))
-			cards.insert(family.cards.begin(), family.cards.end());
 	std::set<int> result;
 	for (auto const &[key, scheme] : Catalog.schemes())
-		if (cards.contains(key.first))
+		if (std::ranges::any_of(Structures.families(), [&](catenary::catalog_family const &Each) { return Each.group == Group && (Family.empty() || Each.id == Family) && Structures.FamilyTakes(Each, key.first, key.second); }))
 			if (auto const holds{Structures.contacts_of(scheme)}; holds > 0)
 				result.insert(holds);
 	return result;
@@ -2538,7 +2534,7 @@ std::string group_bands(catenary::structure_catalog const &Structures, catenary:
 		for (auto const &[key, scheme] : Catalog.schemes())
 		{
 			auto const holds{Structures.contacts_of(scheme)};
-			if (std::ranges::find(family.cards, key.first) != family.cards.end() && (Contacts <= 0 || holds <= 0 || holds == Contacts))
+			if (Structures.FamilyTakes(family, key.first, key.second) && (Contacts <= 0 || holds <= 0 || holds == Contacts))
 				bands.emplace_back(scheme.reach_min, scheme.reach_max);
 		}
 	}
@@ -2633,6 +2629,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 		return 0;
 	auto const &structures{catenary_scene_structures()};
 	auto const ownarms{scheme_arms(now)};
+	auto const *ownfamily{structures.family_of(Data.card, Data.execution)};
 	// ASSUMPTION: the closest execution is the one for the same A (0167: a steady tube of its own for each), then with arms of the same
 	// set (6201-01 <-> 6201-02), then of the same hk
 	int best{0};
@@ -2643,7 +2640,7 @@ int catenary_editor::execution_for(catenary::suspension const &Data, int const C
 			continue;
 		if (structures.contacts_of(scheme) != Contacts)
 			continue;
-		auto score{0};
+		auto score{structures.family_of(key.first, key.second) == ownfamily ? 8 : 0}; // the kind of the arms stays (0167)
 		if (now != nullptr && std::abs(scheme.reach_min - now->reach_min) < 1e-3 && std::abs(scheme.reach_max - now->reach_max) < 1e-3)
 			score += 4;
 		if (auto const arms{scheme_arms(&scheme)}; false == ownarms.empty() && arms.size() >= 4 && ownarms.compare(0, 4, arms, 0, 4) == 0)
@@ -3976,7 +3973,7 @@ void catenary_editor::catenary_take_bend(catenary::suspension const &Data, caten
 {
 	auto &tool{m_catenary};
 	auto const trackcurve{Spot.radius > 0.0 && Spot.radius < kCurveRadius};
-	auto const *own{catenary_scene_structures().family_of(Data.card)};
+	auto const *own{catenary_scene_structures().family_of(Data.card, Data.execution)};
 	tool.bend = 0;
 	if (own != nullptr && own->curve >= 0)
 	{
@@ -3998,7 +3995,7 @@ void catenary_editor::catenary_take_family(catenary::suspension const &Data, cat
 {
 	auto &tool{m_catenary};
 	auto const *catalog{catenary_scene_catalog()};
-	auto const *own{catenary_scene_structures().family_of(Data.card)};
+	auto const *own{catenary_scene_structures().family_of(Data.card, Data.execution)};
 	if (own == nullptr || catalog == nullptr)
 		return;
 	auto const trackcurve{Spot.radius > 0.0 && Spot.radius < kCurveRadius};
@@ -4038,7 +4035,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 	tool.execution = std::max(data->execution, 1);
 	tool.swinging = data->card / 100 != 12;
 	// the group of its card in the described catalogue: changing the settings keeps it in that group
-	if (auto const *family{catenary_scene_structures().family_of(data->card)}; family != nullptr)
+	if (auto const *family{catenary_scene_structures().family_of(data->card, data->execution)}; family != nullptr)
 	{
 		tool.catalog_group = family->group;
 		if (auto const *group{catenary_scene_structures().group(family->group)}; group != nullptr)
@@ -4063,7 +4060,7 @@ void catenary_editor::catenary_take_settings(std::size_t const Index)
 	stagger_of(Index, offset);
 	// short or long from the card (its family says), not from the side the wires went to (+-0.5 lets them cross the axis)
 	auto toward{offset >= 0.0};
-	if (auto const *family{catenary_scene_structures().family_of(data->card)}; family != nullptr && family->toward >= 0)
+	if (auto const *family{catenary_scene_structures().family_of(data->card, data->execution)}; family != nullptr && family->toward >= 0)
 		toward = family_toward(*family, data->card);
 	tool.toward = toward;
 	catenary_take_bend(*data, *spot, decade);
@@ -18717,7 +18714,7 @@ bool catenary_editor::catenary_drop_reach(catenary_spot const &Place, glm::dvec3
 	auto const &structures{catenary_scene_structures()};
 	if (scheme != nullptr)
 		Spot.card = scheme->card;
-	else if (auto const *family{structures.family_of(before.card)}; family != nullptr)
+	else if (auto const *family{structures.family_of(before.card, before.execution)}; family != nullptr)
 	{
 		auto cards{family->cards};
 		std::ranges::stable_partition(cards, [&before](int const Card) { return Card == before.card; }); // the one it has first
