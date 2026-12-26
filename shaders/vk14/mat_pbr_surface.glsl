@@ -57,6 +57,12 @@ vec3 unpack_normal(vec2 texel)
 	return vec3(xy, sqrt(1.0 - clamp(dot(xy, xy), 0.0, 1.0)));
 }
 
+#ifdef PBR_OIL
+const vec3 OIL_COLOR = vec3(0.0130, 0.0103, 0.0080); // #1E1A16, linear (ZAŁOŻENIE, by eye)
+const float OIL_ROUGHNESS = 0.45;                    // ZAŁOŻENIE, by eye
+const vec2 OIL_BAND = vec2(0.35, 1.0);               // metres from the axis of the track: the whole of it to here, none from there
+#endif
+
 void main()
 {
 	vec2 coord = f_coord;
@@ -138,6 +144,22 @@ void main()
 		pbr_roughness = mix(pbr_roughness, 1.0, dust * dust_params2.x);
 		metalic *= 1.0 - dust * dust_params2.y;
 		reflectivity *= 1.0 - dust * dust_params2.z;
+	}
+#endif
+#ifdef PBR_OIL
+	// oil and grease dripped on the ballast between the rails, by the material (param_oil, none without it), over the dust: a dark,
+	// slightly shiny band along the middle of the track, in patches laid by the place in the world as those of the dust
+	if (param[0].w > 0.0)
+	{
+		float band = 1.0 - smoothstep(OIL_BAND.x, OIL_BAND.y, abs(f_coord.x - 0.5) * 6.0);
+		if (band > 0.0)
+		{
+			// moved off the patches of the dust, so the two don't lie in the same places
+			vec3 place = dust_origin.xyz + mat3(inv_view) * f_pos.xyz + vec3(1311.0, 0.0, 737.0);
+			float oil = clamp(param[0].w * band * (0.7 + 0.5 * dust_patches(place, length(f_pos.xyz))), 0.0, 1.0);
+			tex_color.rgb = mix(tex_color.rgb, OIL_COLOR, oil);
+			pbr_roughness = mix(pbr_roughness, min(pbr_roughness, OIL_ROUGHNESS), oil);
+		}
 	}
 #endif
 

@@ -43,7 +43,8 @@ vec4 out_motion;
 layout(location = 1) out vec4 out_motion;
 #endif
 
-#pragma param(color, 0, 0, 4, diffuse)
+// the fourth of the slot of the colour is for the oil (mat_pbr_parallax.frag)
+#pragma param(color, 0, 0, 3, diffuse)
 #pragma param(diffuse, 1, 0, 1, diffuse)
 #pragma param(specular, 1, 1, 1, one)
 #pragma param(reflection, 1, 2, 1, one)

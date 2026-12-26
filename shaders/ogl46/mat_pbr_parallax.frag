@@ -5,6 +5,8 @@
 #pragma param(height_scale, 2, 1, 1, zero)
 #define PBR_DUST
 #pragma param(dust, 2, 3, 1, zero)
+#define PBR_OIL
+#pragma param(oil, 0, 3, 1, zero)
 
 #pragma texture(heightmap, 4, R)
 layout(binding = 4) uniform sampler2D heightmap;
