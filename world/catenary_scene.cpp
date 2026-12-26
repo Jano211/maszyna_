@@ -3034,6 +3034,8 @@ draw_cords( cantilever_job const &Job, cantilever_drawing &Drawing ) {
     auto const &names { carrying.data.suspensions };
     auto const offset { carrying.data.anchor_start.empty() ? 0u : 1u };
     auto const position { static_cast<std::size_t>( std::ranges::find( names, Suspension.data.name ) - names.begin() ) };
+    // linka 0167: lina nad nim zmienia się razem z przęsłami
+    if( Job.scheme->assembly == "aux_steady" ) { Suspension.cords_on_span = true; }
     // linka V wysięgu pomocniczego: jedna linka przez kauszę na dole, końce na linie przęseł (Jan 2026-12-04)
     auto const veeparts { vee_cords( result, Job.catalog, vee_frame { Job.wire, Job.heading, glm::dvec3 { 0.0, Job.input.messenger.y, Job.input.messenger.z } }, carrying, position + offset, Suspension, Drawing.cordfittings ) };
     auto const point { position + offset };
@@ -5787,6 +5789,14 @@ wires_only_entry( catenary::suspension const &Data ) {
     return scheme != nullptr && ( scheme->pulloff || scheme->assembly == "level_contact" || scheme->assembly == "aux_steady" );
 }
 
+// wysięg pomocniczy (0167) nie niesie liny nośnej, tylko wisi na niej linką
+bool
+steady_only_entry( catenary::suspension const &Data ) {
+    auto const *catalog { cantilevers() };
+    auto const *scheme { catalog != nullptr ? catalog->scheme( Data.card, Data.execution ) : nullptr };
+    return scheme != nullptr && scheme->assembly == "aux_steady";
+}
+
 // podwieszenie tego samego słupa co Position, stojące na liście łańcucha obok niego (bez przerwy), które spełnia Wanted - rozstawione
 // odciągi z wysięgnikiem samej liny w osi słupa (Jan 2026-12-22); nullptr, gdy nie ma. Druga sieć wysięgnika się nie liczy
 template <typename Wanted_>
@@ -6014,10 +6024,10 @@ held_rope_at( std::size_t const Index, glm::dvec3 &Rope ) {
         if( held_rope( chain, static_cast<std::size_t>( found - names.begin() ), point.data() ) ) {
             // uchwyt liny wyżej (wysięgnik samej liny ponad tym, "Messenger holder higher"): ten wysięgnik zostaje przy swojej linie;
             // inaczej sięgałby liną o tyle w górę i rozjeżdżał się (Jan 2026-10-30). Tylko trzymający na tej samej wysokości
-            // (rozstawione, wysięgi pomocnicze) prowadzi linki tego
+            // (rozstawione, wysięgi pomocnicze) prowadzi linki tego. Linka 0167 idzie do liny, jakkolwiek wysoko ona wisi (Jan 2026-12-26)
             std::array<double, 3> own;
             rope_of( Suspensions[ Index ].data, own.data() );
-            if( std::abs( point[ 1 ] - own[ 1 ] ) > 0.15 ) { continue; }
+            if( std::abs( point[ 1 ] - own[ 1 ] ) > 0.15 && false == steady_only_entry( Suspensions[ Index ].data ) ) { continue; }
             Rope = glm::dvec3 { point[ 0 ], point[ 1 ], point[ 2 ] };
             return true;
         }
@@ -11548,6 +11558,17 @@ add_suspension_solids( std::size_t const Index, span_solids &Solids ) {
     if( auto const *gantry { suspension_gantry( own.data ) }; gantry != nullptr && gantry->data.number.set() && gantry_guy_carrier( *gantry ) == Index ) { gantry_number_plates( *gantry, Solids.paint ); }
 }
 
+// pierwszy i ostatni punkt łańcucha, których linki rysuje przęsło Span: jego początek, a w ostatnim przęśle i koniec. Między podwieszeniami
+// w jednym miejscu (0167 i uchwyt liny nad nim) przęsła nie ma: linki stojącego przed nim rysuje następne
+std::pair<std::size_t, std::size_t>
+points_of_span( scene_chain const &Chain, std::size_t const Span ) {
+    auto first { Span };
+    while( first > 0 && Chain.spans[ first - 1 ] == nullptr ) { --first; }
+    auto const drawn = []( TTraction const *Other ) { return Other != nullptr; };
+    if( std::ranges::any_of( Chain.spans | std::views::drop( Span + 1 ), drawn ) ) { return { first, Span }; }
+    return { first, Chain.spans.size() };
+}
+
 // bryły dołączone do przęsła: zapamiętane (liny kotwień, łączniki, uszynienie...) i linki proceduralne wysięgników (Cu 9811) w kolorze
 // przewodów - podwieszenia na początku przęsła, a ostatniego w łańcuchu w przęśle przed nim. Linki zmieniają się ze złożeniem podwieszeń
 // (przy wczytaniu podwieszenia składają się po przęsłach), więc dołączane osobno, bez przebudowy przęsła
@@ -11556,10 +11577,9 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
     if( Span >= Chain.spans.size() || Chain.spans[ Span ] == nullptr ) { return; }
     span_solids solids;
     auto &[ copper, steel, lines, paint ] { solids };
-    auto const ends { chain_points( Chain ) };
     auto const offset { Chain.data.anchor_start.empty() ? 0u : 1u };
-    for( auto const point : { Span, Span + 1 } ) {
-        if( point == Span + 1 && point + 1 != ends ) { continue; }
+    auto const [ first, last ] { points_of_span( Chain, Span ) };
+    for( auto point { first }; point <= last; ++point ) {
         if( point < offset || point - offset >= Chain.data.suspensions.size() ) { continue; }
         auto const index { suspension_named( Chain.file, Chain.data.suspensions[ point - offset ] ) };
         if( index < Suspensions.size() && false == Suspensions[ index ].removed ) { add_suspension_solids( index, solids ); }
@@ -11591,7 +11611,9 @@ reattach_around( std::size_t const Index ) {
         if( found == chain.data.suspensions.end() ) { continue; }
         auto const point { static_cast<std::size_t>( found - chain.data.suspensions.begin() ) + ( chain.data.anchor_start.empty() ? 0u : 1u ) };
         if( point > 0 ) { attach_span_solids( chain, point - 1 ); }
-        attach_span_solids( chain, point );
+        auto drawing { point };
+        while( drawing < chain.spans.size() && chain.spans[ drawing ] == nullptr ) { ++drawing; }
+        attach_span_solids( chain, drawing );
     }
 }
 

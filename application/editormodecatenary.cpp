@@ -7731,6 +7731,8 @@ void catenary_editor::catenary_press(track_intent const &Intent)
 	using enum intent_detail;
 	auto &tool{m_catenary};
 	tool.status.clear();
+	// the page offered was that of what was clicked before
+	tool.page_hint = -1;
 	auto const &mouse{ImGui::GetIO().MousePos};
 	tool.pressed = {mouse.x, mouse.y};
 	if (is_intent(Intent, power))
