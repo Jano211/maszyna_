@@ -6857,6 +6857,12 @@ msgstr ". Pliki binarne (.btf) bez wersji tekstowej: %zu; ich trójkąty wrócą
 msgid "The terrain couldn't be saved: %s"
 msgstr "Nie udało się zapisać terenu: %s"
 
+msgid "The scenery is saved, the changes of its terrain aren't: %s. Repair the file and load the scenery again. With the file moved away the terrain is saved anew, without the layers, waters, embankments and grass described in it"
+msgstr "Sceneria jest zapisana, zmiany jej terenu nie: %s. Napraw ten plik i wczytaj scenerię ponownie. Po przeniesieniu pliku w inne miejsce teren zapisze się od nowa, bez opisanych w nim warstw, wód, nasypów i trawy"
+
+msgid "The description of the terrain couldn't be read: %s. Changes of the terrain won't be saved: repair the file and load the scenery again"
+msgstr "Nie udało się odczytać opisu terenu: %s. Zmiany terenu nie zostaną zapisane: napraw plik i wczytaj scenerię ponownie"
+
 msgid "Area filled with %s"
 msgstr "Obszar wypełniony materiałem %s"
 
@@ -27299,6 +27305,59 @@ msgstr "Tego zapisu nie można wczytać. Przyczyna jest w pliku errors.txt."
 msgid "This saved game can't be deleted. The file errors.txt tells why."
 msgstr "Tego zapisu nie można usunąć. Przyczyna jest w pliku errors.txt."
 
+# the window of the pause: saving, and leaving for the list
+
+msgid "Save the game"
+msgstr "Zapisz grę"
+
+msgid "Load a game"
+msgstr "Wczytaj grę"
+
+msgid "Saving..."
+msgstr "Zapisywanie..."
+
+msgid "Saved, the clock was at"
+msgstr "Zapisano o"
+
+msgid "Game saved"
+msgstr "Zapisano grę"
+
+msgid "by itself"
+msgstr "automatycznie"
+
+msgid "Game saved: "
+msgstr "Zapisano grę: "
+
+msgid "The game couldn't be saved. The file errors.txt tells why."
+msgstr "Nie udało się zapisać gry. Przyczyna jest w pliku errors.txt."
+
+msgid "In a network game the server saves and loads."
+msgstr "W grze sieciowej zapisuje i wczytuje serwer."
+
+msgid "Load another game?"
+msgstr "Wczytać inną grę?"
+
+msgid "The game you play now will be closed, and the list of the saved games opens."
+msgstr "Obecna gra zostanie zamknięta i otworzy się lista zapisów."
+
+msgid "Last saved:"
+msgstr "Ostatni zapis:"
+
+msgid "min ago"
+msgstr "min temu"
+
+msgid "This game hasn't been saved since it was started."
+msgstr "Ta gra nie była zapisana od uruchomienia."
+
+msgid "Save and go to the list"
+msgstr "Zapisz i przejdź do listy"
+
+msgid "Go without saving"
+msgstr "Przejdź bez zapisu"
+
+msgid "The list couldn't be opened. The file errors.txt tells why."
+msgstr "Nie udało się otworzyć listy. Przyczyna jest w pliku errors.txt."
+
 # the Sound entry of the menu Windows
 
 msgid "Sound"
@@ -27426,6 +27485,69 @@ msgstr "W grze sieciowej może to zmienić tylko prowadzący."
 # eu07-package: begin (tools/package, whose program has this part of the file built in up to its end below)
 
 # eu07-package: the window and its messages
+
+msgid "Clamp the contact wires here"
+msgstr "Uchwyć tu przewody jezdne"
+
+msgid "A clamp in the middle of this span with no pole and no cantilever, under a bridge, in a tunnel or at any model: it holds the contact wires, the messenger wire goes past it as it hangs. Its place is set by numbers afterwards"
+msgstr "Uchwyt w środku tego przęsła bez słupa i bez wysięgnika, pod wiaduktem, w tunelu albo przy dowolnym modelu: trzyma przewody jezdne, a lina nośna mija go tak, jak wisi. Jego miejsce ustawia się potem liczbami"
+
+msgid "Edit the clamp %s"
+msgstr "Edytuj uchwyt %s"
+
+msgid "Selects this clamp: its place and the wires it holds are on the page of the poles"
+msgstr "Zaznacza ten uchwyt: jego miejsce i druty, które trzyma, są na stronie słupów"
+
+msgid "The place of the wires at the ends of this span isn't known"
+msgstr "Nie wiadomo, gdzie są druty na końcach tego przęsła"
+
+msgid "Clamp %s holds the contact wires; its place is on the page of the poles"
+msgstr "Uchwyt %s trzyma przewody jezdne; jego miejsce ustawisz na stronie słupów"
+
+msgid "Clamp of the wires"
+msgstr "Uchwyt drutów"
+
+msgid "Contact wires##clampat"
+msgstr "Przewody jezdne##clampat"
+
+msgid "The place of the contact wires in the clamp, in the coordinates of the scenery (x, height, z)"
+msgstr "Miejsce przewodów jezdnych w uchwycie, we współrzędnych scenerii (x, wysokość, z)"
+
+msgid "Messenger wire##clamprope"
+msgstr "Lina nośna##clamprope"
+
+msgid "The place of the messenger wire in the clamp; used when the clamp holds it"
+msgstr "Miejsce liny nośnej w uchwycie; liczy się, gdy uchwyt ją trzyma"
+
+msgid "Holds the messenger wire"
+msgstr "Trzyma linę nośną"
+
+msgid "Unticked: the messenger wire goes past this one as it hangs between its neighbours, with the droppers of the whole length"
+msgstr "Bez ptaszka lina nośna mija to podwieszenie tak, jak wisi między sąsiednimi, z wieszakami liczonymi z całej długości"
+
+msgid "Holds the contact wires"
+msgstr "Trzyma przewody jezdne"
+
+msgid "Unticked: the contact wires go straight past this one to the next suspension"
+msgstr "Bez ptaszka przewody jezdne idą prosto obok, do następnego podwieszenia"
+
+msgid "of three parts (the card)"
+msgstr "trzyelementowe (karta)"
+
+msgid "of two at the contact wires"
+msgstr "dwuelementowe przy przewodach jezdnych"
+
+msgid "of two at the messenger wire"
+msgstr "dwuelementowe przy linie nośnej"
+
+msgid "of two at both"
+msgstr "dwuelementowe przy obu"
+
+msgid "Safety device (4600)"
+msgstr "Zabezpieczenie (4600)"
+
+msgid "The safety device which stops the wires when a rope breaks, with the pulleys in series: two arms and a bar between them, or two arms alone, met at the bottom"
+msgstr "Zabezpieczenie, które zatrzymuje druty po zerwaniu linki, przy rolkach szeregowych: dwa ramiona z drążkiem między nimi albo same dwa ramiona schodzące się na dole"
 
 msgctxt "eu07-package"
 msgid "The file is open."

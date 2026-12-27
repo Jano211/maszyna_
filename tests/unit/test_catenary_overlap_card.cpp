@@ -1,4 +1,4 @@
-// the cards of the tension overlaps (data/traction_overlaps.txt): how each network hangs on each pole of a card (Jan 2026-12-27)
+// the cards of the tension overlaps (data/traction_overlaps.txt): how each network hangs on each pole of a card (user, 2026-12-27)
 #include "stdafx.h"
 
 #include "doctest.h"
@@ -91,4 +91,15 @@ TEST_CASE("catenary overlap card: a pole with no settings of its networks reads 
 	auto const wrong{read({"overlap bad networks 3", "pole A0 0 - anchor", "pole K1 22 work - A hk high", "endoverlap"})};
 	CHECK(wrong.cards.empty());
 	CHECK_FALSE(wrong.errors.empty());
+}
+
+TEST_CASE("catenary overlap card: one pair of the wires anchored on a pole of its own") {
+	auto lines{fourPoles};
+	lines[3] += " pair_anchor";
+	auto const result{read(lines)};
+	CHECK(result.errors.empty());
+	REQUIRE(result.cards.size() == 1);
+	CHECK(result.cards.front().poles[1].hold[1].pair_anchor);
+	CHECK_FALSE(result.cards.front().poles[1].hold[0].pair_anchor);
+	CHECK(result.cards.front().mirrored().poles[2].hold[0].pair_anchor);
 }
