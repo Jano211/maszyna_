@@ -536,10 +536,22 @@ existing data.
 - **The first image after a snapshot is loaded without a vehicle of the player is lit right**: it was drawn before the light
   of the day was worked out, black and white, for a moment. Notices: players who load snapshots to watch the scenery.
   Needs: nothing.
+- **A saved game goes on with the AI driving the player's train when the AI drove it** ([Shift]+[Q]). Before, the player always
+  took the train over on loading, and it ran on with nobody at the controls; [Q] takes it over as ever. A game saved with the player
+  driving loads with the player driving, and with the player in another cab of the train the AI drives, the AI keeps the train and
+  its timetable. Older saved games tell who drove too, and load the same way. Notices: players who load saved games. Needs: nothing.
 - **A snapshot of the simulation keeps the setting of the motor overload relay**: the switch of the high or the low threshold,
   the threshold in force and the current of the automatic start. Before, a locomotive loaded from a snapshot always had the
   low one, so it could trip in the heavy start it had been saved in, and an AI driver went on by other notches. Snapshots
   taken before load as they did. Notices: players who load snapshots. Needs: nothing.
+- **A saved game keeps the timetable an event gave, the date and the grip of the rails.** A train given a timetable of a folder
+  (`Timetable:folder/name`) while the scenery ran had none after loading, and now has it with the shift of its hours. The sun and
+  the trees are those of the day of the save, also with the clocks changed since, the grip set by an event of the kind `friction`
+  comes back, and an AI driver charging the brakes before it starts goes on with that. The grip is the one of the save also when
+  no event set it: another `friction` in eu07.ini works on the games started anew, not on those saved before the change. A car
+  near a level crossing notices the train at the moment it would have without the loading, not up to a second off it. Games
+  saved before have the sun and the trees of their day too, and otherwise load as they did.
+  Notices: players who load saved games. Needs: nothing.
 - **A snapshot of the simulation keeps which couplers broke.** Before, a vehicle loaded had the damage and yet the driving aid
   (F1) didn't offer the repair which takes it off, and an automatic coupler torn off caught again. Snapshots taken before load
   as they did. Notices: players who load snapshots. Needs: nothing.
@@ -982,6 +994,14 @@ existing data.
   the vehicle made the load coefficient of the distributor divide by 0: the brake never applied. Such a valve now
   weighs nothing and gives the whole of `MaxBP`. Notices: drivers of vehicles with such a `.fiz`, which brake now.
   Needs: nothing; other values give the same coefficient as before.
+- **Tension overlaps from a template as on the cards** (this branch, `siec-przesla-naprezenia`). The template of the Wires page of the
+  catenary tool put the wrong network on the cantilevers of the crossing poles of the four-pole cards, none on the anchor poles, and a
+  single anchor where the card has a split one (0482); on tracks laid the other way round the poles went over to the other side of
+  the line. Now each pole has what its card draws for each network: the family of the cantilever, the system height, the stagger and
+  its side, on a bend from the tables 0027, the messenger anchored a pole before the wires (0060-20, 0062-35). A button takes the
+  overlap just placed to the other side of the track. Going on with a chain keeps the Wires page open. Notices: scenery authors using the templates; overlaps already in a scenery stay as they are. Needs:
+  `data/traction_overlaps.txt` with the settings of the networks behind the poles (older versions of the game don't read them); with
+  the old file the poles stay as it has them.
 - **`world.planet`: a scenery goes to its place on the planet, the sun of the planet is that of the place** (#981).
   Before, every scenery went onto the fictional planet with its zero at latitude 0, longitude 0, so the sky over the
   camera (`sky.cameraplace`) was that of the equator: days of 12 hours all year, a high sun, local time about 1 h 16 min
