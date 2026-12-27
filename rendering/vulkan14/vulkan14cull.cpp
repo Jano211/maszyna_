@@ -286,7 +286,7 @@ void instance_cull::dispatch(command_stream *Commands, glm::mat4 const &View, cu
 	frustum_planes(block.planes);
 	frustum_sides(block.sides);
 	block.distance_params = glm::vec4{setup().distancescale, setup().distanceoffset, setup().distancerange, setup().drawrange};
-	block.size_params = glm::vec4{setup().zoom, (setup().lightpoints ? 1.f : 0.f), setup().castersize, 0.f};
+	block.size_params = glm::vec4{setup().zoom, (setup().lightpoints ? 1.f : 0.f), setup().castersize, setup().catenarycasterradius};
 	// the occlusion test only when the instances are drawn from the result, the cpu doesn't make it
 	auto const tested{setup().drawing && (Occlusion != nullptr) && (Occlusion->pyramid != VK_NULL_HANDLE)};
 	set_phases(tested, tested && Twophase);

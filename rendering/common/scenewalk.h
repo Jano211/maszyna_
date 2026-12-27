@@ -208,7 +208,7 @@ class scene_walk
 	// pass), an instance culled and placed (visibleInstanceDistance() none: culled), the instances ordered by the bands, a band drawn
 	struct instanced_batch;
 	bool collectInstanceLodBounds(TModel3d const *Model, material_handle const *Skins);
-	std::optional<double> visibleInstanceDistance(scene::basic_cell::instance_record const &record, glm::dvec3 const &location, float const castersize) const;
+	std::optional<double> visibleInstanceDistance(scene::basic_cell::instance_record const &record, glm::dvec3 const &location, instanced_batch const &Batch) const;
 	void prepareInstancedBatch(instanced_batch &Batch, TAnimModel *instance);
 	glm::mat4 instancedModelview(instanced_batch const &Batch, scene::basic_cell::instance_record const &record, glm::dvec3 const &location, std::uint32_t const lightbits) const;
 	void addInstanceSurvivor(instanced_batch &Batch, queued_instance const &queued);
@@ -231,9 +231,9 @@ class scene_walk
 	// whether the current pass draws an instance whose model has light points (Lightpoints) however small it is in the view,
 	// so that its lamps are seen from afar (Global.gfx_lights_freespot_far)
 	bool Keeps_Light_Points(bool const Lightpoints) const;
-	// the radius a model of a pass of the sun shadows casts no shadow under (gfx.shadow.smallcasters, texels of the map of the
-	// cascade, which the orthographic projection of the pass gives the size of); 0 in the other passes
-	float Shadow_Caster_Radius() const;
+	// the radius a model of a pass of the sun shadows casts no shadow under (Texels of the map of the cascade, which the orthographic
+	// projection of the pass gives the size of: gfx.shadow.smallcasters, gfx.catenary.smallcasters); 0 in the other passes
+	float Shadow_Caster_Radius(float const Texels) const;
 	// the sphere around the locations of the visible instances of a bucket, with a margin for the precision of the records
 	static scene::bounding_area Bucket_Area(scene::basic_cell::instance_bucket const &Bucket);
 	bool Render(TDynamicObject *Dynamic);

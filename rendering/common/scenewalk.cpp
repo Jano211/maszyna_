@@ -193,6 +193,13 @@ float modelLodRange(TModel3d const *Model, std::vector<TSubModel const *> &Pendi
 	return lodrangesquared;
 }
 
+// the squared distance past which an instance isn't drawn: of its node, and for a part of the catenary where it is about a pixel wide too
+double instanceRange(TAnimModel const &Instance)
+{
+	if( ( false == Instance.m_catenary ) || ( Global.gfx_catenary_part_range <= 0.f ) || ( Instance.radius() <= 0.f ) ) { return Instance.m_rangesquaredmax; }
+	return std::min( Instance.m_rangesquaredmax, sq( static_cast<double>( Instance.radius() ) * static_cast<double>( Global.gfx_catenary_part_range ) ) );
+}
+
 // the record of an instance, with its location relative to Origin. Lightpoints: its model has light points seen from afar
 scene::basic_cell::instance_record instanceRecord(TAnimModel &Instance, glm::dvec3 const &Origin, bool const Lightpoints)
 {
@@ -203,7 +210,7 @@ scene::basic_cell::instance_record instanceRecord(TAnimModel &Instance, glm::dve
 	record.position = packed_vec3{ Instance.location() - Origin };
 	record.radius = Instance.radius();
 	record.rangesquaredmin = tofloat( Instance.m_rangesquaredmin );
-	record.rangesquaredmax = tofloat( Instance.m_rangesquaredmax );
+	record.rangesquaredmax = tofloat( instanceRange( Instance ) );
 	record.flags =
 		( Instance.visible() ? scene::basic_cell::instance_visible : 0u )
 		| ( Instance.m_instanceable ? scene::basic_cell::instance_instanceable : 0u )
@@ -235,9 +242,12 @@ void boundRecords(scene::basic_cell::instance_bucket_cache &Cache, glm::dvec3 co
 	glm::dvec3 high { std::numeric_limits<double>::lowest() };
 	auto radiusmax { 0.f };
 	auto keepsmall { false };
+	auto catenary { true };
 	for( auto const &record : Cache.records ) {
 		if( ( record.flags & scene::basic_cell::instance_visible ) == 0 ) { continue; }
-		keepsmall = keepsmall || ( ( record.flags & scene::basic_cell::instance_keep_small ) != 0 );
+		auto const catenarypart { ( record.flags & scene::basic_cell::instance_keep_small ) != 0 };
+		keepsmall = keepsmall || catenarypart;
+		catenary = catenary && catenarypart;
 		glm::dvec3 const recordPlace { record.position };
 		low = glm::min( low, recordPlace );
 		high = glm::max( high, recordPlace );
@@ -247,6 +257,7 @@ void boundRecords(scene::basic_cell::instance_bucket_cache &Cache, glm::dvec3 co
 	Cache.recordradius = -1.f;
 	Cache.recordradiusmax = radiusmax;
 	Cache.recordkeepsmall = keepsmall;
+	Cache.recordcatenary = catenary;
 	if( low.x <= high.x ) {
 		auto const center { 0.5 * ( low + high ) };
 		auto locationradius { 0.0 };
@@ -1070,7 +1081,7 @@ std::optional<double> scene_walk::instanceSquareDistance(TAnimModel const &Insta
 
 bool scene_walk::instanceInRange(TAnimModel *Instance, double const distancesquared) const
 {
-	if ((distancesquared < Instance->m_rangesquaredmin) || (distancesquared >= Instance->m_rangesquaredmax))
+	if ((distancesquared < Instance->m_rangesquaredmin) || (distancesquared >= instanceRange(*Instance)))
 	{
 		return false;
 	}
@@ -1084,7 +1095,7 @@ bool scene_walk::instanceInRange(TAnimModel *Instance, double const distancesqua
         return false;
     }
     // too small for a texel or two of the map of a cascade of the sun shadows
-    if( ( false == Instance->m_catenary ) && ( Instance->radius() < Shadow_Caster_Radius() ) ) {
+    if( Instance->radius() < Shadow_Caster_Radius( Instance->m_catenary ? Global.gfx_catenary_smallcasters : Global.gfx_shadow_smallcasters ) ) {
         return false;
     }
     return true;
@@ -1336,14 +1347,14 @@ std::span<TAnimModel *const> scene_walk::Single_Instances( scene::basic_cell con
 	return single.instances;
 }
 
-float scene_walk::Shadow_Caster_Radius() const
+float scene_walk::Shadow_Caster_Radius( float const Texels ) const
 {
-	if( ( m_renderpass.draw_mode != rendermode::shadows ) || ( Global.gfx_shadow_smallcasters <= 0.f ) ) { return 0.f; }
+	if( ( m_renderpass.draw_mode != rendermode::shadows ) || ( Texels <= 0.f ) ) { return 0.f; }
 	// the cascades of the sun have an orthographic projection; the maps of the lamps and the headlights a perspective one
 	auto const &projection { m_renderpass.pass_camera.projection() };
 	if( ( projection[ 2 ][ 3 ] != 0.f ) || ( projection[ 0 ][ 0 ] <= 0.f ) ) { return 0.f; }
 	// the map spans 2 / projection[ 0 ][ 0 ] metres across in shadowtune texels
-	return Global.gfx_shadow_smallcasters * 2.f / ( projection[ 0 ][ 0 ] * static_cast<float>( Global.shadowtune.map_size ) );
+	return Texels * 2.f / ( projection[ 0 ][ 0 ] * static_cast<float>( Global.shadowtune.map_size ) );
 }
 
 bool scene_walk::Keeps_Light_Points( bool const Lightpoints ) const
@@ -1389,7 +1400,8 @@ bool scene_walk::Bucket_Culled( scene::basic_cell::instance_bucket const &Bucket
 	// the largest instance at the nearest location takes the largest part of the view
 	if( auto const radiusmax { static_cast<double>( cache.recordradiusmax ) }; ( false == cache.recordkeepsmall ) && ( radiusmax * radiusmax * zoom * slack < 0.003 * 0.003 * distancesquared ) && ( false == Keeps_Light_Points( cache.recordlightpoints ) ) ) { return true; }
 	// all of them too small to cast a sun shadow (Shadow_Caster_Radius())
-	if( ( false == cache.recordkeepsmall ) && ( cache.recordradiusmax * static_cast<float>( slack ) < Shadow_Caster_Radius() ) ) { return true; }
+	if( ( cache.recordcatenary || ( false == cache.recordkeepsmall ) )
+	 && ( cache.recordradiusmax * static_cast<float>( slack ) < Shadow_Caster_Radius( cache.recordcatenary ? Global.gfx_catenary_smallcasters : Global.gfx_shadow_smallcasters ) ) ) { return true; }
 
 	return false;
 }
@@ -1419,6 +1431,7 @@ struct scene_walk::instanced_batch
 	bool fadesin; // and its instances in a fade are drawn again by the levels they fade to
 	std::size_t bandcount;
 	float castersize; // the instances too small to cast a sun shadow (Shadow_Caster_Radius())
+	float catenarycasterradius; // and the parts of the catenary
 	TAnimModel *instance { nullptr }; // the first instance drawn; its RaPrepare() and material serve the whole bucket
 	material_data const *material { nullptr };
 	float farthest_distancesquared { 0.f };
@@ -1450,7 +1463,7 @@ bool scene_walk::collectInstanceLodBounds( TModel3d const *Model, material_handl
 
 // the squared distance an instance is drawn at in the pass, by its record, or none when it's culled: out of sight, out of its range, or
 // too small
-std::optional<double> scene_walk::visibleInstanceDistance( scene::basic_cell::instance_record const &record, glm::dvec3 const &location, float const castersize ) const
+std::optional<double> scene_walk::visibleInstanceDistance( scene::basic_cell::instance_record const &record, glm::dvec3 const &location, instanced_batch const &Batch ) const
 {
 	if( false == m_renderpass.pass_camera.visible( scene::bounding_area{ location, record.radius } ) ) { return std::nullopt; }
 
@@ -1475,7 +1488,7 @@ std::optional<double> scene_walk::visibleInstanceDistance( scene::basic_cell::in
 
 	if( auto const radiussquared { record.radius * record.radius }; ( ( record.flags & scene::basic_cell::instance_keep_small ) == 0 ) && ( radiussquared * Global.ZoomFactor / distancesquared < 0.003 * 0.003 )
 	 && ( false == Keeps_Light_Points( ( record.flags & scene::basic_cell::instance_lightpoints ) != 0 ) ) ) { return std::nullopt; }
-	if( ( ( record.flags & scene::basic_cell::instance_keep_small ) == 0 ) && ( record.radius < castersize ) ) { return std::nullopt; }
+	if( record.radius < ( ( record.flags & scene::basic_cell::instance_keep_small ) != 0 ? Batch.catenarycasterradius : Batch.castersize ) ) { return std::nullopt; }
 	return distancesquared;
 }
 
@@ -1533,7 +1546,7 @@ void scene_walk::addInstanceSurvivor( instanced_batch &Batch, queued_instance co
 	if( ( record.flags & scene::basic_cell::instance_instanceable ) == 0 ) { return; }
 	if( ( record.flags & scene::basic_cell::instance_visible ) == 0 ) { return; }
 	glm::dvec3 const location { queued.bucket->cache->recordorigin + glm::dvec3{ record.position } };
-	auto const drawndistance { visibleInstanceDistance( record, location, Batch.castersize ) };
+	auto const drawndistance { visibleInstanceDistance( record, location, Batch ) };
 	if( false == drawndistance.has_value() ) { return; }
 
 	auto *instance { queued.bucket->instances[ queued.index ] };
@@ -1693,7 +1706,8 @@ void scene_walk::Render_Instanced( TModel3d *Model, std::vector<queued_instance>
 		.fades = fades,
 		.fadesin = fadesin,
 		.bandcount = bandcount,
-		.castersize = Shadow_Caster_Radius() };
+		.castersize = Shadow_Caster_Radius( Global.gfx_shadow_smallcasters ),
+		.catenarycasterradius = Shadow_Caster_Radius( Global.gfx_catenary_smallcasters ) };
 
 	for( auto const &queued : Instances ) {
 		addInstanceSurvivor( batch, queued );

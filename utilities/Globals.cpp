@@ -2900,6 +2900,18 @@ global_settings::ConfigParse_gfx( cParser &Parser, std::string_view const Token 
         Parser.getTokens(1);
         Parser >> gfx_catenary_far_supports;
     }
+    else if (Token == "gfx.catenary.part_range")
+    {
+        Parser.getTokens(1);
+        Parser >> gfx_catenary_part_range;
+        gfx_catenary_part_range = std::max(gfx_catenary_part_range, 0.f);
+    }
+    else if (Token == "gfx.catenary.smallcasters")
+    {
+        Parser.getTokens(1);
+        Parser >> gfx_catenary_smallcasters;
+        gfx_catenary_smallcasters = std::clamp(gfx_catenary_smallcasters, 0.f, 16.f);
+    }
     else if (Token == "gfx.catenary.profiled_wire")
     {
         // przewód jezdny z bliska jako profil Djp (rowki, starty spód) zamiast sześciokąta; domyślnie wyłączone
@@ -4010,6 +4022,8 @@ global_settings::export_as_text( std::ostream &Output ) const {
     export_as_text( Output, "gfx.catenary.snow", gfx_catenary_snow );
     export_as_text( Output, "gfx.railjoints", gfx_rail_joints );
     export_as_text( Output, "gfx.catenary.far_supports", gfx_catenary_far_supports );
+    export_as_text( Output, "gfx.catenary.part_range", gfx_catenary_part_range );
+    export_as_text( Output, "gfx.catenary.smallcasters", gfx_catenary_smallcasters );
     export_as_text( Output, "gfx.catenary.profiled_wire", CatenarySettings.profiled_wire );
     export_as_text( Output, "gfx.catenary.pole_numbers", CatenarySettings.pole_numbers );
     export_as_text( Output, "gfx.precipitation.particles", gfx_precipitation_particles );
