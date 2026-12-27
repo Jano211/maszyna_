@@ -82,7 +82,8 @@ layout(location = 1) uniform vec4 planes[6];
 // x: scale of the squared distance, y: added to it past the range test, z: range of the scaled distance before the
 // addition (reflections), w: squared draw range
 layout(location = 7) uniform vec4 distance_params;
-// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view
+// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view, z: least radius of a caster of a
+// sun shadow, w: of a part of the catenary
 layout(location = 8) uniform vec4 size_params;
 // x: jobs, y: records in all jobs, z: entries, w: stage
 layout(location = 9) uniform uvec4 counts;
@@ -220,8 +221,8 @@ bool passes(instance_cull_job job, instance_record record, out vec3 location, ou
 		bool lightpoints = ((record.flags & INSTANCE_LIGHTPOINTS) != 0u) && (size_params.y != 0.0);
 		if (((record.flags & INSTANCE_KEEP_SMALL) == 0u) && (record.radius * record.radius * size_params.x / distancesquared < MIN_SCREEN_SIZE * MIN_SCREEN_SIZE) && (!lightpoints))
 			return false;
-		// a pass of the sun shadows: too small for a texel or two of its map (z: the least radius, 0 in the other passes)
-		if (((record.flags & INSTANCE_KEEP_SMALL) == 0u) && (record.radius < size_params.z))
+		// a pass of the sun shadows: too small for a texel or two of its map (z: the least radius, w: of the catenary, 0 in the other passes)
+		if (record.radius < (((record.flags & INSTANCE_KEEP_SMALL) == 0u) ? size_params.z : size_params.w))
 			return false;
 	}
 

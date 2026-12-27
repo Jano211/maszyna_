@@ -1211,6 +1211,11 @@ existing data.
 - **The group earthing goes through the tension overlaps found from the points of the wire** (#1050), at both ends of a chain,
   rather than from the spans at its very ends: the poles of two chains overlapping get into one section more often, and its wire
   can be drawn where it was missing. Notices: everyone, in sceneries with group earthing. Needs: nothing.
+- **`gfx.catenary.part_range`** (new, 2000 by default) **and `gfx.catenary.smallcasters`** (new, 1 by default): the small parts of the
+  new catenary are left out where they are about a pixel wide. A part isn't drawn past `part_range` times its radius (a clamp of 10 cm past 200 m, an
+  insulator of 37 cm still to the end of its own range), rather than at 400 m or more whatever its size; and one smaller (radius) than
+  `smallcasters` texels of a cascade casts no sun shadow in it. In both renderers. 0 in either: as before. Notices: everyone, in sceneries with the new
+  catenary: nothing but the time of the frame, small fittings missing far away when looked for. Needs: nothing.
 - **`gfx.catenary.far_supports`** (#1050, new, `no` by default): with `yes` the poles, gantries and beams of the new catenary
   whose models have phases of detail (`_LOD<n>`) change them twice as far, and the last one is seen to 2000 m rather than 500 m.
   Read as the scenery loads. Models without phases keep their range.
