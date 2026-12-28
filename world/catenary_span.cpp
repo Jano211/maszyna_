@@ -73,6 +73,7 @@ struct catenary_span {
     std::array<bool, 2> gapped { false, false };                          // gap for a section insulator: [0] contact wires, [1] messenger wire
     std::array<std::array<double, 2>, 2> gap {};          // from - to, in the plan from pPoint1
     std::array<bool, 2> anchored { false, false };                        // the end of the span at an anchoring (the word "anchored")
+    bool undropped { false };                                             // its droppers aren't drawn (catenary_span_undropped())
     std::array<bool, 2> no_y { false, false };                            // mast without Y at the end of the span (the word "noy")
 };
 
@@ -323,6 +324,10 @@ build( TTraction const &Traction, catenary::span_geometry &Geometry, bool const 
     }
     catenary::build_geometry( *definition( Traction ), solution, spanpoints, Traction.WireOffset, Geometry, plans[ 0 ], plans[ 1 ] );
     if( Gaps ) { cut_gaps( Traction, Geometry ); }
+    if( Traction.m_catenaryspan->undropped ) {
+        std::erase_if( Geometry.elements, []( catenary::span_element const &Element ) { return Element.kind == catenary::element_kind::hanger; } );
+        std::erase_if( Geometry.fittings, []( catenary::span_fitting const &Fitting ) { return Fitting.kind == catenary::fitting_kind::rope_clamp || Fitting.kind == catenary::fitting_kind::wire_clamp; } );
+    }
     return true;
 }
 
@@ -1493,6 +1498,13 @@ catenary_span_gaps( TTraction const &Traction, double const *Contact, double con
         span.gapped[ which ] = ( given[ which ] != nullptr && given[ which ][ 1 ] > given[ which ][ 0 ] );
         if( span.gapped[ which ] ) { span.gap[ which ][ 0 ] = given[ which ][ 0 ]; span.gap[ which ][ 1 ] = given[ which ][ 1 ]; }
     }
+}
+
+void
+catenary_span_undropped( TTraction &Traction ) {
+    if( false == static_cast<bool>( Traction.m_catenaryspan ) ) { return; }
+    Traction.m_catenaryspan->undropped = true;
+    if( Traction.m_geometry != null_handle ) { catenary_span_refresh( Traction ); }
 }
 
 // masts without Y at the ends of the span (the word "noy"); the lines and the solids will be made anew with the geometry
