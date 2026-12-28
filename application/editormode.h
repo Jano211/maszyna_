@@ -107,6 +107,7 @@ class TDynamicObject;
 struct catenary_editor; // application/editormodecatenary.h
 struct power_editor; // application/editormodepower.h
 class screen_projection; // application/editorprojection.h
+class catenary_track_follower; // application/editormodecatenaryfollow.h
 struct editor_track_preset; // editor/editorTrackPresets.hpp
 
 class editor_mode : public application_mode, private editor_track::observer, private editor_services
@@ -4426,6 +4427,18 @@ class editor_mode : public application_mode, private editor_track::observer, pri
 	// here only the fixed hooks the rest of the editor calls, so changes of the tool rebuild only its own file
 	friend struct catenary_editor;
 	std::shared_ptr<catenary_editor> m_catenary_editor;
+	// the poles, gantries and anchorings go up and down with the tracks edited (application/editormodecatenaryfollow.h)
+	std::shared_ptr<catenary_track_follower> m_catenary_follow;
+	struct catenary_uneven
+	{
+		std::string name;
+		double by; // m
+		glm::dvec3 at;
+	};
+	std::vector<catenary_uneven> m_catenary_uneven; // supports whose tracks went apart in height with the last change
+	void catenary_follow_tracks(); // each frame: once the change of the tracks is over
+	void catenary_follow_now();
+	void render_catenary_follow();
 	catenary_editor &catenary_tool();
 	void catenary_scan();
 	bool catenary_intent(track_intent &Intent); // in the catenary tab: what a click would do; false: nothing

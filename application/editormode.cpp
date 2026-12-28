@@ -20,6 +20,7 @@ http://mozilla.org/MPL/2.0/.
 #include <optional>
 #include <ranges>
 #include <span>
+#include "application/editormodecatenaryfollow.h"
 #include "application/editormode.h"
 #include "vehicle/DynObj.h"
 #include "vehicle/Train.h"
@@ -648,6 +649,7 @@ editor_mode::editor_mode() {
 	switch_store::reset();
 	fill_store::reset();
 	kilometrage::reset();
+	m_catenary_follow = std::make_shared<catenary_track_follower>();
 	m_userinterface = std::make_shared<editor_ui>();
 	// the area fill settings live in the node bank window, in the tab of the fill mode
 	m_minimap.underlay(&m_map_underlay_link);
@@ -1896,6 +1898,7 @@ bool editor_mode::update()
     update_wms_layers();
     steps.step("wms");
     nmt_update();
+    catenary_follow_tracks();
     keep_nmt_settings();
     steps.step("nmt");
     // what's drawn over the 3d view stays in it, the docks around it are see-through a little
@@ -4254,6 +4257,7 @@ bool editor_mode::save()
 
     // what can refuse the save is checked before anything is written, and the catenary files go first, all of them or none:
     // a save refused there leaves the files on the disk as they were
+    catenary_follow_now();
     if (false == catenary_names_valid())
         return false;
     save_pass pass;
@@ -9203,6 +9207,8 @@ void editor_mode::exit()
     if (Global.EditorOrtho)
         toggle_ortho();
 
+    catenary_follow_now();
+    m_catenary_follow->forget();
     g_redo.clear();
     m_history.clear();
     m_orphans.clear();

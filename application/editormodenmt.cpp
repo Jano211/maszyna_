@@ -1966,6 +1966,7 @@ void editor_mode::render_track_terrain(std::vector<TTrack *> const &Tracks)
 	item_tooltip("The formations of the selected tracks taken out of the terrain: the ground goes back to how it was before them");
 	ImGui::EndDisabled();
 	toggle_chips("nmtfollow", {{STR_C("The terrain follows the tracks edited"), &state.follow, "A track with its formation moved or changed takes it along; off: the terrain stays as it is until it's drawn to the tracks again"}});
+	render_catenary_follow();
 	ImGui::Separator();
 	ImGui::TextDisabled("%s", STR_C("All the tracks of the scenery"));
 	render_nmt_all_tracks(false);

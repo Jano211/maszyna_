@@ -1308,6 +1308,11 @@ existing data.
   of the monitor (and back to the window it was), and close, which asks about the changes that aren't saved first and
   closes at once without them. Shift+F11 (drive the nearest vehicle) is unchanged, so is F10 outside the editor. Notices:
   everyone who uses the editor (the keys moved). Needs: nothing.
+- **The catenary goes up and down with the tracks edited.** Poles, gantries, pull-offs and anchorings follow the height of
+  the rails under them once the change of the tracks is over, and Ctrl+Z on the tracks brings them back. What stands over
+  many tracks goes as a whole, by the track which rose the most; where the tracks went apart, the Catenary tab lists it.
+  Moving a track sideways doesn't move the poles. Can be turned off by "The catenary follows the tracks edited" in the
+  Catenary tab and with the terrain of the tracks. Notices: authors of the new catenary. Needs: nothing.
 - **The keys which fly the camera of the editor can be changed in `eu07_input-editor.ini`** (eu07/maszyna#622). The file goes in
   the folder of the player's settings, or in that of the game, and has the form of `eu07_input-keyboard.ini`: a command and
   its key in each line, for `moveforward`, `moveback`, `moveleft`, `moveright`, `moveup` and `movedown`. What it leaves out
