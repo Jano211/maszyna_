@@ -486,6 +486,7 @@ public:
         float recordradiusmax { 0.f };
         bool recordlightpoints { false }; // the model of the bucket has light points seen from afar
         bool recordkeepsmall { false }; // a visible record has instance_keep_small: the bucket isn't left out for its size
+        bool recordcatenary { false }; // all the visible ones have it: the bucket is left out of the shadows by gfx.catenary.smallcasters
         unsigned int recordsversion { 0 };
         // the frame the light states of the instances of a model with lights were last put in the records (gfx.instancedlights).
         // written last, with the model held (gfx::walk_sync::model_hold), read without it by the walkers to tell whether to take it

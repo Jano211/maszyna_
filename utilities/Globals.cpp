@@ -884,6 +884,8 @@ constexpr auto limitedNumbers{std::to_array<limited_setting<float>>({
     {"gfx.grass.crops", &global_settings::gfx_grass_crops, 0.f, 4.f},
     {"catenary.arcing.scale", &global_settings::CatenaryArcingScale, 0.f, 10.f},
     {"gfx.particles.soft", &global_settings::gfx_particles_soft, 0.f, 4.f},
+    {"gfx.catenary.part_range", &global_settings::gfx_catenary_part_range, 0.f, 1000000.f},
+    {"gfx.catenary.smallcasters", &global_settings::gfx_catenary_smallcasters, 0.f, 16.f},
     {"gfx.shadow.smallcasters", &global_settings::gfx_shadow_smallcasters, 0.f, 16.f},
     {"gfx.shadow.sdsm.split", &global_settings::gfx_shadow_sdsm_split, 0.f, 1.f},
     {"gfx.shadow.blend", &global_settings::gfx_shadow_blend, 0.f, 0.5f},
@@ -3347,6 +3349,8 @@ global_settings::export_picture_as_text( std::ostream &Output ) const {
     export_as_text( Output, "gfx.catenary.snow", gfx_catenary_snow );
     export_as_text( Output, "gfx.railjoints", gfx_rail_joints );
     export_as_text( Output, "gfx.catenary.far_supports", gfx_catenary_far_supports );
+    export_as_text( Output, "gfx.catenary.part_range", gfx_catenary_part_range );
+    export_as_text( Output, "gfx.catenary.smallcasters", gfx_catenary_smallcasters );
     export_as_text( Output, "gfx.catenary.profiled_wire", CatenarySettings.profiled_wire );
     export_as_text( Output, "gfx.catenary.pole_numbers", CatenarySettings.pole_numbers );
     export_as_text( Output, "gfx.precipitation.particles", gfx_precipitation_particles );

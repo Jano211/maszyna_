@@ -11,7 +11,8 @@ layout(std140, set = COMPUTE_SET, binding = 7) uniform kernel_block
 	// x: scale of the squared distance, y: added to it past the range test, z: range of the scaled distance before the
 	// addition (reflections), w: squared draw range
 	vec4 distance_params;
-	// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view
+	// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view, z: least radius of a caster of a
+	// sun shadow, w: of a part of the catenary
 	vec4 size_params;
 	// occlusion test: projection of the pass, x: on, y: levels of the pyramid, zw: size of its first level
 	mat4 hiz_projection;

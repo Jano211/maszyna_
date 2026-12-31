@@ -141,7 +141,8 @@ void scene_walk::Begin_Pass_Cull(gfx::instance_cull *Cull, bool const Mainview)
 		setup.drawrange = static_cast<float>(sq(m_renderpass.draw_range + 250) * instanceLimits().DrawLimitScale());
 		setup.zoom = Global.ZoomFactor;
 		setup.lightpoints = Keeps_Light_Points(true);
-		setup.castersize = Shadow_Caster_Radius();
+		setup.castersize = Shadow_Caster_Radius(Global.gfx_shadow_smallcasters);
+		setup.catenarycasterradius = Shadow_Caster_Radius(Global.gfx_catenary_smallcasters);
 		setup.drawing = (Global.gfx_gpucull == 1);
 		setup.lodfade = Global.treegenx_lodfade && (m_renderpass.draw_mode == rendermode::color);
 		m_passcull->begin_pass(setup);

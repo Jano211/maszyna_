@@ -218,6 +218,28 @@ TEST_CASE("walk rules: an instance isn't drawn closer than its range begins, nor
 	CHECK(drawn(limits_of(pass_kind::shadow, 1000.f), {.radius = 0.25f}, 10.0));
 }
 
+TEST_CASE("walk rules: the parts of the catenary have a least caster of their own") {
+	auto limits{limits_of(pass_kind::shadow, 1000.f)};
+	limits.catenarycasterradius = 0.1f;
+	CHECK(limits.CatenaryLargeEnough(0.1f));
+	CHECK_FALSE(limits.CatenaryLargeEnough(0.09f));
+	auto const culled{[&limits](std::vector<cell::instance_record> const &Records) {
+		cell::instance_bucket_cache cache;
+		cache.records = Records;
+		cache.rangesquared = 1.0e12f;
+		gfx::BoundRecords(cache, limits.viewer + glm::dvec3{10.0, 0.0, 0.0});
+		return limits.BucketCulled(cache);
+	}};
+	auto const part{[](float const Radius) { return record({0.f, 0.f, 0.f}, Radius, cell::instance_visible | cell::instance_keep_small); }};
+	CHECK(culled({part(0.05f), part(0.09f)}));
+	CHECK_FALSE(culled({part(0.05f), part(0.15f)}));
+	// among other models the bucket stays, each of its instances is tested alone
+	CHECK_FALSE(culled({part(0.05f), record({0.f, 0.f, 0.f}, 0.2f)}));
+	// 0 turns it off
+	limits.catenarycasterradius = 0.f;
+	CHECK_FALSE(culled({part(0.01f)}));
+}
+
 TEST_CASE("walk rules: a bucket left out holds no instance which would be drawn") {
 	std::mt19937 random{20261227}; // NOSONAR(cpp:S2245) seeded on purpose, the same draws in every run; nothing secret
 	auto const number{[&random](double const From, double const To) { return From + (To - From) * static_cast<double>(random() % 100001) / 100000.0; }};

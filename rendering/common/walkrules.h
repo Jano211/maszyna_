@@ -125,9 +125,12 @@ inline void BoundRecords(scene::basic_cell::instance_bucket_cache &Cache, glm::d
 	glm::dvec3 high { std::numeric_limits<double>::lowest() };
 	auto radiusmax { 0.f };
 	auto keepsmall { false };
+	auto catenary { true };
 	for( auto const &record : Cache.records ) {
 		if( ( record.flags & scene::basic_cell::instance_visible ) == 0 ) { continue; }
-		keepsmall = keepsmall || ( ( record.flags & scene::basic_cell::instance_keep_small ) != 0 );
+		auto const catenarypart { ( record.flags & scene::basic_cell::instance_keep_small ) != 0 };
+		keepsmall = keepsmall || catenarypart;
+		catenary = catenary && catenarypart;
 		glm::dvec3 const recordPlace { record.position };
 		low = glm::min( low, recordPlace );
 		high = glm::max( high, recordPlace );
@@ -137,6 +140,7 @@ inline void BoundRecords(scene::basic_cell::instance_bucket_cache &Cache, glm::d
 	Cache.recordradius = -1.f;
 	Cache.recordradiusmax = radiusmax;
 	Cache.recordkeepsmall = keepsmall;
+	Cache.recordcatenary = catenary;
 	if( low.x <= high.x ) {
 		auto const center { 0.5 * ( low + high ) };
 		auto locationradius { 0.0 };
@@ -168,6 +172,7 @@ struct InstanceLimits
 	glm::dvec3 viewer { 0.0 }; // the distances are measured from it: the camera of the pass, the real one for the shadows
 	float drawrange { 0.f }; // of the pass, metres
 	float castersize { 0.f }; // the smaller ones cast no shadow of the sun (scene_walk::Shadow_Caster_Radius())
+	float catenarycasterradius { 0.f }; // the same for the parts of the catenary (instance_keep_small)
 
 	// the draw range is in metres: its square times this is the limit to compare the distances with
 	double DrawLimitScale() const
@@ -200,6 +205,8 @@ struct InstanceLimits
 		if( auto const radiussquared { Radius * Radius }; ( radiussquared * Global.ZoomFactor / Distancesquared < 0.003 * 0.003 ) && ( false == ( Lightpoints && lightpoints ) ) ) { return false; }
 		return false == ( Radius < castersize );
 	}
+	// the same for a part of the catenary, kept however small it is in the view: only the shadows leave the small ones out
+	bool CatenaryLargeEnough( float const Radius ) const { return false == ( Radius < catenarycasterradius ); }
 	// whether none of the visible instances of a bucket can pass the tests above, by the bounds of their records (BoundRecords()): the
 	// tests are made with the nearest location and the largest instance of the bucket, with a margin for the single precision of the
 	// records and of the gpu, so they leave out only buckets which would be left out whole
@@ -214,6 +221,7 @@ struct InstanceLimits
 		auto const distancesquared { scaledsquared + ( reflections ? sq( static_cast<double>( reflectionFidelityOffset ) ) : 0.0 ) };
 		if( distancesquared >= slack * Cache.rangesquared ) { return true; }
 		if( distancesquared > slack * sq( static_cast<double>( drawrange ) + 250.0 ) * DrawLimitScale() ) { return true; }
+		if( Cache.recordcatenary ) { return Cache.recordradiusmax * static_cast<float>( slack ) < catenarycasterradius; }
 		if( Cache.recordkeepsmall ) { return false; }
 		// the largest instance at the nearest location takes the largest part of the view
 		if( auto const radiusmax { static_cast<double>( Cache.recordradiusmax ) }; ( radiusmax * radiusmax * zoom * slack < 0.003 * 0.003 * distancesquared ) && ( false == ( Cache.recordlightpoints && lightpoints ) ) ) { return true; }

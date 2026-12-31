@@ -272,6 +272,11 @@ struct GlobalGraphics : GlobalSimulation {
     // gfx.catenary.far_supports: the poles, gantries and beams of the catenary whose models have phases of detail change them twice as
     // far, and the last one is seen to 2000 m rather than 500 m. off by default: the existing sceneries look and run as they did
     bool gfx_catenary_far_supports = false;
+    // gfx.catenary.part_range: a part of the catenary isn't drawn past this many times its radius, a clamp of 10 cm past 200 m; 0: only
+    // the ranges of its phases of detail (400 m and more) limit it, as before
+    float gfx_catenary_part_range = 2000.f;
+    // gfx.catenary.smallcasters: gfx.shadow.smallcasters of the parts of the catenary, which that one leaves alone; 0: all cast shadows
+    float gfx_catenary_smallcasters = 1.f;
     // gfx.precipitation.flakes: the falling snow of the gpu drawn as flakes (short, a crystal up close) rather than as the streaks
     // the rain is drawn with. off by default: the snowfall of the existing sceneries looks as it did
     bool gfx_precipitation_flakes = false;
