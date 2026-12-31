@@ -13,12 +13,14 @@ http://mozilla.org/MPL/2.0/.
 
 #include "utilities/Globals.h"
 #include "application/application.h"
+#include "application/hostonly.h"
 #include "utilities/translation.h"
 #include "simulation/simulation.h"
 #include "simulation/simulationtime.h"
 #include "simulation/simulationenvironment.h"
 #include "utilities/Timer.h"
 #include "world/Event.h"
+#include "world/Traction.h"
 #include "world/TractionPower.h"
 #include "world/catenary_power_scene.h"
 #include "world/catenary_span.h"
@@ -119,6 +121,17 @@ TController const *autopilot_driver() {
     return vehicle != nullptr ? vehicle->Mechanik : nullptr;
 }
 
+// the text with single percent signs: the formats of the grade and the ED brake have theirs escaped twice, as do their translations
+// in the game data, and the panel writes its lines as they are
+std::string single_percents( std::string Text ) {
+    auto at { Text.find( "%%" ) };
+    while( at != std::string::npos ) {
+        Text.erase( at, 1 );
+        at = Text.find( "%%", at + 1 );
+    }
+    return Text;
+}
+
 // the assignment of the driver, folded under its header
 void render_assignment( TController const &Owner ) {
     auto const assignmentheader { STR("Assignment") };
@@ -138,7 +151,7 @@ void render_hints( std::list<std::tuple<driver_hint, TController::hintpredicate,
                 colors::uitextgreen :
                 Global.UITextColor ) };
         ImGui::PushStyleColor( ImGuiCol_Text, { hintcolor.r, hintcolor.g, hintcolor.b, hintcolor.a } );
-        ImGui::TextWrapped( Translations.lookup_c(driver_hints_texts[(size_t)std::get<driver_hint>( hint )], true), std::get<float>( hint ) );
+        ImGui::TextWrapped( Translations().lookup_c(driver_hints_texts[(size_t)std::get<driver_hint>( hint )], true), std::get<float>( hint ) );
         ImGui::PopStyleColor();
     }
 }
@@ -212,7 +225,7 @@ drivingaid_panel::update() {
                 m_buffer.data(), m_buffer.size(),
                 STR_C(" ED brake: %d%%%%"),
                 *readout.ed_percent );
-            expandedtext.insert( 0, m_buffer.data() );
+            expandedtext.insert( 0, single_percents( m_buffer.data() ) );
         }
         if( readout.show_local_brake ) {
             std::snprintf(
@@ -261,7 +274,7 @@ drivingaid_panel::speed_details( TDynamicObject const &Vehicle, TController cons
             m_buffer.data(), m_buffer.size(),
 		    STR_C(" Grade: %.1f%%%%"),
             grade );
-        gradetext = m_buffer.data();
+        gradetext = single_percents( m_buffer.data() );
     }
     // next speed limit
     auto const speedlimit { static_cast<int>( Owner.VelDesired ) };
@@ -321,20 +334,20 @@ ImVec2
 drivingaid_panel::repair_size() const {
     auto const &style { ImGui::GetStyle() };
     auto const row { ImGui::GetFrameHeight() }; // of the title too
-    ImVec2 size {
+    ImVec2 needed {
         2.f * ( style.WindowPadding.x + style.FramePadding.x ) + ImGui::CalcTextSize( STR_C( "Repair coupler" ) ).x,
         2.f * ( style.WindowPadding.y + row ) };
     if( autopilot_driver() != nullptr ) {
-        size.y += style.ItemSpacing.y + row;
+        needed.y += style.ItemSpacing.y + row;
     }
     else {
-        size.x += row + style.ItemInnerSpacing.x + ImGui::CalcTextSize( STR_C( "expand" ) ).x + style.ItemSpacing.x;
+        needed.x += row + style.ItemInnerSpacing.x + ImGui::CalcTextSize( STR_C( "expand" ) ).x + style.ItemSpacing.x;
     }
     if( false == text_lines.empty() ) {
         // the lines below don't have to fit, and bring the scroll bar
-        size.x += style.ScrollbarSize;
+        needed.x += style.ScrollbarSize;
     }
-    return { std::ceil( size.x ), std::ceil( size.y ) };
+    return { std::ceil( needed.x ), std::ceil( needed.y ) };
 }
 
 void
@@ -630,13 +643,13 @@ timetable_panel::render() {
     if( false == is_open ) { return; }
     if( true  == text_lines.empty() ) { return; }
     if( m_card ) {
-        ImGui::PushFont( ui_layer::font_mono );
+        ImGui::PushFont( ui_look::font_mono );
         renderCard();
         ImGui::PopFont();
         return;
     }
 
-	ImGui::PushFont(ui_layer::font_mono);
+	ImGui::PushFont(ui_look::font_mono);
 
     auto flags =
         ImGuiWindowFlags_NoFocusOnAppearing
@@ -741,6 +754,112 @@ bool render_section_memcells() {
 
 } // namespace
 
+#ifdef WITH_HARDWARE_PROTOCOL_V2
+namespace {
+
+constexpr std::array hardware_baudrates {
+    "9600", "19200", "38400", "57600", "115200", "230400", "250000", "500000", "1000000", "2000000" };
+
+// the routines the device offers, and what the last one came to
+void render_hardware_diagnostics( hardware::hardware_manager &Manager, std::size_t const Index, hardware::link_report const &Report, int &Selection ) {
+
+    if( false == Report.functions.empty() ) {
+
+        if( Selection >= static_cast<int>( Report.functions.size() ) ) { Selection = 0; }
+        if( Selection < 0 ) { Selection = 0; }
+
+        std::vector<char const *> names;
+        names.reserve( Report.functions.size() );
+        for( auto const &function : Report.functions ) {
+            names.emplace_back( function.name.c_str() );
+        }
+
+        bool const running = ( Report.diagnostic.state == hardware::diagnostic_state::running );
+
+        ImGui::SetNextItemWidth( 260 * Global.ui_scale );
+        ImGui::Combo( "###diagnosticfunction", &Selection, names.data(), static_cast<int>( names.size() ) );
+        ImGui::SameLine();
+        if( true == ImGui::Button( running ? "Cancel" : "Run diagnostic" ) ) {
+            if( true == running ) {
+                Manager.cancel_diagnostic( Index );
+            }
+            else {
+                Manager.start_diagnostic( Index, Report.functions[ Selection ].id );
+            }
+        }
+    }
+
+    if( Report.diagnostic.state != hardware::diagnostic_state::idle ) {
+        ImGui::Text(
+            "diagnostic %u: %s %u%% %s",
+            static_cast<unsigned>( Report.diagnostic.function ),
+            hardware::to_string( Report.diagnostic.state ),
+            static_cast<unsigned>( Report.diagnostic.progress ),
+            Report.diagnostic.message.c_str() );
+    }
+}
+
+void render_hardware_log( hardware::link_report const &Report ) {
+
+    if( ( true == Report.log.empty() ) || ( false == ImGui::TreeNode( "Device log" ) ) ) { return; }
+
+    ImGui::BeginChild( "###devicelog", ImVec2S( 0, 140 ), true );
+    for( auto const &entry : Report.log ) {
+        ImGui::Text(
+            "[%8.3f] %-7s %s",
+            entry.device_uptime_ms / 1000.0,
+            hardware::to_string( entry.severity ),
+            entry.text.c_str() );
+    }
+    ImGui::EndChild();
+    ImGui::TreePop();
+}
+
+// the options of the message box, in a row; the one clicked answers it
+void render_prompt_options( hardware::hardware_manager &manager, std::vector<std::string> const &options, std::size_t const index ) {
+
+    for( std::size_t option = 0; option < options.size(); ++option ) {
+        if( option > 0 ) { ImGui::SameLine(); }
+        ImGui::PushID( static_cast<int>( option ) );
+        if( ImGui::Button( options[ option ].c_str() ) ) {
+            manager.answer_prompt( index, static_cast<std::uint8_t>( option ) );
+        }
+        ImGui::PopID();
+    }
+}
+
+// message box a controller asked the simulator to show; rendered as its own window
+void render_hardware_prompt() {
+
+    auto *manager = hardware::hardware_manager::instance();
+    if( manager == nullptr ) { return; }
+
+    for( auto const &report : manager->reports() ) {
+
+        if( false == report.prompt.active ) { continue; }
+
+        auto const title = std::format( "{}###hardwareprompt{}", report.identity.name.empty() ? "Controller" : report.identity.name, report.index );
+
+        bool open = true;
+        ImGui::SetNextWindowSize( ImVec2S( 420, 0 ), ImGuiCond_Appearing );
+        if( true == ImGui::Begin( title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize ) ) {
+            ImGui::TextWrapped( "%s", report.prompt.text.c_str() );
+            ImGui::Separator();
+            render_prompt_options( *manager, report.prompt.options, report.index );
+        }
+        ImGui::End();
+
+        if( false == open ) {
+            // closing the window without choosing tells the controller the user walked away
+            manager->answer_prompt( report.index, hardware::prompt_dismissed );
+        }
+    }
+}
+
+} // anonymous namespace
+
+#endif
+
 void
 debug_panel::render() {
 #ifdef WITH_HARDWARE_PROTOCOL_V2
@@ -749,7 +868,7 @@ debug_panel::render() {
 #endif
     if( false == is_open ) { return; }
 
-	ImGui::PushFont(ui_layer::font_mono);
+	ImGui::PushFont(ui_look::font_mono);
 
     auto flags =
         ImGuiWindowFlags_NoFocusOnAppearing
@@ -792,13 +911,13 @@ debug_panel::render() {
         if(true == render_section( "UART", m_uartlines)) {
             // the names of the ports for the list, kept by the vector for the call only (they were leaked every frame)
             std::vector<char const *> avlports;
-            avlports.reserve(UartStatus.available_ports.size());
-            for (auto const &port : UartStatus.available_ports) {
+            avlports.reserve(UartStatus().available_ports.size());
+            for (auto const &port : UartStatus().available_ports) {
                 avlports.push_back(port.c_str());
             }
-            ImGui::Combo("Port", &UartStatus.selected_port_index, avlports.data(), static_cast<int>(avlports.size()));
-            ImGui::Combo("Baud", &UartStatus.selected_baud_index, uart_baudrates_list.data(), static_cast<int>(uart_baudrates_list_num));
-            ImGui::Checkbox("Enabled", &UartStatus.enabled);
+            ImGui::Combo("Port", &UartStatus().selected_port_index, avlports.data(), static_cast<int>(avlports.size()));
+            ImGui::Combo("Baud", &UartStatus().selected_baud_index, uart_baudrates_list.data(), static_cast<int>(uart_baudrates_list_num));
+            ImGui::Checkbox("Enabled", &UartStatus().enabled);
         }
 #endif
 #ifdef WITH_HARDWARE_PROTOCOL_V2
@@ -808,11 +927,12 @@ debug_panel::render() {
 #endif
         // toggles
         ImGui::Separator();
-        bool flag = DebugModeFlag;
-        if (ImGui::Checkbox("Debug Mode", &flag)) {
+        ui::host_only const hostonly;
+        if (bool flag = DebugModeFlag; ImGui::Checkbox("Debug Mode", &flag)) {
             command_relay commandrelay;
             commandrelay.post(user_command::debugtoggle, 0.0, 0.0, GLFW_RELEASE, 0);
         }
+        hostonly.tooltip();
     }
 
     ImGui::End();
@@ -823,10 +943,9 @@ bool
 debug_panel::render_section_scenario() const {
 
     if( false == render_section( "Scenario", m_scenariolines ) ) { return false; }
-    if( Application.is_client() ) {
-        // NOTE: simulation clients can't adjust scenarion state, this is reserved for the server/standalone instance
-        return true;
-    }
+    // NOTE: simulation clients can't adjust scenario state, this is reserved for the server/standalone instance
+    ui::host_only const hostonly;
+    hostonly.line();
     // fog slider
     {
         auto fogrange = std::log( Global.fFogEnd );
@@ -989,7 +1108,7 @@ debug_panel::add_vehicle_state( std::vector<text_line> &Output ) {
         physics.LoadAmount(),
         physics.LoadType.name.c_str(),
         physics.EngineDescription( 0 ).c_str(),
-        // TODO: put wheel flat reporting in the enginedescription()
+        // GE#699: put wheel flat reporting in the enginedescription()
         std::string( physics.WheelFlat() > 0.01 ? " Flat: " + to_string( physics.WheelFlat(), 1 ) + " mm" : "" ).c_str(),
         update_vehicle_coupler( VehicleEnd::front ).c_str(),
         update_vehicle_coupler( VehicleEnd::rear ).c_str() );
@@ -1568,7 +1687,7 @@ debug_panel::update_section_scantable( std::vector<text_line> &Output ) const {
 #ifdef WITH_UART
 void
 debug_panel::update_section_uart( std::vector<text_line> &Output ) const {
-    uart_status const *status = &UartStatus;
+    uart_status const *status = &UartStatus();
 
     Output.emplace_back(
         ("Port: " + status->port_name).c_str(),
@@ -1593,15 +1712,8 @@ debug_panel::update_section_uart( std::vector<text_line> &Output ) const {
 
 #ifdef WITH_HARDWARE_PROTOCOL_V2
 
-namespace {
-
-char const *const hardware_baudrates[] = {
-    "9600", "19200", "38400", "57600", "115200", "230400", "250000", "500000", "1000000", "2000000" };
-
-} // anonymous namespace
-
 void
-debug_panel::update_section_hardware( std::vector<text_line> &Output ) {
+debug_panel::update_section_hardware( std::vector<text_line> &Output ) const {
 
     auto const *manager = hardware::hardware_manager::instance();
     if( manager == nullptr ) { return; }
@@ -1611,75 +1723,56 @@ debug_panel::update_section_hardware( std::vector<text_line> &Output ) {
     for( auto const &report : manager->reports() ) {
 
         auto const &protocol = report.protocol;
+        auto const &identity = report.identity;
 
-        std::string textline =
-            ( report.device_name.empty() ? std::string( "(waiting for device)" ) : report.device_name )
-            + ( report.device_role.empty() ? "" : " [" + report.device_role + "]" )
-            + ( report.device_id.empty() ? "" : " id: " + report.device_id )
-            + ( report.firmware_version.empty() ? "" : " fw: " + report.firmware_version );
+        std::string textline = ( identity.name.empty() ? "(waiting for device)" : identity.name );
+        if( false == identity.role.empty() ) { textline += std::format( " [{}]", identity.role ); }
+        if( false == identity.id.empty() ) { textline += std::format( " id: {}", identity.id ); }
+        if( false == identity.firmware_version.empty() ) { textline += std::format( " fw: {}", identity.firmware_version ); }
 
-        textline +=
-            "\n" + report.transport_kind + " " + report.endpoint
-            + "  " + ( report.enabled ? hardware::to_string( report.state ) : "OFF" )
-            + " / " + hardware::to_string( report.session );
+        textline += std::format(
+            "\n{} {}  {} / {}",
+            report.transport_kind, report.endpoint, report.enabled ? hardware::to_string( report.state ) : "OFF", hardware::to_string( report.session ) );
 
         if( report.session_id != 0 ) {
-            textline +=
-                "\nprotocol v" + std::to_string( report.protocol_major ) + "." + std::to_string( report.protocol_minor )
-                + "  session " + std::to_string( report.session_id )
-                + "  frame " + std::to_string( report.frame_size ) + " b"
-                + "  handles " + std::to_string( report.handles )
-                + "  subscriptions " + std::to_string( report.subscriptions );
+            textline += std::format(
+                "\nprotocol v{}.{}  session {}  frame {} b  handles {}  subscriptions {}",
+                report.protocol_major, report.protocol_minor, report.session_id, report.frame_size, report.handles, report.subscriptions );
         }
 
-        textline +=
-            "\nrx " + to_string( protocol.rx_rate, 0 ) + " pkt/s"
-            + "  tx " + to_string( protocol.tx_rate, 0 ) + " pkt/s"
-            + "  rtt " + to_string( protocol.round_trip_time_ms, 1 ) + " ms"
-            + "  last frame " + to_string( protocol.last_rx_age, 2 ) + " s ago";
+        textline += std::format(
+            "\nrx {} pkt/s  tx {} pkt/s  rtt {} ms  last frame {} s ago",
+            to_string( protocol.rx_rate, 0 ), to_string( protocol.tx_rate, 0 ), to_string( protocol.round_trip_time_ms, 1 ), to_string( protocol.last_rx_age, 2 ) );
 
-        textline +=
-            "\nframes rx " + std::to_string( protocol.rx_frames ) + " tx " + std::to_string( protocol.tx_frames )
-            + "  bytes rx " + std::to_string( report.transport.rx_bytes ) + " tx " + std::to_string( report.transport.tx_bytes );
+        textline += std::format(
+            "\nframes rx {} tx {}  bytes rx {} tx {}",
+            protocol.rx_frames, protocol.tx_frames, report.transport.rx_bytes, report.transport.tx_bytes );
 
-        textline +=
-            "\nprotocol errors: crc " + std::to_string( protocol.crc_errors )
-            + "  frame " + std::to_string( protocol.frame_errors )
-            + "  length " + std::to_string( protocol.length_errors )
-            + "  version " + std::to_string( protocol.version_errors )
-            + "  gaps " + std::to_string( protocol.sequence_gaps );
+        textline += std::format(
+            "\nprotocol errors: crc {}  frame {}  length {}  version {}  gaps {}",
+            protocol.errors.crc, protocol.errors.frame, protocol.errors.length, protocol.errors.version, protocol.sequence_gaps );
 
-        textline +=
-            "\nunknown: message " + std::to_string( protocol.unknown_messages )
-            + "  symbol " + std::to_string( protocol.unknown_symbols )
-            + "  handle " + std::to_string( protocol.unknown_handles )
-            + "  duplicates " + std::to_string( protocol.duplicate_commands )
-            + "  rate limited " + std::to_string( protocol.rate_limited )
-            + "  handshakes " + std::to_string( protocol.handshakes );
+        textline += std::format(
+            "\nunknown: message {}  symbol {}  handle {}  duplicates {}  rate limited {}  handshakes {}",
+            protocol.unknown.messages, protocol.unknown.symbols, protocol.unknown.handles, protocol.duplicate_commands, protocol.rate_limited, protocol.handshakes );
 
-        textline +=
-            "\nack " + std::to_string( protocol.acks )
-            + "  nack " + std::to_string( protocol.nacks )
-            + "  state updates " + std::to_string( protocol.state_updates )
-            + "  commands " + std::to_string( protocol.commands_executed )
-            + "  controls " + std::to_string( protocol.controls_applied );
+        textline += std::format(
+            "\nack {}  nack {}  state updates {}  commands {}  controls {}",
+            protocol.acks, protocol.nacks, protocol.state_updates, protocol.commands_executed, protocol.controls_applied );
 
-        textline +=
-            "\nsession uptime " + to_string( protocol.connection_uptime, 0 ) + " s"
-            + "  transport errors " + std::to_string( report.transport.transport_errors )
-            + "  reconnects " + std::to_string( report.transport.reconnects );
+        textline += std::format(
+            "\nsession uptime {} s  transport errors {}  reconnects {}",
+            to_string( protocol.connection_uptime, 0 ), report.transport.transport_errors, report.transport.reconnects );
 
         if( false == report.transport.last_error.empty() ) {
             textline += "\nlast transport error: " + report.transport.last_error;
         }
 
         if( true == report.device.available ) {
-            textline +=
-                "\ndevice: uptime " + std::to_string( report.device.uptime_ms / 1000 ) + " s"
-                + ", supply " + to_string( report.device.supply_voltage, 2 ) + " V"
-                + ", temperature " + to_string( report.device.temperature, 1 ) + " deg C"
-                + ", overflows rx " + std::to_string( report.device.rx_overflows ) + " tx " + std::to_string( report.device.tx_overflows )
-                + ", watchdog resets " + std::to_string( report.device.watchdog_resets );
+            textline += std::format(
+                "\ndevice: uptime {} s, supply {} V, temperature {} deg C, overflows rx {} tx {}, watchdog resets {}",
+                report.device.uptime_ms / 1000, to_string( report.device.supply_voltage, 2 ), to_string( report.device.temperature, 1 ),
+                report.device.rx_overflows, report.device.tx_overflows, report.device.watchdog_resets );
             if( false == report.device.firmware_build.empty() ) {
                 textline += ", build " + report.device.firmware_build;
             }
@@ -1725,58 +1818,8 @@ debug_panel::render_section_hardware() {
             break;
         }
 
-        if( false == report.functions.empty() ) {
-
-            auto &selection = m_hardwarefunction[ index ];
-            if( selection >= static_cast<int>( report.functions.size() ) ) { selection = 0; }
-            if( selection < 0 ) { selection = 0; }
-
-            std::vector<char const *> names;
-            names.reserve( report.functions.size() );
-            for( auto const &function : report.functions ) {
-                names.emplace_back( function.name.c_str() );
-            }
-
-            bool const running = ( report.diagnostic.state == hardware::diagnostic_state::running );
-
-            ImGui::SetNextItemWidth( 260 * Global.ui_scale );
-            ImGui::Combo( "###diagnosticfunction", &selection, names.data(), static_cast<int>( names.size() ) );
-            ImGui::SameLine();
-            if( true == running ) {
-                if( ImGui::Button( "Cancel" ) ) {
-                    manager->cancel_diagnostic( index );
-                }
-            }
-            else {
-                if( ImGui::Button( "Run diagnostic" ) ) {
-                    manager->start_diagnostic( index, report.functions[ selection ].id );
-                }
-            }
-        }
-
-        if( report.diagnostic.state != hardware::diagnostic_state::idle ) {
-            ImGui::Text(
-                "diagnostic %u: %s %u%% %s",
-                static_cast<unsigned>( report.diagnostic.function ),
-                hardware::to_string( report.diagnostic.state ),
-                static_cast<unsigned>( report.diagnostic.progress ),
-                report.diagnostic.message.c_str() );
-        }
-
-        if( false == report.log.empty() ) {
-            if( true == ImGui::TreeNode( "Device log" ) ) {
-                ImGui::BeginChild( "###devicelog", ImVec2S( 0, 140 ), true );
-                for( auto const &entry : report.log ) {
-                    ImGui::Text(
-                        "[%8.3f] %-7s %s",
-                        entry.device_uptime_ms / 1000.0,
-                        hardware::to_string( entry.severity ),
-                        entry.text.c_str() );
-                }
-                ImGui::EndChild();
-                ImGui::TreePop();
-            }
-        }
+        render_hardware_diagnostics( *manager, index, report, m_hardwarefunction[ index ] );
+        render_hardware_log( report );
 
         ImGui::PopID();
     }
@@ -1798,69 +1841,30 @@ debug_panel::render_section_hardware() {
         ImGui::Combo( "###hardwareport", &m_hardwareport, m_hardwareports.data(), static_cast<int>( m_hardwareports.size() ) );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( 120 * Global.ui_scale );
-        ImGui::Combo( "###hardwarebaud", &m_hardwarebaud, hardware_baudrates, static_cast<int>( sizeof( hardware_baudrates ) / sizeof( hardware_baudrates[ 0 ] ) ) );
+        ImGui::Combo( "###hardwarebaud", &m_hardwarebaud, hardware_baudrates.data(), static_cast<int>( hardware_baudrates.size() ) );
         ImGui::SameLine();
-        if( ImGui::Button( "Add controller" ) ) {
-            if( ( m_hardwareport >= 0 ) && ( m_hardwareport < static_cast<int>( m_hardwareportnames.size() ) ) ) {
-                manager->add_serial_link( m_hardwareportnames[ m_hardwareport ], std::atoi( hardware_baudrates[ m_hardwarebaud ] ) );
-            }
+        if( ImGui::Button( "Add controller" )
+         && ( m_hardwareport >= 0 ) && ( m_hardwareport < static_cast<int>( m_hardwareportnames.size() ) ) ) {
+            manager->add_serial_link( m_hardwareportnames[ m_hardwareport ], std::atoi( hardware_baudrates[ m_hardwarebaud ] ) );
         }
     }
 
     ImGui::Separator();
-    bool logmessages = hardware::debug_flags.log_messages;
-    if( ImGui::Checkbox( "Log protocol messages", &logmessages ) ) {
+    if( bool logmessages = hardware::debug_flags.log_messages; ImGui::Checkbox( "Log protocol messages", &logmessages ) ) {
         hardware::debug_flags.log_messages = logmessages;
     }
-    bool logframes = hardware::debug_flags.log_frames;
-    if( ImGui::Checkbox( "Log every frame", &logframes ) ) {
+    if( bool logframes = hardware::debug_flags.log_frames; ImGui::Checkbox( "Log every frame", &logframes ) ) {
         hardware::debug_flags.log_frames = logframes;
     }
 }
 
-void
-debug_panel::render_hardware_prompt() {
-
-    auto *manager = hardware::hardware_manager::instance();
-    if( manager == nullptr ) { return; }
-
-    for( auto const &report : manager->reports() ) {
-
-        if( false == report.prompt.active ) { continue; }
-
-        auto const title =
-            ( report.device_name.empty() ? std::string( "Controller" ) : report.device_name )
-            + "###hardwareprompt" + std::to_string( report.index );
-
-        bool open = true;
-        ImGui::SetNextWindowSize( ImVec2S( 420, 0 ), ImGuiCond_Appearing );
-        if( true == ImGui::Begin( title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize ) ) {
-            ImGui::TextWrapped( "%s", report.prompt.text.c_str() );
-            ImGui::Separator();
-            for( std::size_t option = 0; option < report.prompt.options.size(); ++option ) {
-                if( option > 0 ) { ImGui::SameLine(); }
-                ImGui::PushID( static_cast<int>( option ) );
-                if( ImGui::Button( report.prompt.options[ option ].c_str() ) ) {
-                    manager->answer_prompt( report.index, static_cast<std::uint8_t>( option ) );
-                }
-                ImGui::PopID();
-            }
-        }
-        ImGui::End();
-
-        if( false == open ) {
-            // closing the window without choosing tells the controller the user walked away
-            manager->answer_prompt( report.index, hardware::prompt_dismissed );
-        }
-    }
-}
 #endif
 
 void
 debug_panel::update_section_scenario( std::vector<text_line> &Output ) const {
 
     // the vehicles with the physics on, by the count of vehicle_table::update(), which the debug text of the renderer shows too
-    auto const &counts { Timer::subsystem.vehicleslast };
+    auto const &counts { Timer::subsystem.watch_vehicles() };
     std::string textline { std::format(
         "vehicles: {:.2f} msec (AI: {:.2f} msec) events: {:.2f} msec update total: {:.2f} msec\nvehicles active: {} of {} enabled",
         Timer::subsystem.sim_dynamics.average(), Timer::subsystem.vehicles_ai.average(), Timer::subsystem.sim_events.average(),
@@ -1888,13 +1892,13 @@ debug_panel::update_section_eventqueue( std::vector<text_line> &Output ) {
 
     // current event queue
     auto const time { Timer::GetTime() };
-    auto const *queuedevent { simulation::Events.begin() };
     auto const searchfilter { std::string( m_eventsearch.data() ) };
 
 	Output.emplace_back( "Delay:   Event:", Global.UITextColor );
 
-	while( queuedevent != nullptr
-	    && Output.size() < 30 ) {
+	for( auto const *queuedevent : simulation::Events.queued() ) {
+
+		if( Output.size() >= 30 ) { break; }
 
 		if( false == queuedevent->Ignored()
 		 && false == queuedevent->m_passive
@@ -1905,7 +1909,6 @@ debug_panel::update_section_eventqueue( std::vector<text_line> &Output ) {
 
             if( false == searchfilter.empty()
              && false == contains(label, searchfilter) ) {
-                queuedevent = queuedevent->m_next;
                 continue;
             }
 
@@ -1917,11 +1920,10 @@ debug_panel::update_section_eventqueue( std::vector<text_line> &Output ) {
 
             Output.emplace_back( textline, Global.UITextColor );
         }
-        queuedevent = queuedevent->m_next;
     }
     if( Output.size() == 1 ) {
         // event queue can be empty either because no event got through active filters, or because it is genuinely empty
-        Output.front().data = simulation::Events.begin() == nullptr ? "(no queued events)" : "(no matching events)";
+        Output.front().data = simulation::Events.queued().empty() ? "(no queued events)" : "(no matching events)";
     }
 }
 
@@ -2362,7 +2364,10 @@ debug_panel::render_section_settings() const {
     // screen space reflections
     {
         std::array ssrlevels{ "off", "low", "medium", "high" };
+        // left out by gfx.shading simple
+        ImGui::BeginDisabled( Global.gfxSimpleShading );
         ImGui::SliderInt( ( std::string( ssrlevels[ std::clamp( Global.gfx_ssr, 0, 3 ) ] ) + "###screenreflections" ).c_str(), &Global.gfx_ssr, 0, 3, "Reflections" );
+        ImGui::EndDisabled();
     }
     ImGui::SliderInt( std::format( "{}###shadowrankcutoff", Global.gfx_shadow_rank_cutoff ).c_str(), &Global.gfx_shadow_rank_cutoff, 1, 3, "Shadow ranks" );
     if( ImGui::SliderFloat( ( to_string( std::abs( Global.gfx_shadow_angle_min ), 2 ) + "###shadowanglecutoff" ).c_str(), &Global.gfx_shadow_angle_min, -1.0, -0.2f, "Shadow angle cutoff" ) ) {
@@ -2420,7 +2425,7 @@ transcripts_panel::update() {
 
 	text_lines.clear();
 
-	for( auto const &transcript : ui::Transcripts.aLines ) {
+	for( auto const &transcript : ui::Transcripts().Lines() ) {
 		if( Timer::GetTime() < transcript.fShow ) { continue; }
 		std::string text = transcript.asText;
 		std::ranges::replace(text, '|', ' ');
@@ -2439,6 +2444,10 @@ transcripts_panel::render() {
         | ImGuiWindowFlags_NoCollapse
         | ( size.x > 0 ? ImGuiWindowFlags_NoResize : 0 );
 
+    // the first time the window opens it goes to the right side: left to itself it would lie on the scenario and the driving aid, which open
+    // in the same place, and the lines would show one through another. from then on it's where the player keeps it (imgui.ini)
+    auto const *viewport { ImGui::GetMainViewport() };
+    ImGui::SetNextWindowPos( ImVec2( viewport->WorkPos.x + viewport->WorkSize.x - 60.f, viewport->WorkPos.y + 60.f ), ImGuiCond_FirstUseEver, ImVec2( 1.f, 0.f ) );
     if( size.x > 0 ) {
         ImGui::SetNextWindowSize( ImVec2S( size.x, size.y ) );
     }

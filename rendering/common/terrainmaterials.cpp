@@ -12,7 +12,7 @@ http://mozilla.org/MPL/2.0/.
 
 #include "rendering/common/shadersource.h"
 #include "simulation/simulationtime.h"
-#include "utilities/Globals.h"
+#include "utilities/globalgraphics.h"
 #include "utilities/Logs.h"
 
 #include <algorithm>
@@ -195,6 +195,7 @@ void terrain_materials::read_material(layer &Layer)
 	// the slot of the dust holds something else in the shaders which don't take it
 	auto const dusty{material.shader && material.shader->param_conf.contains("dust")};
 	Layer.dust = (dusty && std::isfinite(material.params[2].w) ? std::max(0.f, material.params[2].w) : 0.f);
+	Layer.bareField = material.bareField;
 }
 
 int terrain_materials::layer_index(gfx::terrain_layer const &Layer)
@@ -349,7 +350,8 @@ void terrain_materials::write_table(slot const &Slot)
 		auto const angle{glm::radians(static_cast<double>(Slot.rotations[i]))};
 		table[(max_layers + i) * 4 + 1] = static_cast<float>(std::cos(angle));
 		table[(max_layers + i) * 4 + 2] = static_cast<float>(std::sin(angle));
-		table[(max_layers + i) * 4 + 3] = layer.dust;
+		// the soil of a field (-1) isn't the ballast the dust of the track lies on (its param_dust)
+		table[(max_layers + i) * 4 + 3] = layer.bareField ? -1.f : layer.dust;
 	}
 	auto width{static_cast<int>(max_layers)};
 	auto height{2};
@@ -406,11 +408,13 @@ void terrain_materials::SetGrass(material_handle const Material, far_grass_paint
 void terrain_materials::updateGrass()
 {
 	far_grass_frame frame;
-	if (Global.gfx_grass && Global.gfx_grass_far)
+	if (Global.gfx_grass && (Global.gfx_grass_far || Global.grassNatural))
 	{
-		frame.light = Global.gfx_grass_light;
+		frame.natural = Global.grassNatural;
+		frame.light = Global.gfx_grass_light || Global.grassNatural;
 		frame.shade = Global.gfx_grass_shade;
 		frame.season = GrassSeason(simulation::Time.year_day());
+		frame.dormant = Global.grassWinter ? GrassDormancy(frame.season) : 0.f;
 		frame.lod = GrassFrameLod(Global.gfx_grass_distance, Global.gfx_grass_fadedistance);
 		frame.crops = Global.gfx_grass_crops;
 		frame.density = Global.gfx_grass_density;

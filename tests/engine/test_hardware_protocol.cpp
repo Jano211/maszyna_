@@ -44,7 +44,7 @@ class Line : public hardware::session_output
 	std::vector<Sent> sent;
 	bool busy{false};
 
-	void send_packet(hardware::packet_header const &Header, std::vector<std::uint8_t> const &Payload) override { sent.push_back({Header, Payload}); }
+	void send_packet(hardware::packet_header const &Header, std::vector<std::uint8_t> const &Payload) override { sent.emplace_back(Header, Payload); }
 	bool congested() const override { return busy; }
 
 	std::vector<Sent> take(message_type const Type)
@@ -165,9 +165,7 @@ class Device
 	Line line;
 	hardware::protocol_session session;
 	std::uint32_t id{0};
-
-  private:
-	test::Cab m_cab;
+	test::Cab cab;
 };
 
 // the value of the only item of a state update
@@ -266,7 +264,7 @@ class Link
 		hardware::frame_decoder decoder;
 		for (auto const &bytes : std::exchange(port.written, {}))
 		{
-			decoder.feed(bytes.data(), bytes.size(), packets);
+			decoder.feed(bytes, packets);
 		}
 		return packets;
 	}
@@ -339,6 +337,56 @@ TEST_CASE("hardware protocol: what the device held pressed is released when its 
 	// and only once
 	device.session.reset();
 	CHECK_FALSE(has(test::takeJournal(), hornReleased));
+}
+
+TEST_CASE("hardware protocol: the power asked for in per cent goes with the session, the position of the controller stays")
+{
+	Device device;
+	auto &vehicle{device.cab.physics()};
+	vehicle.MainCtrlPosNo = 15;
+	device.greet();
+	auto const controller{device.resolve("command.mastercontrollersetpercent")};
+	device.ready();
+	device.control(controller, 1, 0.4f);
+	REQUIRE(vehicle.EimicAnalog() == doctest::Approx(0.4));
+	test::takeJournal();
+
+	SUBCASE("the port is lost") { device.session.reset(); }
+	SUBCASE("the device starts anew") { device.greet(); }
+	SUBCASE("the device goes silent")
+	{
+		for (int second = 0; second < 10; ++second)
+		{
+			device.session.update(0.5, {});
+		}
+	}
+	CHECK(vehicle.EimicAnalog() == 0.0);
+	CHECK_FALSE(has(test::takeJournal(), "mastercontrollerset"));
+	// what was set by something else since then is left alone
+	vehicle.SetEimicAnalog(0.7);
+	device.session.reset();
+	CHECK(vehicle.EimicAnalog() == doctest::Approx(0.7));
+}
+
+TEST_CASE("hardware protocol: a device back after a break has its power again, the controller isn't moved meanwhile")
+{
+	Device device;
+	auto &vehicle{device.cab.physics()};
+	vehicle.MainCtrlPosNo = 15;
+	auto const connect = [&device]() {
+		device.greet();
+		auto const controller{device.resolve("command.mastercontrollersetpercent")};
+		device.ready();
+		return controller;
+	};
+	device.control(connect(), 1, 0.4f);
+	test::takeJournal();
+	device.session.reset();
+	auto const controller{connect()};
+	CHECK_FALSE(has(test::takeJournal(), "mastercontrollerset"));
+	device.control(controller, 1, 0.4f);
+	CHECK(vehicle.EimicAnalog() == doctest::Approx(0.4));
+	CHECK(has(test::takeJournal(), "mastercontrollerset"));
 }
 
 TEST_CASE("hardware protocol: a command let go by the device isn't released again")
@@ -474,9 +522,9 @@ TEST_CASE("hardware protocol: a busy line gets the latest value once it's free, 
 	device.subscribe(speed);
 	device.line.sent.clear();
 	device.line.busy = true;
-	for (float velocity = 1.f; velocity < 20.f; velocity += 1.f)
+	for (int velocity = 1; velocity < 20; ++velocity)
 	{
-		test::trainState().velocity = velocity;
+		test::trainState().velocity = static_cast<float>(velocity);
 		device.frame(0.01);
 	}
 	CHECK(device.line.take(message_type::state_update).empty());

@@ -127,6 +127,12 @@ private:
     double shake_fraction() const;
     // handles vehicle change flag
     void OnKeyDown( int cKey );
+    void use_free_camera( int const i );
+    void enter_nearest_vehicle();
+    void change_vehicle();
+    void note_camera() const;
+    void update_tooltip();
+    void show_control_tooltip( TTrain const &Train );
     void InOutKey();
     void CabView();
     void ExternalView();
@@ -151,7 +157,7 @@ private:
 	bool m_externalview { true };
     std::array<view_config, view::count_> m_externalviewconfigs;
     consist_views m_consistviews; // the orbit, shunting, coupling and trackside views
-    TDynamicObject *pDynamicNearest { nullptr }; // vehicle nearest to the active camera. TODO: move to camera
+    TDynamicObject *pDynamicNearest { nullptr }; // vehicle nearest to the active camera. GE#628: move to camera
     double fTime50Hz { 0.0 }; // bufor czasu dla komunikacji z PoKeys
     double const m_primaryupdaterate { 1.0 / 100.0 };
     double const m_secondaryupdaterate { 1.0 / 50.0 };
@@ -162,6 +168,7 @@ private:
 	[[no_unique_address]] command_relay m_relay;
 	std::string change_train; // train name awaiting entering
 	bool m_editorpending { false }; // scenery was opened for editing, switch to the editor after the initial update
+	TDynamicObject const *m_reportedvehicle { nullptr }; // the vehicle the crash report was told of, only compared
 	bool m_cursorcentred { false }; // the cursor was put at (0, 0) after its last position, so the next one is a move from there
     audio::rail_singing_effect m_railsinging; // the rail by the listener hissing with the trains coming along it
 };
