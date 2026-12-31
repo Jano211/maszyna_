@@ -16,7 +16,8 @@ layout(location = 6) in vec3 TangentFragPos;
 layout(location = 0) out vec4 out_color;
 #include "motion_output.glsl"
 
-#pragma param(color, 0, 0, 4, diffuse)
+#pragma param(color, 0, 0, 3, diffuse)
+#pragma param(oil, 0, 3, 1, zero)
 #pragma param(diffuse, 1, 0, 1, diffuse)
 #pragma param(specular, 1, 1, 1, one)
 #pragma param(reflection, 1, 2, 1, one)
@@ -24,13 +25,17 @@ layout(location = 0) out vec4 out_color;
 #pragma param(roughness, 2, 0, 1, one)
 #pragma param(height_scale, 2, 1, 1, zero)
 #pragma param(joined_height_scale, 2, 2, 1, zero)
+#pragma param(dust, 2, 3, 1, zero)
 
 #define PBR_SURFACE
 #include "light_common.glsl"
 #include "apply_fog.glsl"
 #include "tonemapping.glsl"
 #include "trackblend_weights.glsl"
+#include "dust.glsl"
 
 #define PBR_PARALLAX
 #define PBR_TRACKBLEND
+#define PBR_DUST
+#define PBR_OIL
 #include "mat_pbr_surface.glsl"

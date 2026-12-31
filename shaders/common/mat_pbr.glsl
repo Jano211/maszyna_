@@ -19,6 +19,7 @@
 //   PBR_COAT      a clear varnish over the surface: coat scales how much of it there is (the red of coatmap), coat_roughness
 //                 is added to its roughness (the green of coatmap). without the texture: varnish all over, as smooth as
 //                 coat_roughness says
+//   PBR_DUST      the dust of the catenary over the surface (dust.glsl), as much as dust says: 0 (not given) none
 // the variant declares its own textures and parameters before the include: every #pragma texture and #pragma param in a
 // file is read, whatever #ifdef it is in
 #include "bindings.glsl"
@@ -38,7 +39,8 @@ layout(location = 6) in vec3 TangentFragPos;
 layout(location = 0) out vec4 out_color;
 #include "motion_output.glsl"
 
-#pragma param(color, 0, 0, 4, diffuse)
+// the fourth of the slot of the colour is for the oil (mat_pbr_parallax.frag)
+#pragma param(color, 0, 0, 3, diffuse)
 #pragma param(diffuse, 1, 0, 1, diffuse)
 #pragma param(specular, 1, 1, 1, one)
 #pragma param(reflection, 1, 2, 1, one)
@@ -62,5 +64,8 @@ layout(MATERIAL_TEXTURE(3)) uniform sampler2D emissive;
 #include "light_common.glsl"
 #include "apply_fog.glsl"
 #include "tonemapping.glsl"
+#ifdef PBR_DUST
+#include "dust.glsl"
+#endif
 
 #include "mat_pbr_surface.glsl"

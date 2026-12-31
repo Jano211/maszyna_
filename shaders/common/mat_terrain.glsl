@@ -16,7 +16,8 @@ layout(location = 0) out vec4 out_color;
 // the textures of all layers of the terrain are kept in texture arrays; the table of the chunk tells which layers it has:
 //   row 0, per layer: index in the arrays, 1 / metres the textures repeat at, has normal map, its third map: 1 specular/gloss,
 //   2 occlusion/roughness/metalness (a material of shader: pbr)
-//   row 1, per layer: reflection, cosine and sine of the angle the textures are turned by, 1 for the bare soil of a field
+//   row 1, per layer: reflection, cosine and sine of the angle the textures are turned by, -1 for the bare soil of a field, above 0
+//   param_dust of the material
 // f_coord holds metres from the corner of the pack of chunks, along x and -z
 
 #pragma param(color, 0, 0, 4, diffuse)
@@ -48,6 +49,11 @@ layout(MATERIAL_TEXTURE(6)) uniform sampler2D layertable;
 #include "light_common.glsl"
 #include "apply_fog.glsl"
 #include "tonemapping.glsl"
+#include "dust.glsl"
+
+// the part of the dust of the ballast the ground painted with its material takes: as the shoulders of the track beside it
+// (mat_pbr_surface.glsl)
+const float TERRAIN_DUST = 0.6;
 
 // the far grass (gfx.grass.far, terrain_materials): under the two rows of the layers, the table of a chunk with grass has a row
 // of the colours of its kinds (a: whether the kind is drawn), a row of the distances the ground takes them over at (x: where the
@@ -166,6 +172,8 @@ void main()
 	float specularity = 0.0;
 	float gloss = 0.0;
 	float metal = 0.0;
+	float occlusion = 0.0;
+	float ballast = 0.0;
 	float soil = 0.0;
 	float total = 0.0;
 	for (int i = 0; i < 8; ++i)
@@ -195,32 +203,50 @@ void main()
 			layerreflection *= normalmap.a;
 		}
 		normal += layernormal_ts * weight;
+		float layergloss = 0.0;
+		float layerocclusion = 1.0;
 		if (info.w > 1.5)
 		{
 			// a physically based material: a dielectric (0.5: 4% head on) of the roughness of its map, its occlusion darkens the
-			// colour, as the cavities of the ground hold the light back
+			// colour, as the cavities of the ground hold the light back. not of the ballast (param_dust): it's lit as the track beside
+			// it, whose occlusion holds back the ambient light alone
 			vec4 orm = textureGrad(layerspecgloss, coord, dx, dy);
-			layeralbedo *= orm.r;
+			if (extra.w > 0.0)
+				layerocclusion = orm.r;
+			else
+				layeralbedo *= orm.r;
 			specularity += 0.5 * weight;
-			gloss += (1.0 - orm.g) * weight;
+			layergloss = 1.0 - orm.g;
 			metal += orm.b * weight;
 		}
 		else if (info.w > 0.5)
 		{
 			vec4 specgloss = textureGrad(layerspecgloss, coord, dx, dy);
 			specularity += specgloss.r * weight;
-			gloss += specgloss.g * weight;
+			layergloss = specgloss.g;
 			metal += specgloss.b * weight;
 		}
 		else
 		{
 			// a layer without a specgloss map: a dielectric of the glossiness: of the material (a blinn-phong exponent)
 			specularity += 0.5 * weight;
-			gloss += (1.0 - phong_roughness(abs(param[1].w))) * weight;
+			layergloss = 1.0 - phong_roughness(abs(param[1].w));
+		}
+		if (extra.w > 0.0)
+		{
+			// the dust of the track on the layers whose material has param_dust, the gravel between the tracks
+			float level = (mat3(inv_view) * f_pos.xyz).y;
+			float dust = dust_amount(f_pos.xyz, normalize(f_tbn * layernormal_ts), vec2(level, 1.0), extra.w * TERRAIN_DUST);
+			layeralbedo = mix(layeralbedo, dust_color.rgb, dust);
+			layerreflection *= 1.0 - dust * dust_params2.z;
+			layergloss *= 1.0 - dust * dust_params2.x;
+			ballast += weight;
 		}
 		albedo += layeralbedo * weight;
+		gloss += layergloss * weight;
+		occlusion += layerocclusion * weight;
 		reflectivity += layerreflection * weight;
-		soil += extra.w * weight;
+		soil += (extra.w < 0.0 ? weight : 0.0);
 		total += weight;
 	}
 	total = max(total, 0.004);
@@ -231,6 +257,9 @@ void main()
 	reflectivity = param[1].z * reflectivity / total;
 	glossiness = (gloss / total) * abs(param[1].w);
 	metalic = metal;
+	pbr_occlusion = (occlusion > 0.0 ? occlusion / total : 1.0);
+	// the sun on the ballast as on the track beside it, which has no sharpened terminator: a low sun came out darker here
+	sun_sharpness = mix(SUN_NDOTL_SHARPNESS, 1.0, min(ballast / total, 1.0));
 	field_soil = soil / total;
 
 	vec3 fragnormal = normalize(f_tbn * normalize(normal));

@@ -57,6 +57,24 @@ vec3 unpack_normal(vec2 texel)
 	return vec3(xy, sqrt(1.0 - clamp(dot(xy, xy), 0.0, 1.0)));
 }
 
+#ifdef PBR_DUST
+// the dust in the track is darker than on the poles and the shoulders: the dust of the brakes and grease. as light as there it made
+// the sleepers, the fastenings and the rails lighter than they are clean (ZAŁOŻENIE, by a film from a cab at Częstochowa Kucelinka)
+const float TRACK_DUST_SHADE = 0.75;
+
+// the smallest mip level of a texture of a rail Width texels wide which holds the running surface apart: 32 texels across the rail
+float rail_level(int width)
+{
+	return max(log2(float(width)) - 5.0, 0.0);
+}
+#endif
+
+#ifdef PBR_OIL
+const vec3 OIL_COLOR = vec3(0.0130, 0.0103, 0.0080); // #1E1A16, linear (ZAŁOŻENIE, by eye)
+const float OIL_ROUGHNESS = 0.45;                    // ZAŁOŻENIE, by eye
+const vec2 OIL_BAND = vec2(0.35, 1.0);               // metres from the axis of the track: the whole of it to here, none from there
+#endif
+
 void main()
 {
 	vec2 coord = f_coord;
@@ -99,6 +117,23 @@ void main()
 	vec3 fragnormal = normalize(f_tbn * normalize(normal));
 
 	vec3 surface = texture(orm, coord).rgb;
+#if defined(PBR_DUST) && !defined(PBR_PARALLAX)
+	// the rails: their polished head is a narrow band of the texture, which the small mip levels mix with the rust beside it, so from
+	// some distance on it neither shone nor was kept clean of the dust. where there's metal the levels stop at the last which holds
+	// the band whole; what has no metal (the sleepers, the fastenings) takes the levels as they are
+	if (param[2].w > 0.0 && textureQueryLod(orm, coord).y > rail_level(textureSize(orm, 0).x))
+	{
+		vec3 whole = textureLod(orm, coord, rail_level(textureSize(orm, 0).x)).rgb;
+		if (max(surface.b, whole.b) > 0.1)
+		{
+			surface = whole;
+			tex_color.rgb = textureLod(diffuse, coord, rail_level(textureSize(diffuse, 0).x)).rgb;
+		}
+	}
+#endif
+#ifdef PBR_DUST
+	float polish = surface.b * (1.0 - smoothstep(0.4, 0.6, surface.g));
+#endif
 	surface.g *= param[2].x;
 #if defined(PBR_TRACKBLEND) && !defined(TRACKBLEND_COLOUR)
 	vec3 joined_surface = texture(joined_orm, joined_coord).rgb;
@@ -119,6 +154,46 @@ void main()
 	// the specular level of the tools: 0.5 is the reflectance of 4%
 	float specularity = 0.5 * param[1].y;
 	float reflectivity = param[1].z;
+#ifdef PBR_DUST
+	// the dust of the catenary (dust.glsl) on what lies in the track, by the material (param_dust, none without it): as much as at the
+	// foot of a pole, its patches run on from the ballast over the sleepers and up the poles
+	if (param[2].w > 0.0)
+	{
+		float level = (mat3(inv_view) * f_pos.xyz).y;
+		float amount = param[2].w;
+		float shade = TRACK_DUST_SHADE;
+#ifdef PBR_PARALLAX
+		// the ballast: most of it between the rails, less out on the shoulders. its texture has the middle of the track at a half and is
+		// 6 m wide ("size: 6 ..." in the materials of the ballast, ZAŁOŻENIE for the others)
+		float shoulder = smoothstep(0.9, 2.2, abs(f_coord.x - 0.5) * 6.0);
+		amount *= mix(1.0, 0.6, shoulder);
+		shade = mix(shade, 1.0, shoulder);
+#endif
+		float dust = dust_amount(f_pos.xyz, fragnormal, vec2(level, 1.0), amount);
+		// none on the steel the wheels polish: the running surface of a rail is smooth metal in its texture, the rest of it isn't
+		dust *= 1.0 - polish;
+		tex_color.rgb = mix(tex_color.rgb, dust_color.rgb * shade, dust);
+		pbr_roughness = mix(pbr_roughness, 1.0, dust * dust_params2.x);
+		metalic *= 1.0 - dust * dust_params2.y;
+		reflectivity *= 1.0 - dust * dust_params2.z;
+	}
+#endif
+#ifdef PBR_OIL
+	// oil and grease dripped on the ballast between the rails, by the material (param_oil, none without it), over the dust: a dark,
+	// slightly shiny band along the middle of the track, in patches laid by the place in the world as those of the dust
+	if (param[0].w > 0.0)
+	{
+		float band = 1.0 - smoothstep(OIL_BAND.x, OIL_BAND.y, abs(f_coord.x - 0.5) * 6.0);
+		if (band > 0.0)
+		{
+			// moved off the patches of the dust, so the two don't lie in the same places
+			vec3 place = dust_origin.xyz + mat3(inv_view) * f_pos.xyz + vec3(1311.0, 0.0, 737.0);
+			float oil = clamp(param[0].w * band * (0.7 + 0.5 * dust_patches(place, length(f_pos.xyz))), 0.0, 1.0);
+			tex_color.rgb = mix(tex_color.rgb, OIL_COLOR, oil);
+			pbr_roughness = mix(pbr_roughness, min(pbr_roughness, OIL_ROUGHNESS), oil);
+		}
+	}
+#endif
 
 	fragcolor = apply_lights(fragcolor, fragnormal, tex_color.rgb, reflectivity, specularity, shadow_tone);
 
