@@ -6,7 +6,8 @@ layout(location = 1) uniform vec4 planes[6];
 // x: scale of the squared distance, y: added to it past the range test, z: range of the scaled distance before the
 // addition (reflections), w: squared draw range
 layout(location = 7) uniform vec4 distance_params;
-// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view
+// x: zoom factor, y: 1 when instances of models with light points are kept however small in the view, z: least radius of a caster of a
+// sun shadow, w: of a part of the catenary
 layout(location = 8) uniform vec4 size_params;
 // x: jobs, y: records in all jobs, z: entries, w: stage
 layout(location = 9) uniform uvec4 counts;

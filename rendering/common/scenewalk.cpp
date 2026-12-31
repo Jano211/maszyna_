@@ -155,6 +155,13 @@ float modelLodRange(TModel3d const *Model, std::vector<TSubModel const *> &Pendi
 	return lodrangesquared;
 }
 
+// the squared distance past which an instance isn't drawn: of its node, and for a part of the catenary where it is about a pixel wide too
+double instanceRange(TAnimModel const &Instance)
+{
+	if( ( false == Instance.m_catenary ) || ( Global.gfx_catenary_part_range <= 0.f ) || ( Instance.radius() <= 0.f ) ) { return Instance.m_rangesquaredmax; }
+	return std::min( Instance.m_rangesquaredmax, sq( static_cast<double>( Instance.radius() ) * static_cast<double>( Global.gfx_catenary_part_range ) ) );
+}
+
 // the record of an instance, with its location relative to Origin. Lightpoints: its model has light points seen from afar
 scene::basic_cell::instance_record instanceRecord(TAnimModel &Instance, glm::dvec3 const &Origin, bool const Lightpoints)
 {
@@ -165,7 +172,7 @@ scene::basic_cell::instance_record instanceRecord(TAnimModel &Instance, glm::dve
 	record.position = packed_vec3{ Instance.location() - Origin };
 	record.radius = Instance.radius();
 	record.rangesquaredmin = tofloat( Instance.m_rangesquaredmin );
-	record.rangesquaredmax = tofloat( Instance.m_rangesquaredmax );
+	record.rangesquaredmax = tofloat( instanceRange( Instance ) );
 	record.flags =
 		( Instance.visible() ? scene::basic_cell::instance_visible : 0u )
 		| ( Instance.m_instanceable ? scene::basic_cell::instance_instanceable : 0u )
@@ -959,7 +966,8 @@ InstanceLimits scene_walk::instanceLimits() const
 		// 'camera' for the light pass is the light source, but we need to draw what the 'real' camera sees
 		.viewer = viewer.position(),
 		.drawrange = m_renderpass.draw_range,
-		.castersize = Shadow_Caster_Radius() };
+		.castersize = Shadow_Caster_Radius( Global.gfx_shadow_smallcasters ),
+		.catenarycasterradius = Shadow_Caster_Radius( Global.gfx_catenary_smallcasters ) };
 }
 
 std::optional<double> scene_walk::instanceSquareDistance(TAnimModel const &Instance) const
@@ -970,8 +978,8 @@ std::optional<double> scene_walk::instanceSquareDistance(TAnimModel const &Insta
 bool scene_walk::instanceInRange(TAnimModel *Instance, double const distancesquared) const
 {
 	auto const limits { instanceLimits() };
-	return limits.InRange( distancesquared, Instance->m_rangesquaredmin, Instance->m_rangesquaredmax )
-	    && ( Instance->m_catenary || limits.LargeEnough( distancesquared, Instance->radius(), ( Instance->pModel != nullptr ) && Instance->pModel->HasLightPoints() ) );
+	return limits.InRange( distancesquared, Instance->m_rangesquaredmin, instanceRange( *Instance ) )
+	    && ( Instance->m_catenary ? limits.CatenaryLargeEnough( Instance->radius() ) : limits.LargeEnough( distancesquared, Instance->radius(), ( Instance->pModel != nullptr ) && Instance->pModel->HasLightPoints() ) );
 }
 
 void scene_walk::placeInstance( TAnimModel const &Instance ) const
@@ -1224,14 +1232,14 @@ std::span<TAnimModel *const> scene_walk::Single_Instances( scene::basic_cell con
 	return single.instances;
 }
 
-float scene_walk::Shadow_Caster_Radius() const
+float scene_walk::Shadow_Caster_Radius( float const Texels ) const
 {
-	if( ( m_renderpass.draw_mode != rendermode::shadows ) || ( Global.gfx_shadow_smallcasters <= 0.f ) ) { return 0.f; }
+	if( ( m_renderpass.draw_mode != rendermode::shadows ) || ( Texels <= 0.f ) ) { return 0.f; }
 	// the cascades of the sun have an orthographic projection; the maps of the lamps and the headlights a perspective one
 	auto const &projection { m_renderpass.pass_camera.projection() };
 	if( ( projection[ 2 ][ 3 ] != 0.f ) || ( projection[ 0 ][ 0 ] <= 0.f ) ) { return 0.f; }
 	// the map spans 2 / projection[ 0 ][ 0 ] metres across in shadowtune texels
-	return Global.gfx_shadow_smallcasters * 2.f / ( projection[ 0 ][ 0 ] * static_cast<float>( Global.shadowtune.map_size ) );
+	return Texels * 2.f / ( projection[ 0 ][ 0 ] * static_cast<float>( Global.shadowtune.map_size ) );
 }
 
 bool scene_walk::Keeps_Light_Points( bool const Lightpoints ) const
@@ -1328,8 +1336,10 @@ std::optional<double> scene_walk::visibleInstanceDistance( scene::basic_cell::in
 
 	auto const distancesquared { limits.SquareDistance( location ) };
 	if( ( false == distancesquared.has_value() ) || ( false == limits.InRange( *distancesquared, record.rangesquaredmin, record.rangesquaredmax ) ) ) { return std::nullopt; }
-	if( ( ( record.flags & scene::basic_cell::instance_keep_small ) == 0 )
-	 && ( false == limits.LargeEnough( *distancesquared, record.radius, ( record.flags & scene::basic_cell::instance_lightpoints ) != 0 ) ) ) { return std::nullopt; }
+	if( ( record.flags & scene::basic_cell::instance_keep_small ) != 0 ) {
+		if( false == limits.CatenaryLargeEnough( record.radius ) ) { return std::nullopt; }
+	}
+	else if( false == limits.LargeEnough( *distancesquared, record.radius, ( record.flags & scene::basic_cell::instance_lightpoints ) != 0 ) ) { return std::nullopt; }
 	return distancesquared;
 }
 

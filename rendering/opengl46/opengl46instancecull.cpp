@@ -106,7 +106,7 @@ void opengl46_instance_cull::dispatch(glm::mat4 const &View, occlusion_setup con
 	glProgramUniformMatrix4fv(m_shared->cull_program->Handle(), 0, 1, GL_FALSE, glm::value_ptr(View));
 	glProgramUniform4fv(m_shared->cull_program->Handle(), 1, 6, glm::value_ptr(planes[0]));
 	glProgramUniform4f(m_shared->cull_program->Handle(), 7, setup().distancescale, setup().distanceoffset, setup().distancerange, setup().drawrange);
-	glProgramUniform4f(m_shared->cull_program->Handle(), 8, setup().zoom, (setup().lightpoints ? 1.f : 0.f), setup().castersize, 0.f);
+	glProgramUniform4f(m_shared->cull_program->Handle(), 8, setup().zoom, (setup().lightpoints ? 1.f : 0.f), setup().castersize, setup().catenarycasterradius);
 	glProgramUniform4ui(m_shared->offsets_program->Handle(), 0, entries(), 0, 0, 0);
 	// the occlusion test only when the instances are drawn from the result, the cpu doesn't make it
 	auto const tested{setup().drawing && (Occlusion != nullptr) && (Occlusion->pyramid != 0)};
