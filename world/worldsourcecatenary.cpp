@@ -321,6 +321,10 @@ constexpr std::array mast_members{Optional(MakeField("type", FieldKind::text, "t
 constexpr std::array<std::string_view, 2> mast_words{"1", "2"};
 constexpr std::array gantry_guy_members{Choosing("mast", mast_words, "the mast, 1 or 2"), guy_heading, guy_distance, guy_height, guy_load, guy_insulated, guy_point};
 
+constexpr std::array gantry_foundation_members{
+    Choosing("mast", mast_words, "the mast, 1 or 2"), foundation_members[0], foundation_members[1],
+    Ranged(Measured(MakeField("lift", FieldKind::real, "the foundation raised or lowered against the mast"), "m"), -catenary::kPoleLiftMax, catenary::kPoleLiftMax)};
+
 constexpr std::array gantry_fields{
     range_max,
     range_min,
@@ -332,11 +336,13 @@ constexpr std::array gantry_fields{
     textField("skin", "the texture"),
     Listed(Grouping("masts", mast_members, "the two masts, or a mast and the tip of a single beam element")),
     Listed(Grouping("guys", gantry_guy_members, "the guys of the masts to the ground, up to 4 a mast")),
+    Since(Listed(Grouping("foundations", gantry_foundation_members, "the cast foundations of the masts which aren't as their data have them")), 5),
     pole_number};
 
 constexpr std::array gantry_keys{Key{"beam", 3, Shape::value},  Key{"level", 4, Shape::value}, Key{"side", 5, Shape::value},
                                  Key{"reversed", 6, Shape::flag}, Key{"skin", 7, Shape::value},  Key{"mast", 8, Shape::mast},
-                                 Key{"tip", 8, Shape::mast},      Key{"guy", 9, Shape::repeated}, Key{"number", 10, Shape::tagged, 2, pole_number_tags}};
+                                 Key{"tip", 8, Shape::mast},      Key{"guy", 9, Shape::repeated},
+                                 Key{"foundation", 10, Shape::repeated}, Key{"number", 11, Shape::tagged, 2, pole_number_tags}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the anchors
@@ -998,7 +1004,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           4, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           5, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;

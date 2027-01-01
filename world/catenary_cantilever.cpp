@@ -784,6 +784,8 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "drop", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.drop, Good ); } },
     { "socket", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.socket, Good ); } },
     { "skins", mast_skins },
+    { "foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation, Good ); } },
+    { "foundation_skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation_skin, Good ); } },
 } ) };
 
 // half-portal: the beam in the model of the mast - in the catalogue a single element without a model, under the name of the mast

@@ -441,6 +441,14 @@ struct anchor {
 // with "pole <drop arm> x y z" (a point on the bottom of the beam).
 // A single element of a beam (a bracket on a single intermediate mast, e.g. 3017-3025): "mast <mast> x y z tip x y z" -
 // masts[1] empty, points[1] is a point in the direction of the end of the bracket
+// the cast foundation of a mast of a gantry: its version and texture (0 - as the mast has them) and its height against the mast
+struct mast_foundation {
+    int    variant { 0 };
+    int    skin { 0 };
+    double lift { 0.0 };
+    bool   operator==( mast_foundation const & ) const = default;
+};
+
 struct gantry {
     std::string name;
     double      range_max { 1000.0 };
@@ -457,6 +465,8 @@ struct gantry {
     // rod stays of the legs of a portal to the ground (Jan, 2026-12-03; "guy <mast 1|2> <six numbers as in a suspension>", up to kGuysMax for a mast):
     // by hand only, on the clamp 1550 (masts of portals have no holes in their data); without the entry the portal as before
     std::array<std::vector<pole_guy>, 2> guys;
+    // entry "foundation <mast 1|2> <version> <texture> <height in metres>", for a mast whose foundation isn't as its data have it
+    std::array<mast_foundation, 2> foundations {};
     pole_number number;                     // number plate of the portal: on both legs, on the inner side
 };
 

@@ -3957,14 +3957,11 @@ gantry_beam_placement( std::string_view const Model, double const Turn, std::arr
     return { placement, std::atan2( beamx, beamz ) };
 }
 
-// stawia model części bramki, obrócony o Heading, od punktu Origin; false - nie udało się
+// stawia model z teksturą Skin, obrócony o Heading, od punktu Origin; false - nie udało się
 bool
-put_gantry_part( scene_gantry &Gantry, catenary::cantilever_placement const &Placement, double const Heading, glm::dvec3 const &Origin ) {
+put_gantry_model( scene_gantry &Gantry, catenary::cantilever_placement const &Placement, double const Heading, glm::dvec3 const &Origin, std::string_view const Skin ) {
     auto const &data { Gantry.data };
-    auto const *catalog { cantilevers() };
-    auto const *mast { catalog != nullptr ? catalog->mast( data.masts[ 0 ] ) : nullptr };
-    auto skin { mast != nullptr ? mast->skin_for( data.skin ) : data.skin };
-    if( skin.empty() ) { skin = "none"; }
+    auto const skin { Skin.empty() ? std::string { "none" } : std::string { Skin } };
     auto const part { catenary::cantilever_to_scene( Placement, Heading ) };
     auto const entry {
         "node " + text_number( support_range( data.range_max, Placement.model ), 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 " + Placement.model + ".t3d " + skin
@@ -3977,6 +3974,31 @@ put_gantry_part( scene_gantry &Gantry, catenary::cantilever_placement const &Pla
     part_rail_near( model, Gantry.file, position );
     Gantry.parts.push_back( model );
     return true;
+}
+
+// stawia część bramki z jej teksturą
+bool
+put_gantry_part( scene_gantry &Gantry, catenary::cantilever_placement const &Placement, double const Heading, glm::dvec3 const &Origin ) {
+    auto const &data { Gantry.data };
+    auto const *catalog { cantilevers() };
+    auto const *mast { catalog != nullptr ? catalog->mast( data.masts[ 0 ] ) : nullptr };
+    return put_gantry_model( Gantry, Placement, Heading, Origin, mast != nullptr ? mast->skin_for( data.skin ) : data.skin );
+}
+
+// stawia słup bramki i jego fundament z danych słupa, o ile ten nie jest w modelu słupa. zwraca liczbę wstawionych modeli
+std::size_t
+put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::gantry_mast const &Mast, std::size_t const K, glm::dvec3 const &Origin ) {
+    auto const &points { Gantry.data.points };
+    auto placement { K == 0 ? gantry_mast_placement( Design, Mast.model, 0.0, 0.0 ) : gantry_mast_placement( Design, Mast.model, Design.distance, points[ 1 ][ 1 ] - Origin.y ) };
+    std::size_t count { 0 };
+    if( put_gantry_part( Gantry, placement, Design.heading, Origin ) ) { ++count; }
+    if( Mast.foundation.empty() ) { return count; }
+    // wykonanie, tekstura i wysokość tylko dla fundamentu wylewanego, jak przy słupie
+    auto const wanted { Mast.foundation_skin.empty() ? catenary::mast_foundation {} : Gantry.data.foundations[ K ] };
+    placement.model = foundation_variant( Mast.foundation, wanted.variant, true );
+    placement.position[ 2 ] += wanted.lift;
+    if( put_gantry_model( Gantry, placement, Design.heading, Origin, foundation_variant( Mast.foundation_skin, wanted.skin, false ) ) ) { ++count; }
+    return count;
 }
 
 // stawia dźwigar składany z części; zero części leży względem osi słupa, a Ends to ściany słupów. zwraca liczbę wstawionych modeli
@@ -4014,9 +4036,8 @@ assemble_gantry( scene_gantry &Gantry ) {
     auto const shared = [ index ]( int const K ) { return index < Gantries.size() && mast_shared_earlier( index, K ); };
     glm::dvec3 const a { data.points[ 0 ][ 0 ], data.points[ 0 ][ 1 ], data.points[ 0 ][ 2 ] };
     std::size_t count { 0 };
-    if( false == shared( 0 ) && put_gantry_part( Gantry, gantry_mast_placement( design, design.first->model, 0.0, 0.0 ), design.heading, a ) ) { ++count; }
-    if( design.second != nullptr && false == shared( 1 )
-        && put_gantry_part( Gantry, gantry_mast_placement( design, design.second->model, design.distance, data.points[ 1 ][ 1 ] - a.y ), design.heading, a ) ) { ++count; }
+    if( false == shared( 0 ) ) { count += put_gantry_mast( Gantry, design, *design.first, 0, a ); }
+    if( design.second != nullptr && false == shared( 1 ) ) { count += put_gantry_mast( Gantry, design, *design.second, 1, a ); }
     if( design.beam->model.empty() && false == design.beam->girder.has_value() ) { return count; }   // dźwigar półbramki jest w modelu słupa
     std::array<double, 3> from;
     std::array<double, 3> to;

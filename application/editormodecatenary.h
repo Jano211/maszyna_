@@ -1224,6 +1224,7 @@ struct catenary_editor
 	void catenary_gantry_heighten(catenary::gantry const *gantry, catenary::gantry const &Changed);
 	bool render_gantry_heights(catenary::gantry const *&gantry);
 	bool render_gantry_guys(catenary::gantry const *&gantry);
+	bool render_gantry_foundations(catenary::gantry const *&gantry, catenary::cantilever_catalog const &catalog);
 	void catenary_gantry_texture(catenary::gantry const *gantry, catenary::cantilever_catalog const *catalog);
 	void catenary_gantry_repair_drops();
 	void render_gantry_drop_choice(catenary::gantry const *gantry, catenary::cantilever_catalog const *catalog);
