@@ -266,9 +266,10 @@ bool catenary_disconnector_rename( std::size_t Index, std::string const &Name );
 bool catenary_disconnector_switch( std::string const &Name, int State );
 // animacja przełączania (event, klik): kołyska / nóż i wajcha dochodzą do stanu; wywoływać co klatkę. Zwraca liczbę poruszanych
 std::size_t catenary_disconnector_animate( double Dt );
-// klik w model odłącznika w wolnej kamerze (użytkownik 2026-11-29): przełącza do następnego stanu jak event; false - to nie odłącznik
+// klik w model odłącznika w wolnej kamerze (użytkownik 2026-11-29): przełącza do następnego stanu jak event, tego z napędem silnikowym nie rusza;
+// false - to nie odłącznik
 bool catenary_disconnector_click( TAnimModel const *Model );
-// odłącznik, do którego należy model: nazwa, karta, stan i stan po kliknięciu (podpowiedź); false - to nie odłącznik
+// odłącznik, do którego należy model: nazwa, karta, stan i stan po kliknięciu (podpowiedź; -1 - silnikowy, tylko z eventu); false - to nie odłącznik
 bool catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std::string &Card, int &State, int &Next );
 // rośnie przy każdej zmianie odłączników (obwód prądu się wtedy przebudowuje)
 std::size_t catenary_disconnector_generation();

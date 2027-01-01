@@ -233,6 +233,8 @@ std::string disconnector_tooltip(scene::basic_node const *Node)
 	if (false == catenary_disconnector_info(static_cast<TAnimModel const *>(Node), name, card, state, next))
 		return {};
 	auto const now{disconnector_state_text(state)};
+	if (next < 0)
+		return std::vformat(STR("Disconnector {} ({}): {} - motor drive, switched from the control room"), std::make_format_args(name, card, now));
 	auto const then{disconnector_state_text(next)};
 	return std::vformat(STR("Disconnector {} ({}): {} - LMB: {}"), std::make_format_args(name, card, now, then));
 }

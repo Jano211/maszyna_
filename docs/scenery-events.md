@@ -265,7 +265,7 @@ cell the event is launched by a vehicle as any other, and sends the command to i
 | `trackvel` | tracks | `<km/h>` | The speed limit of the track, -1 for none. A limit written in the entry of a switch can't be raised this way |
 | `trackbuckle` | tracks | `<amplitude mm> [length m] [centre m] [side]` | Buckles the track. The amplitude is held within 0-1000 mm, the length within 4-60 m; the side is -1 left, 1 right, 0 out of the curve |
 | `voltage` | power sources | `<V>` | The nominal voltage of the source |
-| `disconnector` | disconnectors | `closed \| open \| earthed` | Another word is an error and means `closed` |
+| `disconnector` | disconnectors | `closed \| open \| earthed` | Another word is an error and means `closed`. The only way to switch one with a motor drive, which a click leaves alone |
 | `friction` | none | `<multiplier>` | The friction of all the tracks, 1 as usual |
 | `message` | none | words | Writes the words to `log.txt`; nothing is shown on the screen |
 

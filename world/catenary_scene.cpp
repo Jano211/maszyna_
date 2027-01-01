@@ -16727,10 +16727,25 @@ disconnector_of_model( TAnimModel const *Model ) {
 
 } // namespace
 
+namespace {
+
+// one with a motor drive has no lever: it is switched from the control room, by an event
+bool
+disconnector_remote( catenary::disconnector const &Data ) {
+    if( auto const *catalog { Data.drive.empty() ? nullptr : cantilevers() }; catalog != nullptr ) {
+        auto const &drives { catalog->disconnector_drives() };
+        if( auto const found { std::ranges::find( drives, Data.drive, &catenary::disconnector_drive::name ) }; found != drives.end() ) { return found->motor; }
+    }
+    return Data.card.size() == 4 && Data.card[ 2 ] == '7';
+}
+
+} // namespace
+
 bool
 catenary_disconnector_click( TAnimModel const *Model ) {
     auto *item { disconnector_of_model( Model ) };
     if( item == nullptr ) { return false; }
+    if( disconnector_remote( item->data ) ) { return true; }
     auto const next { disconnector_next( *item ) };
     return catenary_disconnector_switch( item->data.name, next );
 }
@@ -16743,7 +16758,7 @@ catenary_disconnector_info( TAnimModel const *Model, std::string &Name, std::str
     Name = item->data.name;
     Card = item->data.card;
     State = item->data.state;
-    Next = disconnector_next( copy );
+    Next = disconnector_remote( item->data ) ? -1 : disconnector_next( copy );
     return true;
 }
 

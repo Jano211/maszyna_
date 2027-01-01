@@ -1356,6 +1356,9 @@ existing data.
   of a line; only one of them was in the circuit before, the others took the voltage straight from the source. The log counts the spans cut off. Notices: drivers and the AI
   under such a part; scenery authors with the supply of the new catenary half done: a chain takes its current through a
   disconnector of a feeder, a connection or a tension overlap that isn't insulated. Needs: nothing.
+- **A motor disconnector of the catenary can't be switched by a click** (this branch, `siec-odlaczniki-stare`), as it has no lever: only the
+  event `disconnector` switches it, as the control room does. Its description under the cursor says so. Notices: everyone, in sceneries with
+  a disconnector on a motor card (x67x) or with a motor box; its scenery needs the event. Needs: nothing.
 - **The old disconnectors on a pole** (this branch, `siec-odlaczniki-stare`). `unit <name>` in a `disconnector` entry, a list in the
   editor, puts another `disconnector_unit` of `traction_supports.txt` on the support in place of the usual 7420 or 7430. A unit can have
   its texture (`skin`), its usual box of the drive (`drive`) and the movement of the ASEA one (`slide`, `lean`): the blade goes along
