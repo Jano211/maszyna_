@@ -368,7 +368,9 @@ struct lpn_mount {
 // "disconnector_unit <blade, e.g. 7430> base <model> swing <x y z> cradle <model> push <x y z> push_end <x y z> insulator <model>
 // rod <x y z> enddisconnector_unit": push / push_end - joint of the insulator on the cradle (in the axes of the cradle) in the closed position and at
 // full rotation (earthed); open - at half of the angle. rod - bottom of the insulator (attachment of the rod) relative to its zero (zero = the joint with the cradle).
-// Axes of the base: X along the blade (the axis of the disconnector), Z up, the cradle turns from +X towards +Z
+// Axes of the base: X along the blade (the axis of the disconnector), Z up, the cradle turns from +X towards +Z.
+// "slide <m>" and "lean <closed> <open>" (the old ASEA): the blade goes along itself by that much and the insulator stands in a bearing of the
+// base at "push", leaning by these angles (deg, towards +X); rod - the gear the rod comes out of, relative to the bearing
 struct disconnector_unit {
     std::string name;
     std::string base;
@@ -378,6 +380,11 @@ struct disconnector_unit {
     std::array<double, 3> push { 0.0, 0.0, 0.0 };
     std::array<double, 3> push_end { 0.0, 0.0, 0.0 };
     std::array<double, 3> rod { 0.0, 0.0, 0.0 };
+    double slide { 0.0 };
+    std::array<double, 2> lean { 0.0, 0.0 };
+    bool leaning { false };
+    std::string skin;           // texture without the wear; empty - the one of the fittings
+    std::string drive;          // the usual box of its drive; empty - by the card
     // terminals on the base (2026-11-29, "wire_in / wire_out / wire_ground"): the cord "from" (supply), "to" (side of the cradle, the earthed one),
     // earthing terminal (wire to the earthing); without them - the terminals of the placeholder
     bool wires { false };
@@ -586,6 +593,7 @@ public:
     std::vector<catenary::disconnector_drive> const &disconnector_drives() const { return m_disconnector_drives; }
     // the models of a guy (entry "guy_kit"), those with "-iz" after the name for an insulated one where there are any; nullptr - none
     catenary::guy_kit const *guy_kit( std::string const &Name, bool Insulated ) const;
+    std::vector<catenary::disconnector_unit> const &disconnector_units() const { return m_disconnector_units; }
     cantilever_assembly const *assembly( std::string const &Name ) const;
     // card of the same ten as Card whose range A covers the given distance; nullptr if there is none
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;

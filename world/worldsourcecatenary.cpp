@@ -472,11 +472,13 @@ constexpr std::array disconnector_fields{
     rangedField("from at", "m", 200., "the lead to the wires of the chain from"),
     rangedField("to at", "m", 200., "the lead to the wires of the chain to"),
     flagField("other side", "on the opposite face of the pole"),
-    Since(textField("drive", "the box of its drive"), 4)};
+    Since(textField("drive", "the box of its drive"), 4),
+    Since(textField("unit", "the disconnector itself"), 9)};
 
 constexpr std::array disconnector_keys{Key{"number", 3, Shape::value}, Key{"state", 4, Shape::value},    Key{"from", 5, Shape::group},     Key{"to", 6, Shape::group},
                                        Key{"card", 7, Shape::value},   Key{"on", 8, Shape::value},       Key{"height", 9, Shape::value},   Key{"from_at", 10, Shape::value},
-                                       Key{"to_at", 11, Shape::value}, Key{"other_side", 12, Shape::flag},   Key{"drive", 13, Shape::value}};
+                                       Key{"to_at", 11, Shape::value}, Key{"other_side", 12, Shape::flag},   Key{"drive", 13, Shape::value},
+                                       Key{"unit", 14, Shape::value}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the substations
@@ -1018,7 +1020,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           8, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           9, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;

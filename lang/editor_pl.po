@@ -39423,6 +39423,12 @@ msgstr "Bruk z rowkami"
 msgid "No beam of the catalogue fits both of these masts"
 msgstr "Żaden dźwigar z katalogu nie pasuje do obu tych słupów"
 
+msgid "Disconnector type"
+msgstr "Typ odłącznika"
+
+msgid "The disconnector on the support. The usual one is 7420, or 7430 with an earthing contact; the others are the old ones of the ESN catalogue"
+msgstr "Odłącznik na wsporniku. Zwykły to 7420, a ze stykiem uszyniającym 7430; pozostałe to stare z katalogu ESN"
+
 msgid "The box of the drive with its lever. The usual one is 7460 for the hand drive and 7470 for the motor drive"
 msgstr "Skrzynka napędu z wajchą. Zwykła to 7460 przy napędzie ręcznym i 7470 przy silnikowym"
 

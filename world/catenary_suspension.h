@@ -600,6 +600,7 @@ struct disconnector {
     // the track behind it
     bool other_side { false };
     std::string drive;                      // box of the drive (entry "disconnector_drive"); empty - the usual one of the card
+    std::string unit;                       // the disconnector itself (entry "disconnector_unit"); empty - 7420 or 7430, by the card
 };
 char const *disconnector_state_name( int State );
 

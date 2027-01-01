@@ -50,4 +50,17 @@ struct disconnector_site {
 // nullopt - the catalogue or the mast has no supports for a disconnector
 std::optional<disconnector_set> assemble_disconnector( cantilever_catalog const &Catalog, disconnector_site const &Site );
 
+// where the moving parts of a disconnector are, in the axes of its base (X along the blade, Z up)
+struct disconnector_pose {
+    std::array<double, 2> blade { 0.0, 0.0 };   // zero of the blade
+    double turn { 0.0 };                        // of the blade, from +X towards +Z, rad
+    std::array<double, 2> joint { 0.0, 0.0 };   // of the insulator with the blade, or its bearing in the base
+    double lean { 0.0 };                        // of an insulator in a bearing, towards +X, rad
+};
+// Shown: 0 - closed, 1 - at the end of the movement
+disconnector_pose pose_disconnector( disconnector_unit const &Unit, double Shown );
+
+// the unit of a set: the one chosen, when the catalogue has it and it has an earthing contact just as the card, otherwise the usual one of the card
+disconnector_unit const *unit_of_disconnector( cantilever_catalog const &Catalog, std::string_view Chosen, bool Earthing );
+
 } // namespace catenary

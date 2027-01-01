@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -106,4 +107,33 @@ TEST_CASE("disconnector set: none on a mast without its word or without the entr
 	auto const bare{parsed("pole P top 8 length 8 depth 0.2 0.3 width 0.16 disconnector rods endpole", errors)};
 	CHECK(errors.empty());
 	CHECK_FALSE(catenary::assemble_disconnector(bare, {.pole = *bare.pole("P"), .height = 7.05, .drive_height = 1.2}).has_value());
+}
+
+TEST_CASE("disconnector unit: a blade which turns and one which goes along itself") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed("disconnector_unit 7420 base b swing -0.2 0 0.3 cradle c push 0.2 0 0 push_end 0 0 0.2 insulator i rod 0 0 -0.4 enddisconnector_unit "
+	                          "disconnector_unit 7430 base b cradle c insulator i wire_ground -0.9 0 0.2 enddisconnector_unit "
+	                          "disconnector_unit asea base b swing 0.3 0 0.5 cradle c push 0 0 0.1 slide 0.34 lean -30 30 insulator i rod 0 0.07 -0.1 skin t/app drive box enddisconnector_unit",
+	                          errors)};
+	REQUIRE(errors.empty());
+	auto const open{catenary::pose_disconnector(*catalog.disconnector_unit("7420"), 1.0)};
+	CHECK(open.turn == doctest::Approx(std::numbers::pi / 2));
+	CHECK(open.blade[0] == doctest::Approx(-0.2));
+	CHECK(open.joint[0] == doctest::Approx(-0.2));
+	CHECK(open.joint[1] == doctest::Approx(0.5));
+	auto const &asea{*catalog.disconnector_unit("asea")};
+	CHECK(asea.drive == "box");
+	auto const closed{catenary::pose_disconnector(asea, 0.0)};
+	auto const moved{catenary::pose_disconnector(asea, 1.0)};
+	CHECK(closed.blade[0] == doctest::Approx(0.3));
+	CHECK(moved.blade[0] == doctest::Approx(0.64));
+	CHECK(moved.turn == 0.0);
+	CHECK(moved.joint == closed.joint);
+	CHECK(closed.lean == doctest::Approx(-std::numbers::pi / 6));
+	CHECK(moved.lean == doctest::Approx(std::numbers::pi / 6));
+	// the one chosen, as long as it is in the catalogue and has an earthing contact as the card does
+	CHECK(catenary::unit_of_disconnector(catalog, "asea", false)->name == "asea");
+	CHECK(catenary::unit_of_disconnector(catalog, "asea", true)->name == "7430");
+	CHECK(catenary::unit_of_disconnector(catalog, "none", false)->name == "7420");
+	CHECK(catenary::unit_of_disconnector(catalog, "", false)->name == "7420");
 }
