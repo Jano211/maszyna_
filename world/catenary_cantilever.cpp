@@ -861,7 +861,8 @@ void register_mast_pole( block_reader const &Reader, gantry_mast const &Mast, st
     pole.length = Mast.height;
     // the wall of the mast on the side of the track where the beam ends (gantry_beam_ends: axis + offset) - report 2026-10-22:
     // with length (0.60) the mountings stood ~0.18 m before the wall of the mast
-    pole.depth_base = Mast.offset > 0.0 ? 2.0 * Mast.offset : Mast.length;
+    // a beam on a fitting starts at the fitting, not at the wall
+    pole.depth_base = Mast.offset > 0.0 && Mast.beam_fitting.empty() ? 2.0 * Mast.offset : Mast.length;
     pole.depth_top = pole.depth_base;
     pole.mast_low = Mast.mount_low;
     pole.mast_high = Mast.mount_high > 0.0 ? Mast.mount_high : Mast.mount_low;

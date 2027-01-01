@@ -2302,7 +2302,7 @@ TEST_CASE("cantilever solver: models standing on the pole at their heights, turn
 TEST_CASE("catalogue: a mast of a gantry with a texture of its own, a model on top and a fitting for the beam") {
 	catenary::cantilever_catalog catalog;
 	std::vector<std::string> errors;
-	catalog.parse(words("mast M model slupy\\m skin siec\\slupy width 0.38 length 0.16 height 7.92 mount 7.92 7.92 offset 0.53 through upper czesci\\daszek 7.56 beam_fitting czesci\\okucie endmast "
+	catalog.parse(words("mast M model slupy\\m skin siec\\slupy width 0.38 length 0.16 height 7.92 mount 7.92 7.92 offset 0.53 through upper czesci\\daszek 7.56 beam_fitting czesci\\okucie strut M1 stay M2 endmast "
 	                    "mast Mplain model slupy\\m width 0.38 length 0.16 height 7.92 mount 7.65 8.05 offset 0.1 endmast "),
 	              "test", errors);
 	CHECK(errors.empty());
@@ -2312,6 +2312,10 @@ TEST_CASE("catalogue: a mast of a gantry with a texture of its own, a model on t
 	REQUIRE(mast->uppers.size() == 1);
 	CHECK(mast->uppers[0].model == "czesci/daszek");
 	CHECK(mast->beam_fitting == "czesci/okucie");
+	// a cantilever goes on the wall of the mast, not where the beam starts
+	auto const *carrying{catalog.pole("M")};
+	REQUIRE(carrying != nullptr);
+	CHECK(carrying->depth_base == doctest::Approx(0.16));
 	CHECK(mast->uppers[0].height == doctest::Approx(7.56));
 	auto const *plain{catalog.mast("Mplain")};
 	REQUIRE(plain != nullptr);
