@@ -33,6 +33,8 @@
 #include <string>
 #include <vector>
 
+#include "world/catenary_guy_kit.h"
+
 namespace catenary {
 
 // member of a set of arms put together from separate models (e.g. the pair 6207-1 + 6207-2 with two 4110): the position of the zero of the model
@@ -175,6 +177,7 @@ struct cantilever_pole {
     // mast moved vertically relative to the rail head (entry "pole_lift" of a suspension / anchoring): the model and the foundation this much higher;
     // top and mount_max of the copy of the mast for the entry are already moved by it (lifted_pole)
     double lift { 0.0 };
+    std::string guy_kit;                // entry "guy_kit" the guys of the mast are put together from; empty - drawn as plain solids
     // depth of the mast at the height Height over the rail head
     double depth( double Height ) const;
 };
@@ -554,6 +557,8 @@ public:
     // support of a disconnector ("bracket", "guide", "hand", "motor", "screws"); nullptr - none
     catenary::disconnector_mounting const *disconnector_mounting( std::string_view Name ) const;
     std::vector<catenary::disconnector_drive> const &disconnector_drives() const { return m_disconnector_drives; }
+    // the models of a guy (entry "guy_kit"), those with "-iz" after the name for an insulated one where there are any; nullptr - none
+    catenary::guy_kit const *guy_kit( std::string const &Name, bool Insulated ) const;
     cantilever_assembly const *assembly( std::string const &Name ) const;
     // card of the same ten as Card whose range A covers the given distance; nullptr if there is none
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;
@@ -593,6 +598,7 @@ private:
     std::vector<catenary::disconnector_unit> m_disconnector_units;
     std::vector<catenary::disconnector_mounting> m_disconnector_mountings;
     std::vector<catenary::disconnector_drive> m_disconnector_drives;
+    std::map<std::string, catenary::guy_kit, std::less<>> m_guy_kits;
     std::map<std::string, cantilever_assembly, std::less<>> m_assemblies;
     std::map<std::string, gantry_mast, std::less<>> m_masts;
     std::map<std::string, gantry_beam, std::less<>> m_beams;

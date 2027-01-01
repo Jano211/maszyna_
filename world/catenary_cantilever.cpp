@@ -114,9 +114,9 @@ void roll_quarter( cantilever_placement &Placement ) {
 
 // ends and beginnings of entries at which the skipping of a wrong entry stops. The beginnings of lpn, arrester and earthing_arm are not here, as they are
 // also words in other entries (earthing_line, lpn, pole): the skipping would stop in the middle of a wrong entry
-std::set<std::string, std::less<>> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly", "endlpn", "endlpn_mount", "enddisconnector_unit", "enddisconnector_mounting", "enddisconnector_drive",
+std::set<std::string, std::less<>> const block_ends { "endpart", "endregistration", "endscheme", "endrules", "endpole", "endmount", "endassembly", "endlpn", "endlpn_mount", "enddisconnector_unit", "enddisconnector_mounting", "enddisconnector_drive", "endguy_kit",
     "endmast", "endbeam", "endgirder", "endearthing_line", "endearthing_arm", "endarrester" };
-std::set<std::string, std::less<>> const block_starts { "part", "registration", "scheme", "rules", "models", "pole", "mount", "assembly", "mast", "beam", "girder", "earthing_line", "lpn_mount", "disconnector_unit", "disconnector_mounting", "disconnector_drive" };
+std::set<std::string, std::less<>> const block_starts { "part", "registration", "scheme", "rules", "models", "pole", "mount", "assembly", "mast", "beam", "girder", "earthing_line", "lpn_mount", "disconnector_unit", "disconnector_mounting", "disconnector_drive", "guy_kit" };
 
 // description of the arguments of a block of the way of assembly; nullptr for an unknown one
 std::string const *step_signature( std::string const &Op );
@@ -583,6 +583,42 @@ bool parse_disconnector_drive( block_reader &Reader, std::vector<catenary::disco
     return true;
 }
 
+void guy_kit_top( block_reader &Reader, guy_kit &Kit, bool &Good ) {
+    guy_kit::top_piece piece;
+    Reader.text( piece.model, Good );
+    Reader.number( piece.widest, Good );
+    Kit.tops.push_back( piece );
+}
+
+constexpr auto kGuyKitKeys { std::to_array<item_key<guy_kit>>( {
+    { "skin", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.skin, Good ); } },
+    { "top", guy_kit_top },
+    { "top_length", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.topLength, Good ); } },
+    { "links", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.links, Good ); Reader.number( Kit.linksAt, Good ); Reader.number( Kit.linksLength, Good ); } },
+    { "rod", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.rod, Good ); } },
+    { "bottom", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.bottom, Good ); Reader.number( Kit.bottomLength, Good ); } },
+    { "pair", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.pairTop, Good ); Reader.number( Kit.pairBottom, Good ); } },
+    { "beam", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.beam, Good ); } },
+    { "anchor", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.anchor, Good ); for( auto &value : Kit.anchorPin ) { Reader.number( value, Good ); } } },
+    { "card", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.reach, Good ); Reader.number( Kit.rise, Good ); } },
+} ) };
+
+bool parse_guy_kit( block_reader &Reader, std::map<std::string, guy_kit, std::less<>> &Kits ) {
+    guy_kit kit;
+    if( false == Reader.name( "guy_kit", kit.name ) ) { return false; }
+    Reader.entry = "guy_kit \"" + kit.name + "\"";
+    auto good { true };
+    auto const closed { read_block( Reader, "endguy_kit", kGuyKitKeys, kit, good ) };
+    if( good && closed && ( kit.tops.empty() || kit.rod.empty() || kit.bottom.empty() ) ) {
+        Reader.report( Reader.entry, R"(needs "top", "rod" and "bottom")" );
+        return true;
+    }
+    if( false == Reader.accepted( good, closed, "endguy_kit", bad_value::unless_reported ) ) { return true; }
+    std::ranges::stable_sort( kit.tops, {}, &guy_kit::top_piece::widest );
+    store_first( Reader, Kits, kit.name, kit );
+    return true;
+}
+
 void lpn_mount_path( block_reader &Reader, catenary::lpn_mount &Mount, bool &Good ) {
     if( Reader.index < Reader.count ) { Mount.model = Reader.tokens[ Reader.index++ ]; std::ranges::replace( Mount.model, '\\', '/' ); } else { Good = false; }
 }
@@ -712,6 +748,7 @@ constexpr auto kPoleKeys { std::to_array<item_key<cantilever_pole>>( {
         if( Pole.disconnector != "hooks" && Pole.disconnector != "rods" ) { Good = false; } } },
     { "arrester_earth", []( block_reader &, cantilever_pole &Pole, bool & ) { Pole.arrester_earth = true; } },
     { "guy", pole_guy },
+    { "guy_kit", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { Reader.text( Pole.guy_kit, Good ); } },
 } ) };
 
 bool parse_pole( block_reader &Reader, std::map<std::string, cantilever_pole, std::less<>> &Poles ) {
@@ -1052,6 +1089,7 @@ void cantilever_catalog::parse( std::vector<std::string> const &Tokens, std::str
         else if( token == "disconnector_unit" ) { more = parse_disconnector_unit( reader, m_disconnector_units ); }
         else if( token == "disconnector_mounting" ) { more = parse_disconnector_mounting( reader, m_disconnector_mountings ); }
         else if( token == "disconnector_drive" ) { more = parse_disconnector_drive( reader, m_disconnector_drives ); }
+        else if( token == "guy_kit" ) { more = parse_guy_kit( reader, m_guy_kits ); }
         else if( token == "lpn_mount" ) { more = parse_lpn_mount( reader, m_lpn_mounts ); }
         else if( token == "earthing_arm" || token == "arrester" ) { more = parse_earthing_arm( reader, token, m_arresters, m_earthing_arms ); }
         else if( token == "pole" ) { more = parse_pole( reader, m_poles ); }
@@ -1163,6 +1201,12 @@ catenary::earthing_arm const *cantilever_catalog::earthing_arm( std::string cons
 cantilever_mount const *cantilever_catalog::mount( std::string const &Name ) const {
     auto const lookup { m_mounts.find( Name ) };
     return ( lookup != m_mounts.end() ? &lookup->second : nullptr );
+}
+
+guy_kit const *cantilever_catalog::guy_kit( std::string const &Name, bool const Insulated ) const {
+    if( auto const insulated { m_guy_kits.find( Name + "-iz" ) }; Insulated && insulated != m_guy_kits.end() ) { return &insulated->second; }
+    auto const found { m_guy_kits.find( Name ) };
+    return found != m_guy_kits.end() ? &found->second : nullptr;
 }
 
 cantilever_pole lifted_pole( cantilever_pole const &Pole, double const Lift ) {
