@@ -5348,6 +5348,21 @@ place_anchor_model( anchor_job const &Job, std::string const &Model, catenary::c
 
 bool anchor_pole_shared_earlier( scene_anchor const &Anchor );
 
+// tekstura własnego słupa kotwienia: z wpisu albo z jego typu
+std::string
+anchor_pole_skin( catenary::anchor const &Data, catenary::cantilever_pole const &Pole ) {
+    if( false == Data.pole_skin.empty() ) { return Data.pole_skin; }
+    return Pole.skin.empty() ? std::string( "none" ) : Pole.skin;
+}
+
+// kierunek osi Y modelu własnego słupa kotwienia (od toru), kąt jak w cantilever_to_scene; Along - kierunek drutów w planie
+double
+anchor_pole_heading( catenary::anchor const &Data, glm::dvec2 const &Along ) {
+    glm::dvec2 side { Along.y, -Along.x };
+    if( glm::dot( glm::dvec2 { Data.pole[ 0 ] - Data.toward[ 0 ], Data.pole[ 2 ] - Data.toward[ 2 ] }, side ) < 0.0 ) { side = -side; }
+    return std::atan2( side.x, side.y ) + Data.pole_turn * std::numbers::pi / 180.0;
+}
+
 // słup: Y wysięgnika od toru do słupa (słup po tej stronie drutów, po której stoi względem punktu "toward");
 // istniejący słup stawia jego podwieszenie
 void
@@ -5356,10 +5371,7 @@ put_anchor_pole( anchor_job const &Job ) {
     auto const &data { Anchor.data };
     auto const *pole { Job.pole };
     auto const axis { vector_of( Job.stand.point ) };
-    double sidex { Job.along.y };
-    double sidez { -Job.along.x };
-    if( ( axis.x - data.toward[ 0 ] ) * sidex + ( axis.z - data.toward[ 2 ] ) * sidez < 0.0 ) { sidex = -sidex; sidez = -sidez; }
-    auto const poleheading { std::atan2( sidex, sidez ) + data.pole_turn * std::numbers::pi / 180.0 };
+    auto const poleheading { anchor_pole_heading( data, Job.along ) };
     catenary::cantilever_placement placement;
     if( pole->turn != 0.0 ) {
         auto const angle { pole->turn * std::numbers::pi / 180.0 };
@@ -5371,7 +5383,7 @@ put_anchor_pole( anchor_job const &Job ) {
     glm::dvec3 const base { axis.x, axis.y + pole->lift, axis.z };
     // słup dzielony z kotwieniem wcześniejszym: jego model już stoi, tu tylko układ dla odciągów
     auto const shared { anchor_pole_shared_earlier( Anchor ) };
-    if( false == shared ) { place_anchor_model( Job, pole->model, placement, poleheading, base, pole->skin.empty() ? std::string( "none" ) : pole->skin ); }
+    if( false == shared ) { place_anchor_model( Job, pole->model, placement, poleheading, base, anchor_pole_skin( data, *pole ) ); }
     if( false == shared && false == pole->foundation.empty() ) {
         if( pole->foundation_skin.empty() ) { place_anchor_model( Job, pole->foundation, placement, poleheading, base, "none" ); }
         else {
@@ -12111,6 +12123,27 @@ gantry_number_plates( scene_gantry const &Gantry, std::array<std::vector<catenar
     }
 }
 
+// tablica numerowa własnego słupa kotwienia Name, na licu od toru; słup wspólny kilku kotwień - od pierwszego z numerem
+void
+anchor_number_plate( std::string const &File, std::string const &Name, std::array<std::vector<catenary::solid_vertex>, kPaintLooks> &Paint ) {
+    auto const *anchor { Name.empty() ? nullptr : anchor_named( File, Name ) };
+    auto const *catalog { cantilevers() };
+    if( anchor == nullptr || catalog == nullptr || false == anchor->data.number.set() || false == anchor_own_pole( anchor->data ) ) { return; }
+    auto const &data { anchor->data };
+    auto const *pole { catalog->pole( data.pole_type ) };
+    if( pole == nullptr || false == pole->drop.empty() ) { return; }
+    for( auto const &other : Anchors ) {
+        if( &other == anchor ) { break; }
+        if( false == other.removed && other.data.number.set() && anchor_own_pole( other.data ) && std::hypot( other.data.pole[ 0 ] - data.pole[ 0 ], other.data.pole[ 2 ] - data.pole[ 2 ] ) < 0.05 ) { return; }
+    }
+    glm::dvec2 const way { data.toward[ 0 ] - data.pole[ 0 ], data.toward[ 2 ] - data.pole[ 2 ] };
+    if( glm::length( way ) < 1e-3 ) { return; }
+    auto const heading { anchor_pole_heading( data, glm::normalize( way ) ) };
+    glm::dvec3 const foot { data.pole[ 0 ], data.pole[ 1 ], data.pole[ 2 ] };
+    number_plate_on( data.number, foot, { -std::sin( heading ), 0.0, -std::cos( heading ) }, 0.5 * pole_depth_at( *pole, kNumberPlateAbove - data.pole_lift ), kNumberPlateAbove,
+                     paint_gloss( anchor_pole_skin( data, *pole ) ), Paint );
+}
+
 // bryły zbierane do przęsła (attach_span_solids)
 struct span_solids {
     std::vector<catenary::solid_vertex> copper;
@@ -12158,6 +12191,14 @@ attach_span_solids( scene_chain &Chain, std::size_t const Span ) {
         auto const index { suspension_named( Chain.file, Chain.data.suspensions[ point - offset ] ) };
         if( index < Suspensions.size() && false == Suspensions[ index ].removed ) { add_suspension_solids( index, solids ); }
     }
+    if( CatenarySettings.pole_numbers && first == 0 ) {
+        anchor_number_plate( Chain.file, Chain.data.anchor_start, paint );
+        anchor_number_plate( Chain.file, Chain.data.anchor_start_contact, paint );
+    }
+    if( CatenarySettings.pole_numbers && last == Chain.spans.size() ) {
+        anchor_number_plate( Chain.file, Chain.data.anchor_end, paint );
+        anchor_number_plate( Chain.file, Chain.data.anchor_end_contact, paint );
+    }
     // sama lina nośna (Jan 2026-12-06): przęsło-nosiciel leży kCarrierDrop niżej, lina (i wieszaki) jako bryła dołączona na swoim miejscu
     if( Chain.data.dismantled == 5 ) { catenary_span_messenger_solid( *Chain.spans[ Span ], kCarrierDrop, Chain.data.dismantled_hangers, copper ); }
     // linki stalowe razem z liną kotwienia (kolor stali)
@@ -12188,6 +12229,25 @@ reattach_around( std::size_t const Index ) {
         auto drawing { point };
         while( drawing < chain.spans.size() && chain.spans[ drawing ] == nullptr ) { ++drawing; }
         attach_span_solids( chain, drawing );
+    }
+}
+
+// przęsła do kotwienia z bryłami dołączonymi od nowa (sam numer jego słupa zmieniony)
+void
+reattach_anchor( scene_anchor const &Anchor ) {
+    auto const &name { Anchor.data.name };
+    for( auto &chain : Chains ) {
+        if( chain.removed || chain.file != Anchor.file || chain.spans.empty() || name.empty() ) { continue; }
+        auto const &data { chain.data };
+        if( name == data.anchor_start || name == data.anchor_start_contact ) {
+            auto const drawn { std::ranges::find_if( chain.spans, []( TTraction const *Span ) { return Span != nullptr; } ) };
+            attach_span_solids( chain, static_cast<std::size_t>( drawn - chain.spans.begin() ) );
+        }
+        if( name == data.anchor_end || name == data.anchor_end_contact ) {
+            auto span { chain.spans.size() - 1 };
+            while( span > 0 && chain.spans[ span ] == nullptr ) { --span; }
+            attach_span_solids( chain, span );
+        }
     }
 }
 
@@ -17042,6 +17102,7 @@ catenary_anchor_update( std::size_t const Index, catenary::anchor const &Data ) 
     auto &anchor { Anchors[ Index ] };
     if( false == anchor.removed && only_number_changed( anchor.data, Data, catenary::write_anchor ) ) {
         anchor.data = Data;
+        reattach_anchor( anchor );
         mark_changed( anchor.file );
         return true;
     }

@@ -1787,6 +1787,24 @@ std::vector<std::string> catenary_skins_like(std::string_view const Skin)
 	return result;
 }
 
+// the textures for a pole: the variants of its family, 161x_new_gray... for 1611-11, and those of the set of its default texture
+// (Jan 2026-12-06: 1901 as a pole - all of the gantries' bramki_*)
+std::vector<std::string> pole_skins(std::string const &Type, catenary::cantilever_pole const &Pole)
+{
+	auto choices{catenary_skins(Type.size() >= 3 ? Type.substr(0, 3) + "x" : Type)};
+	auto const add = [&choices](std::vector<std::string> const &More) {
+		for (auto const &extra : More)
+			if (std::ranges::find(choices, extra) == choices.end())
+				choices.push_back(extra);
+	};
+	add(catenary_skins(std::string_view(Type).substr(0, 4)));
+	if (false == Pole.skin.empty())
+		add(catenary_skins_like(Pole.skin));
+	return choices;
+}
+
+bool skin_combo(char const *Label, std::string const &Current, std::string const &Default, std::vector<std::string> const &Choices, std::string &Chosen);
+
 // the skin of the fittings (textures/siec_trakcyjna/siec*: new, used, old, extreme) of an anchor or a middle anchor (the user 2026-11-25);
 // an empty one - the default. True when one was picked
 bool fitting_skin_combo(char const *Label, std::string const &Current, std::string &Chosen)
@@ -13661,6 +13679,7 @@ bool catenary_editor::render_anchor_pole_turn(catenary::anchor &data) const
 void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain const *chain, bool const fixed, bool &edited) const
 {
 	auto const &tool{m_catenary};
+	auto const type{data.pole_type};
 	if (data.on.empty() && data.gantry.empty() && ImGui::BeginCombo(STR_C("Anchor pole"), data.pole_type.c_str()))
 	{
 		if (auto chosen{static_cast<int>(std::ranges::find(tool.poles, data.pole_type) - tool.poles.begin())}; grouped_items(tool.poles, chosen) && chosen >= 0 && chosen < static_cast<int>(tool.poles.size()))
@@ -13674,6 +13693,15 @@ void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain
 		item_tooltip("The type of the anchor pole; it stands where it is");
 	if (data.on.empty() && data.gantry.empty() && render_anchor_pole_turn(data))
 		edited = true;
+	if (data.pole_type != type)
+		data.pole_skin.clear();
+	auto const *catalog{catenary_scene_catalog()};
+	if (auto const *own{data.on.empty() && data.gantry.empty() && catalog != nullptr ? catalog->pole(data.pole_type) : nullptr}; own != nullptr)
+		if (std::string chosen; skin_combo(STR_C("Pole skin"), data.pole_skin, own->skin.empty() ? std::string("none") : own->skin, pole_skins(data.pole_type, *own), chosen))
+		{
+			data.pole_skin = chosen;
+			edited = true;
+		}
 	if (false == fixed && false == chain->middle.empty())
 		ImGui::TextDisabled("%s", STR_C("Distance from the middle anchor: along the chain"));
 	else if (false == fixed)
@@ -17202,17 +17230,7 @@ void catenary_editor::render_cantilever_drop_skin(std::size_t const index, caten
 void catenary_editor::render_cantilever_pole_skin(std::size_t const index, catenary::suspension const *data, catenary::cantilever_pole const *own, std::string &chosen)
 {
 	auto &tool{m_catenary};
-	// the variants of the pole's family: 161x_new_gray... for 1611-11
-	auto const family{data->pole_type.size() >= 3 ? data->pole_type.substr(0, 3) + "x" : data->pole_type};
-	auto choices{catenary_skins(family)};
-	for (auto const &extra : catenary_skins(std::string_view(data->pole_type).substr(0, 4)))
-		if (std::ranges::find(choices, extra) == choices.end())
-			choices.push_back(extra);
-	// and those of the set of its default texture (Jan 2026-12-06: 1901 as a pole - all of the gantries' bramki_*)
-	if (false == own->skin.empty())
-		for (auto const &extra : catenary_skins_like(own->skin))
-			if (std::ranges::find(choices, extra) == choices.end())
-				choices.push_back(extra);
+	auto const choices{pole_skins(data->pole_type, *own)};
 	if (skin_combo(STR_C("Pole skin"), data->pole_skin, own->skin.empty() ? std::string("none") : own->skin, choices, chosen))
 	{
 		auto revised{*data};

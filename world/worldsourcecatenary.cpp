@@ -381,7 +381,8 @@ constexpr std::array anchor_fields{
     foundation,
     foundation_lift,
     Since(Optional(Choosing("limiter", device_words, "the devices with the safety device of two arms")), 2),
-    Since(rangedField("pole turn", "deg", 180., "the pole turned about its axis"), 7)};
+    Since(rangedField("pole turn", "deg", 180., "the pole turned about its axis"), 7),
+    Since(textField("pole skin", "the texture of the pole"), 7)};
 
 constexpr std::array anchor_keys{
     Key{"device", 3, Shape::value},     Key{"network", 4, Shape::value},     Key{"pole", 5, Shape::group},           Key{"on", 6, Shape::value},
@@ -392,7 +393,7 @@ constexpr std::array anchor_keys{
     Key{"dismantled_weights", 23, Shape::value}, Key{"dismantled_lift", 24, Shape::value}, Key{"skin", 25, Shape::value},
     Key{"pole_lift", 26, Shape::value}, Key{"number", 27, Shape::tagged, 2, pole_number_tags}, Key{"guy", 28, Shape::repeated},
     Key{"foundation", 29, Shape::group}, Key{"foundation_lift", 30, Shape::value}, Key{"limiter", 31, Shape::value},
-    Key{"pole_turn", 32, Shape::value}};
+    Key{"pole_turn", 32, Shape::value}, Key{"pole_skin", 33, Shape::value}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the earthings

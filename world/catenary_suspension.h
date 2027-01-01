@@ -435,6 +435,7 @@ struct anchor {
     // the mast of its own turned with its foundation about its axis, degrees: without it the mast stands along the wires which come to it, and many
     // stand along the track. The devices stay in line with the wires. Entry "pole_turn <degrees>" (up to 180)
     double      pole_turn { 0.0 };
+    std::string pole_skin;                  // texture of the mast of its own; empty - the one of its type. Entry "pole_skin <texture>"
 };
 
 // portal: two masts and a beam between them, entry

@@ -1403,8 +1403,9 @@ existing data.
   textures; they go in after this build, as an older one refuses a pole with an unknown word.
 - **An anchor pole turned about its axis** (this branch, `siec-obrot-kotwowego`). An anchor with a pole of its own takes `pole_turn <deg>`: the pole
   and its foundation are turned, as many of them stand along the track rather than along the wires; the devices stay in line with the wires. The
-  editor has a slider for it and a button which puts the pole along the track. Without the word the pole stands as before. Notices: scenery authors
-  of the new catenary. Needs: nothing. A release before this one doesn't read `pole_turn`.
+  editor has a slider for it and a button which puts the pole along the track. `pole_skin <texture>` gives that pole a texture of its own. Without
+  these words the pole is as before. A pole of an anchor with a `number` has it painted, as the other poles do; until now only the editor showed it. Notices: scenery authors
+  of the new catenary. Needs: nothing. A release before this one doesn't read `pole_turn` and `pole_skin`.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes
