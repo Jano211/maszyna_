@@ -44,6 +44,8 @@ struct guy_kit
 	std::string beam; // behind the pole, carries the pair; its X across, Y towards the guy
 	std::string anchor; // in the ground: its axes as of the beam
 	std::array<double, 2> anchorPin{0.0, 0.0}; // Y, Z of the pin of the anchor
+	std::string head; // of the foundation (cards 23-1321, 23-1322): zero in the lower pin, in line with the rod
+	std::string headSkin; // a whole name of a texture
 	double rise{0.0}; // of the guy over its lower pin and how far it reaches by the card, 0: as the guys without a kit
 	double reach{0.0};
 };
@@ -68,6 +70,7 @@ struct guy_piece
 	std::array<guy_vector, 3> axes{};
 	double stretch{1.0}; // along Z
 	double spread{1.0}; // along Y, the pins: the rods spread or drawn in to the faces of the pole
+	std::string skin; // empty: the one of the kit
 };
 
 // the upper end of the guy on the pole

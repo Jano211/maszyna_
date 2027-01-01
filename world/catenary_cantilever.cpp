@@ -600,6 +600,7 @@ constexpr auto kGuyKitKeys { std::to_array<item_key<guy_kit>>( {
     { "pair", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.pairTop, Good ); Reader.number( Kit.pairBottom, Good ); } },
     { "beam", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.beam, Good ); } },
     { "anchor", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.anchor, Good ); for( auto &value : Kit.anchorPin ) { Reader.number( value, Good ); } } },
+    { "head", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.head, Good ); Reader.text( Kit.headSkin, Good ); } },
     { "card", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.reach, Good ); Reader.number( Kit.rise, Good ); } },
 } ) };
 

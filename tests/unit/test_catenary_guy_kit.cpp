@@ -61,6 +61,21 @@ void checkAxes(catenary::guy_piece const &Piece)
 
 } // namespace
 
+TEST_CASE("guy kit: the head of the foundation goes on in line with the rod")
+{
+	auto kit{single()};
+	kit.head = "head";
+	kit.headSkin = "concrete";
+	auto const pieces{catenary::assemble_guy(kit, line())};
+	REQUIRE(pieces.size() == 4);
+	auto const &head{piece(pieces, "head")};
+	auto const &bottom{piece(pieces, "bottom")};
+	CHECK(head.at == bottom.at);
+	CHECK(head.axes == bottom.axes);
+	CHECK(head.skin == "concrete");
+	CHECK(bottom.skin.empty());
+}
+
 TEST_CASE("guy kit: the rod fills what the pieces at its ends leave")
 {
 	auto const pieces{catenary::assemble_guy(single(), line())};
@@ -137,7 +152,7 @@ TEST_CASE("guy kit: read from the supports catalogue, the insulated one where th
 {
 	std::vector<std::string> errors;
 	auto const catalog{test::parsed("pole P top 8 length 8 depth 0.2 0.4 width 0.12 guy_kit rods endpole "
-	                                "guy_kit rods skin t/small top wide 0.39 top narrow 0.19 top_length 2.1 rod r bottom b 0.29 endguy_kit "
+	                                "guy_kit rods skin t/small top wide 0.39 top narrow 0.19 top_length 2.1 rod r bottom b 0.29 head h t/concrete endguy_kit "
 	                                "guy_kit rods-iz top narrow 0.19 top_length 2.1 links l 2.07 0.69 rod r bottom b 0.41 endguy_kit "
 	                                "guy_kit pair top t 0.6 top_length 1.49 rod r bottom b 0.39 pair 0.225 0.145 beam m anchor a -0.165 -0.21 card 3.84 8 endguy_kit",
 	                                errors)};
@@ -148,6 +163,7 @@ TEST_CASE("guy kit: read from the supports catalogue, the insulated one where th
 	REQUIRE(rods != nullptr);
 	CHECK(rods->skin == "t/small");
 	CHECK(rods->tops.front().model == "narrow");
+	CHECK(rods->headSkin == "t/concrete");
 	CHECK(catalog.guy_kit("rods", true)->links == "l");
 	auto const *pair{catalog.guy_kit("pair", true)};
 	REQUIRE(pair != nullptr);
