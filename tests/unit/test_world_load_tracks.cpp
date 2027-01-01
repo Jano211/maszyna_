@@ -284,7 +284,8 @@ TEST_CASE("an entry of the catenary read from its record gives the words the rea
 	      "node 1000 0 l_k2 anchor device 0461 network C120-2C pole 1611-11 0.000 0.000 200.000 toward 0.000 5.600 120.000 distance 100.0 endanchor",
 	      "node -1 0 line_pt1 substation at 0.000 5.600 60.000 voltage 3400.0 internal 0.200 outlet o1 trip 2000.0 endsubstation",
 	      "node -1 0 d1 disconnector state open from a s1 to b s2 card 0662 from_at -1.25 to_at 2 other_side enddisconnector",
-	      "node -1 0 d2 disconnector state open from a s1 to b s2 card 0662 drive 7470 enddisconnector"}) {
+	      "node -1 0 d2 disconnector state open from a s1 to b s2 card 0662 drive 7470 enddisconnector",
+	      "node 1000 0 s5 suspension scheme 5563 1 at 0.000 5.600 180.000 pole ESN-515 6.300 0.000 180.000 drop_shift -0.250 arm_shift 0.300 steady_shift 0.050 endsuspension"}) {
 		auto const record{test::made(world_source_catenary::CatenaryType(), entry)};
 		auto const bytes{valuesOf(record)};
 		world_load::Fields fields{bytes};

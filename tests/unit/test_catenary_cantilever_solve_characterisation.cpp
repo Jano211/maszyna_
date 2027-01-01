@@ -2265,6 +2265,93 @@ TEST_CASE("cantilever solver: arms, their holders, ropes and cords") {
 	CHECK(solved(armCases()) == expectedArms);
 }
 
+namespace {
+
+// the messenger hung under a fixed arm: the arm of the scheme made for channels of 140 mm, one for both sides of the pole, a pole with an arm of its own
+std::string const armParts{"part W-140 kind fixed_arm length 3.2 endpart part D kind fixed_arm length 3.2 point back 0 0 endpart part OWN kind fixed_arm length 2 endpart "
+                           "pole P140 top 8.5 length 8 depth 0.3 0.6 width 0.14 mount_max 8 strut M1 stay M2 endpole "
+                           "pole P160 top 8.5 length 8 depth 0.3 0.6 width 0.16 mount_max 8 strut M1 stay M2 endpole "
+                           "pole Pown top 8.5 length 8 depth 0.3 0.6 width 0.14 mount_max 8 strut M1 stay M2 arm OWN 7.2 endpole "};
+
+struct ArmResult {
+	catenary::cantilever_result result;
+	std::vector<std::string> arms;
+	double height{0.0};
+};
+
+ArmResult hungOn(std::string const &pole, std::string const &arm, PoleSetup const &setup = {}) {
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.parse(words(parts + armParts + "assembly hung line beam arm dir -1 0 shift drop arm -1+drop_shift.y 0 place ?arm arm beam -y export arm export drop endassembly "
+	                    "scheme 5161 1 reach 1 5 height 1.4 mount arm 1.7 assembly hung role arm " + arm + " endscheme"), "test", errors);
+	auto const *scheme{catalog.scheme(5161, 1)};
+	auto const *standing{catalog.pole(pole)};
+	REQUIRE(scheme != nullptr);
+	REQUIRE(standing != nullptr);
+	ArmResult made;
+	REQUIRE(catenary::solve_cantilever_on_pole({catalog, *scheme, *standing, setup.distance, setup.railHead, setup.umbrella}, setup.messenger, setup.overrides, made.result));
+	for (auto const &part : made.result.parts) {
+		if (part.role == "arm") {
+			made.arms.push_back(part.part);
+		}
+	}
+	made.height = made.result.values.at("mount.arm");
+	return made;
+}
+
+} // namespace
+
+TEST_CASE("cantilever solver: a fixed arm of the channel section of the pole follows the messenger") {
+	auto const level{hungOn("P140", "W-*")};
+	CHECK(level.arms == std::vector<std::string>{"W-140"});
+	CHECK(level.height == doctest::Approx(7.3));
+	CHECK(level.result.warnings.empty());
+	PoleSetup higher;
+	higher.messenger.z = 1.6;
+	CHECK(hungOn("P140", "W-*", higher).height == doctest::Approx(7.5));
+	PoleSetup outside;
+	outside.distance = 3.5;
+	CHECK(hungOn("P140", "W-*", outside).result.warnings.size() == 1);
+}
+
+TEST_CASE("cantilever solver: a pole no arm of the card is made for stands without it") {
+	auto const made{hungOn("P160", "W-*")};
+	CHECK(made.arms.empty());
+	CHECK(made.result.warnings.size() == 1);
+}
+
+TEST_CASE("cantilever solver: the arm of the pole itself stays where it is") {
+	PoleSetup setup;
+	setup.distance = 2.0;
+	auto const own{hungOn("Pown", "W-*", setup)};
+	CHECK(own.arms == std::vector<std::string>{"OWN"});
+	CHECK(own.height == doctest::Approx(7.2));
+	CHECK(own.result.warnings.size() == 1); // 0.1 m too low for this messenger
+	setup.umbrella.pole = false;
+	CHECK(hungOn("Pown", "W-*", setup).arms == std::vector<std::string>{"OWN"});
+}
+
+TEST_CASE("cantilever solver: an arm for both sides is put once, with the pole") {
+	PoleSetup setup;
+	CHECK(hungOn("P140", "D", setup).arms.size() == 1);
+	setup.umbrella.pole = false;
+	CHECK(hungOn("P140", "D", setup).arms.empty());
+}
+
+TEST_CASE("cantilever solver: a fixed arm moved up the pole") {
+	PoleSetup setup;
+	setup.overrides["#arm_shift"] = "0.5";
+	auto const made{hungOn("P140", "W-*", setup)};
+	CHECK(made.height == doctest::Approx(7.8));
+	CHECK(made.result.warnings.empty());
+}
+
+TEST_CASE("cantilever solver: the drop of an arm moved along it") {
+	PoleSetup setup;
+	setup.overrides["#drop_shift"] = "0.25";
+	CHECK(hungOn("P140", "W-*", setup).result.values.at("drop.y") == doctest::Approx(hungOn("P140", "W-*").result.values.at("drop.y") + 0.25));
+}
+
 TEST_CASE("cantilever solver: cantilevers on poles") {
 	CHECK(solvedOnPole(poleCases()) == expectedPoles);
 }

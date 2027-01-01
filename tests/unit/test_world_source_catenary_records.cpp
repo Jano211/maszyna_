@@ -119,6 +119,9 @@ catenary::suspension fullSuspension() {
 	entry.arms_spread = 0.13;
 	entry.rope_shift = 0.1;
 	entry.cord_shift = -0.2;
+	entry.drop_shift = 0.3;
+	entry.arm_shift = 0.4;
+	entry.steady_shift = -0.1;
 	entry.stay_hole = 3;
 	entry.cord_band = "4110";
 	entry.cord_band_at = -0.5;

@@ -1219,6 +1219,7 @@ struct catenary_editor
 	void render_cantilever_corrections();
 	void render_cantilever_tube(std::size_t const index, catenary::suspension const *data, std::string const &role, std::string const &card, catenary::cantilever_catalog const *localCatalog);
 	void render_cantilever_tube_combo(std::size_t const index, catenary::suspension const *data, std::string const &role, std::string const &card, std::vector<std::string> const &list, std::string_view const current, catenary::cantilever_catalog const *localCatalog);
+	void render_cantilever_arm(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog);
 	void render_cantilever_arms(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog);
 	void render_cantilever_stay_hole(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog);
 	void render_cantilever_cord_band(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog);

@@ -1287,12 +1287,18 @@ rope_direction( scene_suspension const &Suspension, glm::dvec2 &Direction ) {
     return false;
 }
 
+// wysięg stały na słupie z cięgnami i zwisem (przykręcony do słupa); wieszak i izolator na nim (hanger...) wiszą, ale też się nie obracają
+bool
+fixed_arm( std::string_view const Role ) {
+    return Role == "arm" || Role == "arm_tie" || Role == "arm_drop";
+}
+
 // część, która zostaje przy obrocie wysięgnika na zawiasach (słup, fundament, mocowania z tyłami, konsole, pręty odciągu)
 bool
 swing_fixed( std::string const &Role ) {
     auto const ends = [ &Role ]( std::string_view const Tail ) { return Role.ends_with( Tail ); };
     // odgromnik siedzi na słupie (Jan 2026-12-06: obracał się z wysięgnikiem od temperatury)
-    return Role == "pole" || Role == "foundation" || Role == "arrester" || ends( "_mount" ) || ends( "_back" ) || ends( "_console" ) || ends( "_rod" );
+    return Role == "pole" || Role == "foundation" || Role == "arrester" || fixed_arm( Role ) || Role.starts_with( "hanger" ) || ends( "_mount" ) || ends( "_back" ) || ends( "_console" ) || ends( "_rod" );
 }
 
 // ---- rozbiórka sieci (użytkownik 2026-11-23: linie z rozebraną siecią) ---------------------------------------------------------
@@ -1338,7 +1344,7 @@ role_starts( std::string_view const Role, std::string_view const Head ) {
 // część, która zostaje na gołym słupie: słup, fundament, mocowania z tyłami, prętami, zawiasami i konsolami (stal przykręcona do słupa)
 bool
 pole_fitting( std::string const &Role ) {
-    return Role == "pole" || Role == "foundation" || role_ends( Role, "_mount" ) || role_ends( Role, "_back" ) || role_ends( Role, "_rod" )
+    return Role == "pole" || Role == "foundation" || fixed_arm( Role ) || role_ends( Role, "_mount" ) || role_ends( Role, "_back" ) || role_ends( Role, "_rod" )
         || role_ends( Role, "_hinge" ) || role_ends( Role, "_console" );
 }
 
@@ -2265,6 +2271,9 @@ job_overrides( cantilever_job &Job ) {
     if( data.stay_gap > 0.0 ) { input.overrides[ "#stay_gap" ] = std::to_string( data.stay_gap ); }
     if( data.arms_spread > 0.0 ) { input.overrides[ "#arms_spread" ] = std::to_string( data.arms_spread ); }
     if( data.cord_shift != 0.0 ) { input.overrides[ "#cord_shift" ] = std::to_string( data.cord_shift ); }
+    if( data.drop_shift != 0.0 ) { input.overrides[ "#drop_shift" ] = std::to_string( data.drop_shift ); }
+    if( data.arm_shift != 0.0 ) { input.overrides[ "#arm_shift" ] = std::to_string( data.arm_shift ); }
+    if( data.steady_shift != 0.0 ) { input.overrides[ "#steady_shift" ] = std::to_string( data.steady_shift ); }
     if( data.stay_hole > 0 ) { input.overrides[ "#stay_end_hole" ] = std::to_string( data.stay_hole ); }
     if( false == data.cord_band.empty() ) { input.overrides[ "#cord_band" ] = data.cord_band; input.overrides[ "#cord_band_at" ] = std::to_string( data.cord_band_at ); }
     // wskaźnik We na wysięgniku (karta 13-2100): stronę lica, przekątną i model składa solver

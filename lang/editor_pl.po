@@ -17463,6 +17463,27 @@ msgstr "Lina nośna wzdłuż wysięgnika"
 msgid "The messenger (and its clamp on the tube) moved across the track along the cantilever, towards the pole (+) or away from it (-)"
 msgstr "Lina nośna (i jej uchwyt na rurze) przesunięta w poprzek toru wzdłuż wysięgnika, w stronę słupa (+) albo od niego (-)"
 
+msgid "Mount of the steady arm on the pole"
+msgstr "Mocowanie wysięgu pomocniczego na słupie"
+
+msgid "The mount of the steady arm moved up (+) or down (-) the pole"
+msgstr "Mocowanie wysięgu pomocniczego przesunięte po słupie w górę (+) albo w dół (-)"
+
+msgid "Height of the fixed arm"
+msgstr "Wysokość wysięgu stałego"
+
+msgid "The fixed arm moved up (+) or down (-) the pole; the insulator stays at the messenger, on a longer rope"
+msgstr "Wysięg stały przesunięty po słupie w górę (+) albo w dół (-); izolator zostaje przy linie nośnej, na dłuższej lince"
+
+msgid "Fixed arm"
+msgstr "Wysięg stały"
+
+msgid "Drop along the fixed arm"
+msgstr "Zwis na wysięgu stałym"
+
+msgid "The drop between the tracks moved along the arm over two tracks, towards the pole (+) or away from it (-)"
+msgstr "Zwis między torami przesunięty wzdłuż wysięgu na dwa tory, w stronę słupa (+) albo od niego (-)"
+
 msgid "Cord clamp along the steady arm"
 msgstr "Obejma linki na wysięgu pomocniczym"
 

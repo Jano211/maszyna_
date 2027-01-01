@@ -124,6 +124,14 @@ struct suspension {
     // cord_shift - the clamp of the cord on the registration tube (6011, 6111) moved along it, positive towards the support, metres;
     // entry "cord_shift <m>"
     double cord_shift { 0.0 };
+    // drop_shift - the drop of a fixed arm over two tracks (ESN-563A, 564A, 602) moved along the arm, positive towards the support, metres;
+    // entry "drop_shift <m>"
+    double drop_shift { 0.0 };
+    // arm_shift - the fixed arm the messenger wire hangs on moved up (+) or down the mast, the insulator stays at the messenger wire and a rope
+    // fills the gap, metres; entry "arm_shift <m>". steady_shift - the mounting of the registration tube moved up (+) or down the mast, metres;
+    // entry "steady_shift <m>"
+    double arm_shift { 0.0 };
+    double steady_shift { 0.0 };
     // cord_band - the cord from the clamp on the registration tube goes not to the clamp of the messenger wire but to a band on the strut (a drop arm at
     // Brochów, user 2026-11-18): the part of the band and its distance from the main clamp along the strut (+ towards the support,
     // - beyond the clamp), metres; empty = as in the card. Entry "cord_band <part> <m>"

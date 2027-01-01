@@ -40,7 +40,7 @@ std::string_view constexpr guy_error { "\"guy\" needs six values: direction in d
 
 // keywords inside the entry of a suspension
 bool is_keyword( std::string const &Token ) {
-    static std::set<std::string, std::less<>> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "no_y", "clamp_only", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "arrester_earth_at", "arrester_lead_at", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "sign2", "pole_lift", "guy", "foundation", "foundation_lift", "number", "endsuspension" };
+    static std::set<std::string, std::less<>> const keywords { "support", "scheme", "messenger", "contact", "insulators", "override", "skin", "pole_skin", "at", "attach", "rope", "pole", "umbrella", "spread", "shared_pole", "above_pole", "no_y", "clamp_only", "stay_shift", "strut_shift", "turn_by_hand", "lean", "pull_from", "stay_gap", "arms_spread", "rope_shift", "cord_shift", "drop_shift", "arm_shift", "steady_shift", "cord_band", "stay_hole", "arrester", "arrester_away", "arrester_earth_at", "arrester_lead_at", "dismantled", "dismantled_steady", "dismantled_insulators", "dismantled_turn", "dismantled_tilt", "sign", "sign2", "pole_lift", "guy", "foundation", "foundation_lift", "number", "endsuspension" };
     return keywords.contains( Token );
 }
 
@@ -1097,6 +1097,9 @@ constexpr auto kSuspensionKeys { std::to_array<key_reader<suspension_reader>>( {
     { "stay_hole", suspension_stay_hole },
     { "cord_band", suspension_cord_band },
     { "cord_shift", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.cord_shift, []( double const Value ) { return std::abs( Value ) <= 2.5 + 1e-9; }, "\"cord_shift\" needs one number from -2.5 to 2.5: the cord clamp moved along the steady arm tube, towards the pole (+), metres", 0.0 ); } },
+    { "drop_shift", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.drop_shift, []( double const Value ) { return std::abs( Value ) <= 1.5 + 1e-9; }, "\"drop_shift\" needs one number from -1.5 to 1.5: the drop moved along the fixed arm over two tracks, towards the pole (+), metres", 0.0 ); } },
+    { "arm_shift", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.arm_shift, []( double const Value ) { return std::abs( Value ) <= 1.5 + 1e-9; }, "\"arm_shift\" needs one number from -1.5 to 1.5: the fixed arm moved up (+) or down the pole, metres", 0.0 ); } },
+    { "steady_shift", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.steady_shift, []( double const Value ) { return std::abs( Value ) <= 1.0 + 1e-9; }, "\"steady_shift\" needs one number from -1.0 to 1.0: the mount of the steady arm moved up (+) or down the pole, metres", 0.0 ); } },
     { "rope_shift", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.rope_shift, []( double const Value ) { return std::abs( Value ) <= 2.5 + 1e-9; }, "\"rope_shift\" needs one number from -2.5 to 2.5: the messenger moved along the cantilever, towards the pole (+), metres", 0.0 ); } },
     { "turn_by_hand", []( suspension_reader &Suspension ) { suspension_number( Suspension, Suspension.entry.turn_by_hand, []( double const Value ) { return std::abs( Value ) <= 30.0 + 1e-9; }, "\"turn_by_hand\" needs one number of degrees, up to 30: the cantilever turned on its hinge", 0.0 ); } },
     { "spread", suspension_spread },
@@ -1304,6 +1307,9 @@ std::string written_suspension_fitting( suspension const &Entry ) {
     if( Entry.arms_spread != 0.0 ) { text += " arms_spread " + fixed_number( Entry.arms_spread, 3 ); }
     if( Entry.rope_shift != 0.0 ) { text += " rope_shift " + fixed_number( Entry.rope_shift, 3 ); }
     if( Entry.cord_shift != 0.0 ) { text += " cord_shift " + fixed_number( Entry.cord_shift, 3 ); }
+    if( Entry.drop_shift != 0.0 ) { text += " drop_shift " + fixed_number( Entry.drop_shift, 3 ); }
+    if( Entry.arm_shift != 0.0 ) { text += " arm_shift " + fixed_number( Entry.arm_shift, 3 ); }
+    if( Entry.steady_shift != 0.0 ) { text += " steady_shift " + fixed_number( Entry.steady_shift, 3 ); }
     if( Entry.stay_hole != 0 ) { text += std::format( " stay_hole {}", Entry.stay_hole ); }
     if( false == Entry.cord_band.empty() ) { text += " cord_band " + Entry.cord_band + " " + fixed_number( Entry.cord_band_at, 3 ); }
     if( false == Entry.pull_from.empty() ) { text += " pull_from " + Entry.pull_from; }

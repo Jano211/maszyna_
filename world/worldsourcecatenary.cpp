@@ -199,6 +199,9 @@ constexpr std::array suspension_fields{
     Optional(Ranged(Measured(MakeField("arms spread", FieldKind::real, "half the spread of the arms along the track; 0 for the set's"), "m"), 0., 2.5)),
     rangedField("rope shift", "m", 2.5, "the messenger moved along the cantilever"),
     rangedField("cord shift", "m", 2.5, "the clamp of the cord moved along the auxiliary arm"),
+    Since(rangedField("drop shift", "m", 1.5, "the drop moved along a fixed arm over two tracks"), 6),
+    Since(rangedField("arm shift", "m", 1.5, "the fixed arm moved up or down the pole"), 6),
+    Since(rangedField("steady shift", "m", 1.0, "the mount of the auxiliary arm moved up or down the pole"), 6),
     Optional(Ranged(MakeField("stay hole", FieldKind::integer, "the hole of the end of the stay the pin goes through, from 1; 0 for the choice"), 0., 50.)),
     Optional(Grouping("cord band", cord_band_members, "the cord goes to a band on the strut")),
     Optional(Naming("pull from", "suspension", "of a pull-off without a pole: the one on the next track its rope comes from")),
@@ -220,9 +223,10 @@ constexpr std::array suspension_keys{
     Key{"arrester_lead_at", 32, Shape::value}, Key{"dismantled", 33, Shape::value},  Key{"dismantled_steady", 34, Shape::value},
     Key{"dismantled_insulators", 35, Shape::value}, Key{"dismantled_turn", 36, Shape::value}, Key{"dismantled_tilt", 37, Shape::value},
     Key{"stay_gap", 38, Shape::value},      Key{"arms_spread", 39, Shape::value},    Key{"rope_shift", 40, Shape::value},
-    Key{"cord_shift", 41, Shape::value},    Key{"stay_hole", 42, Shape::value},      Key{"cord_band", 43, Shape::group},
-    Key{"pull_from", 44, Shape::value},     Key{"sign", 45, Shape::sign},            Key{"sign2", 46, Shape::sign},
-    Key{"clamp_only", 47, Shape::flag}};
+    Key{"cord_shift", 41, Shape::value},    Key{"drop_shift", 42, Shape::value},     Key{"arm_shift", 43, Shape::value},
+    Key{"steady_shift", 44, Shape::value},  Key{"stay_hole", 45, Shape::value},      Key{"cord_band", 46, Shape::group},
+    Key{"pull_from", 47, Shape::value},     Key{"sign", 48, Shape::sign},            Key{"sign2", 49, Shape::sign},
+    Key{"clamp_only", 50, Shape::flag}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the chains
@@ -1004,7 +1008,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           5, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           6, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;
