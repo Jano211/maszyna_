@@ -127,6 +127,12 @@ struct cantilever_rules {
     double pulloff_drop_at( double A ) const;
 };
 
+// a model standing on a mast, its zero at the height over the rail head
+struct upper_part {
+    std::string model;
+    double height { 0.0 };
+};
+
 // mast: the dimensions needed for the position of its face at any height, and the mountings used on it.
 // heights counted from the rail head; the zero of the model of the mast on its axis at the height of the rail head
 struct cantilever_pole {
@@ -134,10 +140,6 @@ struct cantilever_pole {
     std::string model;                  // path of the model relative to the folder of the models of the simulator, without the extension
     // models standing on the mast (entry "upper <model> <height>", up to several): extension segments of the masts of the mining areas, a roof;
     // zero of each at its height over the rail head, the axes and the texture as of the mast. top and mount_max are given with them
-    struct upper_part {
-        std::string model;
-        double height { 0.0 };
-    };
     std::vector<upper_part> uppers;
     std::string foundation;             // model of the foundation (a path as above) put at the same zero as the mast; empty = without a foundation
     std::string foundation_skin;        // texture of the foundation with the map -1 (e.g. siec_trakcyjna/fundamenty_lane_1); empty = none
@@ -462,6 +464,10 @@ struct gantry_mast {
     // "skins <path with *> <words after commas>": the textures of the gantry on this mast, the first one the default; without it any texture
     std::vector<std::string> skins;
     std::string const &skin_for( std::string const &Wanted ) const;
+    // "skin <texture>": of the model of the mast alone, for a mast which isn't on the textures of the gantry (a pole with its beam on a fitting)
+    std::string skin;
+    // "upper <model> <height>": models standing on the mast, X along the beam whatever the "turn" of the mast is, with the texture of the gantry
+    std::vector<upper_part> uppers;
     // "foundation <model>" and "foundation_skin <texture>": the cast foundation under the mast, as those of a pole (its model turned and placed as
     // the one of the mast); without them the mast stands without one, or has it in its own model
     std::string foundation;
