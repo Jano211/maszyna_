@@ -146,6 +146,23 @@ TEST_CASE("disconnector set: supports of its own where the mast fits them, other
 	CHECK(beside->rod[0] == doctest::Approx(0.06 + 0.2 + 0.1));
 }
 
+TEST_CASE("disconnector set: a mast of a gantry holds the supports turned by a quarter") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed(std::string{kCatalog} + "mast Mleg model m width 0.4 length 0.16 height 8 mount 7 7 disconnector hooks endmast", errors)};
+	REQUIRE(errors.empty());
+	auto const *mast{catalog.mast("Mleg")};
+	REQUIRE(mast != nullptr);
+	auto const pole{catenary::pole_of_mast(*mast)};
+	// across the track: on the web of a channel, half of the spacing away
+	auto const behind{catenary::assemble_disconnector(catalog, {.pole = pole, .parallel = true, .height = 7.05, .drive_height = 1.2})};
+	REQUIRE(behind.has_value());
+	CHECK(behind->seat == doctest::Approx(0.2 + 0.25));
+	CHECK(pieces(*behind, "h160").size() == 5);
+	auto const beside{catenary::assemble_disconnector(catalog, {.pole = pole, .height = 7.05, .drive_height = 1.2})};
+	REQUIRE(beside.has_value());
+	CHECK(beside->seat == doctest::Approx(0.08 + 0.25));
+}
+
 TEST_CASE("disconnector unit: a blade which turns and one which goes along itself") {
 	std::vector<std::string> errors;
 	auto const catalog{parsed("disconnector_unit 7420 base b swing -0.2 0 0.3 cradle c push 0.2 0 0 push_end 0 0 0.2 insulator i rod 0 0 -0.4 enddisconnector_unit "

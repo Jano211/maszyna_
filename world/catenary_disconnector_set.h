@@ -49,6 +49,10 @@ struct disconnector_site {
     double shown { 0.0 };               // 0 - closed ... 1 - the full turn
 };
 
+// a mast of a gantry as the pole its supports hold on, turned by 90 degrees about its axis: the two channels stand one from the other along
+// the track, so "parallel" of disconnector_site is the other way round for it
+cantilever_pole pole_of_mast( gantry_mast const &Mast );
+
 // nullopt - the catalogue or the mast has no supports for a disconnector
 std::optional<disconnector_set> assemble_disconnector( cantilever_catalog const &Catalog, disconnector_site const &Site );
 

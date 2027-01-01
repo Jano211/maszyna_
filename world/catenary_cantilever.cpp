@@ -832,6 +832,7 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "mount", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.number( Mast.mount_low, Good ); Reader.number( Mast.mount_high, Good ); } },
     { "offset", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.number( Mast.offset, Good ); } },
     { "through", []( block_reader &, gantry_mast &Mast, bool & ) { Mast.through = true; } },
+    { "disconnector", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.disconnector, Good ); if( Mast.disconnector != "hooks" ) { Good = false; } } },
     { "end", []( block_reader &, gantry_mast &Mast, bool & ) { Mast.through = false; } },
     { "strut", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.strut, Good ); } },
     { "stay", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.stay, Good ); } },
