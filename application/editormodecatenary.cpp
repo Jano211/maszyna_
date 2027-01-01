@@ -1063,6 +1063,9 @@ void keep_lifted(catenary::suspension const &Current, catenary::suspension &Data
 	Data.arms_spread = Current.arms_spread;
 	Data.rope_shift = Current.rope_shift;
 	Data.cord_shift = Current.cord_shift;
+	Data.drop_shift = Current.drop_shift;
+	Data.arm_shift = Current.arm_shift;
+	Data.steady_shift = Current.steady_shift;
 	Data.cord_band = Current.cord_band;
 	Data.stay_hole = Current.stay_hole;
 	Data.cord_band_at = Current.cord_band_at;
@@ -16367,8 +16370,8 @@ void catenary_editor::render_cantilever_nested_check(std::size_t const selected)
 // a cantilever changed by hand on its Adjustments page
 static bool cantilever_adjusted(catenary::suspension const &Data)
 {
-	return Data.no_y || Data.stay_shift != 0.0 || Data.strut_shift != 0.0 || Data.turn_by_hand != 0.0 || Data.lean != 0.0 || has_brace(Data) || Data.stay_gap != 0.0 || Data.arms_spread != 0.0 || Data.rope_shift != 0.0 || Data.cord_shift != 0.0 || false == Data.cord_band.empty() || Data.stay_hole != 0
-	       || std::ranges::any_of(Data.overrides, [](auto const &O) { return O.first == "strut" || O.first == "stay" || O.first == "steady"; });
+	return Data.no_y || Data.stay_shift != 0.0 || Data.strut_shift != 0.0 || Data.turn_by_hand != 0.0 || Data.lean != 0.0 || has_brace(Data) || Data.stay_gap != 0.0 || Data.arms_spread != 0.0 || Data.rope_shift != 0.0 || Data.cord_shift != 0.0 || Data.drop_shift != 0.0 || Data.arm_shift != 0.0 || Data.steady_shift != 0.0 || false == Data.cord_band.empty() || Data.stay_hole != 0
+	       || std::ranges::any_of(Data.overrides, [](auto const &O) { return O.first == "strut" || O.first == "stay" || O.first == "steady" || O.first == "arm"; });
 }
 
 // the adjustments of the cantilever and the pole: folded, the title says when one of them is set
@@ -16604,6 +16607,12 @@ void catenary_editor::render_cantilever_corrections()
 	render_cantilever_corrected({STR_C("Messenger along the cantilever"), STR_C("The messenger (and its clamp on the tube) moved across the track along the cantilever, towards the pole (+) or away from it (-)"), data->rope_shift, 0.05, -2.5f, 2.5f, &catenary::suspension::rope_shift}, index, data);
 	if (scheme != nullptr && std::ranges::any_of(scheme->roles, [](auto const &R) { return R.second.compare(0, 4, "6011") == 0 || R.second.compare(0, 4, "6111") == 0; }))
 		render_cantilever_corrected({STR_C("Cord clamp along the steady arm"), STR_C("The clamp of the cord on the steady arm tube 6011 / 6111 moved along it, towards the pole (+) or away from it (-)"), data->cord_shift, 0.05, -2.5f, 2.5f, &catenary::suspension::cord_shift}, index, data);
+	if (scheme != nullptr && scheme->steady_mounted)
+		render_cantilever_corrected({STR_C("Mount of the steady arm on the pole"), STR_C("The mount of the steady arm moved up (+) or down (-) the pole"), data->steady_shift, 0.05, -1.0f, 1.0f, &catenary::suspension::steady_shift}, index, data);
+	if (scheme != nullptr && scheme->arm_mounted)
+		render_cantilever_arm(index, data, scheme, localCatalog);
+	if (scheme != nullptr && scheme->roles.contains("arm_drop"))
+		render_cantilever_corrected({STR_C("Drop along the fixed arm"), STR_C("The drop between the tracks moved along the arm over two tracks, towards the pole (+) or away from it (-)"), data->drop_shift, 0.05, -1.5f, 1.5f, &catenary::suspension::drop_shift}, index, data);
 	// the hole of the stay end (4400) the pin goes through (the user 2026-11-18): automatic or forced
 	if (scheme != nullptr && scheme->roles.contains("stay_end"))
 		render_cantilever_stay_hole(index, data, scheme, localCatalog);
@@ -16661,6 +16670,30 @@ void catenary_editor::render_cantilever_tube_combo(std::size_t const index, cate
 }
 
 // the arms of a set made of members (127x and alike): half their spacing along the track
+// the fixed arm the messenger hangs on: its height on the pole, and another arm for the channels of this pole in place of the one of the card
+void catenary_editor::render_cantilever_arm(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog)
+{
+	auto const *pole{data->has_pole ? localCatalog->pole(data->pole_type) : nullptr};
+	// the arm the pole was made with is where it is
+	if (pole == nullptr || false == pole->arm.empty())
+		return;
+	auto const arm{scheme->roles.find("arm")};
+	if (arm == scheme->roles.end())
+		return;
+	render_cantilever_corrected({STR_C("Height of the fixed arm"), STR_C("The fixed arm moved up (+) or down (-) the pole; the insulator stays at the messenger, on a longer rope"), data->arm_shift, 0.05, -1.5f, 1.5f, &catenary::suspension::arm_shift}, index, data);
+	// an arm over two tracks goes with its ties and its drop: another one is another card
+	if (scheme->roles.contains("arm_drop"))
+		return;
+	auto const size{std::format("-{}", std::lround(pole->width * 1000.0))};
+	std::vector<std::string> arms;
+	for (auto const &[name, part] : localCatalog->parts())
+		if (part.kind == "fixed_arm" && name.ends_with(size))
+			arms.push_back(name);
+	ImGui::TextUnformatted(STR_C("Fixed arm"));
+	ImGui::SameLine();
+	render_cantilever_insulator_row(index, data, "arm", arm->second, arms);
+}
+
 void catenary_editor::render_cantilever_arms(std::size_t const index, catenary::suspension const *data, catenary::cantilever_scheme const *scheme, catenary::cantilever_catalog const *localCatalog)
 {
 	if (auto const *set{localCatalog->part(scheme->roles.at("arms"))}; set != nullptr && false == set->members.empty())

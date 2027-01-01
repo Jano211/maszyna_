@@ -1401,6 +1401,16 @@ existing data.
   the data nothing changes. Older builds don't read `drive`. Needs: the entries `girder`, `socket`, `skins`, `named`, `gap`,
   `disconnector_mounting`, `disconnector_drive` and `disconnector` in `traction_supports.txt`, `traction_catalog.txt`, and their models and
   textures; they go in after this build, as an older one refuses a pole with an unknown word.
+- **The fixed arms of the old poles** (this branch, `siec-wysiegi-stale`). A scheme of a cantilever takes `mount arm <height>`: the messenger
+  hangs on an insulator under a fixed arm, which goes up and down the pole with it. The parts of the arm may have `*` in the name for the channel
+  section of the pole. The arms are those of the cards ESN-561A, 562, 565, 606A and 607A, and over two tracks ESN-563A, 564A and 602 with their
+  drop between the tracks. A suspension takes `drop_shift <m>` (the drop along the arm), `arm_shift <m>` (the arm up or down the pole, the
+  insulator then on a longer rope) and `steady_shift <m>` (the mount of the steady arm up or down the pole). A pole takes `arm <part> <height>`, the arm it was made
+  with (ESN-504A to 530). Without these words everything is as before. Notices: scenery authors of the new catenary. Needs: the cards 5161-5165,
+  5563, 5564 and 5602 and the word `arm` of the poles in `traction_supports.txt`, their families in `traction_catalog.txt`, and the models of the
+  arms turned along Y (`ESN-5*`, `ESN-60*` of `models/siec_trakcyjna/components`) in the SVN; they go in after this build, as an older one refuses
+  a pole with an unknown word. A release before this one
+  doesn't read `drop_shift`, `arm_shift` and `steady_shift`.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes

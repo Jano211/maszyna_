@@ -3277,6 +3277,8 @@ public:
         if( false == find_mounts() ) { return false; }
         // the mast of a portal is put by the portal
         if( m_umbrella.pole && false == m_pole.gantry ) { add_pole(); }
+        // a mast put by an anchoring comes without its arm: the cantilever hung on the arm brings it
+        else if( m_scheme.arm_mounted && false == m_umbrella.pole && m_umbrella.shared.empty() ) { add_own_arm(); }
         m_raise = Messenger.z - m_scheme.height;
         place_stay_bolts();
         if( too_short() ) {
@@ -3381,8 +3383,11 @@ private:
             std::array<double, 9> const turned { c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0 };
             std::ranges::copy(turned, m_poleparts.back().rotation.begin() );
         }
+        add_own_arm();
         // the foundation has the same zero as the mast (the axis of the mast at the height of the rail head)
         if( false == m_pole.foundation.empty() ) { add( "foundation", m_pole.name + "_foundation", m_pole.foundation, m_distance, m_railhead + m_pole.lift, m_polex ); }
+    }
+    void add_own_arm() {
         if( false == m_pole.arm.empty() ) { add( "arm", m_pole.arm, "", m_distance, m_railhead + m_pole.lift, m_polex ); }
     }
     // lean of the mast towards the track (-Y) about its base (Y = Distance, Z = RailHead)
@@ -3452,31 +3457,44 @@ private:
             steadyeye = -m_catalog.rules().pulloff_drop_at( face + 0.30 );
             m_heights[ "pulloff_drop" ] = -steadyeye;   // to the result along with the heights of the mountings (Result is cleared during the assembly)
         }
-        m_input.steady_mount = fix( "steady", *m_steady, steadyeye - m_steady->attach_z() );
+        m_input.steady_mount = fix( "steady", *m_steady, steadyeye + correction( "#steady_shift" ) - m_steady->attach_z() );
         // double pull-off: the upper rope on a second mounting of the same kind, following the messenger wire
         if( m_scheme.upper_mounted ) { m_input.points[ "upper_mount" ] = fix( "upper", *m_steady, m_scheme.mount_upper + m_raise - m_steady->attach_z() ); }
     }
     // fixed arm: the point "arm" on the axis of the mast at the height of the axis of the arm. The arm follows the messenger wire, one belonging
     // to the mast is where it is
     void fix_arm( cantilever_point const &Messenger ) {
-        auto height { m_scheme.mount_arm + m_raise - m_railhead };
+        // the arm of the mast itself, or none in the scheme: nothing to replace
+        if( false == m_scheme.roles.contains( "arm" ) ) { m_input.overrides.erase( "arm" ); }
+        auto const needed { m_scheme.mount_arm + m_raise - m_railhead };
+        auto height { needed + correction( "#arm_shift" ) };
         auto const *part { arm_part() };
         if( false == m_pole.arm.empty() ) {
-            auto const own { m_pole.arm_height + m_pole.lift };
-            if( std::abs( own - height ) > 0.03 ) {
-                m_notes.push_back( "the arm of the pole is " + to_text( std::abs( own - height ), 2 ) + " m too " + ( own > height ? "high" : "low" ) + " for this height of the messenger wire" );
-            }
-            height = own;
+            height = m_pole.arm_height + m_pole.lift;
         }
+        // an arm higher than needed only hangs the insulator on a longer rope
+        if( height < needed - 0.03 ) { m_notes.push_back( "the arm is " + to_text( needed - height, 2 ) + " m too low for this height of the messenger wire" ); }
         m_heights[ "arm" ] = height;
         if( height > m_pole.top ) { m_notes.push_back( "arm " + to_text( height - m_pole.top ) + " m above the top of the pole" ); }
         m_input.points[ "arm" ] = leaned( cantilever_point { m_distance, m_railhead + height } );
+        // how far the drop of an arm over two tracks is moved along it, for its assembly ("drop_shift.y")
+        m_input.points[ "drop_shift" ] = { correction( "#drop_shift" ), 0.0 };
+        if( part == nullptr && m_pole.arm.empty() && m_scheme.roles.contains( "arm" ) ) {
+            m_notes.push_back( "no arm \"" + m_scheme.roles.find( "arm" )->second + "\" for the channels of this pole; left out" );
+            m_input.overrides[ "arm" ].clear();
+        }
         if( part != nullptr && m_distance - Messenger.y > part->length ) {
             m_notes.push_back( "the messenger wire is " + to_text( m_distance - Messenger.y - part->length, 2 ) + " m beyond the end of the arm" );
         }
     }
+    // correction of the entry in metres, 0 without it
+    double correction( std::string_view const Name ) const {
+        auto const found { m_input.overrides.find( Name ) };
+        return found != m_input.overrides.end() ? std::stod( found->second ) : 0.0;
+    }
     cantilever_part const *arm_part() const {
         if( false == m_pole.arm.empty() ) { return m_catalog.part( m_pole.arm ); }
+        if( auto const forced { m_input.overrides.find( "arm" ) }; forced != m_input.overrides.end() ) { return m_catalog.part( forced->second ); }
         auto const role { m_scheme.roles.find( "arm" ) };
         return role != m_scheme.roles.end() ? m_catalog.part( role->second ) : nullptr;
     }

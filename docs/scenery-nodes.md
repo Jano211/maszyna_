@@ -462,7 +462,7 @@ rail head.
 | `sign <sign> [variant] [back] [above]`, `sign2 <sign> [variant] [above]` | `we1`, `we2a`, `we3a`, `we4a` to `we4c`, `we8a` to `we8c`, `we9a`, `we9b` |
 | `arrester <m>`, `arrester_away`, `arrester_lead_at <m>`, `arrester_earth_at <m>` | A lightning arrester |
 | `above_pole`, `no_y` | Mounts above the highest place on the pole; no Y rope |
-| `stay_shift`, `strut_shift`, `stay_gap`, `stay_hole`, `arms_spread`, `cord_band`, `cord_shift`, `rope_shift`, `turn_by_hand` | Corrections of the cantilever |
+| `stay_shift`, `strut_shift`, `stay_gap`, `stay_hole`, `arms_spread`, `cord_band`, `cord_shift`, `drop_shift`, `arm_shift`, `steady_shift`, `rope_shift`, `turn_by_hand` | Corrections of the cantilever |
 | `dismantled <state>`, `dismantled_steady <hang\|off>`, `dismantled_insulators <strut\|stay\|both>`, `dismantled_turn <deg>`, `dismantled_tilt <deg>` | A catenary taken down: `intact`, `wires`, `looted`, `poles`, `construction`, `messenger_only`, `bare` |
 
 ### `chain`
