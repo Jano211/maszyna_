@@ -870,6 +870,10 @@ existing data.
   the start, without its state, or was left on the bridge turned the wrong way, and the controls of the turntable took it for standing at
   the track chosen last. Saved games made before load as they did. Notices: whoever saves a game at a turntable (`linia61`, sceneries with
   one placed in the editor). Needs: nothing.
+- **A car a spawn point sends again no longer collides with one far ahead.** A car taken off the road waits for its next turn. As it
+  was put back at the point, the distance to the car ahead was measured once from where it had been taken off. With another car
+  there by then the two collided, tens of metres apart, and both were wrecks. Notices: scenery authors and players with road
+  traffic of spawn points (`zmigrodtd`). Needs: nothing.
 - **A game saved with cars of a spawn point on the road loads every time** (#1638). A point with vehicles of several types draws
   anew, as the scenery loads, which of its cars is of which type, and the saved game was refused when a car on the road was of
   another type than its name has now ("the vehicle ... was a ..., it's a ... now"). A scenery with a few such points hardly ever
@@ -1092,6 +1096,9 @@ existing data.
 - **A saved game keeps the dimmer of the headlights** of a vehicle with a switch of its own for it (`moderndimmer_sw:`, the
   Vectron). Before, it went back to its default position as the cab was made after loading. The games saved before hold the
   position too, and get it back as well. Notices: players who load saved games. Needs: nothing.
+- **A saved game keeps the measurement of the length of the train** started with the button in the cab (`distancecounter_sw:`):
+  the distance gone so far, and the first press where two are needed. Before, it was off after loading, and the signal that
+  the whole train has passed never came. Older saves load as before. Notices: players who load saved games. Needs: nothing.
 - **A saved game keeps how the cars of the AI drive** (#1600; `physics.roadsimple`, on by default). Which cars go by the light model,
   what their drivers asked for last and the acceleration weren't kept, so after a load the cars went by the forces of the
   train model until their drivers decided again, and drove otherwise than in the game which was saved. Trains weren't
@@ -1384,6 +1391,16 @@ existing data.
   `messenger_clamp_low` (120x of the CMK line) holds the lower messenger wire on a clamp of its own, with no Y there. Notices: scenery authors
   of the new catenary; what is there already stays as it was. Older builds report the new entries as unexpected tokens. Needs, for the
   parts of it which are data: `traction_overlaps.txt`, `traction_tensioners.txt`, `traction_cantilevers.txt`, `traction_catalog.txt`.
+- **Old gantries and disconnectors of the catenary put together from parts** (this branch, `siec-stare-bramki-i-odlaczniki`). The gantries
+  from before 1968 (ESN-834 to ESN-842) get a beam of repeated bays for each span from a few models, and keep to the textures of their own.
+  A disconnector on a mast which has the supports for it in the data stands on the bracket 4750, with its rod, its box and a lever which
+  goes with the state; `drive <box>` in its entry picks the box. There it stands as on the cards 23-0541/0542, across the track on a side of the mast
+  and along the track behind it, so one in an existing scenery moves once the data has the supports. Cantilevers spread on the bracket 4890 take
+  the mountings -16 where the data has them. In the editor every list of the catenary opens at the item chosen, and only the textures which fit the
+  model are offered. Notices: everyone, in sceneries with disconnectors of the new catenary, once the data is there; scenery authors. Without
+  the data nothing changes. Older builds don't read `drive`. Needs: the entries `girder`, `socket`, `skins`, `named`, `gap`,
+  `disconnector_mounting`, `disconnector_drive` and `disconnector` in `traction_supports.txt`, `traction_catalog.txt`, and their models and
+  textures; they go in after this build, as an older one refuses a pole with an unknown word.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes
