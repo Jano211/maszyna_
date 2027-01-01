@@ -233,6 +233,7 @@ catenary::anchor fullAnchor() {
 	line.number = catenary::pole_number{7, 1, true};
 	line.foundation_lift = -0.5;
 	line.pole_turn = 12.5;
+	line.pole_skin = "siec/slup_old";
 	return line;
 }
 

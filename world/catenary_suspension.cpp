@@ -844,6 +844,7 @@ constexpr auto kAnchorKeys { std::to_array<key_reader<anchor_reader>>( {
     { "dismantled_weights", anchor_dismantled_weights },
     { "dismantled_lift", anchor_dismantled_lift },
     { "skin", []( anchor_reader &Anchor ) { Anchor.line.skin = Anchor.one(); } },
+    { "pole_skin", []( anchor_reader &Anchor ) { Anchor.line.pole_skin = Anchor.one(); } },
     { "pole_lift", anchor_pole_lift },
     { "pole_turn", anchor_pole_turn },
     { "foundation", anchor_foundation },
@@ -1670,6 +1671,7 @@ std::string write_anchor( anchor const &Entry ) {
     if( Entry.foundation_lift != 0.0 ) { text += " foundation_lift " + number( Entry.foundation_lift, 3 ); }
     if( false == Entry.limiter.empty() ) { text += " limiter " + Entry.limiter; }
     if( Entry.pole_turn != 0.0 ) { text += " pole_turn " + number( Entry.pole_turn, 2 ); }
+    if( false == Entry.pole_skin.empty() ) { text += " pole_skin " + Entry.pole_skin; }
     return text + " endanchor";
 }
 
