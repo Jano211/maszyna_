@@ -654,12 +654,13 @@ catenary_span_assign( TTraction &Traction, std::string const &Symbol, double con
 }
 
 // look of a steel rope: new - zinc gone slightly matt (as so far); used - grey, matt; old - dark with a rusty coating;
-// extreme - rusted (colours BY EYE, user 2026-12-19: the rope in the devices didn't get old with an old / extreme catenary)
+// extreme - rusted; black - covered with soot, the messenger wire of a black catenary alone (colours BY EYE, user 2026-12-19: the rope in the devices didn't get old with an old / extreme catenary)
 catenary_metal const &
 catenary_rope_metal( std::size_t const Look ) {
     static std::array<catenary_metal, kRopeLooks> const looks { {
         { { 0.56f, 0.57f, 0.58f }, 0.8f, 0.30f, 0.20f }, { { 0.46f, 0.46f, 0.45f }, 0.6f, 0.18f, 0.10f },
-        { { 0.33f, 0.30f, 0.27f }, 0.35f, 0.10f, 0.04f }, { { 0.34f, 0.22f, 0.14f }, 0.15f, 0.06f, 0.02f } } };
+        { { 0.33f, 0.30f, 0.27f }, 0.35f, 0.10f, 0.04f }, { { 0.34f, 0.22f, 0.14f }, 0.15f, 0.06f, 0.02f },
+        { { 0.11f, 0.10f, 0.09f }, 0.2f, 0.06f, 0.02f } } };
     return looks[ std::min( Look, kRopeLooks - 1 ) ];
 }
 
@@ -1211,6 +1212,13 @@ camera_distance( TTraction const &Traction, glm::dvec3 const &Camera ) {
         / ( std::max( 0.01, static_cast<double>( Global.ZoomFactor ) ) * std::sqrt( std::max( 0.01, static_cast<double>( Global.fDistanceFactor ) ) ) );
 }
 
+// the steel of a messenger wire by the state of the wires of the span: grey in a used catenary, black in a black one, rusted in a tarnished one
+std::size_t
+messenger_look( TTraction const &Traction ) {
+    static constexpr std::array<std::size_t, 4> looks { 0, 1, 4, 3 };
+    return looks[ static_cast<std::size_t>( metal_state( Traction ) ) ];
+}
+
 // steel messenger wire: separate, in the group of the steel ropes (attached solids); a silicon bronze one in its own
 void
 build_messenger( catenary::network_definition const &Definition, catenary::contact_profile const &Profile, catenary::span_geometry &Geometry,
@@ -1456,7 +1464,7 @@ has_attached( catenary_span const &Span ) {
 struct solid_parts {
     std::vector<catenary::solid_vertex> const &wires;
     std::vector<catenary::solid_vertex> const &fittings;
-    std::vector<catenary::solid_vertex> const &steel;
+    std::array<std::vector<catenary::solid_vertex>, kRopeLooks> const &steel;   // by the bucket of the steel, the attached ones too
     std::vector<catenary::solid_vertex> const &bronze;
 };
 
@@ -1468,9 +1476,9 @@ fill_solid( TTraction const &Traction, int const Lod, solid_parts const &Parts, 
     Span.solid.wires = fill_chunk( bank, chunks.wires, vertices( Traction, Parts.wires ) );
     Span.solid.fittings = fill_chunk( bank, chunks.fittings, vertices( Traction, Parts.fittings ) );
     fill_textured( Traction, Lod, Span );
-    Span.solid.rope = fill_chunk( bank, chunks.rope, vertices( Traction, Parts.steel ) );
+    Span.solid.rope = fill_chunk( bank, chunks.rope, vertices( Traction, Parts.steel[ 0 ] ) );
     for( std::size_t look = 1; look < kRopeLooks; ++look ) {
-        Span.solid.rope_aged[ look - 1 ] = fill_chunk( bank, chunks.rope_aged[ look - 1 ], vertices( Traction, Span.attached[ look ] ) );
+        Span.solid.rope_aged[ look - 1 ] = fill_chunk( bank, chunks.rope_aged[ look - 1 ], vertices( Traction, Parts.steel[ look ] ) );
     }
     Span.solid.bronze = fill_chunk( bank, chunks.bronze, vertices( Traction, Parts.bronze ) );
     Span.solid.copper = fill_chunk( bank, chunks.copper, vertices( Traction, Span.attached_copper ) );
@@ -1529,15 +1537,15 @@ catenary_span_solid( TTraction &Traction, glm::dvec3 const &Camera, bool const S
     catenary::contact_profile profile;
     profile.profiled = profiled;
     profile.wear = contact_wear( Traction );
-    auto steel { span.attached[ 0 ] };
+    auto steel { span.attached };
     std::vector<catenary::solid_vertex> bronze;
-    build_messenger( *definition( Traction ), profile, geometry, steel, bronze );
+    build_messenger( *definition( Traction ), profile, geometry, steel[ messenger_look( Traction ) ], bronze );
     catenary::build_solid( *definition( Traction ), geometry, wires, fittings, profile );
     span.solidprofiled = profiled;
     span.solidlod = lod;
     // without the wires (catenary dismantled or under construction - a carrier with its wires in the gap) the attached solids remain: cords of cantilevers with thimbles,
     // earthing, reinforcing feeders (Jan, 2026-12-06: with a catenary under construction there were no cords with thimbles at all)
-    if( wires.empty() && steel.empty() && bronze.empty() && false == has_attached( span ) ) { return {}; }
+    if( wires.empty() && std::ranges::all_of( steel, []( auto const &Bucket ) { return Bucket.empty(); } ) && bronze.empty() && false == has_attached( span ) ) { return {}; }
     if( catenary_crossing_hook() != nullptr ) { crossing_limiters( Traction, geometry, profile, lod, wires, fittings, clamps ).place(); }
     take_solid_bank( span );
     fetch_solid_material();

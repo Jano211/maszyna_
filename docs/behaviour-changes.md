@@ -1454,6 +1454,9 @@ existing data.
   editor has a slider for it and a button which puts the pole along the track. `pole_skin <texture>` gives that pole a texture of its own. Without
   these words the pole is as before. A pole of an anchor with a `number` has it painted, as the other poles do; until now only the editor showed it. Notices: scenery authors
   of the new catenary. Needs: nothing. A release before this one doesn't read `pole_turn` and `pole_skin`.
+- **The steel messenger wire gets old with the catenary** (this branch, `siec-nosna-stalowa`). In the networks with one (`catenary_wire_metal
+  steel`) it was fresh zinc in every state of the wires; now it is grey in a used catenary, black in a black one and rusted in a tarnished one.
+  Notices: players, on such lines with old wires. Needs: nothing.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes
