@@ -8544,6 +8544,7 @@ chain_connections( scene_chain const &Chain, std::size_t const Span, std::vector
 double constexpr kSupportStep { 3.0 };
 double constexpr kBeamDepth { 0.9 };        // ZAŁOŻENIE: pas górny dźwigara 0,9 m nad spodem (głębokość kratownicy)
 double constexpr kDriveHeight { 1.2 };
+double constexpr kDriveRodRadius { 0.01345 };   // the rod of the drive (6116-1) is a 26.9 mm pipe
 double constexpr kDisconnectorReach { 0.75 };   // środek zespołu od osi słupa: pół noża (0,45) i ZAŁOŻENIE 0,3 m      // napęd odłącznika nad główką szyny (rysunki kart: przy ziemi, na wysokości ręki)
 
 struct disconnector_frame {
@@ -8803,7 +8804,7 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
         std::array<glm::dvec3, 3> wires;
         auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host, wires ) };
         auto const foot { Frame.set.has_value() ? disconnector_set_parts( Frame, Host ) : glm::dvec3 { rod.x, Frame.pole.y + kDriveHeight, rod.z } };
-        add_tube( Solid, { rod, foot }, 0.02 );
+        add_tube( Solid, { rod, foot }, kDriveRodRadius );
         if( false == Frame.set.has_value() ) { disconnector_drive( Frame, foot, disconnector_shown( Item ), motor, Solid ); }
         if( unit->wires ) {
             // linki od sieci w zaciski podstawy ("od" - wire_in, "do" - wire_out, strona kołyski); z zacisku uszyniającego przewód łukiem
@@ -8837,7 +8838,7 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
     }
     // drążek 6116-1 po stronie toru w dół słupa i napęd
     auto const rod { Frame.pole + Frame.toward * 0.28 };
-    add_tube( Solid, { rod + up * ( Frame.top - 0.40 ), rod + up * kDriveHeight }, 0.02 );
+    add_tube( Solid, { rod + up * ( Frame.top - 0.40 ), rod + up * kDriveHeight }, kDriveRodRadius );
     add_box( Solid, rod + up * ( kDriveHeight - ( motor ? 0.30 : 0.20 ) ), Frame.toward, motor ? 0.40 : 0.22, motor ? 0.30 : 0.18 );   // 7470-1 / 7460-1
 }
 
