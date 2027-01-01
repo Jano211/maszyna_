@@ -267,8 +267,9 @@ public:
         geometryhandle_sequence cuts;
     };
     std::vector<tread_geometry> GeometryTreads;
-    // the rails of each texture left uncut, drawn far from the camera in place of the ones cut at the crossings, which take several times
-    // the vertices; with the chunks of Geometry1 and Geometry2 cut nowhere among them. empty where none of the rails is cut
+    // the rails of each texture drawn far from the camera in place of the ones of Geometry1 and Geometry2: left uncut at the crossings and
+    // the joints and made simpler (track_rails::FarRail()); with the chunks of those drawn the same near and far among them, such as the
+    // blades. empty where no rail differs, and with frogs no in eu07.ini
     std::array<geometryhandle_sequence, 2> GeometryFar;
     // what's drawn with texture 1, or 2
     geometryhandle_sequence &DrawnGeometry( bool const Second, bool const Far );
@@ -875,7 +876,9 @@ private:
     void lay_fringe( track_bed::Sunk &Laid, gfx::geometrybank_handle const &Bank );
     void layPieces( std::vector<track_bed::BedPiece> &Pieces, gfx::geometrybank_handle const &Bank );
     void createPlainRails( RailJob const &rails );
-    void keepRail( int const path, bool const cut, gfx::geometry_handle const &chunk );
+    gfx::vertex_array farRail( gfx::vertex_array const &rail ) const;
+    void keepRail( GeometryJob const &job, int const path, bool const cut, gfx::vertex_array &rail, gfx::vertex_array &distant );
+    void keepBlade( int const path, gfx::geometry_handle const &chunk );
     void dropUselessFar();
     void createPlainRail( RailJob const &rails, int const side, float const texturelength, gfx::vertex_array &vertices );
     void createSwitchRails( RailJob const &rails );
