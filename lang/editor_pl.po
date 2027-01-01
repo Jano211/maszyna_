@@ -35339,6 +35339,18 @@ msgid "worn"
 msgstr "zużyty"
 
 msgctxt "eu07-package"
+msgid "foundations"
+msgstr "fundamenty"
+
+msgid "lift"
+msgstr "podniesienie"
+
+msgid "the cast foundations of the masts which aren't as their data have them"
+msgstr "fundamenty wylewane nóg, które są inne niż w danych nogi"
+
+msgid "the foundation raised or lowered against the mast"
+msgstr "fundament podniesiony albo opuszczony względem nogi"
+
 msgid "foundation lift"
 msgstr "podniesienie fundamentu"
 
