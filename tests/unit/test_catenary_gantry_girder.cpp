@@ -37,6 +37,15 @@ TEST_CASE("skin set: the name without the wear, the colour and the number") {
 	CHECK(catenary::skin_set("").empty());
 }
 
+TEST_CASE("mast of a gantry: the foundation of its data") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed("mast a model m/a mount 7 8 foundation m\\f-01 foundation_skin t/f_1 endmast mast b model m/b mount 7 8 endmast", errors)};
+	REQUIRE(errors.empty());
+	CHECK(catalog.mast("a")->foundation == "m/f-01");
+	CHECK(catalog.mast("a")->foundation_skin == "t/f_1");
+	CHECK(catalog.mast("b")->foundation.empty());
+}
+
 TEST_CASE("gantry girder: a beam for each number of bays, the masts it goes on") {
 	std::vector<std::string> errors;
 	auto const catalog{parsed(kCatalog, errors)};

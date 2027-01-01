@@ -308,6 +308,27 @@ bool render_gantry_guys_ui(catenary::gantry &Gantry, bool const Expert)
 	return changed;
 }
 
+// the cast foundations of the masts of a gantry, for the masts whose data have one with a texture; true - something was changed
+bool render_gantry_foundations_ui(catenary::gantry &Gantry, catenary::cantilever_catalog const &Catalog)
+{
+	auto changed{false};
+	ImGui::PushID("gantry_foundations");
+	ImGui::PushItemWidth(160.0f * Global.ui_scale);
+	for (std::size_t k = 0; k < 2; ++k)
+	{
+		if (auto const *mast{Catalog.mast(Gantry.masts[k])}; mast == nullptr || mast->foundation.empty() || mast->foundation_skin.empty())
+			continue;
+		ImGui::PushID(static_cast<int>(k));
+		ImGui::TextUnformatted(format(STR_C("Mast %d"), static_cast<int>(k + 1)).c_str());
+		auto &foundation{Gantry.foundations[k]};
+		changed = render_foundation_ui(foundation.variant, foundation.skin, foundation.lift) || changed;
+		ImGui::PopID();
+	}
+	ImGui::PopItemWidth();
+	ImGui::PopID();
+	return changed;
+}
+
 // the guy of a new anchor (Jan 2026-12-01: always, in line with the anchoring - from the point "toward" through the pole on). On the pole of
 // a suspension it goes to the entry that puts the pole, unless that one already has a guy that way (+-20 deg); on a gantry mast none
 // Along - the direction of the end of the chain towards the anchor (from the last but one suspension to the last one, in the plan):
@@ -18033,15 +18054,17 @@ void catenary_editor::render_catenary_gantry_placing()
 
 namespace
 {
-// the masts of another span shared with the changed one take its heights; true when any did
+// the masts of another span shared with the changed one take its heights and foundations; true when any did
 bool gantry_follow_masts(catenary::gantry &follower, catenary::gantry const &Changed)
 {
 	auto moved{false};
 	for (int k = 0; k < 2; ++k)
 		for (int m = 0; m < 2; ++m)
-			if (false == follower.masts[k].empty() && false == Changed.masts[m].empty() && same_mast(follower.points[k], Changed.points[m]) && std::abs(follower.points[k][1] - Changed.points[m][1]) > 1e-6)
+			if (auto &foundation{follower.foundations[static_cast<std::size_t>(k)]}; false == follower.masts[k].empty() && false == Changed.masts[m].empty() && same_mast(follower.points[k], Changed.points[m]) &&
+			    (std::abs(follower.points[k][1] - Changed.points[m][1]) > 1e-6 || foundation != Changed.foundations[static_cast<std::size_t>(m)]))
 			{
 				follower.points[k][1] = Changed.points[m][1];
+				foundation = Changed.foundations[static_cast<std::size_t>(m)];
 				moved = true;
 			}
 	return moved;
@@ -18335,6 +18358,21 @@ bool catenary_editor::render_gantry_guys(catenary::gantry const *&gantry)
 	return true;
 }
 
+// the cast foundations of the masts, where the masts have them apart; false - the gantry is gone (the panel stops here)
+bool catenary_editor::render_gantry_foundations(catenary::gantry const *&gantry, catenary::cantilever_catalog const &catalog)
+{
+	if (auto const apart{std::ranges::any_of(gantry->masts, [&catalog](std::string const &Name) {
+		    auto const *mast{catalog.mast(Name)};
+		    return mast != nullptr && false == mast->foundation.empty() && false == mast->foundation_skin.empty();
+	    })};
+	    false == apart || false == ImGui::CollapsingHeader(STR_C("Foundations of the masts")))
+		return true;
+	if (auto changed{*gantry}; render_gantry_foundations_ui(changed, catalog))
+		catenary_gantry_heighten(gantry, changed);
+	gantry = catenary_gantry_get(static_cast<std::size_t>(m_catenary.gantry_selected));
+	return gantry != nullptr;
+}
+
 // the texture of the gantry to it and to the drops hanging from its beam
 void catenary_editor::catenary_gantry_texture(catenary::gantry const *gantry, catenary::cantilever_catalog const *catalog)
 {
@@ -18618,6 +18656,8 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	if (gantry == nullptr)
 		return;
 	if (ImGui::CollapsingHeader(STR_C("Guys of the masts to the ground")) && false == render_gantry_guys(gantry))
+		return;
+	if (catalog != nullptr && false == render_gantry_foundations(gantry, *catalog))
 		return;
 	if (ImGui::Button(STR_C("Give it the texture")))
 		catenary_gantry_texture(gantry, catalog);

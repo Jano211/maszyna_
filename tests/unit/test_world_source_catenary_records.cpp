@@ -354,6 +354,7 @@ TEST_CASE("the keys #1050 added to the reader of the catenary become fields of t
 	      "node 1000 0 s_1 suspension support Konstrukcja_1 messenger p_1 dismantled bare endsuspension", "node -1 0 c_1 chain power pwr dismantled bare suspensions s_1 s_2 endchain",
 	      "node 1000 0 g_1 gantry beam E100 level high side 1 reversed skin b mast 3113 -4.9 0 60 tip 4.9 0 60 number 7 2 endgantry",
 	      "node 1000 0 g_1 gantry beam E100 mast 3113 -4.9 0 60 mast 3113 4.9 0 60 number 9999 1 manual endgantry",
+	      "node 1000 0 g_1 gantry beam E100 mast 3113 -4.9 0 60 mast 3113 4.9 0 60 foundation 1 3 2 0.00 foundation 2 0 1 -0.50 number 7 2 endgantry",
 	      "node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 on s_1 file kotwienia.txt toward 0 5.6 120 distance 100 endanchor",
 	      "node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 toward 0 5.6 120 rope_height 7.25 shift -1.5 insulators messenger endanchor",
 	      "node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 toward 0 5.6 120 guide old safety up dismantled cut endanchor", "node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 toward 0 5.6 120 safety down endanchor",
@@ -367,6 +368,7 @@ TEST_CASE("the keys #1050 added to the reader of the catenary become fields of t
 	CHECK(false == refused("node 1000 0 s_1 suspension support Konstrukcja_1 messenger p_1 number 12 0 endsuspension").empty());
 	CHECK(false == refused("node 1000 0 s_1 suspension support Konstrukcja_1 messenger p_1 number 12 3 by_hand endsuspension").empty());
 	CHECK(false == refused("node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 toward 0 5.6 120 foundation_lift 3.5 endanchor").empty());
+	CHECK(false == refused("node 1000 0 g_1 gantry beam E100 mast 3113 -4.9 0 60 mast 3113 4.9 0 60 foundation 1 1 1 3.5 endgantry").empty());
 	CHECK(false == refused("node 1000 0 k_1 anchor device 0461 pole 1611-11 0 0 200 toward 0 5.6 120 safety sideways endanchor").empty());
 	CHECK(false == refused("node 1000 0 s_1 suspension support Konstrukcja_1 messenger p_1 sign2 we1 back endsuspension").empty());
 }

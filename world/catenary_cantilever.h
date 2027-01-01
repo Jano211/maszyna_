@@ -452,6 +452,10 @@ struct gantry_mast {
     // "skins <path with *> <words after commas>": the textures of the gantry on this mast, the first one the default; without it any texture
     std::vector<std::string> skins;
     std::string const &skin_for( std::string const &Wanted ) const;
+    // "foundation <model>" and "foundation_skin <texture>": the cast foundation under the mast, as those of a pole (its model turned and placed as
+    // the one of the mast); without them the mast stands without one, or has it in its own model
+    std::string foundation;
+    std::string foundation_skin;
 };
 // beam put together from parts (user 2026-12-31: the old portals), an entry of its own which makes a beam for each number of bays.
 // The zero of the parts is on the axis of the mast (start, finish, pin) or in the node nearer to the start (bay, middle, brace), X along

@@ -1401,6 +1401,13 @@ existing data.
   the data nothing changes. Older builds don't read `drive`. Needs: the entries `girder`, `socket`, `skins`, `named`, `gap`,
   `disconnector_mounting`, `disconnector_drive` and `disconnector` in `traction_supports.txt`, `traction_catalog.txt`, and their models and
   textures; they go in after this build, as an older one refuses a pole with an unknown word.
+- **The masts of the old gantries stand on cast foundations** (this branch, `siec-fundamenty-bramek`). A `mast` in `traction_supports.txt`
+  can have `foundation <model>` and `foundation_skin <texture>`, as a pole has. In the editor each mast of a gantry has its own version of the
+  foundation, texture and height ("Foundations of the masts"); they are written as `foundation <1|2> <version> <texture> <height>` in the
+  `gantry`, only where they were changed. Notices: everyone, in sceneries with such gantries, once the data is there; scenery authors. Without the
+  data nothing changes. Older builds don't read `foundation` in a `mast` or in a `gantry`. Needs: both entries at the masts ESN-835 to ESN-840,
+  B400, G400 and SP in `traction_supports.txt`, and the models `ESN-1060-G400-0N`, `-G600-0N`, `-SP400-0N`, `-SP600-0N` in
+  `models/siec_trakcyjna/slupy`; they go in after this build, as an older one refuses a mast with an unknown word.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes

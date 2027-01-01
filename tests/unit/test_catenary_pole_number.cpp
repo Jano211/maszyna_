@@ -102,6 +102,26 @@ TEST_CASE("gantry: a beam turned by 180 degrees is read and written, without the
 	CHECK(catenary::write_gantry(file.gantries[1]).find("reversed") == std::string::npos);
 }
 
+TEST_CASE("gantry: the foundations of the masts are read and written, without the entry as before") {
+	std::vector<std::string> errors;
+	auto const file{parsed("node 800 5 g1 gantry beam 3017 level low side 1 mast 1611 1 2 3 mast 1612 4 5 6 foundation 2 3 1 -0.25 number 5 22 endgantry "
+	                       "node 800 5 g2 gantry beam 3017 level low side 1 mast 1611 4 5 6 mast 1612 7 8 9 endgantry",
+	                       errors)};
+	REQUIRE(errors.empty());
+	REQUIRE(file.gantries.size() == 2);
+	CHECK(file.gantries[0].foundations[0] == catenary::mast_foundation{});
+	CHECK(file.gantries[0].foundations[1] == catenary::mast_foundation{3, 1, -0.25});
+	CHECK(catenary::write_gantry(file.gantries[0]).find(" foundation 2 3 1 -0.25 number 5 22") != std::string::npos);
+	CHECK(catenary::write_gantry(file.gantries[1]).find("foundation") == std::string::npos);
+	for (auto const *wrong : {"3 1 1 0", "1 5 0 0", "1 1 9 0", "1 1 1 3.5", "1 1 1"}) {
+		CAPTURE(wrong);
+		errors.clear();
+		auto const bad{parsed(std::string{"node 800 5 g1 gantry beam 3017 mast 1611 1 2 3 mast 1612 4 5 6 foundation "} + wrong + " endgantry", errors)};
+		CHECK_FALSE(errors.empty());
+		CHECK(bad.gantries.empty());
+	}
+}
+
 TEST_CASE("anchor: the mount shifted on the pole is read and written, without the entry as before") {
 	std::vector<std::string> errors;
 	auto const file{parsed("node 1000 0 an1 anchor device 0453 pole 1611 1 2 3 toward 4 5 6 shift -1.6 endanchor "

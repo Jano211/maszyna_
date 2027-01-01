@@ -383,6 +383,18 @@ void gantry_guy( gantry_reader &Gantry ) {
     else { Gantry.fail( "\"guy\" of a gantry needs the mast (1 or 2) and then six values: direction in degrees, distance in metres (2 to 15), foundation height in metres (-3 to 3), load 22 or 35, insulated 0 or 1, point on the pole 0 to 4; a mast takes up to 4 guys" ); }
 }
 
+void gantry_foundation( gantry_reader &Gantry ) {
+    auto const which { Gantry.one() };
+    auto const list { Gantry.reader.take( 3, "endgantry" ) };
+    mast_foundation foundation;
+    if( auto const good { ( which == "1" || which == "2" ) && list.size() == 3 && parse_foundation( { list[ 0 ], list[ 1 ] }, foundation.variant, foundation.skin )
+            && to_number( list[ 2 ], foundation.lift ) && std::abs( foundation.lift ) <= kPoleLiftMax }; false == good ) {
+        Gantry.fail( "\"foundation\" of a gantry needs the mast (1 or 2), the version and the texture (0 to 4 each) and the height in metres (-3 to 3)" );
+        return;
+    }
+    Gantry.line.foundations[ which == "2" ? 1 : 0 ] = foundation;
+}
+
 // false: the content of the portal isn't read further
 bool gantry_key( gantry_reader &Gantry ) {
     if( auto const &key { Gantry.key }; key == "beam" ) { Gantry.line.beam = Gantry.one(); }
@@ -393,6 +405,7 @@ bool gantry_key( gantry_reader &Gantry ) {
     else if( key == "mast" ) { return gantry_mast( Gantry ); }
     else if( key == "tip" ) { return gantry_tip( Gantry ); }
     else if( key == "guy" ) { gantry_guy( Gantry ); }
+    else if( key == "foundation" ) { gantry_foundation( Gantry ); }
     else if( key == "number" ) { read_pole_number( Gantry, Gantry.line.number ); }
     else { Gantry.fail( "unexpected token \"" + key + "\" in a gantry" ); }
     return true;
@@ -1581,6 +1594,11 @@ std::string write_gantry( gantry const &Entry ) {
         for( auto const &guy : Entry.guys[ static_cast<std::size_t>( mast ) ] ) {
             text += std::format( " guy {}{}", mast + 1, write_guys( { guy } ).substr( 4 ) );
         }
+    }
+    for( int mast = 0; mast < 2; ++mast ) {
+        auto const &foundation { Entry.foundations[ static_cast<std::size_t>( mast ) ] };
+        if( Entry.masts[ mast ].empty() || foundation == mast_foundation {} ) { continue; }
+        text += std::format( " foundation {} {} {} {}", mast + 1, foundation.variant, foundation.skin, number( foundation.lift, 2 ) );
     }
     text += write_pole_number( Entry.number );
     return text + " endgantry";
