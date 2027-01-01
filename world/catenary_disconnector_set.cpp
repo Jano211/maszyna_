@@ -12,6 +12,7 @@ http://mozilla.org/MPL/2.0/.
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <numbers>
 #include <numeric>
 #include <utility>
 
@@ -120,6 +121,27 @@ assemble_disconnector( cantilever_catalog const &Catalog, disconnector_site cons
     if( guide != nullptr ) { builder.put_support( *guide, std::midpoint( height, Site.drive_height ) ); }
     builder.put_drive( *drive, *support );
     return std::move( builder.set );
+}
+
+disconnector_pose
+pose_disconnector( disconnector_unit const &Unit, double const Shown ) {
+    if( Unit.leaning ) {
+        return { .blade = { Unit.swing[ 0 ] + Unit.slide * Shown, Unit.swing[ 2 ] }, .joint = { Unit.push[ 0 ], Unit.push[ 2 ] },
+            .lean = std::lerp( Unit.lean[ 0 ], Unit.lean[ 1 ], Shown ) * std::numbers::pi / 180.0 };
+    }
+    auto const angle_of = []( std::array<double, 3> const &Point ) { return std::atan2( Point[ 2 ], Point[ 0 ] ); };
+    auto const full { angle_of( Unit.push_end ) - angle_of( Unit.push ) };
+    auto const turn { full * Shown };
+    auto const c { std::cos( turn ) };
+    auto const s { std::sin( turn ) };
+    return { .blade = { Unit.swing[ 0 ], Unit.swing[ 2 ] }, .turn = turn,
+        .joint = { Unit.swing[ 0 ] + Unit.push[ 0 ] * c - Unit.push[ 2 ] * s, Unit.swing[ 2 ] + Unit.push[ 0 ] * s + Unit.push[ 2 ] * c } };
+}
+
+disconnector_unit const *
+unit_of_disconnector( cantilever_catalog const &Catalog, std::string_view const Chosen, bool const Earthing ) {
+    if( auto const *chosen { Chosen.empty() ? nullptr : Catalog.disconnector_unit( Chosen ) }; chosen != nullptr && chosen->ground == Earthing ) { return chosen; }
+    return Catalog.disconnector_unit( Earthing ? "7430" : "7420" );
 }
 
 } // namespace catenary

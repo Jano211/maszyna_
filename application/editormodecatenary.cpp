@@ -11357,6 +11357,35 @@ bool disconnector_drive_picker(std::string &Drive)
 	item_tooltip("The box of the drive with its lever. The usual one is 7460 for the hand drive and 7470 for the motor drive");
 	return picked;
 }
+
+// the disconnector itself: those with an earthing contact for the cards which have one, the others for the rest
+bool disconnector_unit_picker(catenary::disconnector &Data)
+{
+	auto const *catalog{catenary_scene_catalog()};
+	if (catalog == nullptr)
+		return false;
+	auto const earthing{Data.card == "0663" || Data.card == "0664"};
+	std::string_view const usual{earthing ? "7430" : "7420"};
+	auto picked{false};
+	ImGui::SetNextItemWidth(140.0f * Global.ui_scale);
+	if (ImGui::BeginCombo(STR_C("Disconnector type"), Data.unit.empty() ? STR_C("usual") : Data.unit.c_str()))
+	{
+		if (list_item(STR_C("usual"), Data.unit.empty()))
+		{
+			Data.unit.clear();
+			picked = true;
+		}
+		for (auto const &unit : catalog->disconnector_units())
+			if (unit.ground == earthing && unit.name != usual && list_item(unit.name.c_str(), unit.name == Data.unit))
+			{
+				Data.unit = unit.name;
+				picked = true;
+			}
+		ImGui::EndCombo();
+	}
+	item_tooltip("The disconnector on the support. The usual one is 7420, or 7430 with an earthing contact; the others are the old ones of the ESN catalogue");
+	return picked;
+}
 } // namespace
 
 // a bridge of nothing, the leads along the span, the side of the pole
@@ -11376,6 +11405,9 @@ void catenary_editor::render_disconnector_placement(std::size_t const Index, cat
 			changed.drive = drive;
 			disconnector_change(Index, changed);
 		}
+	if (false == Data.card.empty())
+		if (auto changed{Data}; disconnector_unit_picker(changed))
+			disconnector_change(Index, changed);
 	// the assembly on the opposite face of the pole
 	if (false == Data.card.empty())
 	{

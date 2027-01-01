@@ -284,6 +284,7 @@ catenary::disconnector fullDisconnector() {
 	line.from_at = -1.25;
 	line.to_at = 2.0;
 	line.other_side = true;
+	line.unit = "TS-2167";
 	return line;
 }
 
