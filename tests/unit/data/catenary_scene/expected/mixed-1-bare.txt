@@ -328,7 +328,7 @@ log Catenary: gantry "g1_0" has its masts 13.600 m apart, beam "E133" with these
 log Catenary: gantry "g2_0" has its masts 13.600 m apart, beam "E133" with these masts needs 13.342 m
 disconnector sw0 # # # :: 3 1983 3 0
 node # # none model # # # # components/7420-kolyska.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -102.063 -9.6 160.414
-node # # none model # # # # components/7430-izolator.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -102.063 -0.386 160.414
+node # # none model # # # # components/7430-izolator.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -102.063 -0.025 160.414
 steel # at # # # :: 5 14820 -13921.442 828.702 -1313.518
 kinds of lines gone 0
 ==== moved to the other file

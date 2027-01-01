@@ -1374,8 +1374,10 @@ existing data.
   short going off to the anchor): no insulators and no break in the wires, the overlap still insulated. Notices: scenery
   authors of the new catenary (#703).
   Older builds report the new entries of a disconnector as unexpected tokens. Needs: nothing.
-- **The rod from a disconnector of the catenary down to its drive is thinner** (this branch, `siec-ciegno-odlacznika`): 26.9 mm, as the
-  pipe of the card 6116, instead of 40 mm. Notices: scenery authors of the new catenary. Needs: nothing.
+- **The rod from a disconnector of the catenary down to its drive is thinner and straight** (this branch,
+  `siec-ciegno-odlacznika`): 26.9 mm, as the pipe of the card 6116, instead of 40 mm. The insulator of the drive and the rod are one
+  line, which leans about the place where the rod goes into the box as the disconnector opens; before, the insulator alone leaned,
+  bent at its joint with the rod. Notices: scenery authors of the new catenary. Needs: nothing.
 - **A cable between two disconnectors of the catenary** (#1464). The cable of a disconnector can go to
   another one instead of a feeder of a substation: `to cable <disconnector>` in the entry of either of the two, "Cable to" in the
   editor. The catenary at one of them then feeds that at the other while both are closed, through the resistance of the cable (its length in the plan, two aluminium
