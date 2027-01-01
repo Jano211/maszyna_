@@ -5179,6 +5179,14 @@ anchor_frame( anchor_job &Job ) {
         az = cantilever[ 0 ] / reach;
         if( ax * dx + az * dz < 0.0 ) { ax = -ax; az = -az; }
     }
+    else if( false == Job.beam && Job.anchor.data.pole_turn != 0.0 ) {
+        // własny słup obrócony wokół osi (Jan 2027-01-01): uchwyty na jego ścianie najbliższej drutom
+        auto const angle { std::remainder( Job.anchor.data.pole_turn, 90.0 ) * std::numbers::pi / 180.0 };
+        auto const c { std::cos( angle ) };
+        auto const s { std::sin( angle ) };
+        ax = c * dx + s * dz;
+        az = c * dz - s * dx;
+    }
     glm::dvec3 const origin { axis.x + ax * face, axis.y, axis.z + az * face };
     // urządzenie od czoła w stronę ostatniego podwieszenia
     auto const ex { toward[ 0 ] - origin.x };
@@ -5351,7 +5359,7 @@ put_anchor_pole( anchor_job const &Job ) {
     double sidex { Job.along.y };
     double sidez { -Job.along.x };
     if( ( axis.x - data.toward[ 0 ] ) * sidex + ( axis.z - data.toward[ 2 ] ) * sidez < 0.0 ) { sidex = -sidex; sidez = -sidez; }
-    auto const poleheading { std::atan2( sidex, sidez ) };
+    auto const poleheading { std::atan2( sidex, sidez ) + data.pole_turn * std::numbers::pi / 180.0 };
     catenary::cantilever_placement placement;
     if( pole->turn != 0.0 ) {
         auto const angle { pole->turn * std::numbers::pi / 180.0 };

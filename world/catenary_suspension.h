@@ -432,6 +432,9 @@ struct anchor {
     int         foundation_variant { 0 };   // cast foundation of the mast of its own, as in a suspension ("foundation")
     int         foundation_skin { 0 };
     double      foundation_lift { 0.0 };    // and its vertical shift relative to the mast ("foundation_lift")
+    // the mast of its own turned with its foundation about its axis, degrees: without it the mast stands along the wires which come to it, and many
+    // stand along the track. The devices stay in line with the wires. Entry "pole_turn <degrees>" (up to 180)
+    double      pole_turn { 0.0 };
 };
 
 // portal: two masts and a beam between them, entry

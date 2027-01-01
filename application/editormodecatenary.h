@@ -1082,6 +1082,7 @@ struct catenary_editor
 	void render_anchor_move(std::size_t const index, bool const Standing);
 	void render_anchor_axis_offset(catenary::anchor &data, catenary::suspension const *last, bool &edited) const;
 	void render_anchor_cantilever_button(std::size_t const index);
+	bool render_anchor_pole_turn(catenary::anchor &data) const;
 	void render_anchor_pole(catenary::anchor &data, catenary::chain const *chain, bool const fixed, bool &edited) const;
 	void render_anchor_colours(catenary::anchor &data, bool const fixed, bool &edited) const;
 	void render_anchor_insulators(catenary::anchor &data, bool &edited) const;

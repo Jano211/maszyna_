@@ -13632,6 +13632,31 @@ void catenary_editor::render_anchor_cantilever_button(std::size_t const index)
 		ImGui::SetTooltip("%s", STR_C("The anchor pole gets a cantilever to a track by it (the same or the neighbouring one); the pole is then stood by that cantilever and the anchor stays on it. The cantilever can start or go on with a chain like any other pole"));
 }
 
+// how the anchor pole is turned to the wires, and the turn which puts it along the nearest track
+bool catenary_editor::render_anchor_pole_turn(catenary::anchor &data) const
+{
+	auto changed{false};
+	if (auto turn{static_cast<float>(data.pole_turn)}; ImGui::SliderFloat(STR_C("Anchor pole turned (deg)"), &turn, -90.0f, 90.0f, "%.1f"))
+	{
+		data.pole_turn = snapped(turn, 0.1f);
+		changed = true;
+	}
+	item_tooltip("The pole with its foundation turned about its axis; at 0 it stands in line with the wires which come to it. The devices stay in line with the wires");
+	glm::dvec3 const foot{data.pole[0], data.pole[1], data.pole[2]};
+	double offset{0.0};
+	glm::dvec2 right{0.0};
+	if (ImGui::SmallButton(STR_C("Along the track")) && track_offset(foot, foot, offset, right))
+	{
+		// the side of the pole square to the wires, and the one square to the track: the nearest of the four turns
+		glm::dvec2 const wires{data.toward[0] - data.pole[0], data.toward[2] - data.pole[2]};
+		auto const turn{glm::degrees(std::atan2(right.x, right.y) - std::atan2(wires.y, -wires.x))};
+		data.pole_turn = snapped(static_cast<float>(std::remainder(turn, 180.0)), 0.1f);
+		changed = true;
+	}
+	item_tooltip("Turns the pole to stand along the nearest track");
+	return changed;
+}
+
 // the anchor pole and the distance from the middle anchor
 void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain const *chain, bool const fixed, bool &edited) const
 {
@@ -13647,6 +13672,8 @@ void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain
 	}
 	if (data.on.empty())
 		item_tooltip("The type of the anchor pole; it stands where it is");
+	if (data.on.empty() && data.gantry.empty() && render_anchor_pole_turn(data))
+		edited = true;
 	if (false == fixed && false == chain->middle.empty())
 		ImGui::TextDisabled("%s", STR_C("Distance from the middle anchor: along the chain"));
 	else if (false == fixed)
