@@ -35,7 +35,7 @@ catenary::guy_vector valuesOf(glm::dvec3 const &Vector)
 
 catenary::guy_piece pieceAt(std::string const &Part, glm::dvec3 const &At, glm::dvec3 const &X, glm::dvec3 const &Z)
 {
-	return {.part = Part, .at = valuesOf(At), .axes = {valuesOf(X), valuesOf(glm::cross(Z, X)), valuesOf(Z)}};
+	return {.part = Part, .at = valuesOf(At), .axes = {valuesOf(X), valuesOf(glm::cross(Z, X)), valuesOf(Z)}, .skin = {}};
 }
 
 // the pieces of a single rod from its upper pin to the lower one. Across: level, along the pins. false: too short for them
@@ -95,6 +95,13 @@ std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line)
 		for (auto const side : {1.0, -1.0})
 			if (false == addRod(Kit, top->model, from + across * (side * Kit.pairTop), to + across * (side * Kit.pairBottom), across, pieces))
 				return {};
+	}
+	if (single && false == Kit.head.empty())
+	{
+		auto head{pieces.back()};
+		head.part = Kit.head;
+		head.skin = Kit.headSkin;
+		pieces.push_back(head);
 	}
 	if (false == Kit.beam.empty())
 		pieces.push_back(pieceAt(Kit.beam, vectorOf(Line.axis) - way * Line.along, across, up));

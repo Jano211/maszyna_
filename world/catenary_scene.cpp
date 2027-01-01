@@ -498,7 +498,7 @@ place_guy_kit( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 c
     Layout.top = { top[ 0 ], top[ 1 ], top[ 2 ] };
     Layout.head = head;
     Layout.skin = kit->skin;
-    Layout.cast = false == kit->anchor.empty();
+    Layout.cast = false == kit->anchor.empty() || false == kit->head.empty();
     return true;
 }
 
@@ -617,7 +617,7 @@ pole_guys( guy_pole const &Pole, std::vector<catenary::pole_guy> const &Guys, st
             guy_solid( layout, guy, Drawing.steel, Drawing.lines );
             continue;
         }
-        for( auto const &piece : layout.pieces ) { put_guy_piece( piece, layout.skin + wear_word( Drawing.fitting ), Drawing ); }
+        for( auto const &piece : layout.pieces ) { put_guy_piece( piece, piece.skin.empty() ? layout.skin + wear_word( Drawing.fitting ) : piece.skin, Drawing ); }
         if( false == layout.cast ) { guy_head_solid( layout, Drawing.steel ); }
     }
 }
