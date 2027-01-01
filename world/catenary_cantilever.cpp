@@ -831,6 +831,10 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "socket", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.socket, Good ); } },
     { "skins", mast_skins },
     { "skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.skin, Good ); } },
+    { "skin_with", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) {
+        std::string gantry;
+        pole_path( Reader, gantry, Good );
+        pole_path( Reader, Mast.skins_with[ gantry ], Good ); } },
     { "upper", upper_model<gantry_mast> },
     { "beam_fitting", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.beam_fitting, Good ); } },
     { "foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation, Good ); } },
@@ -3623,6 +3627,11 @@ gantry_mast::guy_head const *gantry_mast::head_for( int const Sides ) const {
 
 std::string const &gantry_mast::skin_for( std::string const &Wanted ) const {
     return skins.empty() || std::ranges::find( skins, Wanted ) != skins.end() ? Wanted : skins.front();
+}
+
+std::string const &gantry_mast::own_skin( std::string const &Gantry ) const {
+    auto const found { skins_with.find( Gantry ) };
+    return found != skins_with.end() ? found->second : skin;
 }
 
 bool gantry_takes( gantry_mast const &Mast, gantry_beam const &Beam ) {

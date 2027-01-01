@@ -25912,6 +25912,15 @@ msgstr "Odsuw przewodów przy każdym słupie zaznaczonego łańcucha wypisany p
 msgid "The texture chosen above goes to the masts and the beam of this gantry and to the drops hanging from its beam"
 msgstr "Tekstura wybrana wyżej trafia na słupy i dźwigar tej bramki i na zwisy wiszące na jej dźwigarze"
 
+msgid "Beam on mast %d (m)"
+msgstr "Dźwigar na słupie %d (m)"
+
+msgid "The end of the beam with its hinge moved up (+) or down (-) the mast it is clamped to; the drops on the beam go with it"
+msgstr "Koniec dźwigara z okuciem przesunięty w górę (+) albo w dół (-) po słupie, na którym jest zaciśnięty; zwisy idą razem z dźwigarem"
+
+msgid "Skin of the masts"
+msgstr "Tekstura słupów"
+
 msgid "The type of the anchor pole; it stands where it is"
 msgstr "Typ słupa kotwowego; stoi tam, gdzie stoi"
 

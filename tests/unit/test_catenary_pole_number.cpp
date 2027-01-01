@@ -135,3 +135,19 @@ TEST_CASE("anchor: the mount shifted on the pole is read and written, without th
 	CHECK(catenary::write_anchor(file.anchors[1]).find("shift") == std::string::npos);
 }
 
+TEST_CASE("gantry: the ends of the beam on the masts and the texture of the masts are read and written") {
+	std::vector<std::string> errors;
+	std::string const entry{"node 800 5 g1 gantry beam 3017 level low side 1 mast 1611 1 2 3 mast 1612 4 5 6 "};
+	auto const file{parsed(entry + "beam_lift 2 -0.35 mast_skin slupy_old endgantry " + entry + "endgantry", errors)};
+	REQUIRE(errors.empty());
+	REQUIRE(file.gantries.size() == 2);
+	CHECK(file.gantries[0].beam_lifts == std::array{0.0, -0.35});
+	CHECK(file.gantries[0].mast_skin == "slupy_old");
+	CHECK(catenary::write_gantry(file.gantries[0]).ends_with(" beam_lift 2 -0.350 mast_skin slupy_old endgantry"));
+	CHECK(catenary::write_gantry(file.gantries[1]).find("beam_lift") == std::string::npos);
+	for (auto const *wrong : {"3 1", "1 2.5", "1"}) {
+		errors.clear();
+		CHECK(parsed(entry + "beam_lift " + wrong + " endgantry", errors).gantries.empty());
+		CHECK_FALSE(errors.empty());
+	}
+}

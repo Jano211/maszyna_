@@ -18385,6 +18385,46 @@ bool catenary_editor::render_gantry_guys(catenary::gantry const *&gantry, catena
 	return true;
 }
 
+// the heights of the ends of the beam on masts it is clamped to, and the texture of masts which aren't on those of the gantry; false - the
+// gantry is gone (the panel stops here)
+bool catenary_editor::render_gantry_beam_lifts(catenary::gantry const *&gantry, catenary::cantilever_catalog const &catalog)
+{
+	auto changed{*gantry};
+	auto edited{false};
+	std::string own;
+	ImGui::PushItemWidth(160.0f * Global.ui_scale);
+	for (std::size_t k = 0; k < 2; ++k)
+	{
+		auto const *mast{catalog.mast(changed.masts[k])};
+		if (mast == nullptr)
+			continue;
+		if (own.empty())
+			own = mast->skin.empty() ? std::string{} : mast->own_skin(changed.skin);
+		if (mast->beam_fitting.empty())
+			continue;
+		// the clamps stay on the mast: 0.3 m from its top, and no lower than 5 m
+		auto const level{changed.high ? mast->mount_high : mast->mount_low};
+		auto const least{static_cast<float>(std::max(-catenary::kBeamLiftMax, 5.0 - level))};
+		auto const most{static_cast<float>(std::clamp(mast->height - 0.3 - level, 0.0, catenary::kBeamLiftMax))};
+		if (auto lift{static_cast<float>(changed.beam_lifts[k])}; ImGui::SliderFloat(format(STR_C("Beam on mast %d (m)"), static_cast<int>(k + 1)).c_str(), &lift, least, most, "%+.2f"))
+		{
+			changed.beam_lifts[k] = snapped(lift, 0.01f);
+			edited = true;
+		}
+		item_tooltip("The end of the beam with its hinge moved up (+) or down (-) the mast it is clamped to; the drops on the beam go with it");
+	}
+	if (std::string chosen; false == own.empty() && skin_combo(STR_C("Skin of the masts"), changed.mast_skin, own, catenary_skins_like(own), chosen))
+	{
+		changed.mast_skin = chosen;
+		edited = true;
+	}
+	ImGui::PopItemWidth();
+	if (edited)
+		catenary_gantry_heighten(gantry, changed);
+	gantry = catenary_gantry_get(static_cast<std::size_t>(m_catenary.gantry_selected));
+	return gantry != nullptr;
+}
+
 // the cast foundations of the masts, where the masts have them apart; false - the gantry is gone (the panel stops here)
 bool catenary_editor::render_gantry_foundations(catenary::gantry const *&gantry, catenary::cantilever_catalog const &catalog)
 {
@@ -18685,6 +18725,8 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	if (ImGui::CollapsingHeader(STR_C("Guys of the masts to the ground")) && false == render_gantry_guys(gantry, catalog))
 		return;
 	if (catalog != nullptr && false == render_gantry_foundations(gantry, *catalog))
+		return;
+	if (catalog != nullptr && false == render_gantry_beam_lifts(gantry, *catalog))
 		return;
 	if (ImGui::Button(STR_C("Give it the texture")))
 		catenary_gantry_texture(gantry, catalog);
