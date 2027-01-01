@@ -35342,15 +35342,19 @@ msgctxt "eu07-package"
 msgid "foundations"
 msgstr "fundamenty"
 
+msgctxt "eu07-package"
 msgid "lift"
 msgstr "podniesienie"
 
+msgctxt "eu07-package"
 msgid "the cast foundations of the masts which aren't as their data have them"
 msgstr "fundamenty wylewane nóg, które są inne niż w danych nogi"
 
+msgctxt "eu07-package"
 msgid "the foundation raised or lowered against the mast"
 msgstr "fundament podniesiony albo opuszczony względem nogi"
 
+msgctxt "eu07-package"
 msgid "foundation lift"
 msgstr "podniesienie fundamentu"
 
