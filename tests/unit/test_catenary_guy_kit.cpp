@@ -83,6 +83,9 @@ TEST_CASE("guy kit: the top piece goes round the pole, none round one too wide")
 	auto wide{line()};
 	wide.across = 0.38;
 	piece(catenary::assemble_guy(single(), wide), "top-410");
+	// a little wider than the piece: its rods give way, and the eyes touch the faces
+	wide.across = 0.212;
+	CHECK(piece(catenary::assemble_guy(single(), wide), "top-210").spread == doctest::Approx(0.212 / 0.19));
 	wide.across = 0.6;
 	CHECK(catenary::assemble_guy(single(), wide).empty());
 	// no room for the pieces

@@ -477,7 +477,13 @@ place_guy_kit( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 c
     auto const *kit { catalog != nullptr && false == pole.guy_kit.empty() ? catalog->guy_kit( pole.guy_kit, Guy.insulated ) : nullptr };
     if( kit == nullptr ) { return false; }
     auto const rise { kit->rise > 0.0 ? kit->rise : catenary::kGuyRise };
-    auto const height { pole.top > 0.0 ? std::min( Headheight + rise, pole.top - 0.15 ) : Headheight + rise };
+    auto height { pole.top > 0.0 ? std::min( Headheight + rise, pole.top - 0.15 ) : Headheight + rise };
+    // the pin goes through one of the holes of the pole: the one of the entry, or the nearest to the height of the card
+    if( Guy.point > 0 && static_cast<std::size_t>( Guy.point ) <= pole.guys.size() ) { height = pole.guys[ static_cast<std::size_t>( Guy.point - 1 ) ][ 2 ] + pole.lift; }
+    else if( false == pole.guys.empty() ) {
+        auto const wanted { height - pole.lift };
+        height = pole.lift + ( *std::ranges::min_element( pole.guys, {}, [ wanted ]( std::array<double, 3> const &Hole ) { return std::abs( Hole[ 2 ] - wanted ); } ) )[ 2 ];
+    }
     auto const axis { Rail + glm::dvec3 { 0.0, height, 0.0 } };
     auto const head { Rail + glm::dvec3 { 0.0, Headheight, 0.0 } + Layout.way * Guy.distance };
     catenary::guy_line const line {
@@ -585,6 +591,7 @@ put_guy_piece( catenary::guy_piece const &Piece, std::string const &Skin, guy_dr
         placement.rotation[ 3 + axis ] = to[ 2 ];
         placement.rotation[ 6 + axis ] = to[ 1 ];
     }
+    placement.scale[ 1 ] = Piece.spread;
     placement.scale[ 2 ] = Piece.stretch;
     glm::dvec3 const at { Piece.at[ 0 ], Piece.at[ 1 ], Piece.at[ 2 ] };
     auto const entry { "node 1000.0 0.0 none model 0 0 0 0 " + catalog->models() + Piece.part + ".t3d " + Skin + placement_tail( catenary::cantilever_to_scene( placement, 0.0 ) ) };

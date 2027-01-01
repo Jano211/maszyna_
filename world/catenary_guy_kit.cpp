@@ -12,12 +12,16 @@ http://mozilla.org/MPL/2.0/.
 #include "world/catenary_guy_kit.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
 
 // how far behind the face of the pole the pair of rods goes through the beam
 double constexpr beamHole{0.05};
+
+// how far the rods of a top piece are spread for a pole wider than it at most
+double constexpr widestSpread{1.3};
 
 glm::dvec3 vectorOf(catenary::guy_vector const &Values)
 {
@@ -66,8 +70,13 @@ guy_vector guy_top(guy_kit const &Kit, guy_line const &Line)
 
 std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line)
 {
-	auto const top{std::ranges::find_if(Kit.tops, [&Line](guy_kit::top_piece const &Piece) { return Piece.widest >= Line.across; })};
-	if (top == Kit.tops.end())
+	// the eyes of a single rod lie against the faces of the pole, on the pin through it: the piece which has to give the least for that.
+	// A pair of rods goes through a beam, which only has to be long enough
+	auto const single{Kit.pairTop <= 0.0};
+	auto const spreadOf = [&Line](guy_kit::top_piece const &Piece) { return Line.across / Piece.widest; };
+	auto const top{single ? std::ranges::min_element(Kit.tops, {}, [&spreadOf](guy_kit::top_piece const &Piece) { return std::abs(std::log(spreadOf(Piece))); })
+	                      : std::ranges::find_if(Kit.tops, [&Line](guy_kit::top_piece const &Piece) { return Piece.widest >= Line.across; })};
+	if (top == Kit.tops.end() || (single && spreadOf(*top) > widestSpread))
 		return {};
 	glm::dvec3 const up{0.0, 1.0, 0.0};
 	auto const way{vectorOf(Line.way)};
@@ -75,10 +84,11 @@ std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line)
 	auto const from{vectorOf(guy_top(Kit, Line))};
 	auto const to{vectorOf(Line.ground)};
 	std::vector<guy_piece> pieces;
-	if (Kit.pairTop <= 0.0)
+	if (single)
 	{
 		if (false == addRod(Kit, top->model, from, to, across, pieces))
 			return {};
+		pieces.front().spread = spreadOf(*top);
 	}
 	else
 	{

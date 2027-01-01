@@ -1416,7 +1416,9 @@ existing data.
   `traction_supports.txt` has its guys made of the models of that kit: the piece round the pole chosen by its width, the links of an
   insulated one, the rod made as long as needed and the lower eye (cards 1540-1580), or a pair of rods with the beam behind the pole
   and the anchor in the ground (1820, mining areas). The head of the foundation of the former stays a plain block. Poles without
-  the word, and older data, have the guys as before. Notices: scenery authors of the new catenary. Needs: the entries `guy_kit` and
+  the word, and older data, have the guys as before. The eyes of the
+  rods lie against the faces of the pole, and with `guy <x> <y> <z>` at the pole the pin goes through that hole, the nearest to the height of
+  the card or the one chosen in the entry. Notices: scenery authors of the new catenary. Needs: the entries `guy_kit` and
   the models of `models/siec_trakcyjna/components` (`odciag-*`, `1820-*`) in the SVN; without them nothing changes.
 - **A guy of a mast of an old gantry goes into the foundation of the mast** (this branch, `siec-odciagi-bramek`). With `guy_foundation <model>
   <reach>`, `guys_foundation <model> <reach>` and `guy_height <m>` at a `mast` in `traction_supports.txt` the mast with a guy gets a foundation with
