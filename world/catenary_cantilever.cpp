@@ -720,16 +720,17 @@ void pole_guy( block_reader &Reader, cantilever_pole &Pole, bool &Good ) {
     else { Reader.report( Reader.entry, "takes up to 4 \"guy\" points, the rest are skipped" ); }
 }
 
-void pole_upper( block_reader &Reader, cantilever_pole &Pole, bool &Good ) {
-    cantilever_pole::upper_part upper;
+template <typename Mast_>
+void upper_model( block_reader &Reader, Mast_ &Mast, bool &Good ) {
+    upper_part upper;
     pole_path( Reader, upper.model, Good );
     Reader.number( upper.height, Good );
-    Pole.uppers.push_back( upper );
+    Mast.uppers.push_back( upper );
 }
 
 constexpr auto kPoleKeys { std::to_array<item_key<cantilever_pole>>( {
     { "model", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.model, Good ); } },
-    { "upper", pole_upper },
+    { "upper", upper_model<cantilever_pole> },
     { "foundation", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.foundation, Good ); } },
     { "skin", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.skin, Good ); } },
     { "foundation_skin", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.foundation_skin, Good ); } },
@@ -829,6 +830,8 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "drop", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.drop, Good ); } },
     { "socket", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.text( Mast.socket, Good ); } },
     { "skins", mast_skins },
+    { "skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.skin, Good ); } },
+    { "upper", upper_model<gantry_mast> },
     { "foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation, Good ); } },
     { "foundation_skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation_skin, Good ); } },
     { "guy_foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.guy_foundation.model, Good ); Reader.number( Mast.guy_foundation.reach, Good ); } },

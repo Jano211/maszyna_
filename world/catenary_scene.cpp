@@ -4160,7 +4160,15 @@ put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::ga
     auto const &points { Gantry.data.points };
     auto placement { K == 0 ? gantry_mast_placement( Design, Mast.model, 0.0, 0.0 ) : gantry_mast_placement( Design, Mast.model, Design.distance, points[ 1 ][ 1 ] - Origin.y ) };
     std::size_t count { 0 };
-    if( put_gantry_part( Gantry, placement, Design.heading, Origin ) ) { ++count; }
+    if( Mast.skin.empty() ? put_gantry_part( Gantry, placement, Design.heading, Origin ) : put_gantry_model( Gantry, placement, Design.heading, Origin, Mast.skin ) ) { ++count; }
+    for( auto const &upper : Mast.uppers ) {
+        // X modelu wzdłuż dźwigara, bez obrotu samego słupa
+        auto standing { placement };
+        standing.model = upper.model;
+        standing.position[ 2 ] += upper.height;
+        standing.rotation = { 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 };
+        if( put_gantry_part( Gantry, standing, Design.heading, Origin ) ) { ++count; }
+    }
     if( Mast.foundation.empty() ) { return count; }
     // wykonanie, tekstura i wysokość tylko dla fundamentu wylewanego, jak przy słupie
     auto const wanted { Mast.foundation_skin.empty() ? catenary::mast_foundation {} : Gantry.data.foundations[ K ] };

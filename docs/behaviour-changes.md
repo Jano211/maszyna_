@@ -1374,10 +1374,6 @@ existing data.
   short going off to the anchor): no insulators and no break in the wires, the overlap still insulated. Notices: scenery
   authors of the new catenary (#703).
   Older builds report the new entries of a disconnector as unexpected tokens. Needs: nothing.
-- **The rod from a disconnector of the catenary down to its drive is thinner and straight** (this branch,
-  `siec-ciegno-odlacznika`): 26.9 mm, as the pipe of the card 6116, instead of 40 mm. The insulator of the drive and the rod are one
-  line, which leans about the place where the rod goes into the box as the disconnector opens; before, the insulator alone leaned,
-  bent at its joint with the rod. Notices: scenery authors of the new catenary. Needs: nothing.
 - **A cable between two disconnectors of the catenary** (#1464). The cable of a disconnector can go to
   another one instead of a feeder of a substation: `to cable <disconnector>` in the entry of either of the two, "Cable to" in the
   editor. The catenary at one of them then feeds that at the other while both are closed, through the resistance of the cable (its length in the plan, two aluminium
@@ -1424,6 +1420,11 @@ existing data.
   aren't used; the editor has a switch for each side of such a mast. Notices: scenery authors, once the data is there. Without the data nothing
   changes. Needs: the three entries at the masts ESN-835 to ESN-840, B400, G400 and SP in `traction_supports.txt`, and the models
   `ESN-1060-G400-K-0N`, `-2K-0N` and the same of G600, SP400 and SP600 in `models/siec_trakcyjna/slupy`; they go in after this build.
+- **The beam of a gantry on a hinge on top of its mast** (this branch, `siec-okucie-gornicze`). A `mast` of `traction_supports.txt` takes
+  `upper <model> <height over the rail head>`, as a pole does, and `skin <texture>` for its own model alone: a pole of the mining areas can carry a
+  classic beam on the fitting for mining damage. Masts without the words are as before. Notices: scenery authors. Needs: the masts `...-G` in
+  `traction_supports.txt` and `traction_catalog.txt` and the models `okucie-gornicze-*` of `models/siec_trakcyjna/components` in the SVN; the
+  entries go in after this build, as an older one refuses a mast with an unknown word.
 - **Poles of the catenary with extensions** (this branch, `siec-nadstawki`). A pole of `traction_supports.txt` takes
   `upper <model> <height over the rail head>`, which can be repeated: models standing on the mast, with its axes, its turn and its texture.
   The poles of the mining areas get their extensions 1689 and 1810 and the roof 1802 that way, as entries of their own. Poles without the word
@@ -1634,11 +1635,6 @@ existing data.
 
 ## Rendering
 
-- **The rails far from the camera are drawn with fewer triangles** (this branch, `tory-lod`). Past 150 m (farther with the
-  zoom) the rails of a track or a switch have fewer parts along it and fewer points of their profile, where that moves them by
-  less than 1 cm, and no joints nor cut faces: 2 to 10 times fewer vertices, the most with `splinefidelity 4`. The blades, the
-  turntables and the rails with `frogs no` are drawn as before. Large stations need less of the graphics card; the far rails
-  take a bit more of its memory. Notices: players on big stations. Needs: nothing.
 - **The outlines of the clouds no longer jump, and some clouds change their shape faster** (#1353). The edges of all
   clouds of a layer changed at once every few kilometres they moved over the camera: 1.8 to 5.6 km for altocumulus,
   stratocumulus and cumulus, 10 km and more for the other thick clouds. For that the slow change of the shapes goes about 6 times faster for cumulonimbus, 5 for altostratus, 4 for nimbostratus, 3 for stratus and 2.4 for towering
@@ -1856,11 +1852,6 @@ existing data.
 - **The group earthing goes through the tension overlaps found from the points of the wire** (#1050), at both ends of a chain,
   rather than from the spans at its very ends: the poles of two chains overlapping get into one section more often, and its wire
   can be drawn where it was missing. Notices: everyone, in sceneries with group earthing. Needs: nothing.
-- **`gfx.catenary.part_range`** (new, 2000 by default) **and `gfx.catenary.smallcasters`** (new, 1 by default): the small parts of the
-  new catenary are left out where they are about a pixel wide. A part isn't drawn past `part_range` times its radius (a clamp of 10 cm past 200 m, an
-  insulator of 37 cm still to the end of its own range), rather than at 400 m or more whatever its size; and one smaller (radius) than
-  `smallcasters` texels of a cascade casts no sun shadow in it. In both renderers. 0 in either: as before. Notices: everyone, in sceneries with the new
-  catenary: nothing but the time of the frame, small fittings missing far away when looked for. Needs: nothing.
 - **`gfx.catenary.far_supports`** (#1050, new, `no` by default): with `yes` the poles, gantries and beams of the new catenary
   whose models have phases of detail (`_LOD<n>`) change them twice as far, and the last one is seen to 2000 m rather than 500 m.
   Read as the scenery loads. Models without phases keep their range.
@@ -1953,10 +1944,6 @@ existing data.
   leaves it out of new switches, which the releases before this one draw without a frog.
   Notices: everyone, all switches and crossings of tracks look different; where a scenery has a model of its own of a frog,
   the two overlap. Needs: nothing.
-- **A car taken off the road takes its lights and its shadow with it** (#1541). The red trace of its tail lamps at night
-  and its shadow by day stayed where a `despawn` point took it off, until a `spawn` point put it on the road again. The
-  shadows in the light of the lamps and the light of the arcs at the pantographs of vehicles taken off go with them too.
-  Notices: players of sceneries with road traffic. Needs: nothing.
 - **Puddles on the ploughed and the harrowed fields in a downpour** (#1562). A rain of an intensity over 0.55 leaves dark puddles a
   few metres across in random places of the bare soil, which reflect the sky and soak in over a few hours after it; before,
   the fields had none. By the texture: `uprawy/zaorane`, `uprawy/zbronowane`, `farm02`, `farm03`, `farm08` and

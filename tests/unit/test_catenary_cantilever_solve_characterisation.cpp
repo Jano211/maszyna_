@@ -2298,3 +2298,22 @@ TEST_CASE("cantilever solver: models standing on the pole at their heights, turn
 	CHECK(masts[1].rotation == masts[0].rotation);
 	CHECK(masts[2].rotation == masts[0].rotation);
 }
+
+TEST_CASE("catalogue: a mast of a gantry with a texture of its own and a model on top") {
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.parse(words("mast M model slupy\\m skin siec\\slupy width 0.38 length 0.16 height 7.92 mount 7.92 7.92 offset 0 through upper czesci\\okucie 7.56 endmast "
+	                    "mast Mplain model slupy\\m width 0.38 length 0.16 height 7.92 mount 7.65 8.05 offset 0.1 endmast "),
+	              "test", errors);
+	CHECK(errors.empty());
+	auto const *mast{catalog.mast("M")};
+	REQUIRE(mast != nullptr);
+	CHECK(mast->skin == "siec/slupy");
+	REQUIRE(mast->uppers.size() == 1);
+	CHECK(mast->uppers[0].model == "czesci/okucie");
+	CHECK(mast->uppers[0].height == doctest::Approx(7.56));
+	auto const *plain{catalog.mast("Mplain")};
+	REQUIRE(plain != nullptr);
+	CHECK(plain->skin.empty());
+	CHECK(plain->uppers.empty());
+}
