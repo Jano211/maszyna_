@@ -18252,6 +18252,12 @@ msgstr "Domyślnie izolator sekcyjny zużywa się jak druty jego łańcucha (now
 msgid "Guys of the masts to the ground"
 msgstr "Odciągi nóg do ziemi"
 
+msgid "Guy along the track, one side"
+msgstr "Odciąg wzdłuż toru, jedna strona"
+
+msgid "Guy along the track, the other side"
+msgstr "Odciąg wzdłuż toru, druga strona"
+
 msgid "Foundations of the masts"
 msgstr "Fundamenty słupów"
 

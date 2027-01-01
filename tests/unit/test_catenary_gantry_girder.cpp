@@ -46,6 +46,23 @@ TEST_CASE("mast of a gantry: the foundation of its data") {
 	CHECK(catalog.mast("b")->foundation.empty());
 }
 
+TEST_CASE("mast of a gantry: the foundation with the heads of its guys") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed("mast a model m/a mount 7 8 guy_foundation m\\k-01 2.89 guys_foundation m/kk-01 2.79 guy_height 6.9 endmast "
+	                          "mast b model m/b mount 7 8 guy_foundation m/k-01 2.89 endmast",
+	                          errors)};
+	REQUIRE(errors.empty());
+	auto const &mast{*catalog.mast("a")};
+	CHECK(mast.head_for(0) == nullptr);
+	REQUIRE(mast.head_for(1) != nullptr);
+	CHECK(mast.head_for(1)->model == "m/k-01");
+	CHECK(mast.head_for(1)->reach == doctest::Approx(2.89));
+	REQUIRE(mast.head_for(2) != nullptr);
+	CHECK(mast.head_for(2)->model == "m/kk-01");
+	// with no place for the guy on the mast: as before, on a head of its own
+	CHECK(catalog.mast("b")->head_for(1) == nullptr);
+}
+
 TEST_CASE("gantry girder: a beam for each number of bays, the masts it goes on") {
 	std::vector<std::string> errors;
 	auto const catalog{parsed(kCatalog, errors)};

@@ -1408,6 +1408,12 @@ existing data.
   data nothing changes. Older builds don't read `foundation` in a `mast` or in a `gantry`. Needs: both entries at the masts ESN-835 to ESN-840,
   B400, G400 and SP in `traction_supports.txt`, and the models `ESN-1060-G400-0N`, `-G600-0N`, `-SP400-0N`, `-SP600-0N` in
   `models/siec_trakcyjna/slupy`; they go in after this build, as an older one refuses a mast with an unknown word.
+- **A guy of a mast of an old gantry goes into the foundation of the mast** (this branch, `siec-odciagi-bramek`). With `guy_foundation <model>
+  <reach>`, `guys_foundation <model> <reach>` and `guy_height <m>` at a `mast` in `traction_supports.txt` the mast with a guy gets a foundation with
+  the head of the guy, or of two, on the side where the guy goes. The guy goes along the track, and its distance, height and load in the `gantry`
+  aren't used; the editor has a switch for each side of such a mast. Notices: scenery authors, once the data is there. Without the data nothing
+  changes. Needs: the three entries at the masts ESN-835 to ESN-840, B400, G400 and SP in `traction_supports.txt`, and the models
+  `ESN-1060-G400-K-0N`, `-2K-0N` and the same of G600, SP400 and SP600 in `models/siec_trakcyjna/slupy`; they go in after this build.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes
