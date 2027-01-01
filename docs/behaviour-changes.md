@@ -1401,6 +1401,9 @@ existing data.
   the data nothing changes. Older builds don't read `drive`. Needs: the entries `girder`, `socket`, `skins`, `named`, `gap`,
   `disconnector_mounting`, `disconnector_drive` and `disconnector` in `traction_supports.txt`, `traction_catalog.txt`, and their models and
   textures; they go in after this build, as an older one refuses a pole with an unknown word.
+- **The steel messenger wire gets old with the catenary** (this branch, `siec-nosna-stalowa`). In the networks with one (`catenary_wire_metal
+  steel`) it was fresh zinc in every state of the wires; now it is grey in a used catenary, black in a black one and rusted in a tarnished one.
+  Notices: players, on such lines with old wires. Needs: nothing.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes

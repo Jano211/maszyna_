@@ -93,13 +93,13 @@ inline constexpr std::size_t kAluStates { 5 };
 inline constexpr std::size_t kPaintLooks { 6 };
 // steel ropes and cords (ropes of the tensioning devices, cords 4490, stays) by the texture of the fittings (user 2026-12-19: they didn't get old
 // with an old / extreme catenary): 0 new (zinc), 1 used, 2 old, 3 extreme
-inline constexpr std::size_t kRopeLooks { 4 };
+inline constexpr std::size_t kRopeLooks { 5 };
 
 struct catenary_solid {
     gfx::geometry_handle wires;
     gfx::geometry_handle fittings;
     gfx::geometry_handle rope;      // solid attached from outside (rope of a tensioning device at the end of the span), new steel
-    std::array<gfx::geometry_handle, kRopeLooks - 1> rope_aged;  // the same of used, old and extreme steel (buckets 1..3)
+    std::array<gfx::geometry_handle, kRopeLooks - 1> rope_aged;  // the same of used, old, extreme and black steel (buckets 1..4)
     gfx::geometry_handle copper;    // solid attached from outside in the colour of the wires (cords 9811 of cantilevers), as the wires
     gfx::geometry_handle bronze;    // messenger wire of silicon bronze (catenaries KB)
     // solids attached from outside, aluminium (AFL wires of the earthing, of the reinforcing feeders, LPN cables), by the state of the wires of the section:
@@ -176,7 +176,7 @@ struct catenary_metal {
 catenary_metal const &catenary_span_metal( TTraction const &Traction, bool Fitting );
 // look of a messenger wire of silicon bronze in the state of the span
 catenary_metal const &catenary_bronze_metal( TTraction const &Traction );
-// look of a steel rope (4490 of a tensioning device) in the bucket Look (kRopeLooks: new, used, old, extreme)
+// look of a steel rope (4490 of a tensioning device) in the bucket Look (kRopeLooks: new, used, old, extreme, black)
 catenary_metal const &catenary_rope_metal( std::size_t Look = 0 );
 // look of the aluminium-steel AFL wires (earthing, reinforcing feeders, LPN cables) in the bucket Bucket (catenary_solid::alu): 0 - the one so far,
 // gone matt, 1..4 - as the aluminium wires of a catenary in the state new / used / black / tarnished
