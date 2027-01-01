@@ -44,6 +44,8 @@ struct disconnector_site {
     double height { 0.0 };              // of the base of the disconnector over the rail head
     double drive_height { 0.0 };        // of the place where the rod goes into the drive
     std::string_view drive {};          // box chosen in the entry; empty - the usual one
+    disconnector_unit const *unit { nullptr };  // the disconnector, for supports of its own; nullptr - the usual ones
+    bool other_side { false };          // on the other side of the mast than usual
     double shown { 0.0 };               // 0 - closed ... 1 - the full turn
 };
 

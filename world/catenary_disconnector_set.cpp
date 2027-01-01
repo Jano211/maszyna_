@@ -23,6 +23,11 @@ double constexpr kScrewGap { 0.012 };
 // a rod sticks out of its nut at least this much (the angle 6 mm, the nut 13 mm)
 double constexpr kRodEnd { 0.022 };
 double constexpr kAngleThickness { 0.006 };
+// a support with its own hook bolts still fits a mast which differs by this much, in the channel and in the depth; one whose parts behind
+// the mast are a model of their own goes further
+double constexpr kChannelSlack { 0.011 };
+double constexpr kDepthSlack { 0.035 };
+double constexpr kDepthSlackTwoParts { 0.065 };
 
 // flange of a channel section by its height: C120 55 mm ... C200 75 mm
 double
@@ -36,6 +41,23 @@ drive_named( std::vector<catenary::disconnector_drive> const &Drives, std::strin
     auto found { std::ranges::find( Drives, Name, &catenary::disconnector_drive::name ) };
     if( found == Drives.end() ) { found = std::ranges::find( Drives, Motor, &catenary::disconnector_drive::motor ); }
     return found != Drives.end() ? std::to_address( found ) : nullptr;
+}
+
+bool
+fits( catenary::disconnector_mounting const &Support, catenary::cantilever_pole const &Pole, double const Height ) {
+    if( Support.channel <= 0.0 ) { return true; }
+    auto const slack { Support.back.empty() ? kDepthSlack : kDepthSlackTwoParts };
+    return Pole.disconnector == "hooks" && std::abs( Pole.width - Support.channel ) <= kChannelSlack
+        && ( Support.thick <= 0.0 || std::abs( Pole.depth( Height ) - Support.thick ) <= slack );
+}
+
+// the support Name made for the mast at Height; without one (or without a name) Usual
+catenary::disconnector_mounting const *
+support_named( catenary::cantilever_catalog const &Catalog, std::string_view const Name, catenary::cantilever_pole const &Pole, double const Height, catenary::disconnector_mounting const *Usual ) {
+    if( Name.empty() ) { return Usual; }
+    auto const &all { Catalog.disconnector_mountings() };
+    auto const found { std::ranges::find_if( all, [ Name, &Pole, Height ]( catenary::disconnector_mounting const &Support ) { return Support.name == Name && fits( Support, Pole, Height ); } ) };
+    return found != all.end() ? std::to_address( found ) : Usual;
 }
 
 struct set_builder {
@@ -75,8 +97,12 @@ struct set_builder {
         auto const face { out( Height ) };
         auto const side { along( Height ) };
         auto const rods { site.pole.disconnector == "rods" };
-        set.pieces.push_back( { Support.front, Support.skin, { face, Support.shift, Height } } );
-        if( rods && false == Support.back.empty() ) { set.pieces.push_back( { Support.back, Support.skin, { -face, 0.0, Height } } ); }
+        auto const &front { site.other_side || Support.mirror.empty() ? Support.front : Support.mirror };
+        auto const &back { site.other_side || Support.mirror_back.empty() ? Support.back : Support.mirror_back };
+        set.pieces.push_back( { front, Support.skin, { face, Support.shift, Height } } );
+        auto const own { Support.channel > 0.0 };
+        if( ( rods || own ) && false == Support.back.empty() ) { set.pieces.push_back( { back, Support.skin, { -face, 0.0, Height } } ); }
+        if( own ) { return; }
         for( auto const row : Support.rows ) {
             if( rods ) { put_rods( face, side, Height + row ); }
             else if( site.parallel ) { put_hooks( face, Height + row ); }
@@ -115,6 +141,13 @@ assemble_disconnector( cantilever_catalog const &Catalog, disconnector_site cons
     auto const *support { Catalog.disconnector_mounting( drive->motor ? "motor" : "hand" ) };
     if( support == nullptr ) { return std::nullopt; }
     set_builder builder { Site, *screws };
+    std::size_t const side { Site.parallel ? 0U : 1U };
+    if( Site.unit != nullptr ) {
+        bracket = support_named( Catalog, Site.unit->brackets[ side ], Site.pole, Site.height, bracket );
+        auto const &name { Site.unit->guides[ side ] };
+        guide = name == "none" ? nullptr : support_named( Catalog, name, Site.pole, std::midpoint( Site.height, Site.drive_height ), guide );
+    }
+    support = support_named( Catalog, drive->supports[ side ], Site.pole, Site.drive_height, support );
     auto const height { Site.height - bracket->seat[ 1 ] };
     builder.put_support( *bracket, height );
     builder.set.seat = builder.out( height ) + bracket->seat[ 0 ];
