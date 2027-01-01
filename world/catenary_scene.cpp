@@ -389,6 +389,11 @@ cord_end_style_of( double const Rope, bool const Steel ) {
 }
 
 // ---- odciągi prętowe słupów do ziemi (Jan 2026-12-01) --------------------------------------------------------------------------
+catenary::cantilever_catalog const *cantilevers();
+TAnimModel *part_model( std::string const &Entry, glm::dvec3 const &Position );
+void part_rail_near( TAnimModel *Model, std::string const &File, glm::dvec3 const &Position );
+std::string placement_tail( catenary::cantilever_scene_part const &Part );
+
 // słup w scenerii: zero modelu (oś słupa na wysokości główki szyny + pole_lift), osie X / Y / Z modelu w scenerii (X wzdłuż toru -
 // szerokość, Y od toru w głąb - głębokość, Z w górę), dane słupa podniesione jak wpis
 struct guy_pole {
@@ -409,6 +414,18 @@ struct guy_layout {
     double tolerance { 0.0 };           // ile może się różnić (nakrętka rzymska, ±0,20 m w poziomie)
     std::string card;                   // 23-1540 / 33-1550 / 33-1560
     std::vector<std::string> problems;
+    std::vector<catenary::guy_piece> pieces;    // models of the guy (guy_kit); empty - solids
+    std::string skin;                   // of the models, without the word of the wear
+};
+
+// what the guys are drawn into: the solids and lines of the span and, for those put together from models, the parts of the entry
+struct guy_drawing {
+    std::vector<catenary::solid_vertex> &steel;
+    std::vector<catenary::vec3> &lines;
+    std::vector<glm::dvec3> &ends;
+    std::vector<TAnimModel *> &parts;
+    std::string const &file;
+    std::string fitting;                // texture of the fittings of the entry, the wear of the guys is taken from it
 };
 
 // karta odciągu z nośności i odległości: 35 kN - 33-1550 (8,10 m w poziomie) albo skrócony 23-1540 (4,40 m); 22 kN - 33-1560 (5,40 m)
@@ -443,6 +460,42 @@ guy_hole( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 const 
     return chosen;
 }
 
+// half of the pole in the direction Way, or the whole of it when turned by 90 degrees and doubled: along its X it is as wide as the
+// channel section, along its Y as deep as the mast is at Height
+double
+guy_pole_half( guy_pole const &Pole, glm::dvec3 const &Way, double const Height ) {
+    auto const depth { Pole.pole->depth( Height ) };
+    auto const width { Pole.pole->width > 0.0 ? Pole.pole->width : depth };
+    return 0.5 * ( std::abs( glm::dot( Way, Pole.axes[ 0 ] ) ) * width + std::abs( glm::dot( Way, Pole.axes[ 1 ] ) ) * depth );
+}
+
+// the guy put together from the models its pole has in the catalogue (guy_kit), as the cards of its kit have it; false - none or they don't fit
+bool
+place_guy_kit( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 const &Rail, double const Headheight, guy_layout &Layout ) {
+    auto const &pole { *Pole.pole };
+    auto const *catalog { cantilevers() };
+    auto const *kit { catalog != nullptr && false == pole.guy_kit.empty() ? catalog->guy_kit( pole.guy_kit, Guy.insulated ) : nullptr };
+    if( kit == nullptr ) { return false; }
+    auto const rise { kit->rise > 0.0 ? kit->rise : catenary::kGuyRise };
+    auto const height { pole.top > 0.0 ? std::min( Headheight + rise, pole.top - 0.15 ) : Headheight + rise };
+    auto const axis { Rail + glm::dvec3 { 0.0, height, 0.0 } };
+    auto const head { Rail + glm::dvec3 { 0.0, Headheight, 0.0 } + Layout.way * Guy.distance };
+    catenary::guy_line const line {
+        .axis = { axis.x, axis.y, axis.z },
+        .ground = { head.x, head.y, head.z },
+        .way = { Layout.way.x, Layout.way.y, Layout.way.z },
+        .along = guy_pole_half( Pole, Layout.way, height ),
+        .across = 2.0 * guy_pole_half( Pole, glm::dvec3 { -Layout.way.z, 0.0, Layout.way.x }, height ) };
+    Layout.pieces = catenary::assemble_guy( *kit, line );
+    if( Layout.pieces.empty() ) { return false; }
+    auto const top { catenary::guy_top( *kit, line ) };
+    Layout.top = { top[ 0 ], top[ 1 ], top[ 2 ] };
+    Layout.head = head;
+    Layout.skin = kit->skin;
+    Layout.cast = false == kit->anchor.empty();
+    return true;
+}
+
 // zaczep na słupie i głowica fundamentu. Odległość z wpisu liczy się w poziomie od ucha na słupie do ucha na głowicy (jak wymiar
 // 8100 / 4400 / 5400 na kartach), głowica na wysokości główki szyny + pole_lift + wysokość z wpisu
 guy_layout
@@ -454,6 +507,7 @@ guy_place( guy_pole const &Pole, catenary::pole_guy const &Guy ) {
     auto const rail { Pole.base - Pole.axes[ 2 ] * pole.lift };     // oś słupa na wysokości główki szyny
     auto const headheight { pole.lift + Guy.height };              // głowica nad główką szyny
     auto const reach { guy_card_reach( Guy, layout.card ) };
+    if( place_guy_kit( Pole, Guy, rail, headheight, layout ) ) { return layout; }
     layout.nominal = std::hypot( reach, catenary::kGuyRise );
     layout.tolerance = 0.20 * reach / layout.nominal;
     if( false == pole.guys.empty() ) {
@@ -478,6 +532,12 @@ guy_place( guy_pole const &Pole, catenary::pole_guy const &Guy ) {
     return layout;
 }
 
+// głowica fundamentu odciągu (23-1321 / 1322), jeszcze bez modelu
+void
+guy_head_solid( guy_layout const &Layout, std::vector<catenary::solid_vertex> &Steel ) {
+    add_box( Steel, Layout.head - glm::dvec3 { 0.0, 0.30, 0.0 }, Layout.way, 0.50, 0.50 );
+}
+
 // bryły odciągu (ZASTĘPCZE do czasu modeli Jana): pręty z uchami, nakrętka rzymska pośrodku, obejma albo nic (ucho w otworze),
 // tuleje izolacyjne przy słupie, głowica fundamentu; do Steel, z daleka odcinek do Lines
 void
@@ -500,24 +560,58 @@ guy_solid( guy_layout const &Layout, catenary::pole_guy const &Guy, std::vector<
     if( Guy.insulated ) {
         add_box( Steel, Layout.top + dir * 0.18, dir, 0.12, 0.05 );                     // tuleje izolacyjne (13-1570 / 1580)
     }
-    if( false == Layout.cast ) { add_box( Steel, Layout.head - glm::dvec3 { 0.0, 0.30, 0.0 }, Layout.way, 0.50, 0.50 ); }   // głowica fundamentu (23-1321 / 1322)
+    if( false == Layout.cast ) { guy_head_solid( Layout, Steel ); }
     Lines.emplace_back( Layout.top.x, Layout.top.y, Layout.top.z );
     Lines.emplace_back( Layout.head.x, Layout.head.y, Layout.head.z );
 }
 
+// "_new", "_used", "_old" or "_extreme" at the end of a texture of fittings
+std::string
+wear_word( std::string const &Skin ) {
+    auto const mark { Skin.rfind( '_' ) };
+    return mark != std::string::npos && mark > Skin.rfind( '/' ) ? Skin.substr( mark ) : std::string( "_new" );
+}
+
+// a model of a guy put up among the parts of its entry
+void
+put_guy_piece( catenary::guy_piece const &Piece, std::string const &Skin, guy_drawing const &Drawing ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr ) { return; }
+    // the axes of the parts for the heading 0: X = -x, Y = z, Z = y of the scenery
+    catenary::cantilever_placement placement;
+    for( std::size_t axis = 0; axis < 3; ++axis ) {
+        auto const &to { Piece.axes[ axis ] };
+        placement.rotation[ axis ] = -to[ 0 ];
+        placement.rotation[ 3 + axis ] = to[ 2 ];
+        placement.rotation[ 6 + axis ] = to[ 1 ];
+    }
+    placement.scale[ 2 ] = Piece.stretch;
+    glm::dvec3 const at { Piece.at[ 0 ], Piece.at[ 1 ], Piece.at[ 2 ] };
+    auto const entry { "node 1000.0 0.0 none model 0 0 0 0 " + catalog->models() + Piece.part + ".t3d " + Skin + placement_tail( catenary::cantilever_to_scene( placement, 0.0 ) ) };
+    if( auto *model { part_model( entry, at ) }; model != nullptr ) {
+        catenary_part_detach( model );
+        part_rail_near( model, Drawing.file, at );
+        Drawing.parts.push_back( model );
+    }
+}
+
 // wszystkie odciągi słupa; uwagi do logu raz (loading().notes w wywołującym)
 void
-pole_guys( guy_pole const &Pole, std::vector<catenary::pole_guy> const &Guys, std::string const &Label, std::set<std::string, std::less<>> &Notes,
-           std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+pole_guys( guy_pole const &Pole, std::vector<catenary::pole_guy> const &Guys, std::string const &Label, std::set<std::string, std::less<>> &Notes, guy_drawing const &Drawing ) {
     if( Pole.pole == nullptr ) { return; }
     for( auto const &guy : Guys ) {
         auto const layout { guy_place( Pole, guy ) };
-        Ends.push_back( layout.top );
-        Ends.push_back( layout.head );
+        Drawing.ends.push_back( layout.top );
+        Drawing.ends.push_back( layout.head );
         for( auto const &problem : layout.problems ) {
             if( Notes.insert( Label + problem ).second ) { WriteLog( ( "Catenary: " + Label + problem ).c_str() ); }
         }
-        guy_solid( layout, guy, Steel, Lines );
+        if( layout.pieces.empty() ) {
+            guy_solid( layout, guy, Drawing.steel, Drawing.lines );
+            continue;
+        }
+        for( auto const &piece : layout.pieces ) { put_guy_piece( piece, layout.skin + wear_word( Drawing.fitting ), Drawing ); }
+        if( false == layout.cast ) { guy_head_solid( layout, Drawing.steel ); }
     }
 }
 
@@ -648,7 +742,6 @@ std::vector<scene_substation> Substations;
 // pył shaderów (catenary_dust.h) leży według wysokości nad główką szyny słupa, na którym część siedzi (zero słupa; fundament
 // poniżej zera). Słup najbliższy w planie punktowi Position, w promieniu 3 m: podwieszenia ze słupem, samodzielne kotwienia,
 // słupy bramek z tego samego pliku sieci. false, gdy żadnego nie ma (część dostaje wtedy stałą wysokość z traction_dust.txt)
-catenary::cantilever_catalog const *cantilevers();
 bool drop_rail( catenary::suspension const &Data, catenary::cantilever_pole const &Pole, double &Rail );
 
 // najbliższy w planie punkt słupa dotąd i wysokość szyny w nim
@@ -1041,7 +1134,7 @@ scene_gantry const *drop_gantry( catenary::suspension const &Data, catenary::can
 // odciągi nóg bramek (Jan 2026-12-03): bryły rysuje przęsło łańcucha jak przy słupach, więc niesie je jedno podwieszenie na tej bramce
 // (najniższy numer w łańcuchu); bramki z odciągami, które niesie podwieszenie Index
 std::vector<std::size_t> gantries_carried( std::size_t Index );
-void gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Remarks, std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends );
+void gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Remarks, guy_drawing const &Drawing );
 std::size_t suspension_named( std::string_view File, std::string_view Name );
 bool second_net( scene_chain const &Chain, std::size_t Point );
 
@@ -2872,7 +2965,7 @@ job_guys( cantilever_job const &Job, bool const Inchain ) {
         for( int row = 0; row < 3; ++row ) { unit.position[ row ] += standing->rotation[ row * 3 + axis ]; }
         frame.axes[ axis ] = placement_in_scene( Job, unit ) - frame.base;
     }
-    pole_guys( frame, data.guys, "suspension \"" + data.name + "\": ", loading().notes, Suspension.steel, Suspension.cord_lines, Suspension.guy_ends );
+    pole_guys( frame, data.guys, "suspension \"" + data.name + "\": ", loading().notes, { Suspension.steel, Suspension.cord_lines, Suspension.guy_ends, Suspension.parts, Suspension.file, fitting_skin( data.skin ) } );
 }
 
 // odciągi nóg bramki, na której stoi ten wysięgnik, gdy to on je niesie (Jan 2026-12-03)
@@ -2880,7 +2973,7 @@ void
 job_gantry_guys( scene_suspension &Suspension ) {
     auto const own { static_cast<std::size_t>( &Suspension - Suspensions.data() ) };
     if( own >= Suspensions.size() ) { return; }
-    for( auto const g : gantries_carried( own ) ) { gantry_guys( Gantries[ g ], loading().notes, Suspension.steel, Suspension.cord_lines, Suspension.guy_ends ); }
+    for( auto const g : gantries_carried( own ) ) { gantry_guys( Gantries[ g ], loading().notes, { Suspension.steel, Suspension.cord_lines, Suspension.guy_ends, Suspension.parts, Suspension.file, fitting_skin( Suspension.data.skin ) } ); }
 }
 
 // linka z bryłą proceduralną z katalogu; nullptr - zwykła część (albo podwieszenie nie w łańcuchu)
@@ -3847,7 +3940,7 @@ mast_guy_sides( catenary::gantry const &Data, std::size_t const K, glm::dvec3 co
 // odciągi starej bramki: wzdłuż toru, od obejmy na słupie do głowicy, która jest częścią fundamentu słupa. false - słup takich nie ma
 bool
 cast_gantry_guys( guy_pole const &Pole, catenary::gantry_mast const &Mast, catenary::gantry const &Data, std::size_t const K,
-                  std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+                  guy_drawing const &Drawing ) {
     auto const *head { Mast.head_for( mast_guy_sides( Data, K, Pole.axes[ 0 ] ).count() ) };
     if( head == nullptr ) { return false; }
     guy_sides own;
@@ -3861,9 +3954,9 @@ cast_gantry_guys( guy_pole const &Pole, catenary::gantry_mast const &Mast, caten
         layout.face = 0.5 * Mast.width;
         layout.top = Pole.base + layout.way * ( layout.face + 0.05 ) + Pole.axes[ 2 ] * Mast.guy_height;
         layout.head = Pole.base + layout.way * head->reach + Pole.axes[ 2 ] * Data.foundations[ K ].lift;
-        Ends.push_back( layout.top );
-        Ends.push_back( layout.head );
-        guy_solid( layout, *own.guys[ side ], Steel, Lines );
+        Drawing.ends.push_back( layout.top );
+        Drawing.ends.push_back( layout.head );
+        guy_solid( layout, *own.guys[ side ], Drawing.steel, Drawing.lines );
     }
     return true;
 }
@@ -3871,7 +3964,7 @@ cast_gantry_guys( guy_pole const &Pole, catenary::gantry_mast const &Mast, caten
 // słup bramki jako słup dla odciągów: oś na wysokości główki szyny, X modelu wzdłuż toru (szerokość), Y wzdłuż dźwigara (długość);
 // bez otworów w danych - obejma 1550 na licu
 void
-gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Remarks, std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Remarks, guy_drawing const &Drawing ) {
     auto const *catalog { cantilevers() };
     if( catalog == nullptr ) { return; }
     auto const &data { Gantry.data };
@@ -3898,8 +3991,8 @@ gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Rem
         frame.axes[ 0 ] = glm::dvec3 { -inward.z, 0.0, inward.x };
         frame.axes[ 1 ] = inward;
         frame.axes[ 2 ] = glm::dvec3 { 0.0, 1.0, 0.0 };
-        if( cast_gantry_guys( frame, *mast, data, k, Steel, Lines, Ends ) ) { continue; }
-        pole_guys( frame, guys, std::format( "gantry \"{}\" mast {}: ", data.name, k + 1 ), Remarks, Steel, Lines, Ends );
+        if( cast_gantry_guys( frame, *mast, data, k, Drawing ) ) { continue; }
+        pole_guys( frame, guys, std::format( "gantry \"{}\" mast {}: ", data.name, k + 1 ), Remarks, Drawing );
     }
 }
 } // namespace
@@ -5480,7 +5573,7 @@ put_anchor_pole( anchor_job const &Job ) {
         frame.axes[ a ] = glm::dvec3 { offset[ 0 ], offset[ 1 ], offset[ 2 ] };
     }
     std::vector<catenary::vec3> lines;
-    pole_guys( frame, data.guys, "anchor \"" + data.name + "\": ", loading().notes, Anchor.rope, lines, Anchor.guy_ends );
+    pole_guys( frame, data.guys, "anchor \"" + data.name + "\": ", loading().notes, { Anchor.rope, lines, Anchor.guy_ends, Anchor.parts, Anchor.file, fitting_skin( data.skin ) } );
 }
 
 // przechył w układzie urządzenia (osie urządzenia w scenie bez przechyłu), punkt obrotu - podstawa słupa
@@ -8718,9 +8811,7 @@ disconnector_on_supports( scene_disconnector const &Item, catenary::cantilever_p
     if( false == Frame.set.has_value() ) { return; }
     auto const usual { Parallel ? -Frame.toward : glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, Frame.toward ) };
     Frame.out = data.other_side ? -usual : usual;
-    auto const skin { fitting_skin( Skin ) };
-    auto const mark { skin.rfind( '_' ) };
-    Frame.wear = mark != std::string::npos && mark > skin.rfind( '/' ) ? skin.substr( mark ) : "_new";
+    Frame.wear = wear_word( fitting_skin( Skin ) );
     Offset = Frame.out * Frame.set->seat;
 }
 
