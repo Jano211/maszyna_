@@ -1975,6 +1975,13 @@ existing data.
 
 ## Editor
 
+- **A gallery of the poles, masts and cantilevers of the catenary** (this branch, `siec-galeria`). Under the lists of poles, masts of gantries,
+  semi-gantries and families of cantilevers the button "Gallery..." opens them as pictures, filtered by the kind, by what is typed and by the
+  height of the top; each is described the same way (kind, section, height). The families and the cards of cantilevers show their picture in their
+  lists too. The pictures are made by `eu07 -generate-nodebank-previews -catenary`, which now makes those of the poles with their own textures, and
+  of every cantilever put together by its card (OpenGL 4.6 renderer only, as all the previews). The two lists of the conversion of the old
+  catenary open at the item chosen. Notices: scenery authors. Needs: the pictures, made once after the update (without them the gallery has the
+  names); `<kind> | <the rest>` in the titles of `polegroup` in `traction_catalog.txt` for the filter by the kind, which an older build shows as it is.
 - **Grasses of the line side among the presets, and the stems of a kind in its panel.** F4 Terrain, Grass: eight more kinds to add
   (lush grass, brome, dry fescue, reed grass, broad-leaved grass, a mown path, goldenrod, yellow herbs), and for a chosen grass
   its flowering stems, their heads and its dead blades, drawn with `gfx.grass.natural`. Notices: scenery authors. Needs: nothing.

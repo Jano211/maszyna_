@@ -5901,7 +5901,7 @@ std::size_t vulkan14_renderer::Textures_Being_Read() const
 
 // a preview of a model (opengl46_renderer::Render_Preview()) isn't made by the vulkan renderer yet: the caller falls back to no
 // preview
-bool vulkan14_renderer::Render_Preview(TAnimModel *Instance, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image)
+bool vulkan14_renderer::Render_Preview(std::span<TAnimModel *const> const Instances, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image)
 {
 	return false;
 }

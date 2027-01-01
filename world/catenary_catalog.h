@@ -65,6 +65,11 @@ struct catalog_polegroup {
     std::vector<std::string> poles;
 };
 
+// the title of a group of masts is "<kind> | <the rest>" (the kind is what the gallery of the editor filters by); without the bar there's no kind
+std::string polegroup_kind( std::string_view Title );
+// the title as the lists show it: "<kind> (a middle dot) <the rest>"
+std::string polegroup_label( std::string_view Title );
+
 class structure_catalog {
 public:
     // loads a file; returns false when it can't be opened. errors in its content go to Errors

@@ -227,7 +227,7 @@ class opengl46_renderer : public gfx_renderer, public gfx::scene_walk {
         info_sections() const override;
 	  void MakeScreenshot() override;
 	  std::pair<std::size_t, std::size_t> Prewarm_Shaders( double const Milliseconds ) override;
-    bool Render_Preview( TAnimModel *Instance, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image ) override;
+    bool Render_Preview( std::span<TAnimModel *const> const Instances, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image ) override;
     bool Render_Mini( TDynamicObject *Vehicle, int const Height, bool const ToScale, glm::ivec2 &Size, std::vector<std::uint8_t> &Image ) override;
 
 

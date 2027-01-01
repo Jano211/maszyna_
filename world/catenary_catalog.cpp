@@ -283,6 +283,27 @@ bool structure_catalog::FamilyTakes( catalog_family const &Family, int const Car
     } );
 }
 
+namespace {
+
+std::string_view without_margins( std::string_view Text ) {
+    auto const first { Text.find_first_not_of( ' ' ) };
+    if( first == std::string_view::npos ) { return {}; }
+    return Text.substr( first, Text.find_last_not_of( ' ' ) - first + 1 );
+}
+
+} // namespace
+
+std::string polegroup_kind( std::string_view const Title ) {
+    auto const bar { Title.find( '|' ) };
+    return std::string { bar == std::string_view::npos ? std::string_view {} : without_margins( Title.substr( 0, bar ) ) };
+}
+
+std::string polegroup_label( std::string_view const Title ) {
+    auto const bar { Title.find( '|' ) };
+    if( bar == std::string_view::npos ) { return std::string { Title }; }
+    return std::string { without_margins( Title.substr( 0, bar ) ) } + " \xc2\xb7 " + std::string { without_margins( Title.substr( bar + 1 ) ) };
+}
+
 catalog_polegroup const *structure_catalog::polegroup_of( std::string const &Pole ) const {
     for( auto const &polegroup : m_polegroups ) {
         if( std::ranges::find( polegroup.poles, Pole ) != polegroup.poles.end() ) { return &polegroup; }

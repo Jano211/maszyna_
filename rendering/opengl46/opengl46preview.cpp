@@ -28,6 +28,7 @@ http://mozilla.org/MPL/2.0/.
 #include <format>
 #include <limits>
 #include <memory>
+#include <span>
 #include <vector>
 
 // model previews
@@ -342,7 +343,7 @@ glm::vec3 previewPixel(std::vector<std::uint8_t> const &colors, std::vector<std:
 // a preview to be drawn, and the camera it's seen from
 struct opengl46_renderer::PreviewView
 {
-	TAnimModel *instance;
+	std::span<TAnimModel *const> instances; // drawn together
 	int size; // of the image
 	int margin;
 	bool shadows;
@@ -351,7 +352,6 @@ struct opengl46_renderer::PreviewView
 	glm::dvec3 eye{0.0};
 	glm::mat4 matrix{1.f};
 	glm::mat4 projection{1.f};
-	float squareDistance{0.f};
 };
 
 // the part of the view shown in the image
@@ -392,9 +392,9 @@ bool opengl46_renderer::PreviewCrop::fit(PixelBounds const &pixels, int const pa
 	return fitted;
 }
 
-bool opengl46_renderer::Render_Preview(TAnimModel *Instance, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image)
+bool opengl46_renderer::Render_Preview(std::span<TAnimModel *const> const Instances, int const Size, int const Margin, bool const Shadows, std::vector<std::uint8_t> &Image)
 {
-	if ((Instance == nullptr) || (Instance->pModel == nullptr) || (Size <= 0) || (Margin < 0) || (Margin * 2 >= Size))
+	if (Instances.empty() || std::ranges::any_of(Instances, [](TAnimModel const *Instance) { return (Instance == nullptr) || (Instance->pModel == nullptr); }) || (Size <= 0) || (Margin < 0) || (Margin * 2 >= Size))
 	{
 		return false;
 	}
@@ -422,11 +422,7 @@ bool opengl46_renderer::Render_Preview(TAnimModel *Instance, int const Size, int
 	opengl_texture::reset_unit_cache();
 	gfx::opengl46_vaogeometrybank::reset();
 	m_previewing = true;
-	// lights and visibility of the submodels, for this instance
-	Instance->RaAnimate(m_framestamp);
-	Instance->RaPrepare();
-
-	PreviewView view{Instance, Size, Margin, Shadows && Global.gfx_shadowmap_enabled && (m_shadow_fb != nullptr)};
+	PreviewView view{Instances, Size, Margin, Shadows && Global.gfx_shadowmap_enabled && (m_shadow_fb != nullptr)};
 	if (false == placePreviewCamera(view))
 	{
 		m_previewing = false;
@@ -484,7 +480,13 @@ bool opengl46_renderer::placePreviewCamera(PreviewView &view) const
 	// bounding sphere of the model, which the camera is placed to fit in its view
 	glm::dvec3 boundsmin{std::numeric_limits<double>::max()};
 	glm::dvec3 boundsmax{std::numeric_limits<double>::lowest()};
-	Preview_Bounds(view.instance->pModel->Root, glm::translate(glm::dmat4{1.0}, view.instance->location()) * glm::dmat4{view.instance->rotation_scale()}, boundsmin, boundsmax);
+	for (auto *instance : view.instances)
+	{
+		// lights and visibility of the submodels, for this instance
+		instance->RaAnimate(m_framestamp);
+		instance->RaPrepare();
+		Preview_Bounds(instance->pModel->Root, glm::translate(glm::dmat4{1.0}, instance->location()) * glm::dmat4{instance->rotation_scale()}, boundsmin, boundsmax);
+	}
 	if (boundsmin.x > boundsmax.x)
 		return false;
 	view.centre = (boundsmin + boundsmax) * 0.5;
@@ -496,8 +498,6 @@ bool opengl46_renderer::placePreviewCamera(PreviewView &view) const
 	// the sphere is given some slack for parts which aren't where their vertices are, like billboards turning to the camera
 	auto const znear{static_cast<float>(std::max(distance - view.radius * 1.5, distance * 0.05))};
 	view.projection = gfx::PerspectiveProjection(fieldofview, 1.f, znear);
-	// level of detail as seen from the camera, like in Render(TAnimModel *)
-	view.squareDistance = static_cast<float>(glm::length2(view.instance->location() - view.eye) / Global.fDistanceFactor);
 	return true;
 }
 
@@ -512,7 +512,16 @@ void opengl46_renderer::setPreviewSunlight(PreviewView const &view)
 
 opengl46_renderer::preview_draw opengl46_renderer::previewDraw(PreviewView const &view)
 {
-	return [this, instance = view.instance, distance = view.squareDistance](bool const Alpha) { Preview_Model(instance, distance, Alpha); };
+	return [this, instances = view.instances, eye = view.eye](bool const Alpha) {
+		for (auto *instance : instances)
+		{
+			// lights and visibility of the submodels: the instances of one model share them
+			instance->RaAnimate(m_framestamp);
+			instance->RaPrepare();
+			// level of detail as seen from the camera, like in Render(TAnimModel *)
+			Preview_Model(instance, static_cast<float>(glm::length2(instance->location() - eye) / Global.fDistanceFactor), Alpha);
+		}
+	};
 }
 
 bool opengl46_renderer::fitPreviewCrop(PreviewView const &view, int const targetSize, PreviewCrop &crop)

@@ -78,6 +78,11 @@ std::string preview_path(std::string Model, std::string const &Skin)
 	return folder + path;
 }
 
+std::string cantilever_path(int const Card, int const Execution)
+{
+	return preview_path(std::format("siec_trakcyjna/cantilevers/{:04d}-{}", Card, Execution), "none");
+}
+
 std::string entry_preview_path(std::string const &Entry)
 {
 	std::string model;

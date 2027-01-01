@@ -32,6 +32,15 @@ namespace {
 using catenary::conversion::Item;
 using catenary::conversion::ItemKind;
 
+// an item of a list, which opens at the chosen one; true - picked
+bool listItem(char const *Label, bool const Selected)
+{
+	auto const picked{ImGui::Selectable(Label, Selected)};
+	if (Selected && ImGui::IsWindowAppearing())
+		ImGui::SetScrollHereY(0.5f);
+	return picked;
+}
+
 // the colour of the dot of a place: what was left old, the substations and what has a doubt first, then by its kind
 ImU32 colourOf(Item const &Entry)
 {
@@ -208,7 +217,7 @@ void catenary_editor::render_catenary_conversion_card(Item const &Entry, catenar
 		label = STR("picked by A");
 	if (false == ImGui::BeginCombo(STR_C("Card"), label.c_str()))
 		return;
-	if (ImGui::Selectable(STR_C("picked by A"), Choice.card == 0))
+	if (listItem(STR_C("picked by A"), Choice.card == 0))
 	{
 		Choice.card = 0;
 		Choice.execution = 0;
@@ -219,7 +228,7 @@ void catenary_editor::render_catenary_conversion_card(Item const &Entry, catenar
 			continue;
 		auto const fits{scheme.reachMin <= Entry.reach && Entry.reach < scheme.reachMax};
 		auto const text{format(STR_C("%d / %d   A %.2f - %.2f m%s"), scheme.card, scheme.execution, scheme.reachMin, scheme.reachMax, fits ? STR_C("   (fits)") : "")};
-		if (ImGui::Selectable(text.c_str(), Choice.card == scheme.card && Choice.execution == scheme.execution))
+		if (listItem(text.c_str(), Choice.card == scheme.card && Choice.execution == scheme.execution))
 		{
 			Choice.card = scheme.card;
 			Choice.execution = scheme.execution;
@@ -232,10 +241,10 @@ void catenary_editor::render_catenary_conversion_pole(Item const &Entry, catenar
 {
 	if (auto const label{Choice.pole.empty() ? format(STR_C("picked: %s"), Entry.pole.c_str()) : Choice.pole}; false == ImGui::BeginCombo(STR_C("Pole"), label.c_str()))
 		return;
-	if (ImGui::Selectable(STR_C("picked"), Choice.pole.empty()))
+	if (listItem(STR_C("picked"), Choice.pole.empty()))
 		Choice.pole.clear();
 	for (auto const &name : m_catenary.poles)
-		if (ImGui::Selectable(name.c_str(), Choice.pole == name))
+		if (listItem(name.c_str(), Choice.pole == name))
 			Choice.pole = name;
 	ImGui::EndCombo();
 }
