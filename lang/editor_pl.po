@@ -18246,6 +18246,9 @@ msgstr "Domyślnie izolator sekcyjny zużywa się jak druty jego łańcucha (now
 msgid "Guys of the masts to the ground"
 msgstr "Odciągi nóg do ziemi"
 
+msgid "Foundations of the masts"
+msgstr "Fundamenty słupów"
+
 msgid "Drawn once a cantilever on this gantry is in a chain"
 msgstr "Rysują się, gdy wysięgnik na tej bramce jest w łańcuchu"
 
