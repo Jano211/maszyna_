@@ -3560,6 +3560,14 @@ bool gantry_takes( gantry_mast const &Mast, gantry_beam const &Beam ) {
     return Mast.beams.empty() ? false == Beam.named : Mast.fits_beam( Beam.name );
 }
 
+std::string cantilever_catalog::beam_skin( gantry_beam const &Beam ) const {
+    auto const found { std::ranges::find_if( m_masts, [ &Beam ]( auto const &Entry ) {
+        auto const &mast { Entry.second };
+        return false == mast.beams.empty() && false == mast.skins.empty() && gantry_takes( mast, Beam );
+    } ) };
+    return found != m_masts.end() ? found->second.skins.front() : std::string {};
+}
+
 namespace {
 // name of the model with the socket of the mast in place of the star
 std::string socket_model( std::string Model, std::string_view const Socket ) {
