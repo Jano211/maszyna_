@@ -8923,9 +8923,10 @@ disconnector_frame_of( scene_disconnector const &Item, disconnector_frame &Frame
     // praktycznie nie ma); środek o pół noża i ZAŁOŻENIE 0,3 m odstępu od osi słupa
     auto offset { -Frame.toward * kDisconnectorReach };
     if( parallel ) { offset = Frame.axis * ( data.other_side ? -kDisconnectorReach : kDisconnectorReach ); }
-    if( pole != nullptr && pole->drop.empty() && false == data.card.empty() ) { disconnector_on_supports( Item, *pole, parallel, false, suspension.skin, Frame, offset ); }
-    if( Frame.mast != nullptr && false == Frame.mast->disconnector.empty() && false == data.card.empty() ) {
-        disconnector_on_supports( Item, catenary::pole_of_mast( *Frame.mast ), parallel, true, suspension.skin, Frame, offset );
+    // a cantilever right on a mast of a gantry stands on a pole of the name of the mast
+    if( pole != nullptr && pole->drop.empty() ) { Frame.mast = catalog->mast( pole->name ); }
+    if( auto const turned { Frame.mast != nullptr }; false == data.card.empty() && ( turned || ( pole != nullptr && pole->drop.empty() ) ) ) {
+        disconnector_on_supports( Item, turned ? catenary::pole_of_mast( *Frame.mast ) : *pole, parallel, turned, suspension.skin, Frame, offset );
     }
     auto const center { Frame.pole + offset + glm::dvec3 { 0.0, Frame.top, 0.0 } };
     Frame.terminals[ 0 ] = center - Frame.axis * 0.45;
