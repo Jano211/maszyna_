@@ -684,8 +684,16 @@ void pole_guy( block_reader &Reader, cantilever_pole &Pole, bool &Good ) {
     else { Reader.report( Reader.entry, "takes up to 4 \"guy\" points, the rest are skipped" ); }
 }
 
+void pole_upper( block_reader &Reader, cantilever_pole &Pole, bool &Good ) {
+    cantilever_pole::upper_part upper;
+    pole_path( Reader, upper.model, Good );
+    Reader.number( upper.height, Good );
+    Pole.uppers.push_back( upper );
+}
+
 constexpr auto kPoleKeys { std::to_array<item_key<cantilever_pole>>( {
     { "model", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.model, Good ); } },
+    { "upper", pole_upper },
     { "foundation", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.foundation, Good ); } },
     { "skin", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.skin, Good ); } },
     { "foundation_skin", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { pole_path( Reader, Pole.foundation_skin, Good ); } },
@@ -3343,6 +3351,12 @@ private:
             auto const s { std::sin( angle ) };
             std::array<double, 9> const turned { c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0 };
             std::ranges::copy(turned, m_poleparts.back().rotation.begin() );
+        }
+        // what stands on the mast, turned as it is
+        auto const turned { m_poleparts.back().rotation };
+        for( auto const &upper : m_pole.uppers ) {
+            add( "pole", m_pole.name, upper.model, m_distance, m_railhead + m_pole.lift + upper.height, m_polex );
+            m_poleparts.back().rotation = turned;
         }
         // the foundation has the same zero as the mast (the axis of the mast at the height of the rail head)
         if( false == m_pole.foundation.empty() ) { add( "foundation", m_pole.name + "_foundation", m_pole.foundation, m_distance, m_railhead + m_pole.lift, m_polex ); }

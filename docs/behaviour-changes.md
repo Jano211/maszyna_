@@ -1401,6 +1401,12 @@ existing data.
   the data nothing changes. Older builds don't read `drive`. Needs: the entries `girder`, `socket`, `skins`, `named`, `gap`,
   `disconnector_mounting`, `disconnector_drive` and `disconnector` in `traction_supports.txt`, `traction_catalog.txt`, and their models and
   textures; they go in after this build, as an older one refuses a pole with an unknown word.
+- **Poles of the catenary with extensions** (this branch, `siec-nadstawki`). A pole of `traction_supports.txt` takes
+  `upper <model> <height over the rail head>`, which can be repeated: models standing on the mast, with its axes, its turn and its texture.
+  The poles of the mining areas get their extensions 1689 and 1810 and the roof 1802 that way, as entries of their own. Poles without the word
+  are as before. Notices: scenery authors of the new catenary. Needs: the poles `...-N1` and `...-N2` in `traction_supports.txt` and
+  `traction_catalog.txt` and the models `1689-*`, `1810-*`, `1802-*` of `models/siec_trakcyjna/components` in the SVN; the entries go in after
+  this build, as an older one refuses a pole with an unknown word.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes

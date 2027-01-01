@@ -1,9 +1,11 @@
 #include "stdafx.h"
 #include "doctest.h"
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <sstream>
 #include <string>
@@ -114,6 +116,7 @@ std::string const parts{
     "pole Pshort top 6.5 length 6 depth 0.3 0.6 mount_max 6.1 strut M1 stay M2 endpole "
     "pole Pturned model slupy\\zwis top 7.2 length 2 depth 0.2 0.2 turn 90 mount_min 5.95 strut M1 stay M2 endpole "
     "pole Pbare top 8.5 length 8 depth 0.3 0.6 endpole "
+    "pole Pupper model slupy\\p upper slupy\\n 8.5 upper slupy\\d 10.3 foundation slupy\\f top 10.3 length 9.8 depth 0.3 0.6 turn 90 mount_max 9.7 strut M1 stay M2 endpole "
     "pole Pnostay top 8.5 length 8 depth 0.3 0.6 strut M1 endpole "
     "pole Punknown top 8.5 length 8 depth 0.3 0.6 strut M1 stay Mnone steady Mnone endpole "
     "pole Pnoconsole top 8.5 length 8 depth 0.3 0.6 strut M1 stay M2 steady M3 endpole "
@@ -2263,4 +2266,28 @@ TEST_CASE("cantilever solver: arms, their holders, ropes and cords") {
 
 TEST_CASE("cantilever solver: cantilevers on poles") {
 	CHECK(solvedOnPole(poleCases()) == expectedPoles);
+}
+
+TEST_CASE("cantilever solver: models standing on the pole at their heights, turned as it is") {
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.parse(words(parts + schemeText({"upper", "strut tube", "line strut strut_mount toward messenger place strut strut_mount strut -y export stay_mount export strut_mount", {}, {}}, 3001)), "test",
+	              errors);
+	auto const *scheme{catalog.scheme(3001, 1)};
+	auto const *pole{catalog.pole("Pupper")};
+	REQUIRE(scheme != nullptr);
+	REQUIRE(pole != nullptr);
+	REQUIRE(pole->uppers.size() == 2);
+	catenary::cantilever_result result;
+	PoleSetup const setup;
+	REQUIRE(catenary::solve_cantilever_on_pole({catalog, *scheme, *pole, setup.distance, setup.railHead, setup.umbrella}, setup.messenger, setup.overrides, result));
+	std::vector<catenary::cantilever_placement> masts;
+	std::ranges::copy_if(result.parts, std::back_inserter(masts), [](catenary::cantilever_placement const &Part) { return Part.role == "pole"; });
+	REQUIRE(masts.size() == 3);
+	CHECK(masts[1].model == pole->uppers[0].model);
+	CHECK(masts[1].position[2] - masts[0].position[2] == doctest::Approx(8.5));
+	CHECK(masts[2].position[2] - masts[0].position[2] == doctest::Approx(10.3));
+	CHECK(masts[2].position[1] == doctest::Approx(masts[0].position[1]));
+	CHECK(masts[1].rotation == masts[0].rotation);
+	CHECK(masts[2].rotation == masts[0].rotation);
 }

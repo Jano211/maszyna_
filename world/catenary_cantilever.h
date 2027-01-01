@@ -130,6 +130,13 @@ struct cantilever_rules {
 struct cantilever_pole {
     std::string name;
     std::string model;                  // path of the model relative to the folder of the models of the simulator, without the extension
+    // models standing on the mast (entry "upper <model> <height>", up to several): extension segments of the masts of the mining areas, a roof;
+    // zero of each at its height over the rail head, the axes and the texture as of the mast. top and mount_max are given with them
+    struct upper_part {
+        std::string model;
+        double height { 0.0 };
+    };
+    std::vector<upper_part> uppers;
     std::string foundation;             // model of the foundation (a path as above) put at the same zero as the mast; empty = without a foundation
     std::string foundation_skin;        // texture of the foundation with the map -1 (e.g. siec_trakcyjna/fundamenty_lane_1); empty = none
     std::string skin;                   // default texture of the mast with the map -1 (e.g. siec_trakcyjna/161x_old_gray); empty = none
