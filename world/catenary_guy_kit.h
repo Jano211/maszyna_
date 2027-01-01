@@ -67,6 +67,7 @@ struct guy_piece
 	guy_vector at{0.0, 0.0, 0.0};
 	std::array<guy_vector, 3> axes{};
 	double stretch{1.0}; // along Z
+	double spread{1.0}; // along Y, the pins: the rods spread or drawn in to the faces of the pole
 };
 
 // the upper end of the guy on the pole
