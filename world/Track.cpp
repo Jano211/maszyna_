@@ -25,6 +25,7 @@ http://mozilla.org/MPL/2.0/.
 #include "world/TrackCheck.h"
 #include "world/TrackReading.h"
 #include "world/RailProfileFile.h"
+#include "world/RailFarMesh.h"
 #include "world/SunkenTrackBed.h"
 #include "world/SunkenTrackRoads.h"
 #include "world/RoadCrossing.h"
@@ -1960,12 +1961,29 @@ void TTrack::createPlainRails( RailJob const &rails ) {
     }
 }
 
-// a rail left whole, or the one drawn from afar in place of a cut one
-void TTrack::keepRail( int const path, bool const cut, gfx::geometry_handle const &chunk ) {
+// the mesh of a rail drawn from afar, none where the track has no such ones
+gfx::vertex_array TTrack::farRail( gfx::vertex_array const &rail ) const {
 
+    return track_rails::cut_rails( *this ) ? track_rails::FarRail( rail, track_rail_profile( m_profile1.second ).size() / 2 ) : gfx::vertex_array {};
+}
+
+// a rail left whole, unless it's cut, and the one drawn from afar in its place
+void TTrack::keepRail( GeometryJob const &job, int const path, bool const cut, gfx::vertex_array &rail, gfx::vertex_array &distant ) {
+
+    auto const simpler { cut || distant.size() < rail.size() };
+    auto &nearby { path ? Geometry2 : Geometry1 };
     if( false == cut ) {
-        ( path ? Geometry2 : Geometry1 ).emplace_back( chunk );
+        nearby.emplace_back( track_rails::insert_chunk( rail, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
     }
+    if( false == distant.empty() ) {
+        GeometryFar[ path ].emplace_back( simpler ? track_rails::insert_chunk( distant, job.userdata, job.bank, GL_TRIANGLE_STRIP ) : nearby.back() );
+    }
+}
+
+// a blade moves, so the same mesh is drawn near and from afar
+void TTrack::keepBlade( int const path, gfx::geometry_handle const &chunk ) {
+
+    ( path ? Geometry2 : Geometry1 ).emplace_back( chunk );
     GeometryFar[ path ].emplace_back( chunk );
 }
 
@@ -1997,6 +2015,7 @@ void TTrack::createPlainRail( RailJob const &rails, int const side, float const 
     else {
         Segment->RenderLoft( vertices, m_origin, profile, iTrapezoid > 0, texturelength );
     }
+    auto distant { farRail( vertices ) }; // without the joints, too small to be seen there
     if( false == cut ) {
         cut_rail_joints( vertices, nnumPts, texturelength, eType == tt_Normal && iTrapezoid == 0 ? track_rails::blade_runon( *this, side ) : 0.0, side );
     }
@@ -2004,7 +2023,7 @@ void TTrack::createPlainRail( RailJob const &rails, int const side, float const 
         // no wheel runs over the open ends of a track, they aren't worn
         track_rails::cut_faces( vertices, nnumPts, trPrev == nullptr, trNext == nullptr, job.bank, GeometryCut1, false );
     }
-    keepRail( 0, cut, track_rails::insert_chunk( vertices, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
+    keepRail( job, 0, cut, vertices, distant );
 }
 
 void TTrack::createSwitchRails( RailJob const &rails ) {
@@ -2027,7 +2046,7 @@ void TTrack::createSwitchRails( RailJob const &rails ) {
         loft_blade( Path, side > 0 ? rails.right : rails.left, side > 0 ? rpts3 : rpts4, texture_length( Material ), vertices );
         // no wheel runs over the tips of the blades, they aren't worn
         track_rails::cut_faces( vertices, nnumPts, true, false, job.bank, Path ? GeometryCut2 : GeometryCut1, false );
-        keepRail( Path, false, track_rails::insert_chunk( vertices, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
+        keepBlade( Path, track_rails::insert_chunk( vertices, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
         vertices.clear(); } );
     for_each_railed_path( *this, [ this, &rails, &vertices ]( int const Path, material_handle const Material ) {
         auto const texturelength { texture_length( Material ) };
@@ -2056,10 +2075,11 @@ void TTrack::createFixedRail( RailJob const &rails, int const path, gfx::vertex_
     else {
         SwitchExtension->Segments[ path ]->RenderLoft( vertices, m_origin, profile, false, texturelength, 1.0, track_rails::blade_steps( *this, path ) );
     }
+    auto distant { farRail( vertices ) };
     if( false == cut ) {
         cut_switch_joints( vertices, track_rail_profile( m_profile1.second ).size() / 2, texturelength, track_rails::blade_length( *this, path ), path, side );
     }
-    keepRail( path, cut, track_rails::insert_chunk( vertices, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
+    keepRail( job, path, cut, vertices, distant );
 }
 
 // rail along the whole path
@@ -2072,10 +2092,11 @@ void TTrack::createWholeRail( RailJob const &rails, int const path, gfx::vertex_
     }
     gfx::vertex_array vertices;
     SwitchExtension->Segments[ path ]->RenderLoft( vertices, m_origin, profile, false, texturelength, 1.0, jointLength );
+    auto distant { farRail( vertices ) };
     if( false == cut ) {
         cut_switch_joints( vertices, track_rail_profile( m_profile1.second ).size() / 2, texturelength, 0.0, path, side );
     }
-    keepRail( path, cut, track_rails::insert_chunk( vertices, job.userdata, job.bank, GL_TRIANGLE_STRIP ) );
+    keepRail( job, path, cut, vertices, distant );
 }
 
 // part of the diverging rail touched by wheels of vehicle going straight, laid with the first path

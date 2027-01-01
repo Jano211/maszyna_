@@ -1282,6 +1282,7 @@ set(CORE_SOURCES
 "audio/outputchoice.cpp"
 "utilities/inifile.cpp"
 "world/TrackBlendWeigh.cpp"
+"world/RailFarMesh.cpp"
 "world/TrackBedJoint.cpp"
 "world/SunkenTrackBed.cpp"
 "world/RailJoints.cpp"

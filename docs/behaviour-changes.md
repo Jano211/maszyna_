@@ -1620,6 +1620,11 @@ existing data.
 
 ## Rendering
 
+- **The rails far from the camera are drawn with fewer triangles** (this branch, `tory-lod`). Past 150 m (farther with the
+  zoom) the rails of a track or a switch have fewer parts along it and fewer points of their profile, where that moves them by
+  less than 1 cm, and no joints nor cut faces: 2 to 10 times fewer vertices, the most with `splinefidelity 4`. The blades, the
+  turntables and the rails with `frogs no` are drawn as before. Large stations need less of the graphics card; the far rails
+  take a bit more of its memory. Notices: players on big stations. Needs: nothing.
 - **The outlines of the clouds no longer jump, and some clouds change their shape faster** (#1353). The edges of all
   clouds of a layer changed at once every few kilometres they moved over the camera: 1.8 to 5.6 km for altocumulus,
   stratocumulus and cumulus, 10 km and more for the other thick clouds. For that the slow change of the shapes goes about 6 times faster for cumulonimbus, 5 for altostratus, 4 for nimbostratus, 3 for stratus and 2.4 for towering
