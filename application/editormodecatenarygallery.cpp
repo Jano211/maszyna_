@@ -213,13 +213,26 @@ int catenary_editor::render_gallery_window(char const *Id, std::vector<gallery_i
 	return picked;
 }
 
+namespace
+{
+// the button of a gallery in the row of the list before it, in a row of its own where that one has no room left
+bool galleryButton()
+{
+	auto const *label{STR_C("Gallery...")};
+	ImGui::SameLine();
+	if (ImGui::GetContentRegionAvail().x < ImGui::CalcTextSize(label).x + 2.0f * ImGui::GetStyle().FramePadding.x)
+		ImGui::NewLine();
+	return ImGui::SmallButton(label);
+}
+} // namespace
+
 bool catenary_editor::render_catenary_gallery(char const *Id, std::vector<std::string> const &Names, int &Chosen, std::function<bool(std::string const &)> const &Show)
 {
 	auto const *catalog{catenary_scene_catalog()};
 	if (catalog == nullptr || Names.empty())
 		return false;
 	ImGui::PushID(Id);
-	if (ImGui::SmallButton(STR_C("Gallery...")))
+	if (galleryButton())
 		ImGui::OpenPopup("gallery");
 	auto picked{-1};
 	if (ImGui::IsPopupOpen("gallery"))
@@ -264,7 +277,7 @@ bool catenary_editor::render_cantilever_gallery()
 	auto &tool{m_catenary};
 	auto const &structures{catenary_scene_structures()};
 	ImGui::PushID("catenary_families_gallery");
-	if (ImGui::SmallButton(STR_C("Gallery...")))
+	if (galleryButton())
 		ImGui::OpenPopup("gallery");
 	auto picked{-1};
 	if (ImGui::IsPopupOpen("gallery"))

@@ -18026,7 +18026,6 @@ void catenary_editor::render_gantry_mast_choice()
 		if (tool.mast_first != before && false == tool.mast_second_own)
 			tool.mast_second = tool.mast_first;
 	}
-	ImGui::SameLine();
 	{
 		auto const before{tool.mast_second};
 		render_gantry_mast_combo(STR_C("Second mast"), tool.mast_second);
@@ -18042,7 +18041,8 @@ void catenary_editor::render_gantry_mount_choice()
 	auto &tool{m_catenary};
 	auto const *catalog{catenary_scene_catalog()};
 	catenary_preview_image(tool.masts[std::clamp(tool.mast_first, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f, true);
-	if (false == tool.gantry_single)
+	// two alike: one picture
+	if (false == tool.gantry_single && tool.mast_second != tool.mast_first)
 	{
 		ImGui::SameLine();
 		catenary_preview_image(tool.masts[std::clamp(tool.mast_second, 0, static_cast<int>(tool.masts.size()) - 1)], 112.0f, true);
@@ -18963,12 +18963,12 @@ void catenary_editor::render_catenary_semi_combo()
 		}
 		ImGui::EndCombo();
 	}
+	item_tooltip("The mast of the semi-gantry placed next");
 	if (render_catenary_gallery("catenary_semi_gallery", tool.masts, tool.semi_mast, semimast))
 	{
 		tool.mast_first = tool.semi_mast;
 		tool.mast_second = tool.semi_mast;
 	}
-	item_tooltip("The mast of the semi-gantry placed next");
 	ImGui::PopItemWidth();
 }
 
