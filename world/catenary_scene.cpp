@@ -8668,6 +8668,7 @@ struct part_points {
 };
 
 void span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, part_points const &Points = {}, std::string const &Skin = fitting_default() );
+void standing_span_part( scene_chain &Chain, std::size_t Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 const &Direction, glm::dvec3 const &Up );
 
 // gdzie stawiać modele odłącznika: łańcuch i przęsło, przy którym odłącznik się rysuje (części stawiane razem z przęsłem)
 struct disconnector_host {
@@ -8698,10 +8699,13 @@ disconnector_clickable( disconnector_host const &Host, std::size_t const Before 
     for( auto k { Before }; k < parts.size(); ++k ) { disconnector_state().parts[ parts[ k ] ] = Host.index; }
 }
 
-// odłącznik z modeli (disconnector_unit, użytkownik 2026-11-29): podstawa w środku między zaciskami na wysokości zacisków, X wzdłuż osi
-// odłącznika; kołyska obrócona wg stanu (zamknięty 0, otwarty pół, uszyniony cały kąt push -> push_end); izolator napędowy od przegubu
-// kołyski w dół do drążka, którego oś to pion przez dół izolatora w pozycji zamkniętej (układ korbowo-wodzikowy). Zwraca dół izolatora
-// (zaczep drążka) w scenerii
+// a point of the set of supports and the drive (X away from the mast, Y along the face it stands on, Z up) in the scenery
+glm::dvec3
+disconnector_set_point( disconnector_frame const &Frame, std::array<double, 3> const &At ) {
+    glm::dvec3 const up { 0.0, 1.0, 0.0 };
+    return Frame.pole + Frame.out * At[ 0 ] + glm::cross( up, Frame.out ) * At[ 1 ] + up * At[ 2 ];
+}
+
 // zaciski podstawy w scenerii (wire_in, wire_out, wire_ground); bez łańcucha (liczenie brył) - przybliżenie z osi i pionu, bok podstawy
 // Y = pion x oś (jak części span_part)
 void
@@ -8714,7 +8718,16 @@ disconnector_unit_wires( disconnector_frame const &Frame, catenary::disconnector
     Wires = { place( Unit.wire_in ), place( Unit.wire_out ), place( Unit.wire_ground ) };
 }
 
-glm::dvec3
+// the insulator of the drive and its rod, one straight piece: from the joint on the cradle down to where the rod goes into the drive
+struct disconnector_rod {
+    glm::dvec3 middle { 0.0 };  // the end of the insulator, where the rod begins
+    glm::dvec3 foot { 0.0 };    // what the two turn about: the middle of the drive isn't known, so the place where the rod goes in
+};
+
+// odłącznik z modeli (disconnector_unit, użytkownik 2026-11-29): podstawa w środku między zaciskami na wysokości zacisków, X wzdłuż osi
+// odłącznika; kołyska obrócona wg stanu (zamknięty 0, otwarty pół, uszyniony cały kąt push -> push_end); izolator napędowy od przegubu
+// kołyski prosto w stronę wejścia drążka do skrzynki, w jednej osi z drążkiem (użytkownik 2027-01-01)
+disconnector_rod
 disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, disconnector_host const &Host,
                          std::array<glm::dvec3, 3> &Wires ) {
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
@@ -8731,11 +8744,14 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
         return std::array { Unit.swing[ 0 ] + Unit.push[ 0 ] * c - Unit.push[ 2 ] * s, Unit.swing[ 2 ] + Unit.push[ 0 ] * s + Unit.push[ 2 ] * c };
     };
     auto const top { hinge( turn ) };
-    auto const rest { hinge( 0.0 ) };
+    auto const joint { scene( top[ 0 ], top[ 1 ] ) };
+    // the drive put up without the models of its supports stands right under the insulator of the closed disconnector
+    auto const under { scene( hinge( 0.0 )[ 0 ] + Unit.rod[ 0 ], 0.0 ) };
     auto const length { std::hypot( Unit.rod[ 0 ], Unit.rod[ 2 ] ) };
-    auto const guide { rest[ 0 ] + Unit.rod[ 0 ] };                        // pion drążka (x w układzie podstawy)
-    auto const reach { std::abs( top[ 0 ] - guide ) };
-    std::array const bottom { guide, top[ 1 ] - std::sqrt( std::max( 0.0, length * length - reach * reach ) ) };
+    auto foot { Frame.set.has_value() ? disconnector_set_point( Frame, Frame.set->rod ) : glm::dvec3 { under.x, Frame.pole.y + kDriveHeight, under.z } };
+    // never up, as on a hanger of a beam where the drive would come out over the disconnector
+    foot.y = std::min( foot.y, joint.y - 2.0 * length );
+    auto const along { glm::normalize( foot - joint ) };
     disconnector_unit_wires( Frame, Unit, Wires );
     if( Host.chain != nullptr ) {
         auto const before { Host.chain->span_parts[ Host.span ].size() };
@@ -8745,13 +8761,10 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
         auto const c { std::cos( turn ) };
         auto const s { std::sin( turn ) };
         span_part( *Host.chain, Host.span, Unit.cradle, scene( Unit.swing[ 0 ], Unit.swing[ 2 ] ), -( Frame.axis * c + up * s ) );
-        // izolator: oś Z modelu od dołu do przegubu; X = ( Z.z, -Z.x ) w płaszczyźnie oś-pion
-        auto const zx { ( top[ 0 ] - bottom[ 0 ] ) / std::max( length, 1e-6 ) };
-        auto const zz { ( top[ 1 ] - bottom[ 1 ] ) / std::max( length, 1e-6 ) };
-        span_part( *Host.chain, Host.span, Unit.insulator, scene( top[ 0 ], top[ 1 ] ), -( Frame.axis * zz - up * zx ) );
+        standing_span_part( *Host.chain, Host.span, Unit.insulator, joint, -Frame.axis, -along );
         disconnector_clickable( Host, before );
     }
-    return scene( bottom[ 0 ], bottom[ 1 ] );
+    return { joint + along * length, foot };
 }
 
 // zaślepka napędu (użytkownik 2026-11-29: „placeholderowa skrzynka z jakąś dźwignią”): skrzynka pod końcem drążka, od strony toru wajcha
@@ -8770,22 +8783,19 @@ disconnector_drive( disconnector_frame const &Frame, glm::dvec3 const &Foot, dou
     add_box( Solid, handle, Frame.toward, 0.06, 0.04 );                                     // rękojeść
 }
 
-// the supports and the drive of the set, clickable as the disconnector itself; the middle of the place where the rod goes in
-glm::dvec3
+// the supports and the drive of the set, clickable as the disconnector itself
+void
 disconnector_set_parts( disconnector_frame const &Frame, disconnector_host const &Host ) {
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     auto const along { glm::cross( up, Frame.out ) };
-    auto const place = [ &Frame, &up, &along ]( std::array<double, 3> const &At ) { return Frame.pole + Frame.out * At[ 0 ] + along * At[ 1 ] + up * At[ 2 ]; };
-    if( Host.chain != nullptr ) {
-        auto const before { Host.chain->span_parts[ Host.span ].size() };
-        for( auto const &piece : Frame.set->pieces ) {
-            auto const angle { piece.angle * std::numbers::pi / 180.0 };
-            auto const ahead { piece.lever ? along * std::cos( angle ) + up * std::sin( angle ) : Frame.out };
-            span_part( *Host.chain, Host.span, piece.part, place( piece.at ), -ahead, {}, ( piece.skin.empty() ? std::string( "siec_trakcyjna/siec" ) : piece.skin ) + Frame.wear );
-        }
-        disconnector_clickable( Host, before );
+    if( Host.chain == nullptr ) { return; }
+    auto const before { Host.chain->span_parts[ Host.span ].size() };
+    for( auto const &piece : Frame.set->pieces ) {
+        auto const angle { piece.angle * std::numbers::pi / 180.0 };
+        auto const ahead { piece.lever ? along * std::cos( angle ) + up * std::sin( angle ) : Frame.out };
+        span_part( *Host.chain, Host.span, piece.part, disconnector_set_point( Frame, piece.at ), -ahead, {}, ( piece.skin.empty() ? std::string( "siec_trakcyjna/siec" ) : piece.skin ) + Frame.wear );
     }
-    return place( Frame.set->rod );
+    disconnector_clickable( Host, before );
 }
 
 // zespół na słupie: belka, izolatory, nóż (wg stanu), drążek, napęd; nóż z modeli (disconnector_unit) zamiast zaślepki, gdy jest w danych
@@ -8800,12 +8810,12 @@ disconnector_assembly( scene_disconnector const &Item, disconnector_frame &Frame
     auto const *unit { catalog != nullptr ? catalog->disconnector_unit( unitcard ) : nullptr };
     auto const motor { card.size() == 4 && card[ 2 ] == '7' };
     if( unit != nullptr ) {
-        // drążek 6116-1 od dołu izolatora napędowego pionowo do napędu (skrzynka stoi, koniec drążka i wajcha idą za stanem)
+        // drążek 6116-1 w osi izolatora napędowego aż do skrzynki (skrzynka stoi, oba przechylają się w niej za stanem, tak jak wajcha)
         std::array<glm::dvec3, 3> wires;
         auto const rod { disconnector_unit_parts( Item, Frame, *unit, Host, wires ) };
-        auto const foot { Frame.set.has_value() ? disconnector_set_parts( Frame, Host ) : glm::dvec3 { rod.x, Frame.pole.y + kDriveHeight, rod.z } };
-        add_tube( Solid, { rod, foot }, kDriveRodRadius );
-        if( false == Frame.set.has_value() ) { disconnector_drive( Frame, foot, disconnector_shown( Item ), motor, Solid ); }
+        add_tube( Solid, { rod.middle, rod.foot }, kDriveRodRadius );
+        if( Frame.set.has_value() ) { disconnector_set_parts( Frame, Host ); }
+        else { disconnector_drive( Frame, rod.foot, disconnector_shown( Item ), motor, Solid ); }
         if( unit->wires ) {
             // linki od sieci w zaciski podstawy ("od" - wire_in, "do" - wire_out, strona kołyski); z zacisku uszyniającego przewód łukiem
             // do słupa i po nim w dół do uszynienia (ZAŁOŻENIE: do 0,3 m nad główką szyny, jak kabel zasilacza)
@@ -11677,23 +11687,10 @@ section_gap_text( scene_chain const &Chain, std::size_t const Span, double const
     return text;
 }
 
-// część przęsła (izolator sekcyjny, izolatory przęsła naprężenia): zero w From, osią -X wzdłuż Direction - także ze spadkiem (użytkownik
-// 2026-11-16: izolator w linie nośnej ma iść w kącie opadu liny, nie poziomo); Y modelu zostaje poziomo, prostopadle; w
-// Points położenia punktów modelu w scenerii. Stawiana razem z przęsłem (span_parts)
-void
-span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, part_points const &Points, std::string const &Skin ) {
-    auto const &data { Chain.data };
-    auto const *catalog { cantilevers() };
-    if( glm::length( Direction ) < 1e-6 ) { return; }
-    Direction = glm::normalize( Direction );
-    // spadek: +X modelu idzie w -Direction, w układzie części (X - poziomo w -Direction, Z w górę) to ( poziomo, 0, -Direction.y )
-    auto const rise { -Direction.y };
-    auto const level { std::sqrt( std::max( 0.0, 1.0 - rise * rise ) ) };
-    Direction.y = 0.0;
-    if( glm::length( Direction ) < 1e-6 ) { return; }
-    Direction = glm::normalize( Direction );
-    // obrót części (kolumny - osie modelu): X ( level, 0, rise ), Y ( 0, 1, 0 ), Z = X x Y = ( -rise, 0, level )
-    std::array<double, 9> const pitch { level, 0.0, -rise, 0.0, 1.0, 0.0, rise, 0.0, level };
+// the heading of the axes of a part with its +X going level against Direction
+double
+span_part_heading( glm::dvec3 Direction ) {
+    Direction = glm::normalize( glm::dvec3 { Direction.x, 0.0, Direction.z } );
     // kierunek "do konstrukcji" (Y modelu) prostopadły; z dwóch możliwych ten, przy którym +X modelu wypada w -Direction
     auto heading { std::atan2( -Direction.z, Direction.x ) };
     catenary::cantilever_placement probe;
@@ -11702,6 +11699,62 @@ span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, 
         if( auto const moved { catenary::cantilever_to_scene( probe, heading ) }; moved.offset[ 0 ] * Direction.x + moved.offset[ 2 ] * Direction.z < 0.0 ) { break; }
         heading += std::numbers::pi;
     }
+    return heading;
+}
+
+// a part turned as Part is, its zero in From, put up with the span
+void
+put_span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, catenary::cantilever_scene_part const &Scened, std::string const &Skin ) {
+    auto const *catalog { cantilevers() };
+    if( catalog == nullptr ) { return; }
+    auto const &data { Chain.data };
+    auto const entry {
+        "node " + text_number( data.range_max > 0.0 ? data.range_max : 1000.0, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
+        + catalog->models() + Part + ".t3d " + Skin
+        + " angles " + text_number( Scened.angles[ 0 ] ) + " " + text_number( Scened.angles[ 1 ] ) + " " + text_number( Scened.angles[ 2 ] ) + " endmodel" };
+    glm::dvec3 const at { From.x + Scened.offset[ 0 ], From.y + Scened.offset[ 1 ], From.z + Scened.offset[ 2 ] };
+    if( auto *model { part_model( entry, at ) }; model != nullptr ) {
+        catenary_part_detach( model );
+        part_rail_near( model, Chain.file, at );
+        Chain.span_parts[ Span ].push_back( model );
+    }
+}
+
+// a part of the span standing on a slant: zero in From, its Z along Up, its X in the upright plane of Direction, against it
+void
+standing_span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 const &Direction, glm::dvec3 const &Up ) {
+    auto const heading { span_part_heading( Direction ) };
+    // the axes of the part laid level, in the scenery
+    std::array<glm::dvec3, 3> level;
+    for( std::size_t axis = 0; axis < level.size(); ++axis ) {
+        catenary::cantilever_placement probe;
+        probe.position[ axis ] = 1.0;
+        auto const moved { catenary::cantilever_to_scene( probe, heading ) };
+        level[ axis ] = { moved.offset[ 0 ], moved.offset[ 1 ], moved.offset[ 2 ] };
+    }
+    glm::dvec3 const z { glm::dot( Up, level[ 0 ] ), glm::dot( Up, level[ 1 ] ), glm::dot( Up, level[ 2 ] ) };
+    auto const x { glm::normalize( glm::dvec3 { z.z, 0.0, -z.x } ) };
+    auto const y { glm::cross( z, x ) };
+    catenary::cantilever_placement placement;
+    placement.rotation = { x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z };
+    put_span_part( Chain, Span, Part, From, catenary::cantilever_to_scene( placement, heading ), fitting_default() );
+}
+
+// część przęsła (izolator sekcyjny, izolatory przęsła naprężenia): zero w From, osią -X wzdłuż Direction - także ze spadkiem (użytkownik
+// 2026-11-16: izolator w linie nośnej ma iść w kącie opadu liny, nie poziomo); Y modelu zostaje poziomo, prostopadle; w
+// Points położenia punktów modelu w scenerii. Stawiana razem z przęsłem (span_parts)
+void
+span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, glm::dvec3 const &From, glm::dvec3 Direction, part_points const &Points, std::string const &Skin ) {
+    if( glm::length( Direction ) < 1e-6 ) { return; }
+    Direction = glm::normalize( Direction );
+    // spadek: +X modelu idzie w -Direction, w układzie części (X - poziomo w -Direction, Z w górę) to ( poziomo, 0, -Direction.y )
+    auto const rise { -Direction.y };
+    auto const level { std::sqrt( std::max( 0.0, 1.0 - rise * rise ) ) };
+    Direction.y = 0.0;
+    if( glm::length( Direction ) < 1e-6 ) { return; }
+    // obrót części (kolumny - osie modelu): X ( level, 0, rise ), Y ( 0, 1, 0 ), Z = X x Y = ( -rise, 0, level )
+    std::array<double, 9> const pitch { level, 0.0, -rise, 0.0, 1.0, 0.0, rise, 0.0, level };
+    auto const heading { span_part_heading( Direction ) };
     catenary::cantilever_placement placement;
     std::ranges::copy( pitch, placement.rotation.begin() );
     for( std::size_t k = 0; k < Points.model.size(); ++k ) {
@@ -11713,18 +11766,7 @@ span_part( scene_chain &Chain, std::size_t const Span, std::string const &Part, 
         auto const moved { catenary::cantilever_to_scene( point, heading ) };
         Points.scene[ k ] = From + glm::dvec3 { moved.offset[ 0 ], moved.offset[ 1 ], moved.offset[ 2 ] };
     }
-    if( catalog == nullptr ) { return; }
-    auto const scened { catenary::cantilever_to_scene( placement, heading ) };
-    auto const entry {
-        "node " + text_number( data.range_max > 0.0 ? data.range_max : 1000.0, 1 ) + " " + text_number( data.range_min, 1 ) + " none model 0 0 0 0 "
-        + catalog->models() + Part + ".t3d " + Skin
-        + " angles " + text_number( scened.angles[ 0 ] ) + " " + text_number( scened.angles[ 1 ] ) + " " + text_number( scened.angles[ 2 ] ) + " endmodel" };
-    glm::dvec3 const at { From.x + scened.offset[ 0 ], From.y + scened.offset[ 1 ], From.z + scened.offset[ 2 ] };
-    if( auto *model { part_model( entry, at ) }; model != nullptr ) {
-        catenary_part_detach( model );
-        part_rail_near( model, Chain.file, at );
-        Chain.span_parts[ Span ].push_back( model );
-    }
+    put_span_part( Chain, Span, Part, From, catenary::cantilever_to_scene( placement, heading ), Skin );
 }
 
 // podwieszenie izolatora żywicznego wg karty 53-0439 (poz. 3, 4, 5, 9; karta 13-0438 - nowszy izolator, to samo mocowanie): z każdej

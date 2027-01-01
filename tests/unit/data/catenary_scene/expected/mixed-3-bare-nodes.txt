@@ -215,7 +215,7 @@ node # # none model # # # # components/7210-01.t3d siec_new angles # # # endmode
 node # # none model # # # # components/7230-01.t3d siec_new angles # # # endmodel :: 1 1000 0 0 0 0 0 0 87.436 0
 node # # none model # # # # components/7420-01.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -2.946 0 76.714
 node # # none model # # # # components/7420-kolyska.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -2.946 -47.998 76.714
-node # # none model # # # # components/7430-izolator.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -2.946 -8.462 76.714
+node # # none model # # # # components/7430-izolator.t3d siec_new angles # # # endmodel rail # :: 1 1000 0 0 0 0 0 0 -2.946 -0.562 76.714
 node # # none model # # # # components/7500-02.t3d siec_new angles # # # endmodel :: 1 1000 0 0 0 0 0 0 -93.564 0
 node # # none model # # # # dzwigary/12.4m.t3d none angles # # # endmodel rail # :: 3 3000 0 0 0 0 0 0 531.158 0 230.142
 node # # none model # # # # lpn/c200-59.t3d lpn_new angles # # # endmodel rail # :: 3 3000 0 0 0 0 0 0 261.91 0 230.142
@@ -268,7 +268,7 @@ span l3_2 # # | zas5 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 2
 span l3_3 # # | zas5 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 2
 span l4_1 # # | zas1 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 0
 span l4_2 # # | zas1 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 0
-steel # at # # # :: 3 15372 -90.524 246.347 -4769.538
+steel # at # # # :: 3 15372 -90.523 246.347 -4769.538
 suspension # a0 parts # swing # owner # dismantled # second false net chain # earthings # # # guys :: 1 0 27 0 0 0 -1 0 2 3
 suspension # a1 parts # swing # owner # dismantled # second true # # # net chain # earthings # # # guys :: 1 1 8 -1.4 1 2 -28.65 81.997 -1632.779 1 0 2 3
 suspension # a2 parts # swing # owner # dismantled # second true # # # net chain # earthings # # # guys :: 1 2 15 -8.647 2 2 -31.174 82.17 -1591.605 1 0 2 3
@@ -367,7 +367,7 @@ node # # none model # # # # lpn/lpn-vp-p-wo-01.t3d lpn_new angles # # # endmodel
 node # # none model # # # # slupy/1311-01.t3d fundamenty_lane_1 angles # # # endmodel rail # :: 2 2200 0 0 0 0 0 0 173.755 0 153.428
 node # # none model # # # # slupy/1617-15.t3d 161x_old_gray angles # # # endmodel rail # :: 1 1200 0 0 0 0 0 0 92.359 0 76.714
 part of # # # :: 430 1103 1573 130
-steel # at # # # :: 3 15372 -90.382 246.397 -4769.536
+steel # at # # # :: 3 15372 -90.381 246.397 -4769.536
 suspension # a0 parts # swing # owner # dismantled # second false net chain # earthings # # # guys :: 1 0 18 70.162 0 2 -1 0 2 3
 suspension # a1 parts # swing # owner # dismantled # second true # # # net chain # earthings # # # guys :: 1 1 8 -1.4 1 2 -28.457 81.997 -1632.771 1 0 2 3
 suspension # a3 parts # swing # owner # dismantled # second false net chain # earthings # # # guys :: 1 3 0 0 3 0 -1 1 2 3
@@ -414,7 +414,7 @@ span l1_5 # # linked | zz # # # cu # # :: 1 -1 0 3000 2500 0.01 3 0
 span l2_1 # # linked | none # # # cu # # :: 1 -1 0 0 0 0.01 3 0
 span l2_2 # # linked | none # # # cu # # :: 1 -1 0 0 0 0.01 3 0
 span l2_3 # # linked | none # # # cu # # :: 1 -1 0 0 0 0.01 3 0
-steel # at # # # :: 3 20124 -85.624 247.006 -4840.908
+steel # at # # # :: 3 20124 -85.623 247.005 -4840.908
 kinds of lines gone 16
 ==== anchors changed
 kinds of lines gone 0
@@ -427,7 +427,7 @@ log Bad scenario: suspension "a3" can't be assembled: cantilever 1253-4 on pole 
 # # # # vis type 2C120-2C-3 gap contact # # gap messenger # # :: 3 1.2 0 9 0.12 -3 115.693 -3 115.693
 miss # # # # # :: 3 2 5 9.248 9.686 2.995
 shape # # # :: 20 -467.281 1653.644 -32754.692
-steel # at # # # :: 3 20124 -85.624 247.006 -4840.908
+steel # at # # # :: 3 20124 -85.623 247.005 -4840.907
 kinds of lines gone 0
 ==== earthings changed
 log Catenary: earthing "e2" goes over "a3": pole 1701-02 takes no earthing arm (6130)
@@ -563,7 +563,7 @@ span l3_2 # # linked | zas5 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 2
 span l3_3 # # linked | zas5 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 2
 span l4_1 # # linked | zas1 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 0
 span l4_2 # # linked | zas1 # # # cu # # :: 1 -1 0 3000 4500 0.01 3 0
-steel # at # # # :: 3 20232 -86.062 246.818 -4841.008
+steel # at # # # :: 3 20232 -86.061 246.818 -4841.008
 suspension # a0 parts # swing # owner # dismantled # second false net chain # earthings guys :: 1 11 11 0 11 2 -1
 suspension # a0_2 parts # swing # owner # dismantled # second false net chain # earthings # # # guys :: 1 0 18 -19.47 0 2 -1 0 2 3
 kinds of lines gone 22
