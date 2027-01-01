@@ -131,6 +131,19 @@ struct set_builder {
 
 namespace catenary {
 
+cantilever_pole
+pole_of_mast( gantry_mast const &Mast ) {
+    cantilever_pole pole;
+    pole.name = Mast.name;
+    pole.top = Mast.height;
+    pole.length = Mast.height;
+    pole.width = Mast.length;
+    pole.depth_top = Mast.width;
+    pole.depth_base = Mast.width;
+    pole.disconnector = Mast.disconnector;
+    return pole;
+}
+
 std::optional<disconnector_set>
 assemble_disconnector( cantilever_catalog const &Catalog, disconnector_site const &Site ) {
     auto const *bracket { Catalog.disconnector_mounting( "bracket" ) };

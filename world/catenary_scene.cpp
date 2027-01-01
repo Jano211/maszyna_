@@ -8555,6 +8555,7 @@ struct disconnector_frame {
     double top { 0.0 };             // zaciski nad główką szyny
     double route { -1.0 };          // wysokość linki po dźwigarze (scenerii); ujemna - słup, nie bramka
     scene_gantry const *gantry { nullptr };
+    catenary::gantry_mast const *mast { nullptr };      // the one of the gantry the disconnector is on
     // supports and drive from models (catenary_disconnector_set), the direction away from the mast they stand on, their texture by the wear
     std::optional<catenary::disconnector_set> set;
     glm::dvec3 out { 0.0 };
@@ -8606,6 +8607,7 @@ disconnector_on_gantry( catenary::cantilever_catalog const &Catalog, scene_gantr
     Frame.route = Frame.pole.y + kBeamDepth + 0.35;    // spód dźwigara (punkt zwisu) + pas górny + izolator 7200
     Frame.pole = gantry_mast_point( data, best );
     auto const *mast { Catalog.mast( data.masts[ best ] ) };
+    Frame.mast = mast;
     Height = mast != nullptr && mast->height > 0.0 ? mast->height : Frame.route - Frame.pole.y;
 }
 
@@ -8615,14 +8617,14 @@ double disconnector_shown( scene_disconnector const &Item );
 bool disconnector_earthing( std::string_view const Card ) { return Card == "0663" || Card == "0664"; }
 
 // the supports and the drive from models on the mast Pole; on them the set stands as on the cards 23-0541/0542: across the track on a side of the
-// mast, along the track behind it. Offset: the middle of the disconnector from the axis of the mast, changed only where there are supports
+// mast, along the track behind it. Turned: the mast of a gantry (pole_of_mast). Offset: the middle of the disconnector from the axis of the mast, changed only where there are supports
 void
-disconnector_on_supports( scene_disconnector const &Item, catenary::cantilever_pole const &Pole, bool const Parallel, std::string const &Skin, disconnector_frame &Frame, glm::dvec3 &Offset ) {
+disconnector_on_supports( scene_disconnector const &Item, catenary::cantilever_pole const &Pole, bool const Parallel, bool const Turned, std::string const &Skin, disconnector_frame &Frame, glm::dvec3 &Offset ) {
     auto const &data { Item.data };
     auto const *unit { catenary::unit_of_disconnector( *cantilevers(), data.unit, disconnector_earthing( data.card ) ) };
     auto const &drive { data.drive.empty() && unit != nullptr ? unit->drive : data.drive };
     Frame.set = catenary::assemble_disconnector( *cantilevers(), {
-        .pole = Pole, .parallel = Parallel, .motor = data.card.size() == 4 && data.card[ 2 ] == '7', .height = Frame.top,
+        .pole = Pole, .parallel = Parallel != Turned, .motor = data.card.size() == 4 && data.card[ 2 ] == '7', .height = Frame.top,
         .drive_height = kDriveHeight, .drive = drive, .unit = unit, .other_side = data.other_side, .shown = disconnector_shown( Item ) } );
     if( false == Frame.set.has_value() ) { return; }
     auto const usual { Parallel ? -Frame.toward : glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, Frame.toward ) };
@@ -8659,7 +8661,10 @@ disconnector_frame_of( scene_disconnector const &Item, disconnector_frame &Frame
     // praktycznie nie ma); środek o pół noża i ZAŁOŻENIE 0,3 m odstępu od osi słupa
     auto offset { -Frame.toward * kDisconnectorReach };
     if( parallel ) { offset = Frame.axis * ( data.other_side ? -kDisconnectorReach : kDisconnectorReach ); }
-    if( pole != nullptr && pole->drop.empty() && false == data.card.empty() ) { disconnector_on_supports( Item, *pole, parallel, suspension.skin, Frame, offset ); }
+    if( pole != nullptr && pole->drop.empty() && false == data.card.empty() ) { disconnector_on_supports( Item, *pole, parallel, false, suspension.skin, Frame, offset ); }
+    if( Frame.mast != nullptr && false == Frame.mast->disconnector.empty() && false == data.card.empty() ) {
+        disconnector_on_supports( Item, catenary::pole_of_mast( *Frame.mast ), parallel, true, suspension.skin, Frame, offset );
+    }
     auto const center { Frame.pole + offset + glm::dvec3 { 0.0, Frame.top, 0.0 } };
     Frame.terminals[ 0 ] = center - Frame.axis * 0.45;
     Frame.terminals[ 1 ] = center + Frame.axis * 0.45;

@@ -462,6 +462,9 @@ struct gantry_mast {
     // ESN542, 190x - 1910 and 30xx); without the entry each single element
     std::string beams;
     bool fits_beam( std::string_view Beam ) const;
+    // the supports of a disconnector hold on it as on a pole with this word: "hooks" - a mast of two channels "width" apart, with their webs
+    // across the track; empty - none fit
+    std::string disconnector;
     int    sides { 1 };
     double turn { 0.0 };
     std::string drop;
