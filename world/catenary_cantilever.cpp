@@ -832,6 +832,7 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "skins", mast_skins },
     { "skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.skin, Good ); } },
     { "upper", upper_model<gantry_mast> },
+    { "beam_fitting", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.beam_fitting, Good ); } },
     { "foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation, Good ); } },
     { "foundation_skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation_skin, Good ); } },
     { "guy_foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.guy_foundation.model, Good ); Reader.number( Mast.guy_foundation.reach, Good ); } },
