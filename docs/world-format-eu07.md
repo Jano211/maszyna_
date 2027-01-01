@@ -2399,7 +2399,8 @@ Three types:
   with optional members. The layout 2 has the `free` and `pair` of a chain and the `clamp_only` of a suspension,
   the layout 3 the `section_break` of a chain, the layout 4 the `drive` of a disconnector, the layout 5 the
   `foundation` of a gantry, the layout 6 the `drop_shift`, `arm_shift` and `steady_shift` of a suspension,
-  the layout 7 the `pole_turn` and `pole_skin` of an anchor; a record of an older layout is read without them
+  the layout 7 the `pole_turn` and `pole_skin` of an anchor, the layout 8 the `beam_lift` and `mast_skin` of a gantry; a record of an
+  older layout is read without them
   (`Field::since`). The fields go in the order
   `catenary::write_suspension()` and the others write their keys, which is the order of the files the editor writes; an entry whose
   keys are in another order stays text (`its keys aren't in the order the editor writes them`), as its record would write them

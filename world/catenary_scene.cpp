@@ -2303,6 +2303,13 @@ job_overrides( cantilever_job &Job ) {
     }
 }
 
+// spód dźwigara bramki na jej słupie stojącym w Point, nad główką szyny
+double
+gantry_mast_level( catenary::gantry const &Gantry, double const *Point, catenary::cantilever_pole const &Mast ) {
+    auto const away = [ &Gantry, Point ]( std::size_t const K ) { return std::hypot( Gantry.points[ K ][ 0 ] - Point[ 0 ], Gantry.points[ K ][ 2 ] - Point[ 2 ] ); };
+    return ( Gantry.high ? Mast.mast_high : Mast.mast_low ) + Gantry.beam_lifts[ away( 1 ) < away( 0 ) ? 1 : 0 ];
+}
+
 // the pole the cantilever stands on, as it is there; false when the catalogue has none like it
 bool
 job_pole( cantilever_job &Job ) {
@@ -2319,7 +2326,7 @@ job_pole( cantilever_job &Job ) {
         // wysięgnik na słupie bramki: mocowania najwyżej pod dźwigarem, na poziomie tej bramki, której słup tu stoi
         onmast = *pole;
         if( auto const *gantry { gantry_at_mast( data.pole_type, data.pole.data() ) }; gantry != nullptr ) {
-            onmast.mount_max = ( gantry->high ? pole->mast_high : pole->mast_low ) - pole->below_beam;
+            onmast.mount_max = gantry_mast_level( *gantry, data.pole.data(), *pole ) - pole->below_beam;
         }
         else {
             job_report( Job, "stands on mast \"" + data.pole_type + "\", but no gantry has that mast there; the mounts go under the lower beam level" );
@@ -3770,10 +3777,10 @@ gantry_beam_ends( catenary::gantry const &Data, catenary::gantry_mast const &Fir
         To[ 0 ] = to.x; To[ 1 ] = to.y; To[ 2 ] = to.z;
         return;
     }
-    auto const from { a + inward * First.offset + glm::dvec3 { 0.0, Data.high ? First.mount_high : First.mount_low, 0.0 } };
+    auto const from { a + inward * First.offset + glm::dvec3 { 0.0, ( Data.high ? First.mount_high : First.mount_low ) + Data.beam_lifts[ 0 ], 0.0 } };
     // pojedynczy element (bez drugiego słupa): poziomo od ściany słupa na swoją długość
     glm::dvec3 to;
-    if( Second != nullptr ) { to = b - inward * Second->offset + glm::dvec3 { 0.0, Data.high ? Second->mount_high : Second->mount_low, 0.0 }; }
+    if( Second != nullptr ) { to = b - inward * Second->offset + glm::dvec3 { 0.0, ( Data.high ? Second->mount_high : Second->mount_low ) + Data.beam_lifts[ 1 ], 0.0 }; }
     else { to = from + inward * Span; }
     From[ 0 ] = from.x; From[ 1 ] = from.y; From[ 2 ] = from.z;
     To[ 0 ] = to.x; To[ 1 ] = to.y; To[ 2 ] = to.z;
@@ -4176,8 +4183,11 @@ put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::ga
     auto const &points { Gantry.data.points };
     auto placement { K == 0 ? gantry_mast_placement( Design, Mast.model, 0.0, 0.0 ) : gantry_mast_placement( Design, Mast.model, Design.distance, points[ 1 ][ 1 ] - Origin.y ) };
     std::size_t count { 0 };
-    auto const put = [ &Gantry, &Design, &Mast, &Origin ]( catenary::cantilever_placement const &Part ) {
-        return Mast.skin.empty() ? put_gantry_part( Gantry, Part, Design.heading, Origin ) : put_gantry_model( Gantry, Part, Design.heading, Origin, Mast.skin );
+    // słup na własnej teksturze: wybrana w bramce, jeśli jest z jego zestawu, albo ta, która idzie z teksturą bramki
+    auto const &chosen { Gantry.data.mast_skin };
+    auto const skin { catenary::skin_set( chosen ) == catenary::skin_set( Mast.skin ) ? chosen : Mast.own_skin( Gantry.data.skin ) };
+    auto const put = [ &Gantry, &Design, &Mast, &Origin, &skin ]( catenary::cantilever_placement const &Part ) {
+        return Mast.skin.empty() ? put_gantry_part( Gantry, Part, Design.heading, Origin ) : put_gantry_model( Gantry, Part, Design.heading, Origin, skin );
     };
     if( put( placement ) ) { ++count; }
     for( auto const &upper : Mast.uppers ) {
@@ -4201,7 +4211,7 @@ put_beam_fitting( scene_gantry &Gantry, gantry_design const &Design, std::size_t
     auto const *mast { K == 0 ? Design.first : Design.second };
     if( mast == nullptr || mast->beam_fitting.empty() ) { return 0; }
     auto const &data { Gantry.data };
-    auto const lift { ( K == 0 ? 0.0 : data.points[ 1 ][ 1 ] - Origin.y ) + ( data.high ? mast->mount_high : mast->mount_low ) };
+    auto const lift { ( K == 0 ? 0.0 : data.points[ 1 ][ 1 ] - Origin.y ) + ( data.high ? mast->mount_high : mast->mount_low ) + data.beam_lifts[ K ] };
     auto placement { gantry_mast_placement( Design, mast->beam_fitting, K == 0 ? 0.0 : Design.distance, lift ) };
     auto const way { K == 0 ? 1.0 : -1.0 };
     placement.rotation = { 0.0, -way, 0.0, way, 0.0, 0.0, 0.0, 0.0, 1.0 };
@@ -9487,7 +9497,7 @@ earthing_height( earthing_mount const &Mount ) {
         auto const height { Mount.line.gantry_top + std::max( 0.0, Mount.holder.raise ) };   // zero zwisu to zero dźwigara
         if( false == Mount.onmast ) { return height; }
         auto const *gantry { gantry_at_mast( Mount.data.pole_type, Mount.data.pole.data() ) };
-        return height + ( gantry != nullptr && gantry->high ? pole.mast_high : pole.mast_low );
+        return height + ( gantry != nullptr ? gantry_mast_level( *gantry, Mount.data.pole.data(), pole ) : pole.mast_low );
     }
     auto height { pole.mount_max > 0.0 ? pole.mount_max + kEarthingMargin : pole.top - 0.10 };
     if( Mount.line.feeder && arm != nullptr && pole.top > 0.0 ) { height = pole.top - arm->plate; }
@@ -10608,7 +10618,7 @@ lpn_gantry_place( scene_earthing const &Earthing, std::size_t const Standing, ca
     auto height { Line.gantry_top };
     if( Pole.gantry ) {
         auto const *gantry { gantry_at_mast( data.pole_type, data.pole.data() ) };
-        height += ( gantry != nullptr && gantry->high ? Pole.mast_high : Pole.mast_low );
+        height += gantry != nullptr ? gantry_mast_level( *gantry, data.pole.data(), Pole ) : Pole.mast_low;
     }
     // "away" uchwytu: na drugą stronę dźwigara (obrót o 180 stopni razem z 4870-lpn)
     Place.heading = std::atan2( across.z, -across.x ) + ( earthing_holder_of( Earthing, Standing ).away ? std::numbers::pi : 0.0 );

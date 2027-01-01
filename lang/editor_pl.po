@@ -25942,6 +25942,15 @@ msgstr "Słup z fundamentem obrócony wokół własnej osi; przy 0 stoi w linii 
 msgid "Turns the pole to stand along the nearest track"
 msgstr "Obraca słup równolegle do najbliższego toru"
 
+msgid "Beam on mast %d (m)"
+msgstr "Dźwigar na słupie %d (m)"
+
+msgid "The end of the beam with its hinge moved up (+) or down (-) the mast it is clamped to; the drops on the beam go with it"
+msgstr "Koniec dźwigara z okuciem przesunięty w górę (+) albo w dół (-) po słupie, na którym jest zaciśnięty; zwisy idą razem z dźwigarem"
+
+msgid "Skin of the masts"
+msgstr "Tekstura słupów"
+
 msgid "The type of the anchor pole; it stands where it is"
 msgstr "Typ słupa kotwowego; stoi tam, gdzie stoi"
 

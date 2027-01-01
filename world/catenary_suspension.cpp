@@ -395,6 +395,16 @@ void gantry_foundation( gantry_reader &Gantry ) {
     Gantry.line.foundations[ which == "2" ? 1 : 0 ] = foundation;
 }
 
+void gantry_beam_lift( gantry_reader &Gantry ) {
+    auto const which { Gantry.one() };
+    double lift { 0.0 };
+    if( auto const list { Gantry.reader.take( 1, "endgantry" ) }; ( which != "1" && which != "2" ) || list.size() != 1 || false == to_number( list[ 0 ], lift ) || std::abs( lift ) > kBeamLiftMax ) {
+        Gantry.fail( "\"beam_lift\" of a gantry needs the mast (1 or 2) and the height in metres (-2 to 2)" );
+        return;
+    }
+    Gantry.line.beam_lifts[ which == "2" ? 1 : 0 ] = lift;
+}
+
 // false: the content of the portal isn't read further
 bool gantry_key( gantry_reader &Gantry ) {
     if( auto const &key { Gantry.key }; key == "beam" ) { Gantry.line.beam = Gantry.one(); }
@@ -406,6 +416,8 @@ bool gantry_key( gantry_reader &Gantry ) {
     else if( key == "tip" ) { return gantry_tip( Gantry ); }
     else if( key == "guy" ) { gantry_guy( Gantry ); }
     else if( key == "foundation" ) { gantry_foundation( Gantry ); }
+    else if( key == "beam_lift" ) { gantry_beam_lift( Gantry ); }
+    else if( key == "mast_skin" ) { Gantry.line.mast_skin = Gantry.one(); }
     else if( key == "number" ) { read_pole_number( Gantry, Gantry.line.number ); }
     else { Gantry.fail( "unexpected token \"" + key + "\" in a gantry" ); }
     return true;
@@ -1614,6 +1626,11 @@ std::string write_gantry( gantry const &Entry ) {
         text += std::format( " foundation {} {} {} {}", mast + 1, foundation.variant, foundation.skin, number( foundation.lift, 2 ) );
     }
     text += write_pole_number( Entry.number );
+    for( std::size_t mast = 0; mast < 2; ++mast ) {
+        if( Entry.masts[ mast ].empty() || Entry.beam_lifts[ mast ] == 0.0 ) { continue; }
+        text += std::format( " beam_lift {} {}", mast + 1, number( Entry.beam_lifts[ mast ], 3 ) );
+    }
+    if( false == Entry.mast_skin.empty() ) { text += " mast_skin " + Entry.mast_skin; }
     return text + " endgantry";
 }
 

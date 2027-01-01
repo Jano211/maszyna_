@@ -474,6 +474,9 @@ struct gantry_mast {
     std::string const &skin_for( std::string const &Wanted ) const;
     // "skin <texture>": of the model of the mast alone, for a mast which isn't on the textures of the gantry (a pole with its beam on a fitting)
     std::string skin;
+    // "skin_with <texture of the gantry> <texture>", any number of them: the texture of such a mast in a gantry with that one
+    std::map<std::string, std::string, std::less<>> skins_with;
+    std::string const &own_skin( std::string const &Gantry ) const;
     // "upper <model> <height>": models standing on the mast, turned and textured as it is
     std::vector<upper_part> uppers;
     // "beam_fitting <model>": what holds the end of the beam on the mast (the hinge for mining damage), one for each beam, with the texture of the

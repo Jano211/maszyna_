@@ -194,6 +194,8 @@ catenary::gantry fullGantry() {
 	line.guys[1] = {catenary::pole_guy{270.0, 9.0, 0.5, 22, true, 0}, catenary::pole_guy{0.0, 8.1, 0.0, 35, false, 0}};
 	line.reversed = true;
 	line.number = catenary::pole_number{7, 2, false};
+	line.beam_lifts = {0.25, -0.5};
+	line.mast_skin = "siec_trakcyjna/siec_slupy_old";
 	return line;
 }
 

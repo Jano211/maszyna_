@@ -30,6 +30,7 @@ struct pole_guy {
 inline constexpr std::size_t kGuysMax { 4 };
 inline constexpr double kGuyDistance { 8.10 };          // 33-1550: 8.10 m ±0.20 horizontally
 inline constexpr double kGuyRise { 7.10 };              // 33-1550 / 1540 / 1560: the top 7.10 m over the foundation
+inline constexpr double kBeamLiftMax { 2.0 };           // beam_lift: at most this much up or down
 inline constexpr double kPoleLiftMax { 3.0 };           // pole_lift: at most this much up or down
 inline constexpr double kMiddleGroundStep { 4.0 };      // middle_ground: a sample of the ground every so many metres (Jan, 2026-12-03)
 inline constexpr std::size_t kMiddleGroundMax { 60 };   // and at most this many on a side (240 m)
@@ -479,6 +480,12 @@ struct gantry {
     std::array<std::vector<pole_guy>, 2> guys;
     // entry "foundation <mast 1|2> <version> <texture> <height in metres>", for a mast whose foundation isn't as its data have it
     std::array<mast_foundation, 2> foundations {};
+    // the end of the beam on each mast higher (+) or lower than its mounting, metres: clamped to the mast it goes at any height. Entry
+    // "beam_lift <mast 1|2> <metres>"
+    std::array<double, 2> beam_lifts {};
+    // texture of the masts which aren't on the textures of the gantry ("skin" of the mast); empty - the one which goes with that of the gantry.
+    // Entry "mast_skin <texture>"
+    std::string mast_skin;
     pole_number number;                     // number plate of the portal: on both legs, on the inner side
 };
 
