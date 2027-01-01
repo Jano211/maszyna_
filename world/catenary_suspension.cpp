@@ -799,6 +799,11 @@ void anchor_foundation_lift( anchor_reader &Anchor ) {
     if( std::abs( Anchor.line.foundation_lift ) > kPoleLiftMax ) { Anchor.line.foundation_lift = 0.0; Anchor.fail( "\"foundation_lift\" goes up to 3 m either way" ); }
 }
 
+void anchor_pole_turn( anchor_reader &Anchor ) {
+    Anchor.number( Anchor.line.pole_turn );
+    if( std::abs( Anchor.line.pole_turn ) > 180.0 ) { Anchor.line.pole_turn = 0.0; Anchor.fail( "\"pole_turn\" goes up to 180 degrees either way" ); }
+}
+
 void anchor_guy( anchor_reader &Anchor ) {
     auto const list { Anchor.reader.take( 6, "endanchor" ) };
     if( pole_guy guy; Anchor.line.guys.size() < kGuysMax && parse_guy( list, guy ) ) { Anchor.line.guys.push_back( guy ); }
@@ -840,6 +845,7 @@ constexpr auto kAnchorKeys { std::to_array<key_reader<anchor_reader>>( {
     { "dismantled_lift", anchor_dismantled_lift },
     { "skin", []( anchor_reader &Anchor ) { Anchor.line.skin = Anchor.one(); } },
     { "pole_lift", anchor_pole_lift },
+    { "pole_turn", anchor_pole_turn },
     { "foundation", anchor_foundation },
     { "foundation_lift", anchor_foundation_lift },
     { "guy", anchor_guy },
@@ -1663,6 +1669,7 @@ std::string write_anchor( anchor const &Entry ) {
     text += write_foundation( Entry.foundation_variant, Entry.foundation_skin );
     if( Entry.foundation_lift != 0.0 ) { text += " foundation_lift " + number( Entry.foundation_lift, 3 ); }
     if( false == Entry.limiter.empty() ) { text += " limiter " + Entry.limiter; }
+    if( Entry.pole_turn != 0.0 ) { text += " pole_turn " + number( Entry.pole_turn, 2 ); }
     return text + " endanchor";
 }
 

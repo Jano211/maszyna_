@@ -25933,6 +25933,15 @@ msgstr "Odsuw przewodów przy każdym słupie zaznaczonego łańcucha wypisany p
 msgid "The texture chosen above goes to the masts and the beam of this gantry and to the drops hanging from its beam"
 msgstr "Tekstura wybrana wyżej trafia na słupy i dźwigar tej bramki i na zwisy wiszące na jej dźwigarze"
 
+msgid "Anchor pole turned (deg)"
+msgstr "Obrót słupa kotwowego (°)"
+
+msgid "The pole with its foundation turned about its axis; at 0 it stands in line with the wires which come to it. The devices stay in line with the wires"
+msgstr "Słup z fundamentem obrócony wokół własnej osi; przy 0 stoi w linii przychodzących drutów. Urządzenia zostają w linii drutów"
+
+msgid "Turns the pole to stand along the nearest track"
+msgstr "Obraca słup równolegle do najbliższego toru"
+
 msgid "The type of the anchor pole; it stands where it is"
 msgstr "Typ słupa kotwowego; stoi tam, gdzie stoi"
 

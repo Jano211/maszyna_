@@ -390,7 +390,8 @@ constexpr std::array anchor_fields{
     guys,
     foundation,
     foundation_lift,
-    Since(Optional(Choosing("limiter", device_words, "the devices with the safety device of two arms")), 2)};
+    Since(Optional(Choosing("limiter", device_words, "the devices with the safety device of two arms")), 2),
+    Since(rangedField("pole turn", "deg", 180., "the pole turned about its axis"), 7)};
 
 constexpr std::array anchor_keys{
     Key{"device", 3, Shape::value},     Key{"network", 4, Shape::value},     Key{"pole", 5, Shape::group},           Key{"on", 6, Shape::value},
@@ -400,7 +401,8 @@ constexpr std::array anchor_keys{
     Key{"insulators", 19, Shape::value}, Key{"guide", 20, Shape::value},     Key{"safety", 21, Shape::value},        Key{"dismantled", 22, Shape::value},
     Key{"dismantled_weights", 23, Shape::value}, Key{"dismantled_lift", 24, Shape::value}, Key{"skin", 25, Shape::value},
     Key{"pole_lift", 26, Shape::value}, Key{"number", 27, Shape::tagged, 2, pole_number_tags}, Key{"guy", 28, Shape::repeated},
-    Key{"foundation", 29, Shape::group}, Key{"foundation_lift", 30, Shape::value}, Key{"limiter", 31, Shape::value}};
+    Key{"foundation", 29, Shape::group}, Key{"foundation_lift", 30, Shape::value}, Key{"limiter", 31, Shape::value},
+    Key{"pole_turn", 32, Shape::value}};
 
 // ------------------------------------------------------------------------------------------------------------------------------------
 // the earthings
@@ -1008,7 +1010,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           6, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           7, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;

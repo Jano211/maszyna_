@@ -232,6 +232,7 @@ catenary::anchor fullAnchor() {
 	line.limiter = "contact";
 	line.number = catenary::pole_number{7, 1, true};
 	line.foundation_lift = -0.5;
+	line.pole_turn = 12.5;
 	return line;
 }
 
