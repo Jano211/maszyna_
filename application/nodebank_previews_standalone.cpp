@@ -147,15 +147,15 @@ bool readSupport(std::string &Line, SupportModel &Support)
 	return false == Support.model.empty();
 }
 
-// the kind of a beam: the folder of its model, single elements apart
+// the kind of a beam: the folder of its model
 std::string beamKind(SupportModel const &Beam)
 {
 	auto const slash{Beam.model.rfind('/')};
-	return (slash == std::string::npos ? std::string{} : Beam.model.substr(0, slash)) + (Beam.single ? "|single" : "");
+	return slash == std::string::npos ? std::string{} : Beam.model.substr(0, slash);
 }
 
-// the beams go every 0.1 m: one image for each full metre of a kind (the folder of the model, single elements apart), the
-// beam nearest to that metre; the editor shows it for all beams around it (editormodecatenary.cpp, catenary_preview)
+// the beams go every 0.1 m: one image for each full metre of a kind (the folder of the model), the beam
+// nearest to that metre; the editor shows it for all beams around it (editormodecatenary.cpp, catenary_preview)
 void addBeams(std::vector<SupportModel> const &Beams, std::set<std::string, std::less<>> &Models, std::vector<std::string> &Entries)
 {
 	std::set<long> metres;
@@ -173,12 +173,22 @@ void addBeams(std::vector<SupportModel> const &Beams, std::set<std::string, std:
 }
 
 // the models of the catenary catalogue (data/traction_supports.txt) as node definitions, for the thumbnails of the catenary editor:
-// "pole|mast|beam <name> model <path> ...". Those with no texture of their own get that of their model, the masts, beams and drops
-// (poles with "drop") of the gantries the first gantry texture of the editor, which looks them up by the same skin
+// "pole|mast|beam <name> model <path> ...". The single elements of beams (of the semi-gantries, 30xx) have an image each.
+// Those with no texture of their own get that of their model, the masts, beams and drops (poles with "drop") of the gantries the first gantry texture of the editor, which looks them up by the same skin
 // (editormodecatenary.cpp)
 std::vector<std::string> catenary_entries()
 {
 	std::vector<std::string> entries;
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.load("data/traction_supports.txt", errors);
+	for (auto const &[name, beam] : catalog.beams())
+	{
+		if (false == beam.single || beam.model.empty())
+			continue;
+		auto const skin{catalog.beam_skin(beam)};
+		entries.emplace_back("node -1 0 none model 0 0 0 0 " + beam.model + ".t3d " + (skin.empty() ? "siec_trakcyjna/bramki_new1" : skin) + " endmodel");
+	}
 	std::ifstream file("data/traction_supports.txt", std::ios_base::in | std::ios_base::binary);
 	std::set<std::string, std::less<>> models;
 	std::map<std::string, std::vector<SupportModel>, std::less<>> beams;
@@ -190,7 +200,8 @@ std::vector<std::string> catenary_entries()
 			continue;
 		if (support.kind == "beam")
 		{
-			beams[beamKind(support)].push_back(support);
+			if (false == support.single)
+				beams[beamKind(support)].push_back(support);
 			continue;
 		}
 		auto const gantry{support.kind != "pole" || support.drop};
@@ -338,6 +349,68 @@ bool generate_cantilever(catenary::cantilever_catalog const &Catalog, catenary::
 	return saved;
 }
 
+// draws a girder put together from parts, between two masts of the first socket
+bool generate_girder(catenary::cantilever_catalog const &Catalog, catenary::gantry_beam const &Beam, preview_settings const &Settings, std::string &Outcome)
+{
+	auto skin{Catalog.beam_skin(Beam)};
+	if (skin.empty())
+		skin = "siec_trakcyjna/bramki_new1";
+	std::vector<TAnimModel *> instances;
+	for (auto const &piece : catenary::gantry_pieces(*Beam.girder, "1", "1"))
+	{
+		auto const entry{std::format("node -1 0 none model 0 0 0 {} {}.t3d {} endmodel", piece.reversed ? 180 : 0, piece.model, skin)};
+		// X of a model is reversed when it loads
+		if (auto *instance{load_instance(entry, {-piece.position, 0.0, 0.0}, Outcome)}; instance != nullptr)
+			instances.push_back(instance);
+	}
+	std::vector<std::uint8_t> image;
+	if (instances.empty() || false == GfxRenderer->Render_Preview(instances, Settings.resolution, Settings.margin, Settings.shadows, image))
+	{
+		Outcome = "nothing to draw";
+		return false;
+	}
+	auto const path{editor_previews::girder_path(Beam.girder->start, skin) + ".png"};
+	auto const saved{save_png(path, image, Settings.resolution)};
+	Outcome = (saved ? "" : "failed to save ") + path;
+	return saved;
+}
+
+// one image for each kind of the girders put together from parts, of the shortest one with 12 m or more; the number of those which failed
+int generate_girders(preview_settings const &Settings, std::size_t &Saved)
+{
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.load("data/traction_supports.txt", errors);
+	std::map<std::string, catenary::gantry_beam const *, std::less<>> kinds;
+	for (auto const &[name, beam] : catalog.beams())
+	{
+		if (false == beam.girder.has_value() || beam.span < 12.0)
+			continue;
+		if (auto &chosen{kinds[beam.girder->start]}; chosen == nullptr || beam.span < chosen->span)
+			chosen = &beam;
+	}
+	auto failures{0};
+	for (auto const &[start, beam] : kinds)
+	{
+		std::string outcome;
+		auto success{false};
+		try
+		{
+			success = generate_girder(catalog, *beam, Settings, outcome);
+		}
+		catch (std::exception const &Error)
+		{
+			outcome = Error.what();
+		}
+		if (success)
+			++Saved;
+		else
+			++failures;
+		offscreen::Report(std::format("girder {}{}{}", beam->name, success ? " -> " : ": ", outcome), (false == success));
+	}
+	return failures;
+}
+
 // the images of all the cantilevers of the catalogue; the number of those which failed
 int generate_cantilevers(preview_settings const &Settings, std::size_t &Saved)
 {
@@ -475,12 +548,13 @@ int generate_nodebank_previews(int Argc, char *Argv[])
 		}
 		offscreen::Report(std::format("[{}/{}] {}{}{}", idx + 1, entries.size(), entries[idx], success ? " -> " : ": ", outcome), (false == success));
 	}
-	std::size_t cantilevers{0};
+	std::size_t assembled{0};
 	if (settings.catenary)
 	{
-		failures += generate_cantilevers(settings, cantilevers);
+		failures += generate_girders(settings, assembled);
+		failures += generate_cantilevers(settings, assembled);
 	}
-	offscreen::Report(std::format("{} previews saved in {}{}", saved.size() + cantilevers, editor_previews::folder, failures > 0 ? std::format(", {} entries failed", failures) : std::string{}));
+	offscreen::Report(std::format("{} previews saved in {}{}", saved.size() + assembled, editor_previews::folder, failures > 0 ? std::format(", {} entries failed", failures) : std::string{}));
 
 	return finish(failures > 0 ? 1 : 0);
 }

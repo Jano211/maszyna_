@@ -570,6 +570,8 @@ public:
     // card of the same ten as Card whose range A covers the given distance; nullptr if there is none
     cantilever_scheme const *scheme_for_reach( int Card, int Execution, double Reach ) const;
     gantry_mast const *mast( std::string const &Name ) const;
+    // the default texture of the gantries whose masts name this beam in "beams"; empty: none of them has textures of its own
+    std::string beam_skin( gantry_beam const &Beam ) const;
     // a drop arm of the family Drop fits the beam: "drop" of a beam can give several families with commas (the half-portals 1901 and ESN-540 take
     // both 4840 and ESN-544 - Jan, 2026-10-30)
     static bool drop_fits( gantry_beam const &Beam, std::string_view Drop );

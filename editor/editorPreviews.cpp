@@ -83,6 +83,12 @@ std::string cantilever_path(int const Card, int const Execution)
 	return preview_path(std::format("siec_trakcyjna/cantilevers/{:04d}-{}", Card, Execution), "none");
 }
 
+std::string girder_path(std::string Start, std::string const &Skin)
+{
+	std::erase(Start, '*'); // the place of the socket
+	return preview_path(Start + "-girder", Skin);
+}
+
 std::string entry_preview_path(std::string const &Entry)
 {
 	std::string model;

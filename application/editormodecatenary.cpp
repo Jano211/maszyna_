@@ -17836,6 +17836,10 @@ std::uint64_t catenary_editor::catenary_preview(std::string const &Name)
 	}
 	else if (auto const *beam{catalog->beam(Name)}; beam != nullptr)
 	{
+		own = catalog->beam_skin(*beam);
+		// a girder put together from parts: one image of its kind
+		if (beam->girder.has_value())
+			return m_previews->image(editor_previews::girder_path(beam->girder->start, own.empty() ? catenary_preview_skin(true) : own) + ".png");
 		// the beams have an image for each full metre of their kind (the folder of the model, single elements apart): the beam of the
 		// same kind nearest to the metre of this one, as the generator picks it (nodebank_previews_standalone.cpp)
 		auto const folder = [](std::string const &Model) { auto const slash{Model.rfind('/')}; return slash == std::string::npos ? std::string{} : Model.substr(0, slash); };
@@ -17844,7 +17848,8 @@ std::uint64_t catenary_editor::catenary_preview(std::string const &Name)
 		for (auto const &[otherName, other] : catalog->beams())
 			if (other.single == beam->single && folder(other.model) == folder(beam->model) && std::abs(other.span - metre) < std::abs(best->span - metre))
 				best = &other;
-		model = best->model;
+		// a single element (of a semi-gantry, 30xx) has its own
+		model = beam->single ? beam->model : best->model;
 	}
 	else if (auto const *pole{catalog->pole(Name)}; pole != nullptr)
 	{
