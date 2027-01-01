@@ -113,6 +113,7 @@ std::string const parts{
     "pole Plow top 8.5 length 8 depth 0.3 0.6 mount_max 7.1 strut M1 stay M2 endpole "
     "pole Pshort top 6.5 length 6 depth 0.3 0.6 mount_max 6.1 strut M1 stay M2 endpole "
     "pole Pturned model slupy\\zwis top 7.2 length 2 depth 0.2 0.2 turn 90 mount_min 5.95 strut M1 stay M2 endpole "
+    "pole Pguyed model slupy\\k foundation slupy\\fk top 8.5 length 8 depth 0.3 0.6 turn 90 strut M1 stay M2 endpole "
     "pole Pbare top 8.5 length 8 depth 0.3 0.6 endpole "
     "pole Pnostay top 8.5 length 8 depth 0.3 0.6 strut M1 endpole "
     "pole Punknown top 8.5 length 8 depth 0.3 0.6 strut M1 stay Mnone steady Mnone endpole "
@@ -2224,4 +2225,10 @@ TEST_CASE("cantilever solver: arms, their holders, ropes and cords") {
 
 TEST_CASE("cantilever solver: cantilevers on poles") {
 	CHECK(solvedOnPole(poleCases()) == expectedPoles);
+}
+
+TEST_CASE("cantilever solver: the foundation of a turned pole is turned with it") {
+	auto const text{solvedOnPole({{"a turned pole on a foundation", "Pguyed", "strut tube", "line strut strut_mount toward messenger place strut strut_mount strut -y export stay_mount export strut_mount"}})};
+	CHECK(text.find("part pole Pguyed model=slupy/k at=[0 3.2 -5.6] rotation=[0 -1 0 1 0 0 0 0 1]") != std::string::npos);
+	CHECK(text.find("part foundation Pguyed_foundation model=slupy/fk at=[0 3.2 -5.6] rotation=[0 -1 0 1 0 0 0 0 1]") != std::string::npos);
 }

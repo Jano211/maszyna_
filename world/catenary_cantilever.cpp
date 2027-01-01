@@ -3169,16 +3169,17 @@ private:
     }
     void add_pole() {
         add( "pole", m_pole.name, m_pole.model, m_distance, m_railhead + m_pole.lift, m_polex );
-        if( m_pole.turn != 0.0 ) {
-            // model turned about the vertical (drop arm on a portal: the section with its wider side along the track)
-            auto const angle { m_pole.turn * std::numbers::pi / 180.0 };
-            auto const c { std::cos( angle ) };
-            auto const s { std::sin( angle ) };
-            std::array<double, 9> const turned { c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0 };
-            std::ranges::copy(turned, m_poleparts.back().rotation.begin() );
-        }
         // the foundation has the same zero as the mast (the axis of the mast at the height of the rail head)
         if( false == m_pole.foundation.empty() ) { add( "foundation", m_pole.name + "_foundation", m_pole.foundation, m_distance, m_railhead + m_pole.lift, m_polex ); }
+        if( m_pole.turn == 0.0 ) { return; }
+        // model turned about the vertical (drop arm on a portal: the section with its wider side along the track), with its foundation, as the own
+        // mast of an anchoring: a head for the guy of the mast is on the side of the guy
+        auto const angle { m_pole.turn * std::numbers::pi / 180.0 };
+        auto const c { std::cos( angle ) };
+        auto const s { std::sin( angle ) };
+        for( auto &placement : m_poleparts ) {
+            if( placement.role == "pole" || placement.role == "foundation" ) { placement.rotation = { c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0 }; }
+        }
     }
     // lean of the mast towards the track (-Y) about its base (Y = Distance, Z = RailHead)
     cantilever_point leaned( cantilever_point const &Point ) const {
