@@ -18246,6 +18246,9 @@ msgstr "Domyślnie izolator sekcyjny zużywa się jak druty jego łańcucha (now
 msgid "Guys of the masts to the ground"
 msgstr "Odciągi nóg do ziemi"
 
+msgid "Foundations of the masts"
+msgstr "Fundamenty słupów"
+
 msgid "Drawn once a cantilever on this gantry is in a chain"
 msgstr "Rysują się, gdy wysięgnik na tej bramce jest w łańcuchu"
 
@@ -35330,6 +35333,18 @@ msgid "worn"
 msgstr "zużyty"
 
 msgctxt "eu07-package"
+msgid "foundations"
+msgstr "fundamenty"
+
+msgid "lift"
+msgstr "podniesienie"
+
+msgid "the cast foundations of the masts which aren't as their data have them"
+msgstr "fundamenty wylewane nóg, które są inne niż w danych nogi"
+
+msgid "the foundation raised or lowered against the mast"
+msgstr "fundament podniesiony albo opuszczony względem nogi"
+
 msgid "foundation lift"
 msgstr "podniesienie fundamentu"
 
