@@ -5553,7 +5553,11 @@ put_anchor_pole( anchor_job const &Job ) {
     glm::dvec3 const base { axis.x, axis.y + pole->lift, axis.z };
     // słup dzielony z kotwieniem wcześniejszym: jego model już stoi, tu tylko układ dla odciągów
     auto const shared { anchor_pole_shared_earlier( Anchor ) };
-    if( false == shared ) { place_anchor_model( Job, pole->model, placement, poleheading, base, pole->skin.empty() ? std::string( "none" ) : pole->skin ); }
+    if( false == shared ) {
+        auto const skin { pole->skin.empty() ? std::string( "none" ) : pole->skin };
+        place_anchor_model( Job, pole->model, placement, poleheading, base, skin );
+        for( auto const &upper : pole->uppers ) { place_anchor_model( Job, upper.model, placement, poleheading, base + glm::dvec3 { 0.0, upper.height, 0.0 }, skin ); }
+    }
     if( false == shared && false == pole->foundation.empty() ) {
         if( pole->foundation_skin.empty() ) { place_anchor_model( Job, pole->foundation, placement, poleheading, base, "none" ); }
         else {

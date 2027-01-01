@@ -1424,6 +1424,12 @@ existing data.
   aren't used; the editor has a switch for each side of such a mast. Notices: scenery authors, once the data is there. Without the data nothing
   changes. Needs: the three entries at the masts ESN-835 to ESN-840, B400, G400 and SP in `traction_supports.txt`, and the models
   `ESN-1060-G400-K-0N`, `-2K-0N` and the same of G600, SP400 and SP600 in `models/siec_trakcyjna/slupy`; they go in after this build.
+- **Poles of the catenary with extensions** (this branch, `siec-nadstawki`). A pole of `traction_supports.txt` takes
+  `upper <model> <height over the rail head>`, which can be repeated: models standing on the mast, with its axes, its turn and its texture.
+  The poles of the mining areas get their extensions 1689 and 1810 and the roof 1802 that way, as entries of their own. Poles without the word
+  are as before. Notices: scenery authors of the new catenary. Needs: the poles `...-N1` and `...-N2` in `traction_supports.txt` and
+  `traction_catalog.txt` and the models `1689-*`, `1810-*`, `1802-*` of `models/siec_trakcyjna/components` in the SVN; the entries go in after
+  this build, as an older one refuses a pole with an unknown word.
 - **Section breaks of the catenary, and the older tension overlaps of Kolprojekt** (this branch, `siec-przerwy-sekcyjne`). The section breaks
   of the cards 0071, 0073 and 0075 are placed with one click, like the tension overlaps: two poles, one messenger wire with an insulator past the
   first of them, the contact wires of the two sections side by side between them. Each is lifted at one of the poles, has an insulator there and goes
