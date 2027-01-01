@@ -786,6 +786,9 @@ constexpr auto kMastKeys { std::to_array<item_key<gantry_mast>>( {
     { "skins", mast_skins },
     { "foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation, Good ); } },
     { "foundation_skin", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.foundation_skin, Good ); } },
+    { "guy_foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.guy_foundation.model, Good ); Reader.number( Mast.guy_foundation.reach, Good ); } },
+    { "guys_foundation", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { pole_path( Reader, Mast.guys_foundation.model, Good ); Reader.number( Mast.guys_foundation.reach, Good ); } },
+    { "guy_height", []( block_reader &Reader, gantry_mast &Mast, bool &Good ) { Reader.number( Mast.guy_height, Good ); } },
 } ) };
 
 // half-portal: the beam in the model of the mast - in the catalogue a single element without a model, under the name of the mast
@@ -3553,6 +3556,12 @@ bool solve_on_pole_once( pole_task const &Task, cantilever_point const &Messenge
     return assembly.run( Messenger, Overrides, Points );
 }
 } // namespace
+
+gantry_mast::guy_head const *gantry_mast::head_for( int const Sides ) const {
+    if( Sides < 1 || guy_height <= 0.0 ) { return nullptr; }
+    auto const &head { Sides == 1 ? guy_foundation : guys_foundation };
+    return ( head.model.empty() || head.reach <= 0.0 ) ? nullptr : &head;
+}
 
 std::string const &gantry_mast::skin_for( std::string const &Wanted ) const {
     return skins.empty() || std::ranges::find( skins, Wanted ) != skins.end() ? Wanted : skins.front();

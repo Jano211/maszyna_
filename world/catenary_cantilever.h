@@ -456,6 +456,18 @@ struct gantry_mast {
     // the one of the mast); without them the mast stands without one, or has it in its own model
     std::string foundation;
     std::string foundation_skin;
+    // "guy_foundation <model> <reach>" and "guys_foundation <model> <reach>": the foundation of the mast with a guy on one side of it (towards +Y of
+    // the model) and with guys on both, and how far from the axis of the mast the guy goes into it at the rail head; "guy_height <m>": where the guy is
+    // on the mast. Such a guy goes along the track, and only its side is taken from the entry of the gantry
+    struct guy_head {
+        std::string model;
+        double reach { 0.0 };
+    };
+    guy_head guy_foundation;
+    guy_head guys_foundation;
+    double guy_height { 0.0 };
+    // the foundation of the mast with guys on so many sides (0 to 2); none - the guys stand on heads of their own
+    guy_head const *head_for( int Sides ) const;
 };
 // beam put together from parts (user 2026-12-31: the old portals), an entry of its own which makes a beam for each number of bays.
 // The zero of the parts is on the axis of the mast (start, finish, pin) or in the node nearer to the start (bay, middle, brace), X along

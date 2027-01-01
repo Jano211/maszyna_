@@ -403,6 +403,7 @@ struct guy_layout {
     glm::dvec3 head { 0.0 };
     glm::dvec3 way { 1.0, 0.0, 0.0 };   // w planie od osi słupa do głowicy
     bool clamp { false };               // obejma 1550 (słup bez punktów "guy")
+    bool cast { false };                // głowica odciągu jest w modelu fundamentu słupa (stare bramki)
     double face { 0.0 };                // obejma: odległość lica słupa od osi w kierunku odciągu
     double nominal { 0.0 };             // długość odciągu z karty (między uchami)
     double tolerance { 0.0 };           // ile może się różnić (nakrętka rzymska, ±0,20 m w poziomie)
@@ -488,7 +489,7 @@ guy_solid( guy_layout const &Layout, catenary::pole_guy const &Guy, std::vector<
     auto const radius { Guy.load == 22 ? 0.010 : 0.012 };
     add_tube( Steel, { Layout.top + dir * 0.06, Layout.head - dir * 0.06 }, radius );
     add_box( Steel, Layout.top + dir * 0.04, dir, 0.10, 0.05 );                         // ucho M24 przy słupie
-    add_box( Steel, Layout.head - dir * 0.04, dir, 0.10, 0.05 );                        // ucho M24 przy głowicy
+    if( false == Layout.cast ) { add_box( Steel, Layout.head - dir * 0.04, dir, 0.10, 0.05 ); }   // ucho M24 przy głowicy
     add_box( Steel, Layout.top + along * 0.5, dir, 0.30, 0.07 );                        // nakrętka rzymska
     if( Layout.clamp ) {
         glm::dvec3 const side { -Layout.way.z, 0.0, Layout.way.x };
@@ -499,7 +500,7 @@ guy_solid( guy_layout const &Layout, catenary::pole_guy const &Guy, std::vector<
     if( Guy.insulated ) {
         add_box( Steel, Layout.top + dir * 0.18, dir, 0.12, 0.05 );                     // tuleje izolacyjne (13-1570 / 1580)
     }
-    add_box( Steel, Layout.head - glm::dvec3 { 0.0, 0.30, 0.0 }, Layout.way, 0.50, 0.50 );   // głowica fundamentu (23-1321 / 1322)
+    if( false == Layout.cast ) { add_box( Steel, Layout.head - glm::dvec3 { 0.0, 0.30, 0.0 }, Layout.way, 0.50, 0.50 ); }   // głowica fundamentu (23-1321 / 1322)
     Lines.emplace_back( Layout.top.x, Layout.top.y, Layout.top.z );
     Lines.emplace_back( Layout.head.x, Layout.head.y, Layout.head.z );
 }
@@ -3809,6 +3810,64 @@ gantries_carried( std::size_t const Index ) {
     return result;
 }
 
+// kierunek odciągu w planie
+glm::dvec3
+guy_way( catenary::pole_guy const &Guy ) {
+    auto const angle { Guy.heading * std::numbers::pi / 180.0 };
+    return { std::cos( angle ), 0.0, std::sin( angle ) };
+}
+
+// po których stronach słupa idą odciągi: pierwszy w stronę Way, drugi w przeciwną
+struct guy_sides {
+    std::array<catenary::pole_guy const *, 2> guys { nullptr, nullptr };
+
+    void add( std::vector<catenary::pole_guy> const &Guys, glm::dvec3 const &Way ) {
+        for( auto const &guy : Guys ) { guys[ glm::dot( guy_way( guy ), Way ) < 0.0 ? 1 : 0 ] = &guy; }
+    }
+    int count() const { return ( guys[ 0 ] != nullptr ? 1 : 0 ) + ( guys[ 1 ] != nullptr ? 1 : 0 ); }
+};
+
+// odciągi słupa bramki w punkcie Point, także te zapisane przy sąsiednich przęsłach: słup i jego fundament są jedne
+guy_sides
+mast_guy_sides( catenary::gantry const &Data, std::size_t const K, glm::dvec3 const &Way ) {
+    guy_sides sides;
+    sides.add( Data.guys[ K ], Way );
+    auto const &point { Data.points[ K ] };
+    for( auto const other : gantries_at( point.data(), Gantries.size() ) ) {
+        auto const &span { Gantries[ other ].data };
+        for( std::size_t k = 0; k < 2; ++k ) {
+            auto const dx { span.points[ k ][ 0 ] - point[ 0 ] };
+            auto const dz { span.points[ k ][ 2 ] - point[ 2 ] };
+            if( false == span.masts[ k ].empty() && dx * dx + dz * dz < 0.0025 ) { sides.add( span.guys[ k ], Way ); }
+        }
+    }
+    return sides;
+}
+
+// odciągi starej bramki: wzdłuż toru, od obejmy na słupie do głowicy, która jest częścią fundamentu słupa. false - słup takich nie ma
+bool
+cast_gantry_guys( guy_pole const &Pole, catenary::gantry_mast const &Mast, catenary::gantry const &Data, std::size_t const K,
+                  std::vector<catenary::solid_vertex> &Steel, std::vector<catenary::vec3> &Lines, std::vector<glm::dvec3> &Ends ) {
+    auto const *head { Mast.head_for( mast_guy_sides( Data, K, Pole.axes[ 0 ] ).count() ) };
+    if( head == nullptr ) { return false; }
+    guy_sides own;
+    own.add( Data.guys[ K ], Pole.axes[ 0 ] );
+    for( std::size_t side = 0; side < 2; ++side ) {
+        if( own.guys[ side ] == nullptr ) { continue; }
+        guy_layout layout;
+        layout.clamp = true;
+        layout.cast = true;
+        layout.way = side == 0 ? Pole.axes[ 0 ] : -Pole.axes[ 0 ];
+        layout.face = 0.5 * Mast.width;
+        layout.top = Pole.base + layout.way * ( layout.face + 0.05 ) + Pole.axes[ 2 ] * Mast.guy_height;
+        layout.head = Pole.base + layout.way * head->reach + Pole.axes[ 2 ] * Data.foundations[ K ].lift;
+        Ends.push_back( layout.top );
+        Ends.push_back( layout.head );
+        guy_solid( layout, *own.guys[ side ], Steel, Lines );
+    }
+    return true;
+}
+
 // słup bramki jako słup dla odciągów: oś na wysokości główki szyny, X modelu wzdłuż toru (szerokość), Y wzdłuż dźwigara (długość);
 // bez otworów w danych - obejma 1550 na licu
 void
@@ -3839,6 +3898,7 @@ gantry_guys( scene_gantry const &Gantry, std::set<std::string, std::less<>> &Rem
         frame.axes[ 0 ] = glm::dvec3 { -inward.z, 0.0, inward.x };
         frame.axes[ 1 ] = inward;
         frame.axes[ 2 ] = glm::dvec3 { 0.0, 1.0, 0.0 };
+        if( cast_gantry_guys( frame, *mast, data, k, Steel, Lines, Ends ) ) { continue; }
         pole_guys( frame, guys, std::format( "gantry \"{}\" mast {}: ", data.name, k + 1 ), Remarks, Steel, Lines, Ends );
     }
 }
@@ -3985,6 +4045,22 @@ put_gantry_part( scene_gantry &Gantry, catenary::cantilever_placement const &Pla
     return put_gantry_model( Gantry, Placement, Heading, Origin, mast != nullptr ? mast->skin_for( data.skin ) : data.skin );
 }
 
+// fundament słupa z odciągami: jego model i obrót taki, żeby głowica odciągu (+Y modelu) była po stronie odciągu
+std::string
+guyed_foundation( catenary::gantry_mast const &Mast, catenary::gantry const &Data, std::size_t const K, double const Heading, catenary::cantilever_placement &Placement ) {
+    auto &r { Placement.rotation };
+    catenary::cantilever_placement ahead;
+    ahead.position[ 0 ] = r[ 1 ];
+    ahead.position[ 1 ] = r[ 4 ];
+    ahead.position[ 2 ] = r[ 7 ];
+    auto const offset { catenary::cantilever_to_scene( ahead, Heading ).offset };
+    auto const sides { mast_guy_sides( Data, K, glm::dvec3 { offset[ 0 ], offset[ 1 ], offset[ 2 ] } ) };
+    auto const *head { Mast.head_for( sides.count() ) };
+    if( head == nullptr ) { return Mast.foundation; }
+    if( sides.guys[ 0 ] == nullptr ) { r = { -r[ 0 ], -r[ 1 ], r[ 2 ], -r[ 3 ], -r[ 4 ], r[ 5 ], -r[ 6 ], -r[ 7 ], r[ 8 ] }; }
+    return head->model;
+}
+
 // stawia słup bramki i jego fundament z danych słupa, o ile ten nie jest w modelu słupa. zwraca liczbę wstawionych modeli
 std::size_t
 put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::gantry_mast const &Mast, std::size_t const K, glm::dvec3 const &Origin ) {
@@ -3995,7 +4071,7 @@ put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::ga
     if( Mast.foundation.empty() ) { return count; }
     // wykonanie, tekstura i wysokość tylko dla fundamentu wylewanego, jak przy słupie
     auto const wanted { Mast.foundation_skin.empty() ? catenary::mast_foundation {} : Gantry.data.foundations[ K ] };
-    placement.model = foundation_variant( Mast.foundation, wanted.variant, true );
+    placement.model = foundation_variant( guyed_foundation( Mast, Gantry.data, K, Design.heading, placement ), wanted.variant, true );
     placement.position[ 2 ] += wanted.lift;
     if( put_gantry_model( Gantry, placement, Design.heading, Origin, foundation_variant( Mast.foundation_skin, wanted.skin, false ) ) ) { ++count; }
     return count;

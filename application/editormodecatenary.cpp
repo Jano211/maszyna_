@@ -285,9 +285,33 @@ bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, gl
 	return changed;
 }
 
+// the guys of a mast whose foundation has the heads for them: along the track, one on each side; true - something was changed
+bool render_cast_guys_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const &Along)
+{
+	auto const first{away_heading(Along, glm::dvec2{0.0})};
+	auto changed{false};
+	for (int side = 0; side < 2; ++side)
+	{
+		auto const heading{std::fmod(first + 180.0 * side, 360.0)};
+		auto const thisway = [heading](catenary::pole_guy const &Guy) { return std::cos(glm::radians(Guy.heading - heading)) > 0.0; };
+		auto standing{std::ranges::any_of(Guys, thisway)};
+		if (false == ImGui::Checkbox(side == 0 ? STR_C("Guy along the track, one side") : STR_C("Guy along the track, the other side"), &standing))
+			continue;
+		std::erase_if(Guys, thisway);
+		if (standing)
+		{
+			catenary::pole_guy guy;
+			guy.heading = heading;
+			Guys.push_back(guy);
+		}
+		changed = true;
+	}
+	return changed;
+}
+
 // the guys of the masts of a gantry (Jan 2026-12-03): by hand only, across the beam, so along the track. The masts
 // have no guy holes in the data, so the clamp 1550; drawn with a span of a chain going by a cantilever on this gantry
-bool render_gantry_guys_ui(catenary::gantry &Gantry, bool const Expert)
+bool render_gantry_guys_ui(catenary::gantry &Gantry, catenary::cantilever_catalog const *Catalog, bool const Expert)
 {
 	auto changed{false};
 	ImGui::PushID("gantry_guys");
@@ -300,7 +324,10 @@ bool render_gantry_guys_ui(catenary::gantry &Gantry, bool const Expert)
 		ImGui::TextUnformatted(format(STR_C("Mast %d"), static_cast<int>(k + 1)).c_str());
 		glm::dvec2 const pole{Gantry.points[k][0], Gantry.points[k][2]};
 		glm::dvec2 const other{Gantry.points[1 - k][0], Gantry.points[1 - k][2]};
-		changed = render_guy_list_ui(Gantry.guys[k], beside(other - pole), 0, Expert) || changed;
+		if (auto const *mast{Catalog != nullptr ? Catalog->mast(Gantry.masts[k]) : nullptr}; mast != nullptr && mast->head_for(1) != nullptr)
+			changed = render_cast_guys_ui(Gantry.guys[k], beside(other - pole)) || changed;
+		else
+			changed = render_guy_list_ui(Gantry.guys[k], beside(other - pole), 0, Expert) || changed;
 		ImGui::PopID();
 	}
 	ImGui::PopItemWidth();
@@ -18345,10 +18372,10 @@ bool catenary_editor::render_gantry_heights(catenary::gantry const *&gantry)
 }
 
 // the guys of the masts to the ground; false - the gantry is gone (the panel stops here)
-bool catenary_editor::render_gantry_guys(catenary::gantry const *&gantry)
+bool catenary_editor::render_gantry_guys(catenary::gantry const *&gantry, catenary::cantilever_catalog const *catalog)
 {
 	auto const &tool{m_catenary};
-	if (auto changed{*gantry}; render_gantry_guys_ui(changed, tool.expert))
+	if (auto changed{*gantry}; render_gantry_guys_ui(changed, catalog, tool.expert))
 		catenary_gantry_heighten(gantry, changed);
 	gantry = catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected));
 	if (gantry == nullptr)
@@ -18655,7 +18682,7 @@ void catenary_editor::render_catenary_gantry_selected(bool const Semi)
 	gantry = catenary_gantry_get(static_cast<std::size_t>(tool.gantry_selected));
 	if (gantry == nullptr)
 		return;
-	if (ImGui::CollapsingHeader(STR_C("Guys of the masts to the ground")) && false == render_gantry_guys(gantry))
+	if (ImGui::CollapsingHeader(STR_C("Guys of the masts to the ground")) && false == render_gantry_guys(gantry, catalog))
 		return;
 	if (catalog != nullptr && false == render_gantry_foundations(gantry, *catalog))
 		return;
