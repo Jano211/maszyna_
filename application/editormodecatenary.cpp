@@ -17822,7 +17822,7 @@ std::uint64_t catenary_editor::catenary_preview(std::string const &Name)
 	if (m_previews == nullptr)
 		m_previews = std::make_shared<editor_previews::image_cache>(512, 128);
 	std::string model;
-	std::string own; // the texture of the masts and drops which have one in the catalogue
+	std::string own; // the texture of those which have one in the catalogue
 	auto gantry{true};
 	if (auto const *mast{catalog->mast(Name)}; mast != nullptr)
 	{
@@ -17845,7 +17845,7 @@ std::uint64_t catenary_editor::catenary_preview(std::string const &Name)
 	{
 		model = pole->model;
 		gantry = false == pole->drop.empty(); // a drop hangs on a gantry and takes its texture
-		own = gantry ? pole->skin : std::string{};
+		own = pole->skin;
 	}
 	if (model.empty())
 		return 0;

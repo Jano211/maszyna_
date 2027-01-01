@@ -169,8 +169,9 @@ void addBeams(std::vector<SupportModel> const &Beams, std::set<std::string, std:
 }
 
 // the models of the catenary catalogue (data/traction_supports.txt) as node definitions, for the thumbnails of the catenary editor:
-// "pole|mast|beam <name> model <path> ...". The masts, beams and drops (poles with "drop") of the gantries have no texture of their
-// own, they get the first gantry texture of the editor, which looks them up by the same skin (editormodecatenary.cpp)
+// "pole|mast|beam <name> model <path> ...". Those with no texture of their own get that of their model, the masts, beams and drops
+// (poles with "drop") of the gantries the first gantry texture of the editor, which looks them up by the same skin
+// (editormodecatenary.cpp)
 std::vector<std::string> catenary_entries()
 {
 	std::vector<std::string> entries;
@@ -190,7 +191,7 @@ std::vector<std::string> catenary_entries()
 		}
 		auto const gantry{support.kind != "pole" || support.drop};
 		auto skin{gantry ? std::string{"siec_trakcyjna/bramki_new1"} : std::string{"none"}};
-		if (gantry && false == support.skin.empty())
+		if (false == support.skin.empty())
 			skin = support.skin;
 		if (models.emplace(support.model + "|" + skin).second)
 			entries.emplace_back("node -1 0 none model 0 0 0 0 " + support.model + ".t3d " + skin + " endmodel");
