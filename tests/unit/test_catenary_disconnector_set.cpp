@@ -109,6 +109,43 @@ TEST_CASE("disconnector set: none on a mast without its word or without the entr
 	CHECK_FALSE(catenary::assemble_disconnector(bare, {.pole = *bare.pole("P"), .height = 7.05, .drive_height = 1.2}).has_value());
 }
 
+TEST_CASE("disconnector set: supports of its own where the mast fits them, otherwise the usual ones") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed(std::string{kCatalog} +
+	                              "pole Pwide top 8 length 8 depth 0.2 0.4 width 0.16 disconnector hooks endpole "
+	                              "disconnector_mounting old front f120 back b120 mirror m120 mirror_back mb120 channel 0.12 thick 0.25 seat 0.3 0.1 enddisconnector_mounting "
+	                              "disconnector_mounting old front f160 channel 0.16 thick 0.35 seat 0.3 0.1 enddisconnector_mounting "
+	                              "disconnector_mounting side front s120 channel 0.12 seat 0.2 0 enddisconnector_mounting "
+	                              "disconnector_drive oldbox body obox rod 0.1 0 0.4 foot 0.05 beside side enddisconnector_drive "
+	                              "disconnector_unit old base b cradle c insulator i behind old guide_behind none enddisconnector_unit",
+	                          errors)};
+	REQUIRE(errors.empty());
+	auto const *unit{catalog.disconnector_unit("old")};
+	REQUIRE(unit != nullptr);
+	auto const behind = [&catalog, unit](std::string_view const pole, bool const other) {
+		return *catenary::assemble_disconnector(catalog, {.pole = *catalog.pole(std::string{pole}), .parallel = true, .height = 7.05, .drive_height = 1.2, .drive = "oldbox", .unit = unit, .other_side = other});
+	};
+	auto const usual{behind("Phooks", false)};
+	REQUIRE(pieces(usual, "m120").size() == 1);
+	// its own bolts are in the model
+	CHECK(pieces(usual, "h120").size() == 1);
+	CHECK(pieces(usual, "br").empty());
+	CHECK(pieces(usual, "gd").empty());
+	CHECK(usual.seat == doctest::Approx(0.5 * catalog.pole("Phooks")->depth(6.95) + 0.3));
+	REQUIRE(pieces(usual, "mb120").size() == 1);
+	CHECK(pieces(usual, "mb120").front().at[0] == doctest::Approx(-0.5 * catalog.pole("Phooks")->depth(6.95)));
+	auto const other{behind("Phooks", true)};
+	CHECK(pieces(other, "f120").size() == 1);
+	CHECK(pieces(other, "b120").size() == 1);
+	// the one for the wider channel is for a mast far deeper
+	CHECK(pieces(behind("Pwide", false), "br").size() == 1);
+	auto const beside{catenary::assemble_disconnector(catalog, {.pole = *catalog.pole("Phooks"), .height = 7.05, .drive_height = 1.2, .drive = "oldbox", .unit = unit})};
+	REQUIRE(beside.has_value());
+	CHECK(pieces(*beside, "br").size() == 1);
+	CHECK(pieces(*beside, "s120").size() == 1);
+	CHECK(beside->rod[0] == doctest::Approx(0.06 + 0.2 + 0.1));
+}
+
 TEST_CASE("disconnector unit: a blade which turns and one which goes along itself") {
 	std::vector<std::string> errors;
 	auto const catalog{parsed("disconnector_unit 7420 base b swing -0.2 0 0.3 cradle c push 0.2 0 0 push_end 0 0 0.2 insulator i rod 0 0 -0.4 enddisconnector_unit "

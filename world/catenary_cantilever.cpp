@@ -506,6 +506,10 @@ constexpr auto kDisconnectorUnitKeys { std::to_array<item_key<catenary::disconne
     { "lean", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.leaning = true; for( auto &value : Unit.lean ) { Reader.number( value, Good ); } } },
     { "skin", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.skin, Good ); } },
     { "drive", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.drive, Good ); } },
+    { "behind", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.brackets[ 0 ], Good ); } },
+    { "beside", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.brackets[ 1 ], Good ); } },
+    { "guide_behind", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.guides[ 0 ], Good ); } },
+    { "guide_beside", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.guides[ 1 ], Good ); } },
     { "wire_in", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; for( auto &value : Unit.wire_in ) { Reader.number( value, Good ); } } },
     { "wire_out", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; for( auto &value : Unit.wire_out ) { Reader.number( value, Good ); } } },
     { "wire_ground", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; Unit.ground = true; for( auto &value : Unit.wire_ground ) { Reader.number( value, Good ); } } },
@@ -544,6 +548,10 @@ constexpr auto kDisconnectorMountingKeys { std::to_array<item_key<catenary::disc
     { "rod", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { mounting_screw( Reader, Mounting.rods, Good ); } },
     { "clamp", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.text( Mounting.clamp, Good ); } },
     { "nut", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.text( Mounting.nut, Good ); } },
+    { "channel", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.number( Mounting.channel, Good ); } },
+    { "thick", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.number( Mounting.thick, Good ); } },
+    { "mirror", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.text( Mounting.mirror, Good ); } },
+    { "mirror_back", []( block_reader &Reader, catenary::disconnector_mounting &Mounting, bool &Good ) { Reader.text( Mounting.mirror_back, Good ); } },
 } ) };
 
 bool parse_disconnector_mounting( block_reader &Reader, std::vector<catenary::disconnector_mounting> &Mountings ) {
@@ -552,8 +560,8 @@ bool parse_disconnector_mounting( block_reader &Reader, std::vector<catenary::di
     Reader.entry = "disconnector_mounting \"" + mounting.name + "\"";
     auto good { true };
     auto const closed { read_block( Reader, "enddisconnector_mounting", kDisconnectorMountingKeys, mounting, good ) };
-    if( good && closed && mounting.name != "screws" && ( mounting.front.empty() || mounting.rows.empty() ) ) {
-        Reader.report( Reader.entry, R"(needs "front" and "row")" );
+    if( good && closed && mounting.name != "screws" && ( mounting.front.empty() || ( mounting.rows.empty() && mounting.channel <= 0.0 ) ) ) {
+        Reader.report( Reader.entry, R"(needs "front" and "row" or "channel")" );
         good = false;
     }
     if( false == Reader.accepted( good, closed, "enddisconnector_mounting", bad_value::never ) ) { return true; }
@@ -571,6 +579,8 @@ constexpr auto kDisconnectorDriveKeys { std::to_array<item_key<catenary::disconn
     { "rod", []( block_reader &Reader, catenary::disconnector_drive &Drive, bool &Good ) { for( auto &value : Drive.rod ) { Reader.number( value, Good ); } } },
     { "foot", []( block_reader &Reader, catenary::disconnector_drive &Drive, bool &Good ) { Reader.number( Drive.feet.emplace_back( 0.0 ), Good ); } },
     { "motor", []( block_reader &, catenary::disconnector_drive &Drive, bool & ) { Drive.motor = true; } },
+    { "behind", []( block_reader &Reader, catenary::disconnector_drive &Drive, bool &Good ) { Reader.text( Drive.supports[ 0 ], Good ); } },
+    { "beside", []( block_reader &Reader, catenary::disconnector_drive &Drive, bool &Good ) { Reader.text( Drive.supports[ 1 ], Good ); } },
 } ) };
 
 bool parse_disconnector_drive( block_reader &Reader, std::vector<catenary::disconnector_drive> &Drives ) {

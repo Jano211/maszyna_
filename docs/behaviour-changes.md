@@ -1359,7 +1359,9 @@ existing data.
 - **The old disconnectors on a pole** (this branch, `siec-odlaczniki-stare`). `unit <name>` in a `disconnector` entry, a list in the
   editor, puts another `disconnector_unit` of `traction_supports.txt` on the support in place of the usual 7420 or 7430. A unit can have
   its texture (`skin`), its usual box of the drive (`drive`) and the movement of the ASEA one (`slide`, `lean`): the blade goes along
-  itself and the insulator leans in the base. Notices: scenery authors of the new catenary. Needs: the units in the data; an older exe
+  itself and the insulator leans in the base. A unit and a box can also stand on supports of their own (`behind`, `beside`, and
+  `guide_behind`, `guide_beside` of the rod; `channel`, `thick`, `mirror`, `mirror_back` in `disconnector_mounting`), where the pole fits them;
+  elsewhere they get the usual ones. Notices: scenery authors of the new catenary. Needs: the units in the data; an older exe
   refuses an entry with `unit` and skips a `disconnector_unit` with the new words.
 - **The disconnectors of the catenary on the back or the side of the pole, their leads movable** (this branch,
   `siec-odlaczniki`). An assembly across the track (odd cards) now stands behind its pole, away from the track, and one along

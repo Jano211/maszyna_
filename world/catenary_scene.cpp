@@ -8887,7 +8887,7 @@ disconnector_on_supports( scene_disconnector const &Item, catenary::cantilever_p
     auto const &drive { data.drive.empty() && unit != nullptr ? unit->drive : data.drive };
     Frame.set = catenary::assemble_disconnector( *cantilevers(), {
         .pole = Pole, .parallel = Parallel, .motor = data.card.size() == 4 && data.card[ 2 ] == '7', .height = Frame.top,
-        .drive_height = kDriveHeight, .drive = drive, .shown = disconnector_shown( Item ) } );
+        .drive_height = kDriveHeight, .drive = drive, .unit = unit, .other_side = data.other_side, .shown = disconnector_shown( Item ) } );
     if( false == Frame.set.has_value() ) { return; }
     auto const usual { Parallel ? -Frame.toward : glm::cross( glm::dvec3 { 0.0, 1.0, 0.0 }, Frame.toward ) };
     Frame.out = data.other_side ? -usual : usual;
@@ -9002,7 +9002,8 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
     // punkt (x wzdłuż osi, z w górę) układu podstawy -> sceneria
     auto const scene = [ &origin, &Frame, &up ]( double const X, double const Z ) { return origin + Frame.axis * X + up * Z; };
     auto const pose { catenary::pose_disconnector( Unit, disconnector_shown( Item ) ) };
-    auto const joint { scene( pose.joint[ 0 ], pose.joint[ 1 ] ) };
+    // the lever of the newest ones (7440) is beside the blade
+    auto const joint { scene( pose.joint[ 0 ], pose.joint[ 1 ] ) + glm::cross( up, Frame.axis ) * Unit.push[ 1 ] };
     // the drive put up without the models of its supports stands right under the insulator of the closed disconnector
     auto const under { scene( catenary::pose_disconnector( Unit, 0.0 ).joint[ 0 ] + Unit.rod[ 0 ], 0.0 ) };
     auto const length { std::hypot( Unit.rod[ 0 ], Unit.rod[ 2 ] ) };

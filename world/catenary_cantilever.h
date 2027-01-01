@@ -385,6 +385,10 @@ struct disconnector_unit {
     bool leaning { false };
     std::string skin;           // texture without the wear; empty - the one of the fittings
     std::string drive;          // the usual box of its drive; empty - by the card
+    // its own supports and guides of the rod, behind the mast and beside it ("behind", "beside", "guide_behind", "guide_beside"): names of
+    // "disconnector_mounting" entries; empty - the usual ones, a guide "none" - without one
+    std::array<std::string, 2> brackets;
+    std::array<std::string, 2> guides;
     // terminals on the base (2026-11-29, "wire_in / wire_out / wire_ground"): the cord "from" (supply), "to" (side of the cradle, the earthed one),
     // earthing terminal (wire to the earthing); without them - the terminals of the placeholder
     bool wires { false };
@@ -397,6 +401,8 @@ struct disconnector_unit {
 // support of a disconnector on a mast (entry "disconnector_mounting", cards 23-0541/0542): "bracket" 4750 under the disconnector, "guide" 4770
 // of its rod, "hand" 4790 and "motor" 4780 under the box of the drive, "screws" - what holds them all on the mast. Axes of the models: X away
 // from the mast with zero on its face, Y along the face, Z up
+// A support of an old set carries its own hook bolts, so it is made for one channel section ("channel") and one depth of the mast ("thick"):
+// entries of the same name differ by the channel, and a mast none of them fits gets the usual support
 struct disconnector_mounting {
     std::string name;
     std::string front;                  // the support itself
@@ -409,6 +415,10 @@ struct disconnector_mounting {
     std::vector<std::pair<double, std::string>> rods;   // rod by its length behind the face [m], rising
     std::string clamp;                  // clamp on a flange, on the side of a mast of two channels
     std::string nut;                    // nut on the end of a rod
+    double channel { 0.0 };             // channel section of the mast it holds on with its own bolts [m]; 0 - held by the "screws"
+    double thick { 0.0 };               // depth of the mast it is made for [m]; 0 - any
+    std::string mirror;                 // instead of "front" on the usual side of the mast, for one whose sides differ; empty - the same
+    std::string mirror_back;            // instead of "back", as above
 };
 // box of the drive of a disconnector (entry "disconnector_drive", 7460 / 7470): zero on its back, at the bottom
 struct disconnector_drive {
@@ -421,6 +431,7 @@ struct disconnector_drive {
     std::array<double, 3> rod { 0.0, 0.0, 0.0 };        // where the rod goes in
     std::vector<double> feet;           // heights of the supports over the bottom of the box
     bool motor { false };
+    std::array<std::string, 2> supports;    // its own supports behind the mast and beside it ("behind", "beside"); empty - the usual ones
 };
 
 // a single block of the way of assembly: the keyword and its arguments, as in the data file
@@ -590,6 +601,7 @@ public:
     catenary::disconnector_unit const *disconnector_unit( std::string_view Name ) const;
     // support of a disconnector ("bracket", "guide", "hand", "motor", "screws"); nullptr - none
     catenary::disconnector_mounting const *disconnector_mounting( std::string_view Name ) const;
+    std::vector<catenary::disconnector_mounting> const &disconnector_mountings() const { return m_disconnector_mountings; }
     std::vector<catenary::disconnector_drive> const &disconnector_drives() const { return m_disconnector_drives; }
     // the models of a guy (entry "guy_kit"), those with "-iz" after the name for an insulated one where there are any; nullptr - none
     catenary::guy_kit const *guy_kit( std::string const &Name, bool Insulated ) const;
