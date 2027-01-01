@@ -1424,9 +1424,9 @@ existing data.
   aren't used; the editor has a switch for each side of such a mast. Notices: scenery authors, once the data is there. Without the data nothing
   changes. Needs: the three entries at the masts ESN-835 to ESN-840, B400, G400 and SP in `traction_supports.txt`, and the models
   `ESN-1060-G400-K-0N`, `-2K-0N` and the same of G600, SP400 and SP600 in `models/siec_trakcyjna/slupy`; they go in after this build.
-- **The beam of a gantry on a hinge on top of its mast** (this branch, `siec-okucie-gornicze`). A `mast` of `traction_supports.txt` takes
-  `upper <model> <height over the rail head>`, as a pole does, and `skin <texture>` for its own model alone: a pole of the mining areas can carry a
-  classic beam on the fitting for mining damage. Masts without the words are as before. Notices: scenery authors. Needs: the masts `...-G` in
+- **The beam of a gantry on a hinge at its mast** (this branch, `siec-okucie-gornicze`). A `mast` of `traction_supports.txt` takes
+  `beam_fitting <model>`, what holds the end of each beam on it, `upper <model> <height over the rail head>`, as a pole does, and
+  `skin <texture>` for its own models: a pole of the mining areas can carry a classic beam on the fitting for mining damage. Masts without the words are as before. Notices: scenery authors. Needs: the masts `...-G` in
   `traction_supports.txt` and `traction_catalog.txt` and the models `okucie-gornicze-*` of `models/siec_trakcyjna/components` in the SVN; the
   entries go in after this build, as an older one refuses a mast with an unknown word.
 - **Poles of the catenary with extensions** (this branch, `siec-nadstawki`). A pole of `traction_supports.txt` takes

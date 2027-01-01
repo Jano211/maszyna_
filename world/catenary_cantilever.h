@@ -466,8 +466,11 @@ struct gantry_mast {
     std::string const &skin_for( std::string const &Wanted ) const;
     // "skin <texture>": of the model of the mast alone, for a mast which isn't on the textures of the gantry (a pole with its beam on a fitting)
     std::string skin;
-    // "upper <model> <height>": models standing on the mast, X along the beam whatever the "turn" of the mast is, with the texture of the gantry
+    // "upper <model> <height>": models standing on the mast, turned and textured as it is
     std::vector<upper_part> uppers;
+    // "beam_fitting <model>": what holds the end of the beam on the mast (the hinge for mining damage), one for each beam, with the texture of the
+    // gantry; its zero on the axis of the mast at the bottom of the beam, X towards the beam. The beam starts at "offset", as always
+    std::string beam_fitting;
     // "foundation <model>" and "foundation_skin <texture>": the cast foundation under the mast, as those of a pole (its model turned and placed as
     // the one of the mast); without them the mast stands without one, or has it in its own model
     std::string foundation;

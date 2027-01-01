@@ -4160,14 +4160,15 @@ put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::ga
     auto const &points { Gantry.data.points };
     auto placement { K == 0 ? gantry_mast_placement( Design, Mast.model, 0.0, 0.0 ) : gantry_mast_placement( Design, Mast.model, Design.distance, points[ 1 ][ 1 ] - Origin.y ) };
     std::size_t count { 0 };
-    if( Mast.skin.empty() ? put_gantry_part( Gantry, placement, Design.heading, Origin ) : put_gantry_model( Gantry, placement, Design.heading, Origin, Mast.skin ) ) { ++count; }
+    auto const put = [ &Gantry, &Design, &Mast, &Origin ]( catenary::cantilever_placement const &Part ) {
+        return Mast.skin.empty() ? put_gantry_part( Gantry, Part, Design.heading, Origin ) : put_gantry_model( Gantry, Part, Design.heading, Origin, Mast.skin );
+    };
+    if( put( placement ) ) { ++count; }
     for( auto const &upper : Mast.uppers ) {
-        // X modelu wzdłuż dźwigara, bez obrotu samego słupa
         auto standing { placement };
         standing.model = upper.model;
         standing.position[ 2 ] += upper.height;
-        standing.rotation = { 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 };
-        if( put_gantry_part( Gantry, standing, Design.heading, Origin ) ) { ++count; }
+        if( put( standing ) ) { ++count; }
     }
     if( Mast.foundation.empty() ) { return count; }
     // wykonanie, tekstura i wysokość tylko dla fundamentu wylewanego, jak przy słupie
@@ -4176,6 +4177,19 @@ put_gantry_mast( scene_gantry &Gantry, gantry_design const &Design, catenary::ga
     placement.position[ 2 ] += wanted.lift;
     if( put_gantry_model( Gantry, placement, Design.heading, Origin, foundation_variant( Mast.foundation_skin, wanted.skin, false ) ) ) { ++count; }
     return count;
+}
+
+// okucie trzymające koniec dźwigara na słupie K (przegub na szkody górnicze), X modelu w stronę dźwigara. zwraca liczbę wstawionych modeli
+std::size_t
+put_beam_fitting( scene_gantry &Gantry, gantry_design const &Design, std::size_t const K, glm::dvec3 const &Origin ) {
+    auto const *mast { K == 0 ? Design.first : Design.second };
+    if( mast == nullptr || mast->beam_fitting.empty() ) { return 0; }
+    auto const &data { Gantry.data };
+    auto const lift { ( K == 0 ? 0.0 : data.points[ 1 ][ 1 ] - Origin.y ) + ( data.high ? mast->mount_high : mast->mount_low ) };
+    auto placement { gantry_mast_placement( Design, mast->beam_fitting, K == 0 ? 0.0 : Design.distance, lift ) };
+    auto const way { K == 0 ? 1.0 : -1.0 };
+    placement.rotation = { 0.0, -way, 0.0, way, 0.0, 0.0, 0.0, 0.0, 1.0 };
+    return put_gantry_part( Gantry, placement, Design.heading, Origin ) ? 1 : 0;
 }
 
 // stawia dźwigar składany z części; zero części leży względem osi słupa, a Ends to ściany słupów. zwraca liczbę wstawionych modeli
@@ -4215,6 +4229,8 @@ assemble_gantry( scene_gantry &Gantry ) {
     std::size_t count { 0 };
     if( false == shared( 0 ) ) { count += put_gantry_mast( Gantry, design, *design.first, 0, a ); }
     if( design.second != nullptr && false == shared( 1 ) ) { count += put_gantry_mast( Gantry, design, *design.second, 1, a ); }
+    // każde przęsło ma swoje okucia, także na wspólnym słupie
+    count += put_beam_fitting( Gantry, design, 0, a ) + put_beam_fitting( Gantry, design, 1, a );
     if( design.beam->model.empty() && false == design.beam->girder.has_value() ) { return count; }   // dźwigar półbramki jest w modelu słupa
     std::array<double, 3> from;
     std::array<double, 3> to;
