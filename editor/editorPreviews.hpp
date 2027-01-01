@@ -36,6 +36,8 @@ std::string preview_path(std::string Model, std::string const &Skin);
 // path of the image of a node bank entry ("node ... model <x> <y> <z> <angle> <model> <skin> ..."), without the extension;
 // empty if the entry isn't a model
 std::string entry_preview_path(std::string const &Entry);
+// path of the image of the cantilever of a card, put together, without the extension
+std::string cantilever_path(int Card, int Execution);
 // model and skin of a node bank entry, as above. returns: false if the entry isn't a model
 bool entry_model(std::string_view Entry, std::string &Model, std::string &Skin);
 // name given to another entry with the same model and skin (other lights or angles): ~2, ~3... added in the order of the

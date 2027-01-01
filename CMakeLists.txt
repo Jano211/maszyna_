@@ -635,6 +635,7 @@ set(SOURCES
 "application/editormodecatenary.cpp"
 "application/editormodecatenaryconversion.cpp"
 "application/editormodecatenaryfollow.cpp"
+"application/editormodecatenarygallery.cpp"
 "application/editormodepower.cpp"
 "application/editormodehooks.cpp"
 "application/editorpowerwizard.cpp"

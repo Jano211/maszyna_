@@ -39386,3 +39386,15 @@ msgstr "Żaden dźwigar z katalogu nie pasuje do obu tych słupów"
 
 msgid "The box of the drive with its lever. The usual one is 7460 for the hand drive and 7470 for the motor drive"
 msgstr "Skrzynka napędu z wajchą. Zwykła to 7460 przy napędzie ręcznym i 7470 przy silnikowym"
+
+msgid "number, kind, size"
+msgstr "numer, rodzaj, wymiar"
+
+msgid "Top from (m)"
+msgstr "Wierzch od (m)"
+
+msgid "Nothing fits the filters"
+msgstr "Nic nie pasuje do filtrów"
+
+msgid "Gallery..."
+msgstr "Galeria..."

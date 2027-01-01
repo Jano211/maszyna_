@@ -468,3 +468,12 @@ TEST_CASE("catenary catalogue: families of one card by its executions (0167 with
 	REQUIRE(byHand.scheme != nullptr);
 	CHECK(byHand.scheme->execution == 11); // out of the band: the arms stay
 }
+
+TEST_CASE("catenary catalogue: the kind of a group of masts in its title") {
+	CHECK(catenary::polegroup_kind("Mining | 1682, top at 7.56") == "Mining");
+	CHECK(catenary::polegroup_label("Mining | 1682, top at 7.56") == "Mining \xc2\xb7 1682, top at 7.56");
+	// without the bar: as it was
+	CHECK(catenary::polegroup_kind("Mining 1682").empty());
+	CHECK(catenary::polegroup_label("Mining 1682") == "Mining 1682");
+	CHECK(catenary::polegroup_kind("| 1682").empty());
+}

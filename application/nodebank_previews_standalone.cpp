@@ -8,19 +8,23 @@
 #include "utilities/Logs.h"
 #include "utilities/parser.h"
 #include "utilities/utilities.h"
+#include "world/catenary_cantilever.h"
 #include "editor/editorPreviews.hpp"
 #include <png.h>
 #include <cstring>
 #include <cmath>
 #include <fstream>
 #include <map>
+#include <numbers>
 #include <set>
+#include <span>
 #include <sstream>
 #include <format>
 
 // standalone generation of preview images of the models of the node bank of the scenery editor:
 // -generate-nodebank-previews [-entries "node ... endmodel" ...] [-catenary] [-resolution <pixels>] [-margin <pixels>] [-no-shadows] [-software]
-// -catenary: the models of the catenary catalogue (data/traction_supports.txt) instead of the node bank, for the catenary editor
+// -catenary: the models of the catenary catalogue (data/traction_supports.txt) and the cantilevers put together by their cards
+// (data/traction_cantilevers.txt) instead of the node bank, for the catenary editor
 // each image is a square png on white background, saved in textures/previews/nodebank under the path of the model
 
 namespace
@@ -246,7 +250,7 @@ bool save_png(std::string const &Path, std::vector<std::uint8_t> const &Image, i
 // nothing out of season. only the variants change: the textures of a .mat with seasonal blocks were picked when the model
 // loaded, in summer, so a winter variant with such a material is drawn with its summer textures. returns: true when one of them
 // drew it
-bool render_in_a_season(TAnimModel &Instance, preview_settings const &Settings, std::vector<std::uint8_t> &Image)
+bool render_in_a_season(TAnimModel *Instance, preview_settings const &Settings, std::vector<std::uint8_t> &Image)
 {
 	std::array<char const *, 4> const seasons{"summer:", "winter:", "spring:", "autumn:"};
 	auto const season{Global.Season};
@@ -256,26 +260,18 @@ bool render_in_a_season(TAnimModel &Instance, preview_settings const &Settings, 
 			return false; // drawn in it already
 		}
 		Global.Season = Season;
-		Instance.on_season_update();
-		return GfxRenderer->Render_Preview(&Instance, Settings.resolution, Settings.margin, Settings.shadows, Image);
+		Instance->on_season_update();
+		return GfxRenderer->Render_Preview(std::span{&Instance, 1}, Settings.resolution, Settings.margin, Settings.shadows, Image);
 	})};
 	Global.Season = season;
-	Instance.on_season_update();
+	Instance->on_season_update();
 	return drawn;
 }
 
-// draws the preview of a single node bank entry. returns: true on success
-bool generate_preview(std::string const &Definition, preview_settings const &Settings, std::set<std::string, std::less<>> &Saved, std::string &Outcome)
+// the instance of a node definition, turned as it says and put at Location; nullptr with the reason in Outcome when there's none
+TAnimModel *load_instance(std::string const &Entry, glm::dvec3 const &Location, std::string &Outcome)
 {
-	// a line of the node bank can be given as it is, with the label in front of the definition
-	auto const nodestart{Definition.find("node")};
-	if (nodestart == std::string::npos)
-	{
-		Outcome = "not a node definition";
-		return false;
-	}
-	auto const entry{Definition.substr(nodestart)};
-	cParser parser(entry, cParser::buffer_TEXT);
+	cParser parser(Entry, cParser::buffer_TEXT);
 	parser.getTokens(); // node
 	scene::node_data nodedata;
 	parser.getTokens(4);
@@ -287,7 +283,7 @@ bool generate_preview(std::string const &Definition, preview_settings const &Set
 	if (nodedata.type != "model")
 	{
 		Outcome = "skipped, node of type " + nodedata.type + " isn't a model";
-		return false;
+		return nullptr;
 	}
 	// placement in the scenery is of no use here, the rotation however is a part of the look of the node
 	glm::dvec3 location;
@@ -301,9 +297,92 @@ bool generate_preview(std::string const &Definition, preview_settings const &Set
 	if (instance->pModel == nullptr)
 	{
 		Outcome = "model not found";
+		return nullptr;
+	}
+	instance->location(Location);
+	return instance;
+}
+
+// the node definition of a part of a cantilever
+std::string cantilever_entry(catenary::cantilever_catalog const &Catalog, catenary::cantilever_placement const &Placement, catenary::cantilever_scene_part const &Part)
+{
+	auto const model{Placement.model.empty() ? Catalog.models() + Placement.part : Placement.model};
+	return std::format("node -1 0 none model 0 0 0 0 {}.t3d siec_trakcyjna/siec_new angles {:.4f} {:.4f} {:.4f} scale {:.5f} {:.5f} {:.5f} endmodel", model, Part.angles[0], Part.angles[1], Part.angles[2],
+	                   Part.scale[0], Part.scale[1], Part.scale[2]);
+}
+
+// draws the cantilever of a card on its own, as the card has it in the middle of its range A, its plane a bit aslant to the viewer
+bool generate_cantilever(catenary::cantilever_catalog const &Catalog, catenary::cantilever_scheme const &Scheme, preview_settings const &Settings, std::string &Outcome)
+{
+	constexpr auto heading{155.0 * std::numbers::pi / 180.0};
+	catenary::cantilever_result result;
+	// a cantilever which doesn't go together without faults has its parts all the same
+	catenary::solve_cantilever(Catalog, Scheme, catenary::cantilever_nominal_input(Scheme, 0.5 * (Scheme.reach_min + Scheme.reach_max)), result);
+	std::vector<TAnimModel *> instances;
+	for (auto const &placement : result.parts)
+	{
+		auto const part{catenary::cantilever_to_scene(placement, heading)};
+		// a part without a model (a rope drawn as a solid in the scenery) is left out
+		if (auto *instance{load_instance(cantilever_entry(Catalog, placement, part), {part.offset[0], part.offset[1], part.offset[2]}, Outcome)}; instance != nullptr)
+			instances.push_back(instance);
+	}
+	std::vector<std::uint8_t> image;
+	if (instances.empty() || false == GfxRenderer->Render_Preview(instances, Settings.resolution, Settings.margin, Settings.shadows, image))
+	{
+		Outcome = "nothing to draw";
 		return false;
 	}
-	instance->location(glm::dvec3{0.0});
+	auto const path{editor_previews::cantilever_path(Scheme.card, Scheme.execution) + ".png"};
+	auto const saved{save_png(path, image, Settings.resolution)};
+	Outcome = (saved ? "" : "failed to save ") + path;
+	return saved;
+}
+
+// the images of all the cantilevers of the catalogue; the number of those which failed
+int generate_cantilevers(preview_settings const &Settings, std::size_t &Saved)
+{
+	catenary::cantilever_catalog catalog;
+	std::vector<std::string> errors;
+	catalog.load("data/traction_cantilevers.txt", errors);
+	auto failures{0};
+	for (auto const &[key, scheme] : catalog.schemes())
+	{
+		std::string outcome;
+		auto success{false};
+		try
+		{
+			success = generate_cantilever(catalog, scheme, Settings, outcome);
+		}
+		catch (std::exception const &Error)
+		{
+			// a broken card shouldn't stop the others
+			outcome = Error.what();
+		}
+		if (success)
+			++Saved;
+		else
+			++failures;
+		offscreen::Report(std::format("cantilever {:04d} / {}{}{}", key.first, key.second, success ? " -> " : ": ", outcome), (false == success));
+	}
+	return failures;
+}
+
+// draws the preview of a single node bank entry. returns: true on success
+bool generate_preview(std::string const &Definition, preview_settings const &Settings, std::set<std::string, std::less<>> &Saved, std::string &Outcome)
+{
+	// a line of the node bank can be given as it is, with the label in front of the definition
+	auto const nodestart{Definition.find("node")};
+	if (nodestart == std::string::npos)
+	{
+		Outcome = "not a node definition";
+		return false;
+	}
+	auto const entry{Definition.substr(nodestart)};
+	auto *instance{load_instance(entry, glm::dvec3{0.0}, Outcome)};
+	if (instance == nullptr)
+	{
+		return false;
+	}
 
 	// the model and skin, which give the name of the image, are the first two tokens after the rotation
 	cParser names(entry, cParser::buffer_TEXT);
@@ -316,7 +395,7 @@ bool generate_preview(std::string const &Definition, preview_settings const &Set
 	path += ".png";
 
 	std::vector<std::uint8_t> image;
-	if ((false == GfxRenderer->Render_Preview(instance, Settings.resolution, Settings.margin, Settings.shadows, image)) && (false == render_in_a_season(*instance, Settings, image)))
+	if ((false == GfxRenderer->Render_Preview(std::span{&instance, 1}, Settings.resolution, Settings.margin, Settings.shadows, image)) && (false == render_in_a_season(instance, Settings, image)))
 	{
 		Outcome = "nothing to draw";
 		return false;
@@ -396,7 +475,12 @@ int generate_nodebank_previews(int Argc, char *Argv[])
 		}
 		offscreen::Report(std::format("[{}/{}] {}{}{}", idx + 1, entries.size(), entries[idx], success ? " -> " : ": ", outcome), (false == success));
 	}
-	offscreen::Report(std::format("{} previews saved in {}{}", saved.size(), editor_previews::folder, failures > 0 ? std::format(", {} entries failed", failures) : std::string{}));
+	std::size_t cantilevers{0};
+	if (settings.catenary)
+	{
+		failures += generate_cantilevers(settings, cantilevers);
+	}
+	offscreen::Report(std::format("{} previews saved in {}{}", saved.size() + cantilevers, editor_previews::folder, failures > 0 ? std::format(", {} entries failed", failures) : std::string{}));
 
 	return finish(failures > 0 ? 1 : 0);
 }

@@ -1772,7 +1772,7 @@ bool grouped_items(std::vector<std::string> const &Names, int &Chosen, std::func
 		auto const members{group_members(group, Names, Show)};
 		if (members.empty())
 			continue;
-		ImGui::TextDisabled("%s%s", group.title.c_str(), group_tags(group).c_str());
+		ImGui::TextDisabled("%s%s", catenary::polegroup_label(group.title).c_str(), group_tags(group).c_str());
 		if (ImGui::IsItemHovered() && false == group.text.empty())
 			ImGui::SetTooltip("%s", group.text.c_str());
 		for (auto const index : members)
@@ -14448,8 +14448,8 @@ bool catenary_editor::render_catalog_family()
 				tool.stagger_own = false;
 				changed = true;
 			}
-			if (ImGui::IsItemHovered() && false == candidate.text.empty())
-				ImGui::SetTooltip("%s", candidate.text.c_str());
+			if (ImGui::IsItemHovered())
+				catenary_card_tooltip(candidate.cards, candidate.text);
 		}
 		ImGui::EndCombo();
 	}
@@ -14480,6 +14480,8 @@ bool catenary_editor::render_catalog_card(catenary::catalog_family const &family
 				tool.catalog_card = card;
 				changed = true;
 			}
+			if (ImGui::IsItemHovered())
+				catenary_card_tooltip({card}, {});
 		}
 		ImGui::EndCombo();
 	}
@@ -14719,6 +14721,8 @@ bool catenary_editor::render_catenary_catalog_ui()
 	}
 	// the family: by the track and the stagger, or the one chosen
 	if (render_catalog_family())
+		changed = true;
+	if (render_cantilever_gallery())
 		changed = true;
 	// the contact wires of the chain the cantilever is in or goes into; without a chain the network of the panel follows the cards
 	auto const wires{free_cantilever() ? 0 : compose_contacts()};
@@ -17289,6 +17293,7 @@ bool catenary_editor::render_catenary_pole_face(bool const NewPole)
 		catenary_preview_image(tool.poles[std::clamp(tool.pole, 0, static_cast<int>(tool.poles.size()) - 1)], 160.0f);
 		ImGui::EndTooltip();
 	}
+	changed |= render_catenary_gallery("catenary_poles_gallery", tool.poles, tool.pole);
 	// pull-offs: the pole can stand far away from the track (a long pull-off rope, Jan 2026-11-01: up to 50 m)
 	auto const *catalogued{catenary_scene_structures().group(tool.catalog_group)};
 	auto const pulling{catalogued != nullptr && catalogued->category == "pulloff"};
@@ -17914,6 +17919,7 @@ void catenary_editor::render_gantry_mast_combo(char const *Label, int &Chosen)
 		    gantrymast, [this](std::string const &Name) { catenary_preview_image(Name, 160.0f); });
 		ImGui::EndCombo();
 	}
+	render_catenary_gallery(Label, tool.masts, Chosen, gantrymast);
 }
 
 // the masts of the gantry
@@ -18864,6 +18870,11 @@ void catenary_editor::render_catenary_semi_combo()
 			tool.mast_second = tool.semi_mast;
 		}
 		ImGui::EndCombo();
+	}
+	if (render_catenary_gallery("catenary_semi_gallery", tool.masts, tool.semi_mast, semimast))
+	{
+		tool.mast_first = tool.semi_mast;
+		tool.mast_second = tool.semi_mast;
 	}
 	item_tooltip("The mast of the semi-gantry placed next");
 	ImGui::PopItemWidth();

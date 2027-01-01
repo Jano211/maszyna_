@@ -435,6 +435,37 @@ struct catenary_editor
 	std::uint64_t catenary_preview(std::string const &Name);
 	// the image, or a note that there's none
 	void catenary_preview_image(std::string const &Name, float Side, bool Inpanel = false);
+	// the image of the cantilever of a card in the execution of the panel, or the first one which has an image; 0 - none
+	std::uint64_t catenary_card_preview(std::vector<int> const &Cards);
+	// the same in a tooltip, under the text of the item (empty: the image alone); nothing when there's neither
+	void catenary_card_tooltip(std::vector<int> const &Cards, std::string const &Text);
+	// one picture of the gallery with what is written under it
+	struct gallery_item
+	{
+		std::string name;
+		std::string kind; // what the filter goes by
+		std::string text;
+		double height{0.0}; // of its top over the rail head; 0 - none
+		int index{0}; // in the list it is picked from
+		std::vector<int> cards; // of a family of cantilevers
+	};
+	// the filters of the gallery; they stay between its openings
+	struct gallery_filter
+	{
+		std::string kind;
+		std::string text;
+		float height{0.0f};
+		bool takes(gallery_item const &Item) const;
+	};
+	gallery_filter m_gallery;
+	// the button of the gallery beside a list of poles or masts, and the gallery: true when another one was chosen
+	bool render_catenary_gallery(char const *Id, std::vector<std::string> const &Names, int &Chosen, std::function<bool(std::string const &)> const &Show = {});
+	// the same of the families of cantilevers of the chosen kind
+	bool render_cantilever_gallery();
+	// the window with the pictures; the index of the one clicked, -1 when none
+	int render_gallery_window(char const *Id, std::vector<gallery_item> const &Items, int Chosen);
+	void render_gallery_filters(std::vector<gallery_item> const &Items);
+	bool render_gallery_picture(gallery_item const &Item, bool Selected, float Side);
 	void catenary_scan();
 	// the catenary file of the new poles follows the active layer of the scenery
 	void catenary_file_follow();
