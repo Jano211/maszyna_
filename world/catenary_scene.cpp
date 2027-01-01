@@ -1193,12 +1193,18 @@ rope_direction( scene_suspension const &Suspension, glm::dvec2 &Direction ) {
     return false;
 }
 
+// wysięg stały na słupie z cięgnami i zwisem (przykręcony do słupa); wieszak i izolator na nim (hanger...) wiszą, ale też się nie obracają
+bool
+fixed_arm( std::string_view const Role ) {
+    return Role == "arm" || Role == "arm_tie" || Role == "arm_drop";
+}
+
 // część, która zostaje przy obrocie wysięgnika na zawiasach (słup, fundament, mocowania z tyłami, konsole, pręty odciągu)
 bool
 swing_fixed( std::string const &Role ) {
     auto const ends = [ &Role ]( std::string_view const Tail ) { return Role.ends_with( Tail ); };
     // odgromnik siedzi na słupie (Jan 2026-12-06: obracał się z wysięgnikiem od temperatury)
-    return Role == "pole" || Role == "foundation" || Role == "arrester" || ends( "_mount" ) || ends( "_back" ) || ends( "_console" ) || ends( "_rod" );
+    return Role == "pole" || Role == "foundation" || Role == "arrester" || fixed_arm( Role ) || Role.starts_with( "hanger" ) || ends( "_mount" ) || ends( "_back" ) || ends( "_console" ) || ends( "_rod" );
 }
 
 // ---- rozbiórka sieci (użytkownik 2026-11-23: linie z rozebraną siecią) ---------------------------------------------------------
@@ -1244,7 +1250,7 @@ role_starts( std::string_view const Role, std::string_view const Head ) {
 // część, która zostaje na gołym słupie: słup, fundament, mocowania z tyłami, prętami, zawiasami i konsolami (stal przykręcona do słupa)
 bool
 pole_fitting( std::string const &Role ) {
-    return Role == "pole" || Role == "foundation" || role_ends( Role, "_mount" ) || role_ends( Role, "_back" ) || role_ends( Role, "_rod" )
+    return Role == "pole" || Role == "foundation" || fixed_arm( Role ) || role_ends( Role, "_mount" ) || role_ends( Role, "_back" ) || role_ends( Role, "_rod" )
         || role_ends( Role, "_hinge" ) || role_ends( Role, "_console" );
 }
 

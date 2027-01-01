@@ -99,6 +99,10 @@ struct cantilever_scheme {
     bool   pulloff { false };
     double mount_upper { 0.0 };
     bool   upper_mounted { false };
+    // fixed arm the messenger wire hangs on (ESN-561A and alike; "mount arm <height>"): nominal height of its axis over the contact wire. It follows
+    // the messenger wire. The roles of the arm may name a part with "*" in place of the channel section of the mast (ESN-561A-I-* on C140: ESN-561A-I-140)
+    double mount_arm { 0.0 };
+    bool   arm_mounted { false };
     std::string registration;       // name of the set of steady arms
     std::string assembly;           // way of assembly (block "assembly")
     std::vector<double> tube_steps; // adjustable holder of the arms (e.g. 4290): the possible lifts of the registration tube relative to the set
@@ -175,6 +179,10 @@ struct cantilever_pole {
     // mast moved vertically relative to the rail head (entry "pole_lift" of a suspension / anchoring): the model and the foundation this much higher;
     // top and mount_max of the copy of the mast for the entry are already moved by it (lifted_pole)
     double lift { 0.0 };
+    // fixed arm belonging to the mast (ESN-504A ... 530; "arm <part> <height>"): the part, its zero as of the mast, and the height of the axis of the arm
+    // over the rail head; empty - a mast without one
+    std::string arm;
+    double arm_height { 0.0 };
     // depth of the mast at the height Height over the rail head
     double depth( double Height ) const;
 };

@@ -299,6 +299,7 @@ void scheme_mount( block_reader &Reader, cantilever_scheme &Scheme, bool &Good )
     else if( which == "strut" ) { Reader.number( Scheme.mount_strut, Good ); }
     else if( which == "steady" ) { Reader.number( Scheme.mount_steady, Good ); Scheme.steady_mounted = true; }
     else if( which == "upper" ) { Reader.number( Scheme.mount_upper, Good ); Scheme.upper_mounted = true; }
+    else if( which == "arm" ) { Reader.number( Scheme.mount_arm, Good ); Scheme.arm_mounted = true; }
     else { Reader.report( Reader.entry, "unknown mount \"" + which + "\"" ); Good = false; }
 }
 
@@ -712,6 +713,7 @@ constexpr auto kPoleKeys { std::to_array<item_key<cantilever_pole>>( {
         if( Pole.disconnector != "hooks" && Pole.disconnector != "rods" ) { Good = false; } } },
     { "arrester_earth", []( block_reader &, cantilever_pole &Pole, bool & ) { Pole.arrester_earth = true; } },
     { "guy", pole_guy },
+    { "arm", []( block_reader &Reader, cantilever_pole &Pole, bool &Good ) { Reader.text( Pole.arm, Good ); Reader.number( Pole.arm_height, Good ); } },
 } ) };
 
 bool parse_pole( block_reader &Reader, std::map<std::string, cantilever_pole, std::less<>> &Poles ) {
@@ -1012,6 +1014,22 @@ void parse_rules( block_reader &Reader, cantilever_rules &Rules ) {
     Rules = changed;
 }
 
+// part of a role which differs by the channel section of the mast: "*" in its name stands for the height of the section in millimetres
+std::string sized_part( std::string const &Part, std::string const &Size ) {
+    auto const star { Part.find( '*' ) };
+    return star == std::string::npos ? Part : Part.substr( 0, star ) + Size + Part.substr( star + 1 );
+}
+
+// whether the catalogue has the part, one with "*" in at least one size
+bool known_part( std::map<std::string, cantilever_part, std::less<>> const &Parts, std::string const &Part ) {
+    auto const star { Part.find( '*' ) };
+    if( star == std::string::npos ) { return Parts.contains( Part ); }
+    auto const head { std::string_view( Part ).substr( 0, star ) };
+    auto const tail { std::string_view( Part ).substr( star + 1 ) };
+    return std::ranges::any_of( Parts, [ head, tail ]( auto const &Entry ) {
+        return Entry.first.size() > head.size() + tail.size() && Entry.first.starts_with( head ) && Entry.first.ends_with( tail ); } );
+}
+
 // consistency: a scheme has to name existing parts and an existing set of arms
 void check_references( block_reader const &Reader, cantilever_catalog const &Catalog, std::map<std::string, cantilever_registration, std::less<>> const &Registrations,
     std::map<std::string, cantilever_assembly, std::less<>> const &Assemblies ) {
@@ -1021,7 +1039,7 @@ void check_references( block_reader const &Reader, cantilever_catalog const &Cat
         if( false == scheme.registration.empty() && !Registrations.contains( scheme.registration ) ) { Reader.report( entry, "unknown registration \"" + scheme.registration + "\"" ); }
         if( !Assemblies.contains( scheme.assembly ) ) { Reader.report( entry, "unknown assembly \"" + scheme.assembly + "\"" ); }
         for( auto const &[ role, partname ] : scheme.roles ) {
-            if( !parts.contains( partname ) ) { Reader.report( entry, "role \"" + role + "\" uses unknown part \"" + partname + "\"" ); }
+            if( false == known_part( parts, partname ) ) { Reader.report( entry, "role \"" + role + "\" uses unknown part \"" + partname + "\"" ); }
         }
     }
     for( auto const &[ name, part ] : parts ) {
@@ -3209,13 +3227,31 @@ void umbrella_mounts( cantilever_catalog const &Catalog, cantilever_pole const &
     }
 }
 
+namespace {
+// the scheme with the parts for the mast: the sizes put in the roles with "*", without an arm where the mast has one of its own or where
+// an arm for both sides is put along with the mast by the cantilever on the other side
+cantilever_scheme fitted_scheme( pole_task const &Task ) {
+    auto scheme { Task.scheme };
+    if( false == scheme.arm_mounted ) { return scheme; }
+    auto const size { std::to_string( std::lround( Task.pole.width * 1000.0 ) ) };
+    for( auto &[ role, partname ] : scheme.roles ) { partname = sized_part( partname, size ); }
+    if( auto const arm { scheme.roles.find( "arm" ) }; arm != scheme.roles.end() ) {
+        auto const *part { Task.catalog.part( arm->second ) };
+        auto const twosided { part != nullptr && part->points.contains( "back" ) };
+        if( false == Task.pole.arm.empty() || ( twosided && false == Task.umbrella.pole ) ) { scheme.roles.erase( arm ); }
+    }
+    return scheme;
+}
+} // namespace
+
 bool solve_cantilever_on_pole( pole_task const &Task, cantilever_point const &Messenger, std::map<std::string, std::string, std::less<>> const &Overrides,
     cantilever_result &Result ) {
 
     auto const *registration { Task.catalog.registration( Task.scheme.registration ) };
-    return solve_with_raises( Task.scheme, Result, [ &Task, &Messenger, &Overrides, registration ]( double const Raise, cantilever_result &Attempt ) {
+    auto const fitted { fitted_scheme( Task ) };
+    return solve_with_raises( Task.scheme, Result, [ &Task, &Messenger, &Overrides, registration, &fitted ]( double const Raise, cantilever_result &Attempt ) {
         // scheme without the adjustment, with the lower attachment of the strut lifted along with the registration tube
-        auto scheme { Task.scheme };
+        auto scheme { fitted };
         scheme.tube_steps.clear();
         scheme.tube_prefer = 0.0;
         scheme.mount_strut += Raise - Task.scheme.tube_prefer;
@@ -3254,6 +3290,7 @@ public:
         m_stayeye = fix( "stay", *m_stay, m_staybolts );
         m_input.strut_mount = fix( "strut", *m_strut, strut_bolts() );
         if( m_steady != nullptr ) { fix_steady(); }
+        if( m_scheme.arm_mounted ) { fix_arm( Messenger ); }
         check_lowest_mount();
 
         // the shackle of the stay hangs on the eye of the mounting and the insulator on the shackle: the attachment of the insulator lies a length of the shackle further along the stay,
@@ -3346,6 +3383,7 @@ private:
         }
         // the foundation has the same zero as the mast (the axis of the mast at the height of the rail head)
         if( false == m_pole.foundation.empty() ) { add( "foundation", m_pole.name + "_foundation", m_pole.foundation, m_distance, m_railhead + m_pole.lift, m_polex ); }
+        if( false == m_pole.arm.empty() ) { add( "arm", m_pole.arm, "", m_distance, m_railhead + m_pole.lift, m_polex ); }
     }
     // lean of the mast towards the track (-Y) about its base (Y = Distance, Z = RailHead)
     cantilever_point leaned( cantilever_point const &Point ) const {
@@ -3417,6 +3455,30 @@ private:
         m_input.steady_mount = fix( "steady", *m_steady, steadyeye - m_steady->attach_z() );
         // double pull-off: the upper rope on a second mounting of the same kind, following the messenger wire
         if( m_scheme.upper_mounted ) { m_input.points[ "upper_mount" ] = fix( "upper", *m_steady, m_scheme.mount_upper + m_raise - m_steady->attach_z() ); }
+    }
+    // fixed arm: the point "arm" on the axis of the mast at the height of the axis of the arm. The arm follows the messenger wire, one belonging
+    // to the mast is where it is
+    void fix_arm( cantilever_point const &Messenger ) {
+        auto height { m_scheme.mount_arm + m_raise - m_railhead };
+        auto const *part { arm_part() };
+        if( false == m_pole.arm.empty() ) {
+            auto const own { m_pole.arm_height + m_pole.lift };
+            if( std::abs( own - height ) > 0.03 ) {
+                m_notes.push_back( "the arm of the pole is " + to_text( std::abs( own - height ), 2 ) + " m too " + ( own > height ? "high" : "low" ) + " for this height of the messenger wire" );
+            }
+            height = own;
+        }
+        m_heights[ "arm" ] = height;
+        if( height > m_pole.top ) { m_notes.push_back( "arm " + to_text( height - m_pole.top ) + " m above the top of the pole" ); }
+        m_input.points[ "arm" ] = leaned( cantilever_point { m_distance, m_railhead + height } );
+        if( part != nullptr && m_distance - Messenger.y > part->length ) {
+            m_notes.push_back( "the messenger wire is " + to_text( m_distance - Messenger.y - part->length, 2 ) + " m beyond the end of the arm" );
+        }
+    }
+    cantilever_part const *arm_part() const {
+        if( false == m_pole.arm.empty() ) { return m_catalog.part( m_pole.arm ); }
+        auto const role { m_scheme.roles.find( "arm" ) };
+        return role != m_scheme.roles.end() ? m_catalog.part( role->second ) : nullptr;
     }
     // drop arm on a portal: the mountings can't go below its end
     void check_lowest_mount() {
