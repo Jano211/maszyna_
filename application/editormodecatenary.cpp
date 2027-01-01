@@ -13633,7 +13633,7 @@ void catenary_editor::render_anchor_cantilever_button(std::size_t const index)
 }
 
 // the anchor pole and the distance from the middle anchor
-void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain const *chain, bool const fixed, bool &edited) const
+void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain const *chain, bool const fixed, bool &edited)
 {
 	auto const &tool{m_catenary};
 	if (data.on.empty() && data.gantry.empty() && ImGui::BeginCombo(STR_C("Anchor pole"), data.pole_type.c_str()))
@@ -13647,6 +13647,15 @@ void catenary_editor::render_anchor_pole(catenary::anchor &data, catenary::chain
 	}
 	if (data.on.empty())
 		item_tooltip("The type of the anchor pole; it stands where it is");
+	if (data.on.empty() && data.gantry.empty())
+	{
+		auto chosen{static_cast<int>(std::ranges::find(tool.poles, data.pole_type) - tool.poles.begin())};
+		if (render_catenary_gallery("catenary_anchor_poles_gallery", tool.poles, chosen))
+		{
+			data.pole_type = tool.poles[chosen];
+			edited = true;
+		}
+	}
 	if (false == fixed && false == chain->middle.empty())
 		ImGui::TextDisabled("%s", STR_C("Distance from the middle anchor: along the chain"));
 	else if (false == fixed)
