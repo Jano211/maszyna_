@@ -1374,6 +1374,8 @@ existing data.
   short going off to the anchor): no insulators and no break in the wires, the overlap still insulated. Notices: scenery
   authors of the new catenary (#703).
   Older builds report the new entries of a disconnector as unexpected tokens. Needs: nothing.
+- **The rod from a disconnector of the catenary down to its drive is thinner** (this branch, `siec-ciegno-odlacznika`): 26.9 mm, as the
+  pipe of the card 6116, instead of 40 mm. Notices: scenery authors of the new catenary. Needs: nothing.
 - **A cable between two disconnectors of the catenary** (#1464). The cable of a disconnector can go to
   another one instead of a feeder of a substation: `to cable <disconnector>` in the entry of either of the two, "Cable to" in the
   editor. The catenary at one of them then feeds that at the other while both are closed, through the resistance of the cable (its length in the plan, two aluminium
@@ -1932,6 +1934,10 @@ existing data.
   leaves it out of new switches, which the releases before this one draw without a frog.
   Notices: everyone, all switches and crossings of tracks look different; where a scenery has a model of its own of a frog,
   the two overlap. Needs: nothing.
+- **A car taken off the road takes its lights and its shadow with it** (#1541). The red trace of its tail lamps at night
+  and its shadow by day stayed where a `despawn` point took it off, until a `spawn` point put it on the road again. The
+  shadows in the light of the lamps and the light of the arcs at the pantographs of vehicles taken off go with them too.
+  Notices: players of sceneries with road traffic. Needs: nothing.
 - **Puddles on the ploughed and the harrowed fields in a downpour** (#1562). A rain of an intensity over 0.55 leaves dark puddles a
   few metres across in random places of the bare soil, which reflect the sky and soak in over a few hours after it; before,
   the fields had none. By the texture: `uprawy/zaorane`, `uprawy/zbronowane`, `farm02`, `farm03`, `farm08` and
