@@ -218,7 +218,7 @@ constexpr std::array suspension_keys{
     Key{"above_pole", 18, Shape::flag},     Key{"no_y", 19, Shape::flag},            Key{"stay_shift", 20, Shape::value},
     Key{"strut_shift", 21, Shape::value},   Key{"turn_by_hand", 22, Shape::value},   Key{"lean", 23, Shape::value},
     Key{"pole_lift", 24, Shape::value},     Key{"number", 25, Shape::tagged, 2, pole_number_tags},
-    Key{"guy", 26, Shape::repeated},        Key{"guy_ground", 51, Shape::repeated},
+    Key{"guy", 26, Shape::repeated},        Key{"guy_ground", 48, Shape::repeated},
     Key{"foundation", 27, Shape::group},     Key{"foundation_lift", 28, Shape::value},
     Key{"arrester", 29, Shape::value},      Key{"arrester_away", 30, Shape::flag},   Key{"arrester_earth_at", 31, Shape::value},
     Key{"arrester_lead_at", 32, Shape::value}, Key{"dismantled", 33, Shape::value},  Key{"dismantled_steady", 34, Shape::value},
