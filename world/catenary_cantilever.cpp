@@ -511,6 +511,7 @@ constexpr auto kDisconnectorUnitKeys { std::to_array<item_key<catenary::disconne
     { "guide_behind", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.guides[ 0 ], Good ); } },
     { "guide_beside", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Reader.text( Unit.guides[ 1 ], Good ); } },
     { "wire_in", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; for( auto &value : Unit.wire_in ) { Reader.number( value, Good ); } } },
+    { "wire_in_moves", []( block_reader &, catenary::disconnector_unit &Unit, bool & ) { Unit.wire_in_moves = true; } },
     { "wire_out", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; for( auto &value : Unit.wire_out ) { Reader.number( value, Good ); } } },
     { "wire_ground", []( block_reader &Reader, catenary::disconnector_unit &Unit, bool &Good ) { Unit.wires = true; Unit.ground = true; for( auto &value : Unit.wire_ground ) { Reader.number( value, Good ); } } },
 } ) };

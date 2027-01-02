@@ -65,6 +65,8 @@ struct disconnector_pose {
 };
 // Shown: 0 - closed, 1 - at the end of the movement
 disconnector_pose pose_disconnector( disconnector_unit const &Unit, double Shown );
+// where the cord "from" is fixed in that position, in the axes of the base: its terminal may move with the cradle
+std::array<double, 3> disconnector_wire_in( disconnector_unit const &Unit, disconnector_pose const &Pose );
 
 // the unit of a set: the one chosen, when the catalogue has it and it has an earthing contact just as the card, otherwise the usual one of the card
 disconnector_unit const *unit_of_disconnector( cantilever_catalog const &Catalog, std::string_view Chosen, bool Earthing );

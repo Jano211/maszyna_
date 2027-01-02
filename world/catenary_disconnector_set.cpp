@@ -184,6 +184,16 @@ pose_disconnector( disconnector_unit const &Unit, double const Shown ) {
         .joint = { Unit.swing[ 0 ] + Unit.push[ 0 ] * c - Unit.push[ 2 ] * s, Unit.swing[ 2 ] + Unit.push[ 0 ] * s + Unit.push[ 2 ] * c } };
 }
 
+std::array<double, 3>
+disconnector_wire_in( disconnector_unit const &Unit, disconnector_pose const &Pose ) {
+    if( false == Unit.wire_in_moves ) { return Unit.wire_in; }
+    auto const x { Unit.wire_in[ 0 ] - Unit.swing[ 0 ] };
+    auto const z { Unit.wire_in[ 2 ] - Unit.swing[ 2 ] };
+    auto const c { std::cos( Pose.turn ) };
+    auto const s { std::sin( Pose.turn ) };
+    return { Pose.blade[ 0 ] + x * c - z * s, Unit.wire_in[ 1 ], Pose.blade[ 1 ] + x * s + z * c };
+}
+
 disconnector_unit const *
 unit_of_disconnector( cantilever_catalog const &Catalog, std::string_view const Chosen, bool const Earthing ) {
     if( auto const *chosen { Chosen.empty() ? nullptr : Catalog.disconnector_unit( Chosen ) }; chosen != nullptr && chosen->ground == Earthing ) { return chosen; }

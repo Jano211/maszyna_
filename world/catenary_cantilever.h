@@ -392,6 +392,7 @@ struct disconnector_unit {
     // terminals on the base (2026-11-29, "wire_in / wire_out / wire_ground"): the cord "from" (supply), "to" (side of the cradle, the earthed one),
     // earthing terminal (wire to the earthing); without them - the terminals of the placeholder
     bool wires { false };
+    bool wire_in_moves { false };  // the terminal "wire_in" is on the cradle (the insulator tilts with its blade, 7440), given as it is when closed
     bool ground { false };     // earthing terminal (wire_ground): only a disconnector with an earthing contact (7430), 7420 doesn't have it
     std::array<double, 3> wire_in { 0.0, 0.0, 0.0 };
     std::array<double, 3> wire_out { 0.0, 0.0, 0.0 };
