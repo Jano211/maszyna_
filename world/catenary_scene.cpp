@@ -8720,13 +8720,13 @@ disconnector_set_point( disconnector_frame const &Frame, std::array<double, 3> c
 // zaciski podstawy w scenerii (wire_in, wire_out, wire_ground); bez łańcucha (liczenie brył) - przybliżenie z osi i pionu, bok podstawy
 // Y = pion x oś (jak części span_part)
 void
-disconnector_unit_wires( disconnector_frame const &Frame, catenary::disconnector_unit const &Unit, std::array<glm::dvec3, 3> &Wires ) {
+disconnector_unit_wires( disconnector_frame const &Frame, std::array<std::array<double, 3>, 3> const &Points, std::array<glm::dvec3, 3> &Wires ) {
     glm::dvec3 const up { 0.0, 1.0, 0.0 };
     auto const origin { ( Frame.terminals[ 0 ] + Frame.terminals[ 1 ] ) * 0.5 };
     auto const side { glm::cross( up, Frame.axis ) };
     auto const place = [ &origin, &Frame, &up, &side ]( std::array<double, 3> const &Point ) {
         return origin + Frame.axis * Point[ 0 ] + side * Point[ 1 ] + up * Point[ 2 ]; };
-    Wires = { place( Unit.wire_in ), place( Unit.wire_out ), place( Unit.wire_ground ) };
+    Wires = { place( Points[ 0 ] ), place( Points[ 1 ] ), place( Points[ 2 ] ) };
 }
 
 // the insulator of the drive and its rod, one straight piece: from the joint on the cradle down to where the rod goes into the drive
@@ -8750,26 +8750,33 @@ disconnector_unit_parts( scene_disconnector const &Item, disconnector_frame cons
     auto const joint { scene( pose.joint[ 0 ], pose.joint[ 1 ] ) + glm::cross( up, Frame.axis ) * Unit.push[ 1 ] };
     // the drive put up without the models of its supports stands right under the insulator of the closed disconnector
     auto const under { scene( catenary::pose_disconnector( Unit, 0.0 ).joint[ 0 ] + Unit.rod[ 0 ], 0.0 ) };
-    auto const length { std::hypot( Unit.rod[ 0 ], Unit.rod[ 2 ] ) };
+    auto const length { std::abs( Unit.rod[ 2 ] ) };
     auto foot { Frame.set.has_value() ? disconnector_set_point( Frame, Frame.set->rod ) : glm::dvec3 { under.x, Frame.pole.y + kDriveHeight, under.z } };
     // never up, as on a hanger of a beam where the drive would come out over the disconnector
     foot.y = std::min( foot.y, joint.y - 2.0 * length );
     // the insulator goes straight on into the rod, but for one in a bearing of the base: its rod comes out of the gear beside it
-    auto const along { glm::normalize( foot - joint ) };
+    // (its end may be beside the line of the joint, TS-2126: then the line of the rod, not of the joint, goes to the foot)
+    auto const reach { glm::distance( foot, joint ) };
+    auto const direct { ( foot - joint ) / reach };
+    auto const beside { glm::normalize( Frame.axis - direct * glm::dot( Frame.axis, direct ) ) };
+    auto const offset { Unit.leaning ? 0.0 : Unit.rod[ 0 ] };
+    auto const straight { std::sqrt( reach * reach - offset * offset ) };
+    auto const along { ( direct * straight - beside * offset ) / reach };
+    auto const across { ( beside * straight + direct * offset ) / reach };
     auto const standing { Unit.leaning ? up * std::cos( pose.lean ) + Frame.axis * std::sin( pose.lean ) : -along };
     auto const gear { joint + Frame.axis * Unit.rod[ 0 ] + glm::cross( up, Frame.axis ) * Unit.rod[ 1 ] + up * Unit.rod[ 2 ] };
-    disconnector_unit_wires( Frame, Unit, Wires );
+    // zaciski z położenia podstawy (te same osie co model); na przechylanym izolatorze (7440) zacisk idzie z nim, a z zaciskiem kabel
+    std::array const points { catenary::disconnector_wire_in( Unit, pose ), Unit.wire_out, Unit.wire_ground };
+    disconnector_unit_wires( Frame, points, Wires );
     if( Host.chain != nullptr ) {
         auto const before { Host.chain->span_parts[ Host.span ].size() };
         auto const skin { Unit.skin.empty() ? fitting_default() : Unit.skin + ( Frame.wear.empty() ? "_used" : Frame.wear ) };
-        // zaciski z położenia podstawy (te same osie co model)
-        std::array const points { Unit.wire_in, Unit.wire_out, Unit.wire_ground };
         span_part( *Host.chain, Host.span, Unit.base, origin, -Frame.axis, { points, Wires }, skin );
         span_part( *Host.chain, Host.span, Unit.cradle, scene( pose.blade[ 0 ], pose.blade[ 1 ] ), -( Frame.axis * std::cos( pose.turn ) + up * std::sin( pose.turn ) ), {}, skin );
         standing_span_part( *Host.chain, Host.span, Unit.insulator, joint, -Frame.axis, standing, skin );
         disconnector_clickable( Host, before );
     }
-    return { Unit.leaning ? gear : joint + along * length, foot };
+    return { Unit.leaning ? gear : joint + across * offset + along * length, foot };
 }
 
 // zaślepka napędu (użytkownik 2026-11-29: „placeholderowa skrzynka z jakąś dźwignią”): skrzynka pod końcem drążka, od strony toru wajcha

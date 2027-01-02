@@ -191,3 +191,22 @@ TEST_CASE("disconnector unit: a blade which turns and one which goes along itsel
 	CHECK(catenary::unit_of_disconnector(catalog, "none", false)->name == "7420");
 	CHECK(catenary::unit_of_disconnector(catalog, "", false)->name == "7420");
 }
+
+TEST_CASE("disconnector unit: the terminal on an insulator which tilts goes with it") {
+	std::vector<std::string> errors;
+	auto const catalog{parsed("disconnector_unit 7440 base b swing 0.1 0 0 cradle c push -0.2 0 0 push_end 0 0 0.2 insulator i rod 0 0 -0.3 wire_in 0.1 0.05 0.3 wire_in_moves enddisconnector_unit "
+	                          "disconnector_unit 7420 base b swing 0.1 0 0 cradle c push -0.2 0 0 push_end 0 0 0.2 insulator i rod 0 0 -0.3 wire_in 0.1 0.05 0.3 enddisconnector_unit",
+	                          errors)};
+	REQUIRE(errors.empty());
+	auto const &tilting{*catalog.disconnector_unit("7440")};
+	auto const closed{catenary::disconnector_wire_in(tilting, catenary::pose_disconnector(tilting, 0.0))};
+	CHECK(closed[0] == doctest::Approx(0.1));
+	CHECK(closed[2] == doctest::Approx(0.3));
+	// a quarter of a turn away from the other insulator
+	auto const open{catenary::disconnector_wire_in(tilting, catenary::pose_disconnector(tilting, 1.0))};
+	CHECK(open[0] == doctest::Approx(0.4));
+	CHECK(open[1] == doctest::Approx(0.05));
+	CHECK(open[2] == doctest::Approx(0.0).epsilon(1e-9));
+	auto const &standing{*catalog.disconnector_unit("7420")};
+	CHECK(catenary::disconnector_wire_in(standing, catenary::pose_disconnector(standing, 1.0)) == standing.wire_in);
+}
