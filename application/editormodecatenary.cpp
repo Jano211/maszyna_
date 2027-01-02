@@ -154,11 +154,41 @@ bool guy_foundation_place_ui(catenary::pole_guy &Guy, bool const Expert)
 	return changed;
 }
 
-// one guy of render_pole_guys_ui; true - something was changed
-bool render_pole_guy_ui(catenary::pole_guy &Guy, int const Points, bool const Expert)
+// what a guy is anchored to, where the models of the guys of its pole leave a choice; true - something was changed
+bool guy_ground_ui(catenary::pole_guy &Guy, catenary::cantilever_pole const *Pole)
 {
+	auto const *catalog{catenary_scene_catalog()};
+	auto const *kit{catalog != nullptr && Pole != nullptr ? catalog->guy_kit(Pole->guy_kit, Guy.insulated) : nullptr};
+	if (kit == nullptr || kit->grounds.empty())
+		return false;
+	auto changed{false};
+	if (auto const usual{format(STR_C("Usual (%s)"), kit->head.c_str())}; ImGui::BeginCombo(STR_C("Foundation of the guy"), Guy.ground.empty() ? usual.c_str() : Guy.ground.c_str()))
+	{
+		if (ImGui::Selectable(usual.c_str(), Guy.ground.empty()))
+		{
+			Guy.ground.clear();
+			changed = true;
+		}
+		for (auto const &ground : kit->grounds)
+		{
+			if (false == ImGui::Selectable(ground.model.c_str(), Guy.ground == ground.model))
+				continue;
+			Guy.ground = ground.model;
+			changed = true;
+		}
+		ImGui::EndCombo();
+	}
+	item_tooltip("Concrete heads: 1321 for a guy at 45 degrees, 1322 at 60; -1 on the open line, -2 between tracks. Piles: 1495 narrow, 1497 wide; B with the tie through the pile, P with the tie cast in");
+	return changed;
+}
+
+// one guy of render_pole_guys_ui; true - something was changed
+bool render_pole_guy_ui(catenary::pole_guy &Guy, catenary::cantilever_pole const *Pole, bool const Expert)
+{
+	auto const points{Pole != nullptr ? static_cast<int>(Pole->guys.size()) : 0};
 	auto changed{guy_heading_ui(Guy)};
 	changed = guy_foundation_place_ui(Guy, Expert) || changed;
+	changed = guy_ground_ui(Guy, Pole) || changed;
 	std::array const loads{STR("22 kN (1560)"), STR("35 kN (1540 / 1550)")};
 	std::array const loaditems{loads[0].c_str(), loads[1].c_str()};
 	if (int load{Guy.load == 22 ? 0 : 1}; ImGui::Combo(STR_C("Load of the guy"), &load, loaditems.data(), 2))
@@ -171,9 +201,9 @@ bool render_pole_guy_ui(catenary::pole_guy &Guy, int const Points, bool const Ex
 		changed = true;
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("Insulating sleeves at the pole end of the guy"));
-	if (Points > 0)
+	if (points > 0)
 	{
-		if (auto point{std::clamp(Guy.point, 0, Points)}; ImGui::SliderInt(STR_C("Hole in the pole"), &point, 0, Points, point == 0 ? STR_C("best facing") : "%d"))
+		if (auto point{std::clamp(Guy.point, 0, points)}; ImGui::SliderInt(STR_C("Hole in the pole"), &point, 0, points, point == 0 ? STR_C("best facing") : "%d"))
 		{
 			Guy.point = point;
 			changed = true;
@@ -186,7 +216,7 @@ bool render_pole_guy_ui(catenary::pole_guy &Guy, int const Points, bool const Ex
 
 // the pole higher / lower than the rail heads and its rod guys to the ground (Jan 2026-12-01; volume 4 of the ESN catalogue, cards 1540 /
 // 1550 / 1560, insulated 1570 / 1580). Toward: the wires (a suspension) or the last pole (an anchor) - "away" goes straight away from
-// them, in line with the anchoring. Points: the holes for guys in the pole (0 - the clamp 1550). true - something was changed
+// them, in line with the anchoring. Pole: with the holes for guys (nullptr - the clamp 1550). true - something was changed
 // the execution and the texture of the cast foundation of a pole (Jan 2026-12-02), each "as the pole has it" or 1-4, and its height
 // against the pole (Jan 2026-12-21); true - changed
 bool render_foundation_ui(int &Variant, int &Skin, double &Lift)
@@ -234,7 +264,7 @@ bool render_foundation_ui(int &Variant, int &Skin, double &Lift)
 
 // the guys of one pole or gantry mast: each one, remove, add (up to 4); true - something was changed
 // Along - where a new one goes: along the track (Jan 2026-12-06: there are no guys across it); one there already - the other way
-bool render_guy_list_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const &Along, int const Points, bool const Expert)
+bool render_guy_list_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const &Along, catenary::cantilever_pole const *Pole, bool const Expert)
 {
 	auto changed{false};
 	std::size_t k{0};
@@ -242,7 +272,7 @@ bool render_guy_list_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const 
 	{
 		ImGui::PushID(static_cast<int>(k));
 		ImGui::TextUnformatted(format(STR_C("Guy %d"), static_cast<int>(k + 1)).c_str());
-		changed = render_pole_guy_ui(Guys[k], Points, Expert) || changed;
+		changed = render_pole_guy_ui(Guys[k], Pole, Expert) || changed;
 		auto const removed{ImGui::SmallButton(STR_C("Remove the guy"))};
 		ImGui::PopID();
 		if (removed)
@@ -267,7 +297,7 @@ bool render_guy_list_ui(std::vector<catenary::pole_guy> &Guys, glm::dvec2 const 
 	return changed;
 }
 
-bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Along, int const Points, bool const Expert)
+bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, glm::dvec2 const &Along, catenary::cantilever_pole const *Pole, bool const Expert)
 {
 	auto changed{false};
 	ImGui::PushID("pole_guys");
@@ -279,7 +309,7 @@ bool render_pole_guys_ui(std::vector<catenary::pole_guy> &Guys, double &Lift, gl
 	}
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", STR_C("The pole stands higher (+) or lower (-) than the rail heads, e.g. on an embankment or in a cutting: the pole, its foundation, its top and the highest mount go with it, the cantilever stays at the height of the wires. The foundations of its guys follow it. Drag or Ctrl+click to type"));
-	changed = render_guy_list_ui(Guys, Along, Points, Expert) || changed;
+	changed = render_guy_list_ui(Guys, Along, Pole, Expert) || changed;
 	ImGui::PopItemWidth();
 	ImGui::PopID();
 	return changed;
@@ -327,7 +357,7 @@ bool render_gantry_guys_ui(catenary::gantry &Gantry, catenary::cantilever_catalo
 		if (auto const *mast{Catalog != nullptr ? Catalog->mast(Gantry.masts[k]) : nullptr}; mast != nullptr && mast->head_for(1) != nullptr)
 			changed = render_cast_guys_ui(Gantry.guys[k], beside(other - pole)) || changed;
 		else
-			changed = render_guy_list_ui(Gantry.guys[k], beside(other - pole), 0, Expert) || changed;
+			changed = render_guy_list_ui(Gantry.guys[k], beside(other - pole), nullptr, Expert) || changed;
 		ImGui::PopID();
 	}
 	ImGui::PopItemWidth();
@@ -13929,7 +13959,7 @@ void catenary_editor::render_anchor_guys(catenary::anchor &data, glm::dvec2 cons
 	{
 		auto const *catalog{catenary_scene_catalog()};
 		auto const *pole{catalog != nullptr ? catalog->pole(data.pole_type) : nullptr};
-		if (auto const points{pole != nullptr ? static_cast<int>(pole->guys.size()) : 0}; render_pole_guys_ui(data.guys, data.pole_lift, along, points, tool.expert))
+		if (render_pole_guys_ui(data.guys, data.pole_lift, along, pole, tool.expert))
 			edited = true;
 		if (pole != nullptr && false == pole->foundation_skin.empty() && render_foundation_ui(data.foundation_variant, data.foundation_skin, data.foundation_lift))
 			edited = true;
@@ -18933,7 +18963,7 @@ void catenary_editor::render_catenary_ground_ui()
 			along = -along;
 	}
 	auto changed{*standing};
-	auto touched{render_pole_guys_ui(changed.guys, changed.pole_lift, along, static_cast<int>(pole->guys.size()), tool.expert)};
+	auto touched{render_pole_guys_ui(changed.guys, changed.pole_lift, along, pole, tool.expert)};
 	if (false == pole->foundation_skin.empty())
 		touched = render_foundation_ui(changed.foundation_variant, changed.foundation_skin, changed.foundation_lift) || touched;
 	if (false == touched)

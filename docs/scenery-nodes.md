@@ -458,6 +458,7 @@ rail head.
 | `lean <deg>`, `pole_lift <m>` | The pole leans, up to 10, or stands higher, up to 3 |
 | `foundation <variant> <texture>`, `foundation_lift <m>` | The cast foundation, 0 to 4 each, and its height, up to 3 |
 | `guy <direction> <distance> <height> <22\|35> <0\|1> <point>` | A guy of the pole, up to 4 of them |
+| `guy_ground <number of the guy, from 1> <model>` | After the guys: what the guy is anchored to, one of the `ground` models of the `guy_kit` of its pole |
 | `number <km> <number> [manual]` | The number plate, km 0 to 9999, number 1 to 999 |
 | `sign <sign> [variant] [back] [above]`, `sign2 <sign> [variant] [above]` | `we1`, `we2a`, `we3a`, `we4a` to `we4c`, `we8a` to `we8c`, `we9a`, `we9b` |
 | `arrester <m>`, `arrester_away`, `arrester_lead_at <m>`, `arrester_earth_at <m>` | A lightning arrester |
@@ -490,7 +491,7 @@ rail head.
 
 | Node | Words |
 | --- | --- |
-| `anchor` | Required: `pole <type> <x> <y> <z>`, `toward <x> <y> <z>`. Then `device <card>` (`0461`), `network <type>`, `on <suspension>`, `gantry <gantry> <1\|2>`, `file <file>`, `distance <m>` (700), `color`, `top_color`, `elongation <m>`, `missing <n>`, `ground <m>` (-0.5), `height <m>`, `rope_height <m>`, `shift <m>`, `insulators <new\|old\|messenger\|contact>`, `guide <new\|old>`, `safety <up\|down>`, `skin`, `pole_lift`, `foundation`, `foundation_lift`, `guy`, `number`, `dismantled <intact\|cut\|looted\|gone\|construction>`, `dismantled_weights <guide\|scattered\|scrapped>`, `dismantled_lift <m>` |
+| `anchor` | Required: `pole <type> <x> <y> <z>`, `toward <x> <y> <z>`. Then `device <card>` (`0461`), `network <type>`, `on <suspension>`, `gantry <gantry> <1\|2>`, `file <file>`, `distance <m>` (700), `color`, `top_color`, `elongation <m>`, `missing <n>`, `ground <m>` (-0.5), `height <m>`, `rope_height <m>`, `shift <m>`, `insulators <new\|old\|messenger\|contact>`, `guide <new\|old>`, `safety <up\|down>`, `skin`, `pole_lift`, `foundation`, `foundation_lift`, `guy`, `guy_ground`, `number`, `dismantled <intact\|cut\|looted\|gone\|construction>`, `dismantled_weights <guide\|scattered\|scrapped>`, `dismantled_lift <m>` |
 | `gantry` | Required: `beam <type>`, and `mast <type> <x> <y> <z>` twice, or once with `tip <x> <y> <z>`. Then `level <low\|high>`, `side <1\|-1>`, `reversed`, `skin`, `guy <1\|2> ...`, `foundation <1\|2> <variant> <texture> <m>` (the cast foundation of a mast, 0 to 4 each, and its height, up to 3), `number` |
 | `earthing` | `from <suspension> to <suspension>` or `poles <suspension> ...`. Then `start` and `end` `<anchor\|plain\|split\|none>`, `line <type>`, `skin`, `wires <new\|worn\|black\|tarnished>`, and `holder <suspension>` with `arm`, `long`, `away`, `nojumper`, `bare`, `new`, `limiter <near\|far>`, `feeder_arm`, `lpn_model`, `holder_skin`, `jumper_shift`, `raise`, `shift` |
 | `disconnector` | Required: a name, `from <chain> <suspension>`, `to <chain> <suspension>`. Then `number`, `state <closed\|open\|earthed>`, `card`, `on <suspension>`, `height <m>`, `other_side`, `from_at <m>`, `to_at <m>` (1.5), `drive <box>` (the usual one of the card) |

@@ -50,6 +50,14 @@ TEST_CASE("catenary entries: the guys of a pole") {
 	CHECK(catenary::write_guys({guy, catenary::pole_guy{}}) == " guy 10.00 8.100 -0.500 22 1 3 guy 0.00 8.100 0.000 35 0 0");
 	CHECK(catenary::write_guys({}).empty());
 
+	// what it is anchored to
+	std::vector<catenary::pole_guy> guys(2);
+	CHECK(catenary::write_guy_grounds(guys).empty());
+	REQUIRE(catenary::parse_guy_ground({"2", "1495-B"}, guys));
+	CHECK(catenary::write_guy_grounds(guys) == " guy_ground 2 1495-B");
+	CHECK_FALSE(catenary::parse_guy_ground({"3", "1495-B"}, guys));
+	CHECK_FALSE(catenary::parse_guy_ground({"1"}, guys));
+
 	std::vector<words> const wrong{
 	    {"0", "8.1", "0", "35", "0"}, // a value short
 	    {"0", "8.1", "0", "35", "0", "0", "0"}, // and one too many

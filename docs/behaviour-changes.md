@@ -1412,7 +1412,9 @@ existing data.
   `traction_supports.txt` has its guys made of the models of that kit: the piece round the pole chosen by its width, the links of an
   insulated one, the rod made as long as needed and the lower eye (cards 1540-1580), or a pair of rods with the beam behind the pole
   and the anchor in the ground (1820, mining areas). The head of the foundation of the former is the model of the word
-  `head <model> <texture>` of the kit (23-1321), in line with the rod; without it a plain block. Poles without
+  `head <model> <texture>` of the kit (23-1321), in line with the rod; without it a plain block.
+  With `ground <model> <texture> lean|upright` in the kit the editor offers other heads (23-1321, 23-1322) and piles (13-1495, 13-1497),
+  saved as `guy_ground`, which a release before this one doesn't read; the word is written only where one was chosen. Poles without
   the word, and older data, have the guys as before. The eyes of the
   rods lie against the faces of the pole, and with `guy <x> <y> <z>` at the pole the pin goes through that hole, the nearest to the height of
   the card or the one chosen in the entry. Notices: scenery authors of the new catenary. Needs: the entries `guy_kit` and

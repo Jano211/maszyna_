@@ -100,6 +100,7 @@ catenary::suspension fullSuspension() {
 	entry.lean = 1.25;
 	entry.pole_lift = 0.5;
 	entry.guys = {catenary::pole_guy{45.0, 8.1, 0.2, 35, true, 2}, catenary::pole_guy{225.5, 7.25, -0.5, 22, false, 0}};
+	entry.guys[1].ground = "1322-2";
 	entry.foundation_variant = 2;
 	entry.foundation_skin = 3;
 	entry.arrester = true;
@@ -221,6 +222,7 @@ catenary::anchor fullAnchor() {
 	line.skin = "siec/kotwienie";
 	line.pole_lift = -1.0;
 	line.guys = {catenary::pole_guy{180.0, 8.1, 0.0, 35, false, 3}};
+	line.guys[0].ground = "1495-B";
 	line.foundation_variant = 1;
 	line.foundation_skin = 4;
 	line.file = "kotwienia.txt";

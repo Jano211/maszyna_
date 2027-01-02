@@ -68,7 +68,7 @@ guy_vector guy_top(guy_kit const &Kit, guy_line const &Line)
 	return Kit.pairTop > 0.0 ? valuesOf(vectorOf(Line.axis) - vectorOf(Line.way) * (Line.along + beamHole)) : Line.axis;
 }
 
-std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line)
+std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line, std::string_view const Ground)
 {
 	// the eyes of a single rod lie against the faces of the pole, on the pin through it: the piece which has to give the least for that.
 	// A pair of rods goes through a beam, which only has to be long enough
@@ -96,7 +96,14 @@ std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line)
 			if (false == addRod(Kit, top->model, from + across * (side * Kit.pairTop), to + across * (side * Kit.pairBottom), across, pieces))
 				return {};
 	}
-	if (single && false == Kit.head.empty())
+	if (auto const ground{std::ranges::find(Kit.grounds, Ground, &guy_kit::ground_piece::model)}; single && ground != Kit.grounds.end())
+	{
+		auto foot{ground->upright ? pieceAt(ground->model, to, -way, up) : pieces.back()};
+		foot.part = ground->model;
+		foot.skin = ground->skin;
+		pieces.push_back(foot);
+	}
+	else if (single && false == Kit.head.empty())
 	{
 		auto head{pieces.back()};
 		head.part = Kit.head;

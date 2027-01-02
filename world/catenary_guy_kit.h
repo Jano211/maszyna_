@@ -15,6 +15,7 @@ http://mozilla.org/MPL/2.0/.
 #include <array>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace catenary
@@ -28,6 +29,13 @@ struct guy_kit
 	{
 		std::string model;
 		double widest{0.0}; // the widest pole it goes round
+	};
+	// what the guy may be anchored to, in place of the head
+	struct ground_piece
+	{
+		std::string model; // zero in the lower pin
+		std::string skin; // a whole name of a texture
+		bool upright{false}; // a pile: its Z up and X towards the pole; otherwise in line with the rod
 	};
 	std::string name;
 	std::string skin; // without the word of the wear (_new, _used, ...)
@@ -46,6 +54,7 @@ struct guy_kit
 	std::array<double, 2> anchorPin{0.0, 0.0}; // Y, Z of the pin of the anchor
 	std::string head; // of the foundation (cards 23-1321, 23-1322): zero in the lower pin, in line with the rod
 	std::string headSkin; // a whole name of a texture
+	std::vector<ground_piece> grounds;
 	double rise{0.0}; // of the guy over its lower pin and how far it reaches by the card, 0: as the guys without a kit
 	double reach{0.0};
 };
@@ -76,6 +85,7 @@ struct guy_piece
 // the upper end of the guy on the pole
 guy_vector guy_top(guy_kit const &Kit, guy_line const &Line);
 // empty: none of the top pieces goes round the pole, or the guy is too short for the pieces
-std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line);
+// Ground: one of the grounds of the kit, any other word: its head
+std::vector<guy_piece> assemble_guy(guy_kit const &Kit, guy_line const &Line, std::string_view Ground = {});
 
 } // namespace catenary

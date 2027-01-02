@@ -492,7 +492,7 @@ place_guy_kit( guy_pole const &Pole, catenary::pole_guy const &Guy, glm::dvec3 c
         .way = { Layout.way.x, Layout.way.y, Layout.way.z },
         .along = guy_pole_half( Pole, Layout.way, height ),
         .across = 2.0 * guy_pole_half( Pole, glm::dvec3 { -Layout.way.z, 0.0, Layout.way.x }, height ) };
-    Layout.pieces = catenary::assemble_guy( *kit, line );
+    Layout.pieces = catenary::assemble_guy( *kit, line, Guy.ground );
     if( Layout.pieces.empty() ) { return false; }
     auto const top { catenary::guy_top( *kit, line ) };
     Layout.top = { top[ 0 ], top[ 1 ], top[ 2 ] };
