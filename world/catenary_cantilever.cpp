@@ -605,6 +605,17 @@ void guy_kit_top( block_reader &Reader, guy_kit &Kit, bool &Good ) {
     Kit.tops.push_back( piece );
 }
 
+void guy_kit_ground( block_reader &Reader, guy_kit &Kit, bool &Good ) {
+    guy_kit::ground_piece piece;
+    std::string stance;
+    Reader.text( piece.model, Good );
+    Reader.text( piece.skin, Good );
+    Reader.text( stance, Good );
+    piece.upright = ( stance == "upright" );
+    Good = Good && ( piece.upright || stance == "lean" );
+    Kit.grounds.push_back( piece );
+}
+
 constexpr auto kGuyKitKeys { std::to_array<item_key<guy_kit>>( {
     { "skin", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.skin, Good ); } },
     { "top", guy_kit_top },
@@ -616,6 +627,7 @@ constexpr auto kGuyKitKeys { std::to_array<item_key<guy_kit>>( {
     { "beam", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.beam, Good ); } },
     { "anchor", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.anchor, Good ); for( auto &value : Kit.anchorPin ) { Reader.number( value, Good ); } } },
     { "head", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.text( Kit.head, Good ); Reader.text( Kit.headSkin, Good ); } },
+    { "ground", guy_kit_ground },
     { "card", []( block_reader &Reader, guy_kit &Kit, bool &Good ) { Reader.number( Kit.reach, Good ); Reader.number( Kit.rise, Good ); } },
 } ) };
 

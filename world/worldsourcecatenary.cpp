@@ -111,6 +111,8 @@ constexpr auto guy_load{Ranged(Measured(MakeField("load", FieldKind::integer, "2
 constexpr auto guy_insulated{Ranged(MakeField("insulated", FieldKind::integer, "1 with the insulating sleeves, 0 without"), 0., 1.)};
 constexpr auto guy_point{Ranged(MakeField("point", FieldKind::integer, "the point on the pole, 1 to 4; 0 for the choice of the game"), 0., 4.)};
 constexpr std::array guy_members{guy_heading, guy_distance, guy_height, guy_load, guy_insulated, guy_point};
+constexpr std::array guy_ground_members{Ranged(MakeField("guy", FieldKind::integer, "the number of the guy in the list, from 1"), 1., 4.), MakeField("model", FieldKind::text, "the model of the foundation")};
+constexpr auto guy_grounds{Since(Listed(Grouping("guy grounds", guy_ground_members, "what the guys are anchored to, for those not on the usual head")), 10)};
 constexpr auto guys{Listed(Grouping("guys", guy_members, "the guys of the pole to the ground, up to 4"))};
 constexpr std::array foundation_members{
     Ranged(MakeField("variant", FieldKind::integer, "the execution of the cast foundation, 1 to 4; 0 as the pole has it"), 0., 4.),
@@ -207,7 +209,8 @@ constexpr std::array suspension_fields{
     Optional(Naming("pull from", "suspension", "of a pull-off without a pole: the one on the next track its rope comes from")),
     Optional(Grouping("sign", sign_members, "the indicator on its pole")),
     Optional(Grouping("sign2", sign2_members, "a second indicator on its pole, facing the other way")),
-    Since(flagField("clamp only", "the wires at its points with no cantilever"), 2)};
+    Since(flagField("clamp only", "the wires at its points with no cantilever"), 2),
+    guy_grounds};
 
 constexpr std::array suspension_keys{
     Key{"support", 3, Shape::value},        Key{"scheme", 4, Shape::group},          Key{"messenger", 5, Shape::names},
@@ -218,7 +221,8 @@ constexpr std::array suspension_keys{
     Key{"above_pole", 18, Shape::flag},     Key{"no_y", 19, Shape::flag},            Key{"stay_shift", 20, Shape::value},
     Key{"strut_shift", 21, Shape::value},   Key{"turn_by_hand", 22, Shape::value},   Key{"lean", 23, Shape::value},
     Key{"pole_lift", 24, Shape::value},     Key{"number", 25, Shape::tagged, 2, pole_number_tags},
-    Key{"guy", 26, Shape::repeated},        Key{"foundation", 27, Shape::group},     Key{"foundation_lift", 28, Shape::value},
+    Key{"guy", 26, Shape::repeated},        Key{"guy_ground", 51, Shape::repeated},
+    Key{"foundation", 27, Shape::group},     Key{"foundation_lift", 28, Shape::value},
     Key{"arrester", 29, Shape::value},      Key{"arrester_away", 30, Shape::flag},   Key{"arrester_earth_at", 31, Shape::value},
     Key{"arrester_lead_at", 32, Shape::value}, Key{"dismantled", 33, Shape::value},  Key{"dismantled_steady", 34, Shape::value},
     Key{"dismantled_insulators", 35, Shape::value}, Key{"dismantled_turn", 36, Shape::value}, Key{"dismantled_tilt", 37, Shape::value},
@@ -399,7 +403,8 @@ constexpr std::array anchor_fields{
     foundation_lift,
     Since(Optional(Choosing("limiter", device_words, "the devices with the safety device of two arms")), 2),
     Since(rangedField("pole turn", "deg", 180., "the pole turned about its axis"), 7),
-    Since(textField("pole skin", "the texture of the pole"), 7)};
+    Since(textField("pole skin", "the texture of the pole"), 7),
+    guy_grounds};
 
 constexpr std::array anchor_keys{
     Key{"device", 3, Shape::value},     Key{"network", 4, Shape::value},     Key{"pole", 5, Shape::group},           Key{"on", 6, Shape::value},
@@ -408,7 +413,7 @@ constexpr std::array anchor_keys{
     Key{"ground", 15, Shape::value},    Key{"height", 16, Shape::value},     Key{"rope_height", 17, Shape::value},   Key{"shift", 18, Shape::value},
     Key{"insulators", 19, Shape::value}, Key{"guide", 20, Shape::value},     Key{"safety", 21, Shape::value},        Key{"dismantled", 22, Shape::value},
     Key{"dismantled_weights", 23, Shape::value}, Key{"dismantled_lift", 24, Shape::value}, Key{"skin", 25, Shape::value},
-    Key{"pole_lift", 26, Shape::value}, Key{"number", 27, Shape::tagged, 2, pole_number_tags}, Key{"guy", 28, Shape::repeated},
+    Key{"pole_lift", 26, Shape::value}, Key{"number", 27, Shape::tagged, 2, pole_number_tags}, Key{"guy", 28, Shape::repeated}, Key{"guy_ground", 34, Shape::repeated},
     Key{"foundation", 29, Shape::group}, Key{"foundation_lift", 30, Shape::value}, Key{"limiter", 31, Shape::value},
     Key{"pole_turn", 32, Shape::value}, Key{"pole_skin", 33, Shape::value}};
 
@@ -1020,7 +1025,7 @@ std::string WrittenEntries(catenary::suspension_file const &file) {
 }
 
 world_source_record::Type const &CatenaryType() {
-	static world_source_record::Type const type{catenary_tag,           9, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
+	static world_source_record::Type const type{catenary_tag,           10, "catenary", "node", "suspension chain gantry anchor earthing disconnector substation",
 	                                            catenary_forms,         &readCatenary, &catenaryWords, nullptr,
 	                                            &consistentCatenary};
 	return type;

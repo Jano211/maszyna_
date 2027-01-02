@@ -26,6 +26,7 @@ struct pole_guy {
     int    load { 35 };
     bool   insulated { false };
     int    point { 0 };
+    std::string ground;     // what it is anchored to, one of the "ground" models of the guy_kit of its pole; empty - the head of the kit
 };
 inline constexpr std::size_t kGuysMax { 4 };
 inline constexpr double kGuyDistance { 8.10 };          // 33-1550: 8.10 m ±0.20 horizontally
@@ -38,6 +39,9 @@ inline constexpr std::size_t kMiddleGroundMax { 60 };   // and at most this many
 bool parse_guy( std::vector<std::string> const &Values, pole_guy &Guy );
 // an entry " guy ..." for each stay (with a space in front); empty without stays
 std::string write_guys( std::vector<pole_guy> const &Guys );
+// entry "guy_ground <number of the guy, from 1> <model>" after the guys; false - wrong values (Guys unchanged)
+bool parse_guy_ground( std::vector<std::string> const &Values, std::vector<pole_guy> &Guys );
+std::string write_guy_grounds( std::vector<pole_guy> const &Guys );
 // cast foundation of a mast (Jan, 2026-12-02): version 1-4 (model of the foundation with the ending -0N: 01 open line, 02 between tracks, 03 low
 // platform, 04 high platform) and texture 1-4 (_N), 0 - as in the data of the mast; entry "foundation <version> <texture>"
 inline constexpr int kFoundationVariants { 4 };

@@ -18201,6 +18201,15 @@ msgstr "Z izolacją (1570 / 1580)"
 msgid "Insulating sleeves at the pole end of the guy"
 msgstr "Tuleje izolacyjne przy słupie"
 
+msgid "Usual (%s)"
+msgstr "Zwykła (%s)"
+
+msgid "Foundation of the guy"
+msgstr "Fundament odciągu"
+
+msgid "Concrete heads: 1321 for a guy at 45 degrees, 1322 at 60; -1 on the open line, -2 between tracks. Piles: 1495 narrow, 1497 wide; B with the tie through the pile, P with the tie cast in"
+msgstr "Głowice betonowe: 1321 pod odciąg 45 stopni, 1322 pod 60; -1 na szlak, -2 w międzytorze. Pale: 1495 wąski, 1497 szeroki; B z kotwą na wylot, P z kotwą zabetonowaną"
+
 msgid "Hole in the pole"
 msgstr "Otwór w słupie"
 

@@ -61,6 +61,26 @@ void checkAxes(catenary::guy_piece const &Piece)
 
 } // namespace
 
+TEST_CASE("guy kit: a foundation chosen in place of the head, a pile of them upright")
+{
+	auto kit{single()};
+	kit.head = "head";
+	kit.grounds = {{"other", "concrete", false}, {"pile", "piles", true}};
+	auto const leaning{catenary::assemble_guy(kit, line(), "other")};
+	REQUIRE(leaning.size() == 4);
+	CHECK(piece(leaning, "other").axes == piece(leaning, "bottom").axes);
+	CHECK(piece(leaning, "other").skin == "concrete");
+
+	auto const upright{catenary::assemble_guy(kit, line(), "pile")};
+	REQUIRE(upright.size() == 4);
+	auto const &pile{piece(upright, "pile")};
+	checkAxes(pile);
+	CHECK(pile.at == piece(upright, "bottom").at);
+	CHECK(pile.axes[2][1] == doctest::Approx(1.0));
+	CHECK(pile.axes[0][0] == doctest::Approx(-1.0)); // its eye looks at the pole
+	CHECK(piece(catenary::assemble_guy(kit, line(), "gone"), "head").part == "head");
+}
+
 TEST_CASE("guy kit: the head of the foundation goes on in line with the rod")
 {
 	auto kit{single()};
@@ -152,7 +172,7 @@ TEST_CASE("guy kit: read from the supports catalogue, the insulated one where th
 {
 	std::vector<std::string> errors;
 	auto const catalog{test::parsed("pole P top 8 length 8 depth 0.2 0.4 width 0.12 guy_kit rods endpole "
-	                                "guy_kit rods skin t/small top wide 0.39 top narrow 0.19 top_length 2.1 rod r bottom b 0.29 head h t/concrete endguy_kit "
+	                                "guy_kit rods skin t/small top wide 0.39 top narrow 0.19 top_length 2.1 rod r bottom b 0.29 head h t/concrete ground g t/concrete lean ground p t/piles upright endguy_kit "
 	                                "guy_kit rods-iz top narrow 0.19 top_length 2.1 links l 2.07 0.69 rod r bottom b 0.41 endguy_kit "
 	                                "guy_kit pair top t 0.6 top_length 1.49 rod r bottom b 0.39 pair 0.225 0.145 beam m anchor a -0.165 -0.21 card 3.84 8 endguy_kit",
 	                                errors)};
@@ -164,6 +184,10 @@ TEST_CASE("guy kit: read from the supports catalogue, the insulated one where th
 	CHECK(rods->skin == "t/small");
 	CHECK(rods->tops.front().model == "narrow");
 	CHECK(rods->headSkin == "t/concrete");
+	REQUIRE(rods->grounds.size() == 2);
+	CHECK_FALSE(rods->grounds[0].upright);
+	CHECK(rods->grounds[1].upright);
+	CHECK(rods->grounds[1].skin == "t/piles");
 	CHECK(catalog.guy_kit("rods", true)->links == "l");
 	auto const *pair{catalog.guy_kit("pair", true)};
 	REQUIRE(pair != nullptr);
